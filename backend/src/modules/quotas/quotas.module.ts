@@ -186,7 +186,12 @@ export class PlansController {
     const plans = await this.prisma.subscriptionPlan.findMany({
       where: { isActive: true, OR: [{ code: 'FREE' }, { audience: audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'MEMBER' }] },
       orderBy: { sortOrder: 'asc' },
-      select: { code: true, nameAr: true, nameEn: true, audience: true, entitlements: { select: { featureKey: true, value: true } }, products: { where: { isActive: true }, select: { provider: true, productId: true, durationDays: true } } },
+      select: {
+        code: true, nameAr: true, nameEn: true, nameFr: true, audience: true, highlight: true, taglineAr: true, taglineEn: true, taglineFr: true,
+        entitlements: { select: { featureKey: true, value: true } },
+        // durations and reference prices come from the dashboard; the store's own price wins in the app
+        products: { where: { isActive: true }, orderBy: { durationDays: 'asc' }, select: { provider: true, productId: true, durationDays: true, referencePriceMinor: true, currency: true } },
+      },
     });
     return plans.map((p) => ({ ...p, entitlements: Object.fromEntries(p.entitlements.map((e) => [e.featureKey, e.value])) }));
   }

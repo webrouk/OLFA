@@ -113,6 +113,19 @@ abstract final class ApiMappers {
       seeWhoLikedYou: e['see_who_liked_you'] == true,
       priorityVisibility: e['priority_visibility'] == true,
       storeProductId: products.isEmpty ? null : products.first['productId'] as String?,
+      // the shortest active period (products arrive sorted by duration)
+      durationDays: products.isEmpty ? 30 : (products.first['durationDays'] as num?)?.toInt() ?? 30,
+      referencePriceMinor: products.isEmpty ? null : (products.first['referencePriceMinor'] as num?)?.toInt(),
+      currency: products.isEmpty ? null : products.first['currency'] as String?,
+      highlight: j['highlight'] == true,
+      taglines: {
+        for (final (k, f) in [('ar', 'taglineAr'), ('en', 'taglineEn'), ('fr', 'taglineFr')])
+          if ((j[f] as String?)?.trim().isNotEmpty ?? false) k: (j[f] as String).trim(),
+      },
+      names: {
+        for (final (k, f) in [('ar', 'nameAr'), ('en', 'nameEn'), ('fr', 'nameFr')])
+          if ((j[f] as String?)?.trim().isNotEmpty ?? false) k: (j[f] as String).trim(),
+      },
       directoryBoost: n('directory_boost').clamp(0, 2),
       featuredBadge: e['featured_badge'] == true,
       profileInsights: e['profile_insights'] == true,

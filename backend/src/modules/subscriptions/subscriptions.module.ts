@@ -1,12 +1,13 @@
-import { Body, Controller, Get, HttpCode, Inject, Injectable, Logger, Module, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Injectable, Logger, Module, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { PaymentProvider, Prisma, SubscriptionStatus } from '@prisma/client';
+import { PaymentProvider, PlanCode, Prisma, SubscriptionStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { timingSafeEqual } from 'node:crypto';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
-import { AllowPending, AuthUser, CurrentUser, Public, RateLimit } from '../../common/http';
+import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, Public, RateLimit, RequirePermissions } from '../../common/http';
+import { DURATIONS, ENTITLED, validPrice, validProductId } from '../../domain/subscription-admin';
 import { AccountKind, Audience, audienceOf, planFitsAccount } from '../../domain/pro-plans';
 import { AuditService, PrismaService } from '../../common/infra';
 import { currencyExponent } from '../../domain/payments';
@@ -29,6 +30,42 @@ class RestoreDto {
 }
 class AppleNotificationDto {
   @ApiProperty() @IsString() @MaxLength(100_000) signedPayload: string;
+}
+
+class UpdatePlanDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(1) @MaxLength(40) nameAr?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(1) @MaxLength(40) nameEn?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) nameFr?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) taglineAr?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) taglineEn?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) taglineFr?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() highlight?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(99) sortOrder?: number;
+}
+
+class CreateProductDto {
+  @ApiProperty({ enum: ['APPLE', 'GOOGLE'] }) @IsIn(['APPLE', 'GOOGLE']) provider: 'APPLE' | 'GOOGLE';
+  @ApiProperty() @IsString() @MaxLength(100) productId: string;
+  @ApiProperty({ enum: DURATIONS }) @IsIn(DURATIONS as unknown as number[]) durationDays: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(100_000_000) referencePriceMinor?: number | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(3, 3) currency?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+class UpdateProductDto {
+  @ApiPropertyOptional({ enum: DURATIONS }) @IsOptional() @IsIn(DURATIONS as unknown as number[]) durationDays?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(100_000_000) referencePriceMinor?: number | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(3, 3) currency?: string | null;
+}
+
+class AdminSubscriptionsQuery {
+  @ApiPropertyOptional() @IsOptional() @IsIn(['ACTIVE', 'GRACE_PERIOD', 'BILLING_RETRY', 'ON_HOLD', 'PAUSED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'REVOKED', 'PENDING']) status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['APPLE', 'GOOGLE']) provider?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['PLUS', 'PREMIUM', 'PRO_PLUS', 'PRO_PREMIUM']) plan?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) q?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
 
 type Source = 'purchase' | 'restore' | 'notification';
@@ -118,8 +155,13 @@ export class SubscriptionsService {
     };
 
     const sub = await this.prisma.$transaction(async (tx) => {
-      const row = existing
-        ? await tx.userSubscription.update({ where: { id: existing.id }, data })
+      // Idempotency: the app's verify, a restore and a store notice for the same
+      // subscription can arrive together. One at a time per store subscription;
+      // the next one finds the row (and the payment) already there and updates it.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`sub:${provider}:${s.originalId}`}, 0))`;
+      const cur = await tx.userSubscription.findUnique({ where: { provider_originalTransactionId: { provider, originalTransactionId: s.originalId } }, select: { id: true } });
+      const row = cur
+        ? await tx.userSubscription.update({ where: { id: cur.id }, data })
         : await tx.userSubscription.create({ data: { ...data, provider, originalTransactionId: s.originalId, startsAt: now } });
       // Google: an upgrade/downgrade issues a new token; the old one stops now.
       if (s.replacesOriginalId) {
@@ -159,6 +201,115 @@ export class SubscriptionsService {
     if (existing || s.state === 'PENDING') return;
     const p = await tx.payment.create({ data: { userId, subscriptionId, provider, providerPaymentId: s.latestTransactionId, amountMinor: s.priceMinor, currency: s.currency, status: 'SUCCEEDED' } });
     if (s.priceMinor != null && s.currency) await tx.transaction.create({ data: { paymentId: p.id, type: 'CHARGE', amountMinor: s.priceMinor, currency: s.currency } });
+  }
+
+  // ── dashboard: subscription management ──
+
+  /** Plans with their features, store products and how many accounts hold each. */
+  async catalog() {
+    const now = new Date();
+    const [plans, counts] = await Promise.all([
+      this.prisma.subscriptionPlan.findMany({ orderBy: { sortOrder: 'asc' }, include: { entitlements: { select: { featureKey: true, value: true } }, products: { orderBy: [{ provider: 'asc' }, { durationDays: 'asc' }] } } }),
+      this.prisma.userSubscription.groupBy({ by: ['planId'], where: { replacedBy: null, status: { in: ENTITLED as SubscriptionStatus[] }, expiresAt: { gt: now } }, _count: { _all: true } }),
+    ]);
+    const n = new Map(counts.map((c) => [c.planId, c._count._all]));
+    return plans.map((p) => ({ ...p, entitlements: Object.fromEntries(p.entitlements.map((e) => [e.featureKey, e.value])), entitledCount: n.get(p.id) ?? 0 }));
+  }
+
+  async updatePlan(code: string, dto: UpdatePlanDto, adminId: string) {
+    const before = await this.prisma.subscriptionPlan.findUnique({ where: { code: code as PlanLevel } });
+    if (!before) throw new AppError(ErrorCode.NOT_FOUND);
+    if (code === 'FREE' && dto.isActive === false) throw new AppError(ErrorCode.VALIDATION, 'The free plan is always available', { field: 'isActive' });
+    const clean = (v: string | null | undefined) => (v === undefined ? undefined : v === null || v.trim() === '' ? null : v.trim());
+    const after = await this.prisma.subscriptionPlan.update({
+      where: { code: code as PlanLevel },
+      data: { nameAr: dto.nameAr?.trim(), nameEn: dto.nameEn?.trim(), nameFr: clean(dto.nameFr), taglineAr: clean(dto.taglineAr), taglineEn: clean(dto.taglineEn), taglineFr: clean(dto.taglineFr), highlight: dto.highlight, isActive: dto.isActive, sortOrder: dto.sortOrder },
+    });
+    this.entitlements.invalidate();
+    await this.audit.record({ actorType: 'ADMIN', actorId: adminId, action: 'plan.update', entityType: 'plan', entityId: before.id, before: { isActive: before.isActive, highlight: before.highlight, nameAr: before.nameAr, nameEn: before.nameEn }, after: { isActive: after.isActive, highlight: after.highlight, nameAr: after.nameAr, nameEn: after.nameEn } });
+    return after;
+  }
+
+  async addProduct(code: string, dto: CreateProductDto, adminId: string) {
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { code: code as PlanLevel }, select: { id: true } });
+    if (!plan) throw new AppError(ErrorCode.NOT_FOUND);
+    if (code === 'FREE') throw new AppError(ErrorCode.VALIDATION, 'The free plan has no store products');
+    if (!validProductId(dto.provider, dto.productId)) throw new AppError(ErrorCode.VALIDATION, 'Invalid store product id', { field: 'productId' });
+    const price = { referencePriceMinor: dto.referencePriceMinor ?? null, currency: dto.currency?.toUpperCase() ?? null };
+    if (!validPrice(price)) throw new AppError(ErrorCode.VALIDATION, 'Reference price and currency go together', { field: 'referencePriceMinor' });
+    const row = await this.prisma.planProduct.create({ data: { planId: plan.id, provider: dto.provider, productId: dto.productId, durationDays: dto.durationDays, isActive: dto.isActive ?? true, ...price } }).catch((e) => {
+      if (e?.code === 'P2002') throw new AppError(ErrorCode.CONFLICT, 'This store product is already linked to a plan');
+      throw e;
+    });
+    await this.audit.record({ actorType: 'ADMIN', actorId: adminId, action: 'plan.product_add', entityType: 'plan_product', entityId: row.id, after: { plan: code, provider: row.provider, productId: row.productId, durationDays: row.durationDays } });
+    return row;
+  }
+
+  async updateProduct(id: string, dto: UpdateProductDto, adminId: string) {
+    const before = await this.prisma.planProduct.findUnique({ where: { id } });
+    if (!before) throw new AppError(ErrorCode.NOT_FOUND);
+    const price = {
+      referencePriceMinor: dto.referencePriceMinor !== undefined ? dto.referencePriceMinor : before.referencePriceMinor,
+      currency: dto.currency !== undefined ? (dto.currency?.toUpperCase() ?? null) : before.currency,
+    };
+    if (!validPrice(price)) throw new AppError(ErrorCode.VALIDATION, 'Reference price and currency go together', { field: 'referencePriceMinor' });
+    const after = await this.prisma.planProduct.update({ where: { id }, data: { durationDays: dto.durationDays, isActive: dto.isActive, ...price } });
+    await this.audit.record({ actorType: 'ADMIN', actorId: adminId, action: 'plan.product_update', entityType: 'plan_product', entityId: id, before: { durationDays: before.durationDays, isActive: before.isActive, price: before.referencePriceMinor, currency: before.currency }, after: { durationDays: after.durationDays, isActive: after.isActive, price: after.referencePriceMinor, currency: after.currency } });
+    return after;
+  }
+
+  /** Subscriptions for the dashboard: newest first, filterable; the latest per store subscription. */
+  async adminList(q: AdminSubscriptionsQuery) {
+    const where: Prisma.UserSubscriptionWhereInput = {
+      replacedBy: null,
+      status: q.status as SubscriptionStatus | undefined,
+      provider: q.provider as PaymentProvider | undefined,
+      plan: q.plan ? { code: q.plan as PlanLevel } : undefined,
+      ...(q.q ? { user: { OR: [{ phoneE164: { contains: q.q.replace(/\s/g, '') } }, ...(/^[0-9a-f-]{36}$/i.test(q.q) ? [{ id: q.q }] : [])] } } : {}),
+    };
+    const rows = await this.prisma.userSubscription.findMany({
+      where,
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      take: 51,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      select: {
+        id: true, provider: true, status: true, autoRenew: true, startsAt: true, expiresAt: true, graceUntil: true, sandbox: true, lastVerifiedAt: true, productId: true, pendingProductId: true, updatedAt: true,
+        plan: { select: { code: true } },
+        user: { select: { id: true, phoneE164: true, accountType: true, profile: { select: { displayName: true } } } },
+        _count: { select: { payments: true } },
+      },
+    });
+    const more = rows.length > 50;
+    return { items: rows.slice(0, 50), nextCursor: more ? rows[49].id : null };
+  }
+
+  async adminSummary() {
+    const now = new Date();
+    const week = new Date(now.getTime() + 7 * 86_400_000);
+    const [byStatus, renewingSoon, endingSoon, billing] = await Promise.all([
+      this.prisma.userSubscription.groupBy({ by: ['status'], where: { replacedBy: null }, _count: { _all: true } }),
+      this.prisma.userSubscription.count({ where: { replacedBy: null, status: 'ACTIVE', autoRenew: true, expiresAt: { gt: now, lt: week } } }),
+      this.prisma.userSubscription.count({ where: { replacedBy: null, status: 'CANCELLED', expiresAt: { gt: now, lt: week } } }),
+      this.prisma.userSubscription.count({ where: { replacedBy: null, status: { in: ['GRACE_PERIOD', 'BILLING_RETRY', 'ON_HOLD'] } } }),
+    ]);
+    return { byStatus: Object.fromEntries(byStatus.map((b) => [b.status, b._count._all])), renewingIn7Days: renewingSoon, endingIn7Days: endingSoon, billingIssues: billing };
+  }
+
+  /** Re-reads one subscription from the store (App Store Server API / Play Developer API) and applies it. */
+  async resync(id: string, adminId: string) {
+    const sub = await this.prisma.userSubscription.findUnique({ where: { id }, select: { provider: true, originalTransactionId: true, sandbox: true } });
+    if (!sub || !sub.originalTransactionId) throw new AppError(ErrorCode.NOT_FOUND);
+    let snap: StoreSnapshot;
+    if (sub.provider === 'APPLE') {
+      const fresh = await this.store.appleStatus(sub.originalTransactionId, sub.sandbox);
+      if (!fresh) throw new AppError(ErrorCode.STORE_VERIFICATION_FAILED, 'App Store Server API not configured or subscription not found');
+      snap = appleSnapshot(fresh.transaction, fresh.renewal, new Date(), currencyExponent);
+    } else if (sub.provider === 'GOOGLE') {
+      snap = googleSnapshot(sub.originalTransactionId, await this.store.googleSubscription(sub.originalTransactionId), new Date());
+    } else throw new AppError(ErrorCode.VALIDATION, 'Not a store subscription');
+    const r = await this.apply(snap, null, 'notification');
+    await this.audit.record({ actorType: 'ADMIN', actorId: adminId, action: 'subscription.resync', entityType: 'subscription', entityId: id, after: r ? { status: r.status, plan: r.plan, expiresAt: r.expiresAt } : undefined });
+    return r;
   }
 
   // ── client calls ──
@@ -339,5 +490,47 @@ export class SubscriptionsController {
   }
 }
 
-@Module({ controllers: [SubscriptionsController], providers: [SubscriptionsService, StoreGateway] })
+/** Dashboard: Subscription management (plans, store products, prices, durations, subscribers). */
+@ApiTags('admin')
+@Controller('v1/admin')
+export class AdminSubscriptionsController {
+  constructor(private readonly subs: SubscriptionsService) {}
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Get('catalog')
+  catalog() {
+    return this.subs.catalog();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Patch('plans/:code')
+  updatePlan(@Param('code', new ParseEnumPipe(PlanCode)) code: PlanCode, @Body() dto: UpdatePlanDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.subs.updatePlan(code, dto, a.id);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Post('plans/:code/products')
+  addProduct(@Param('code', new ParseEnumPipe(PlanCode)) code: PlanCode, @Body() dto: CreateProductDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.subs.addProduct(code, dto, a.id);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Patch('plan-products/:id')
+  updateProduct(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateProductDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.subs.updateProduct(id, dto, a.id);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('payments.read') @Get('subscriptions')
+  list(@Query() q: AdminSubscriptionsQuery) {
+    return this.subs.adminList(q);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('payments.read') @Get('subscriptions/summary')
+  summary() {
+    return this.subs.adminSummary();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Post('subscriptions/:id/resync') @HttpCode(200)
+  resync(@Param('id', ParseUUIDPipe) id: string, @CurrentAdmin() a: AuthAdmin) {
+    return this.subs.resync(id, a.id);
+  }
+}
+
+@Module({ controllers: [SubscriptionsController, AdminSubscriptionsController], providers: [SubscriptionsService, StoreGateway] })
 export class SubscriptionsModule {}

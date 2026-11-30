@@ -16,6 +16,7 @@ import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/utils/phone_detect.dart';
+import '../../subscriptions/presentation/paywall_sheet.dart';
 import '../application/chat_controller.dart';
 import '../data/chat_media.dart';
 
@@ -138,7 +139,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         _input.text = text;
         setState(() => _photos.addAll(photos));
       }
-      showToast(context, failureMessage(context, err));
+      final reason = err is QuotaExceededFailure ? paywallReasonFor(err.quota) : null;
+      if (reason != null) {
+        // daily conversation starters reached: explain it and offer the plans (the draft stays)
+        await showPaywall(context, reason);
+      } else {
+        showToast(context, failureMessage(context, err));
+      }
     } finally {
       _sending = false;
     }

@@ -67,7 +67,7 @@ export const setSessionHandlers = (unauthorized: () => void, totpSetup: () => vo
   onTotpSetup = totpSetup;
 };
 
-export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, query?: Record<string, string | number | undefined>): Promise<T> {
+export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, query?: Record<string, string | number | undefined>): Promise<T> {
   if (!apiConfigured()) throw new ApiError(0, 'NOT_CONFIGURED', 'API address is not configured');
   const qs = query
     ? '?' +
@@ -107,6 +107,7 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE'
 export const GET = <T>(p: string, q?: Record<string, string | number | undefined>) => api<T>('GET', p, undefined, q);
 export const POST = <T>(p: string, b: unknown = {}) => api<T>('POST', p, b);
 export const PUT = <T>(p: string, b: unknown = {}) => api<T>('PUT', p, b);
+export const PATCH = <T>(p: string, b: unknown = {}) => api<T>('PATCH', p, b);
 export const DEL = <T>(p: string) => api<T>('DELETE', p);
 
 /** Uploads one support attachment: presigned POST straight to storage, returns its id. */

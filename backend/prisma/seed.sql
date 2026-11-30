@@ -90,6 +90,10 @@ SELECT p.id, v.k, v.val::jsonb FROM subscription_plans p
 JOIN (VALUES ('FREE','voice_notes_per_conversation','10'), ('PLUS','voice_notes_per_conversation','30'), ('PREMIUM','voice_notes_per_conversation','-1')) v(code, k, val) ON v.code = p.code::text
 ON CONFLICT (plan_id, feature_key) DO NOTHING;
 
+-- Plan presentation (migration 20261128090000): French names, "most popular".
+UPDATE subscription_plans SET name_fr = CASE code::text WHEN 'FREE' THEN 'Gratuit' WHEN 'PRO_PLUS' THEN 'Plus conseillers' WHEN 'PRO_PREMIUM' THEN 'Premium conseillers' ELSE name_en END WHERE name_fr IS NULL;
+UPDATE subscription_plans SET highlight = true WHERE code IN ('PLUS','PRO_PLUS');
+
 -- Counselor plans (created by migration 20261127090000): their features, and
 -- FREE's counselor features (always off). Counselors never see ads.
 INSERT INTO feature_entitlements (plan_id, feature_key, value)

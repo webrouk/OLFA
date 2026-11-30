@@ -102,22 +102,7 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
       final store = await _store.products(ids.values.whereType<String>());
       return [
         for (final p in plans)
-          ids[p.code] == null
-              ? p
-              : PlanInfo(
-                  code: p.code,
-                  dailyLikes: p.dailyLikes,
-                  dailyMessages: p.dailyMessages,
-                  dailyUndos: p.dailyUndos,
-                  advancedFilters: p.advancedFilters,
-                  seeWhoLikedYou: p.seeWhoLikedYou,
-                  priorityVisibility: p.priorityVisibility,
-                  storeProductId: ids[p.code],
-                  localizedPrice: store[ids[p.code]]?.price,
-                  directoryBoost: p.directoryBoost,
-                  featuredBadge: p.featuredBadge,
-                  profileInsights: p.profileInsights,
-                ),
+          ids[p.code] == null ? p : p.withStore(productId: ids[p.code], price: store[ids[p.code]]?.price),
       ];
     } catch (_) {
       return plans; // store unreachable: show plans without prices; purchase will report it

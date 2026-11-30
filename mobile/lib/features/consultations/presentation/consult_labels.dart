@@ -1,29 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/theme/olfa_colors.dart';
 import '../../../shared/components/labels.dart';
+import '../../../shared/components/money.dart';
 import '../../../shared/models/models.dart';
+
+export '../../../shared/components/money.dart' show kCurrencyExponent, money;
 
 /// Languages a consultation can be delivered in (mirrors the server list).
 const kServiceLanguages = ['ar', 'en', 'fr', 'tr', 'ur', 'fa', 'de', 'es', 'id', 'ms'];
 const kDurations = [30, 45, 60, 90];
 const kPriceCurrencies = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'EGP', 'MAD', 'USD', 'EUR', 'GBP'];
-
-/// ISO-4217 exponents — the same table as backend/src/domain/payments.ts.
-const kCurrencyExponent = {'AED': 2, 'SAR': 2, 'QAR': 2, 'OMR': 3, 'KWD': 3, 'BHD': 3, 'JOD': 3, 'EGP': 2, 'MAD': 2, 'USD': 2, 'EUR': 2, 'GBP': 2};
-
-/// Integer minor units → localized amount (never floats in storage).
-String money(BuildContext context, int minor, String currency) {
-  final exp = kCurrencyExponent[currency] ?? 2;
-  final f = NumberFormat.currency(locale: switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' }, name: currency, symbol: '$currency ', decimalDigits: exp);
-  var div = 1;
-  for (var i = 0; i < exp; i++) {
-    div *= 10;
-  }
-  return f.format(minor / div);
-}
 
 /// "250.00" typed by a counselor → minor units, or null when invalid.
 int? parseMinor(String text, String currency) {

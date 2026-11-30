@@ -31,10 +31,10 @@ class DemoBackend {
 
   final Map<PlanCode, PlanInfo> plans = const {
     PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false),
-    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, storeProductId: 'olfa.plus.monthly'),
-    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, storeProductId: 'olfa.premium.monthly'),
-    PlanCode.proPlus: PlanInfo(code: PlanCode.proPlus, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.plus.monthly', directoryBoost: 1, profileInsights: true),
-    PlanCode.proPremium: PlanInfo(code: PlanCode.proPremium, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.premium.monthly', directoryBoost: 2, featuredBadge: true, profileInsights: true),
+    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
+    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
+    PlanCode.proPlus: PlanInfo(code: PlanCode.proPlus, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.plus.monthly', directoryBoost: 1, profileInsights: true, referencePriceMinor: 9900, currency: 'AED', highlight: true),
+    PlanCode.proPremium: PlanInfo(code: PlanCode.proPremium, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.premium.monthly', directoryBoost: 2, featuredBadge: true, profileInsights: true, referencePriceMinor: 19900, currency: 'AED'),
   };
 
   /// The counselor account's own plan (demo): counselor plans never mix with member ones.

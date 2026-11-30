@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.18</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.19</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -2645,6 +2645,45 @@ COUNSELORS[0].featured=true;
 const featTag=()=>`<span class="tag p" style="margin-top:6px;display:inline-flex;gap:4px">${I('crown',12,2)} ${t('featC')}</span>`;
 const _cons18=SC.consult;SC.consult=()=>{let h=_cons18();COUNSELORS.filter(c=>c.featured).forEach(c=>{const st=h.indexOf(`data-act="openCounselor" data-a="${c.id}"`);if(st<0)return;const r=h.indexOf('<div class="rating">',st);if(r<0)return;const e=h.indexOf('</div>',r)+6;h=h.slice(0,e)+featTag()+h.slice(e)});return h};
 const _cnsl18=SC.counselor;SC.counselor=()=>{let h=_cnsl18();const c=cnsl(S.cnsl);if(!c||!c.featured)return h;const i=h.indexOf('<div class="pad"');if(i<0)return h;const j=h.indexOf('>',i)+1;return h.slice(0,j)+`<div style="text-align:center;margin:-4px 0 10px">${featTag()}</div>`+h.slice(j)};
+
+/* ===== v0.19 — upgrade sheet at a usage limit (plans, limits and prices as the server sends them) ===== */
+L8({pwLikesT:['انتهت إعجاباتك لليوم','You’re out of likes for today','Plus de likes pour aujourd’hui'],
+ pwLikesD:['استخدمت إعجاباتك اليومية ({n}) في خطة {p}. تتجدد الساعة {t}، أو احصل على المزيد الآن.','You’ve used your {n} daily likes on {p}. They renew at {t}, or get more now.','Vous avez utilisé vos {n} likes du jour avec {p}. Ils se renouvellent à {t}, ou obtenez-en plus maintenant.'],
+ pwTop:['أنت على أعلى خطة، وتتجدد حدودك الساعة {t}.','You’re on the top plan; your limits renew at {t}.','Vous avez la meilleure formule ; vos limites se renouvellent à {t}.'],
+ pwLater:['ربما لاحقًا','Maybe later','Plus tard'],pwProc:['جارٍ تأكيد الدفع…','Confirming payment…','Confirmation du paiement…'],
+ pwOkT:['تم تفعيل {p}','{p} is on','{p} est activé'],pwOkD:['مزاياك الجديدة فعّالة الآن، وتظهر على كل أجهزتك.','Your new features are on now, on all your devices.','Vos nouveaux avantages sont actifs, sur tous vos appareils.'],
+ pwCont:['متابعة','Continue','Continuer'],pwCancel:['لم تكتمل العملية ولم يُخصم أي مبلغ.','The purchase wasn’t completed and nothing was charged.','L’achat n’a pas abouti et rien n’a été débité.'],
+ pwSub:['اشترك في {p}','Subscribe to {p}','S’abonner à {p}'],pwRenew:['يتجدد تلقائيًا كل شهر بنفس السعر حتى تلغيه من إعدادات المتجر.','Renews monthly at the same price until you cancel in your store settings.','Renouvellement mensuel au même prix jusqu’à résiliation dans les réglages du store.'],
+ pwL:['{n} إعجاب يوميًا','{n} likes a day','{n} likes par jour'],pwM:['{n} رسائل بدء يوميًا','{n} conversation starters a day','{n} premiers messages par jour'],pwU:['{n} مرات تراجع يوميًا','{n} undos a day','{n} retours par jour'],
+ pwSee:['معرفة من أعجب بك','See who liked you','Voir qui vous a liké'],pwPri:['ظهور بأولوية في الاكتشاف','Priority in Discovery','Priorité en Découverte'],
+ pwMonth:['شهر','month','mois'],pwTag:['إعجابات أكثر، فرص أكثر','More likes, more chances','Plus de likes, plus de chances']});
+Object.assign(S,{pwPh:'choose',pwSel:null,pwNote:null});
+const PW_PRICE={plus:39.99,premium:79.99},PW_ORDER=['free','plus','premium'];
+const pwReset=()=>new Intl.DateTimeFormat(S.lang==='ar'?'ar-u-nu-latn':S.lang==='fr'?'fr':'en',{hour:'numeric',minute:'2-digit'}).format(new Date(new Date().setHours(24,0,0,0)));
+const openPaywall=()=>{S.pwPh='choose';S.pwSel=null;S.pwNote=null;S.sheet='paywall';render()};
+SHEETS.paywall=()=>{const cur=S.userPlan,ups=PW_ORDER.filter(k=>PW_ORDER.indexOf(k)>PW_ORDER.indexOf(cur));const name=k=>k==='free'?t('free'):k==='plus'?'Plus':'Premium';
+ if(S.pwPh==='ok')return `<div class="payres" role="status"><div class="ic">${I('check',30,2.4)}</div><div class="h2">${tf('pwOkT',{p:name(S.userPlan)})}</div><p class="bm" style="margin:8px 0 18px">${t('pwOkD')}</p><button class="btn" data-act="closeSheet">${t('pwCont')}</button></div>`;
+ const sel=S.pwSel||(ups.includes('plus')?'plus':ups[0]),busy=S.pwPh==='proc',q=S.plans;
+ const head=`<div style="text-align:center"><div style="width:56px;height:56px;border-radius:50%;background:var(--p8);color:var(--p);display:grid;place-items:center;margin:0 auto 10px">${I('heartf',28)}</div><div class="h2">${t('pwLikesT')}</div>
+ <p class="bm mut" style="margin:6px 0 16px">${ups.length?tf('pwLikesD',{n:`<span class="ltr">${q[cur].l}</span>`,p:name(cur),t:`<span class="ltr">${pwReset()}</span>`}):tf('pwTop',{t:`<span class="ltr">${pwReset()}</span>`})}</p></div>`;
+ if(!ups.length)return head+`<button class="btn" data-act="closeSheet">${t('pwCont')}</button>`;
+ const opt=k=>{const p=q[k];const f=[tf('pwL',{n:`<span class="ltr">${p.l}</span>`}),tf('pwM',{n:`<span class="ltr">${p.m}</span>`}),t('pwSee'),k==='premium'?t('pwPri'):tf('pwU',{n:`<span class="ltr">${p.u}</span>`})];
+  return `<button class="pwopt ${sel===k?'on':''}" data-act="pwSel" data-a="${k}" ${busy?'disabled':''} aria-pressed="${sel===k}"><div style="display:flex;align-items:center;gap:8px"><span class="h3">${name(k)}</span>${k==='plus'?`<span class="tag pf">${t('popular')}</span>`:''}<span style="flex:1"></span><span class="radio ${sel===k?'on':''}"></span></div>
+  <div class="bs" style="font-weight:700;margin-top:2px"><span class="ltr">AED ${PW_PRICE[k].toFixed(2)}</span> / ${t('pwMonth')}</div>${k==='plus'?`<div class="cap">${t('pwTag')}</div>`:''}
+  <ul>${f.map((x,i)=>`<li${i===0?' style="font-weight:700"':''}>${I('check',16,2.4)}<span>${x}</span></li>`).join('')}</ul></button>`};
+ return head+ups.map(opt).join('')+(S.pwNote?`<div class="note" role="status" style="margin:4px 0 10px">${I('info',18)}<span>${S.pwNote}</span></div>`:'')+
+ `<button class="btn" data-act="pwBuy" ${busy?'disabled aria-busy="true"':''}>${busy?t('pwProc'):tf('pwSub',{p:name(sel)})}</button>
+ <button class="btn ghost" style="margin-top:6px" data-act="closeSheet" ${busy?'disabled':''}>${t('pwLater')}</button>
+ <p class="cap" style="text-align:center;margin:8px 0 2px">${t('pwRenew')}</p><div style="display:flex;justify-content:center;gap:16px" class="bs"><button class="link">${t('restore')}</button><button class="link">${t('terms')}</button><button class="link">${t('privPol')}</button></div>`};
+Object.assign(ACT,{pwSel:a=>{S.pwSel=a;S.pwNote=null;render()},
+ pwBuy:()=>{const cur=S.userPlan,ups=PW_ORDER.filter(k=>PW_ORDER.indexOf(k)>PW_ORDER.indexOf(cur));const sel=S.pwSel||(ups.includes('plus')?'plus':ups[0]);S.pwPh='proc';render();
+  // the store sheet would open here; the server verifies the receipt before the plan changes
+  setTimeout(()=>{if(S.sheet!=='paywall')return;S.userPlan=sel;S.pwPh='ok';render()},1300)}});
+const _close19=ACT.closeSheet;ACT.closeSheet=()=>{if(S.sheet==='paywall'&&S.pwPh==='proc')return;_close19()}; // never leave mid-payment
+const _doSwipe19=doSwipe;doSwipe=function(kind){if(kind==='like'&&!isPro()&&S.likesUsed>=quota().l){openPaywall();return}return _doSwipe19(kind)};
+{const st19=document.createElement('style');st19.textContent=`.pwopt{display:block;width:100%;text-align:start;background:#fff;border:1.2px solid var(--g2,#E9E9E9);border-radius:20px;padding:14px;margin:0 0 10px;font:inherit;color:inherit;cursor:pointer}
+.pwopt.on{border:2px solid var(--p);padding:13.2px}.pwopt ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}.pwopt li{display:flex;gap:8px;align-items:center;font-size:14px}.pwopt li svg{color:var(--p);flex:none}
+.pwopt:disabled{opacity:.6;cursor:default}`;document.head.appendChild(st19)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

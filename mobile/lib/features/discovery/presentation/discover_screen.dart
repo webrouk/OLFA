@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/failure.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/olfa_spacing.dart';
@@ -13,6 +14,7 @@ import '../../ads/application/discovery_ads_controller.dart';
 import '../../ads/presentation/discovery_ad_card.dart';
 import '../../matching/presentation/match_dialog.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
+import '../../subscriptions/presentation/paywall_sheet.dart';
 import '../application/discover_controller.dart';
 import '../domain/swipe_use_cases.dart';
 import '../../../core/theme/olfa_colors.dart';
@@ -138,8 +140,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
       if (s == null) return;
       _prefetch(s.queue);
       if (s.lastFailure != null) {
-        showToast(context, failureMessage(context, s.lastFailure!));
+        final f = s.lastFailure!;
         ref.read(discoverControllerProvider.notifier).clearEvents();
+        // A plan limit (likes, undos, compliments): explain it and offer the plans;
+        // the card stays where it was, so nothing is lost either way.
+        final reason = f is QuotaExceededFailure ? paywallReasonFor(f.quota) : null;
+        if (reason != null) {
+          showPaywall(context, reason);
+        } else {
+          showToast(context, failureMessage(context, f));
+        }
       }
       if (s.lastMatch != null) {
         final m = s.lastMatch!;
@@ -397,7 +407,7 @@ Future<String?> showComplimentSheet(BuildContext context, WidgetRef ref, UserPro
           if (left == 0)
             PrimaryButton(label: l.upgradeForCompliments, icon: Icons.workspace_premium_outlined, onPressed: () {
               Navigator.of(sheet).pop();
-              context.push(Routes.plans);
+              showPaywall(context, PaywallReason.compliments);
             })
           else
             PrimaryButton(label: l.sendWithLike, icon: Icons.favorite_rounded, onPressed: text.length < 2 || err != null ? null : () => Navigator.of(sheet).pop(text)),

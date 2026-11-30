@@ -365,8 +365,52 @@ class PlanInfo {
     this.directoryBoost = 0,
     this.featuredBadge = false,
     this.profileInsights = false,
+    this.durationDays = 30,
+    this.referencePriceMinor,
+    this.currency,
+    this.highlight = false,
+    this.taglines = const {},
+    this.names = const {},
   });
   final PlanCode code;
+
+  /// Billing period of the plan's store product (dashboard-managed).
+  final int durationDays;
+
+  /// Dashboard reference price — shown only when the store price can't be
+  /// loaded; the store's price is what the user pays.
+  final int? referencePriceMinor;
+  final String? currency;
+
+  /// "Most popular" (dashboard).
+  final bool highlight;
+
+  /// Short line per language ('ar' / 'en' / 'fr'), dashboard-managed.
+  final Map<String, String> taglines;
+
+  /// Plan name per language from the dashboard (falls back to Plus / Premium).
+  final Map<String, String> names;
+
+  PlanInfo withStore({String? productId, String? price}) => PlanInfo(
+        code: code,
+        dailyLikes: dailyLikes,
+        dailyMessages: dailyMessages,
+        dailyUndos: dailyUndos,
+        advancedFilters: advancedFilters,
+        seeWhoLikedYou: seeWhoLikedYou,
+        priorityVisibility: priorityVisibility,
+        storeProductId: productId ?? storeProductId,
+        localizedPrice: price ?? localizedPrice,
+        directoryBoost: directoryBoost,
+        featuredBadge: featuredBadge,
+        profileInsights: profileInsights,
+        durationDays: durationDays,
+        referencePriceMinor: referencePriceMinor,
+        currency: currency,
+        highlight: highlight,
+        taglines: taglines,
+        names: names,
+      );
 
   /// Counselor plans: placement in the counselor directory (0–2), the
   /// "Featured counselor" mark, profile insights. Always off on member plans.

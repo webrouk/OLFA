@@ -1,3 +1,4 @@
+import { SubStatus, sweepStatus } from '../../domain/subscription-admin';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
@@ -35,6 +36,22 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     await this.queue.upsertJobScheduler('sweep', { pattern: '7 * * * *' }, { name: 'sweep' });
   }
 
+  private async sweepSubscriptions() {
+    const now = new Date();
+    const rows = await this.prisma.userSubscription.findMany({
+      where: { status: { in: ['ACTIVE', 'CANCELLED', 'GRACE_PERIOD'] }, expiresAt: { lt: new Date(now.getTime() - 3_600_000) } },
+      select: { id: true, userId: true, provider: true, status: true, expiresAt: true, graceUntil: true, autoRenew: true },
+      take: 500,
+    });
+    for (const r of rows) {
+      const next = sweepStatus({ status: r.status as SubStatus, expiresAt: r.expiresAt, graceUntil: r.graceUntil, autoRenew: r.autoRenew }, now);
+      if (!next) continue;
+      // only if a store notice didn't change it meanwhile
+      const { count } = await this.prisma.userSubscription.updateMany({ where: { id: r.id, status: r.status }, data: { status: next, ...(next === 'EXPIRED' ? { autoRenew: false } : {}) } });
+      if (count && next === 'EXPIRED') await this.notifications.notify(r.userId, 'SUBSCRIPTION', 'push.subscription_expired', { provider: r.provider });
+    }
+  }
+
   async process() {
     const rows = await this.prisma.$queryRaw<RetentionRow[]>`SELECT * FROM olfa_run_retention(now())`;
     for (const r of rows) {
@@ -45,6 +62,8 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     }
     // Incognito switches off when the plan no longer includes it.
     const [{ reset }] = await this.prisma.$queryRaw<{ reset: number }[]>`SELECT olfa_reset_lapsed_privacy() AS reset`;
+    // Subscriptions whose store notice never came: correct the status (access already ended at expiry).
+    await this.sweepSubscriptions();
     // Counselor profile views feed 30-day insights; kept 90 days, then gone.
     await this.prisma.counselorProfileView.deleteMany({ where: { day: { lt: new Date(Date.now() - 90 * 86_400_000) } } });
     // Uploads never attached to a message within a day are dropped; then their objects.

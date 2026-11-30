@@ -152,6 +152,8 @@ export function fromPgError(e: unknown): AppError | null {
       return new AppError(ErrorCode.WRONG_ACCOUNT_TYPE, 'this plan is for another account type');
     case 'P0077':
       return new AppError(ErrorCode.VALIDATION, 'invalid counselor plan feature');
+    case 'P0078':
+      return new AppError(ErrorCode.VALIDATION, 'store products: none on the free plan, and an id never changes');
     // escrow / scheduling / support (migration 20261124160000)
     case '23P01': // exclusion constraint: the counselor is already booked at that time
       return new AppError(ErrorCode.SLOT_TAKEN);

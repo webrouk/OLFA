@@ -673,6 +673,12 @@ model SubscriptionPlan {
   code          PlanCode             @unique
   nameAr        String               @map("name_ar") @db.VarChar(40)
   nameEn        String               @map("name_en") @db.VarChar(40)
+  nameFr        String?              @map("name_fr") @db.VarChar(40)
+  /// "Most popular" on the paywall and plans screen.
+  highlight     Boolean              @default(false)
+  taglineAr     String?              @map("tagline_ar") @db.VarChar(120)
+  taglineEn     String?              @map("tagline_en") @db.VarChar(120)
+  taglineFr     String?              @map("tagline_fr") @db.VarChar(120)
   isActive      Boolean              @default(true) @map("is_active")
   sortOrder     Int                  @default(0) @map("sort_order") @db.SmallInt
   /// Who can subscribe: members or licensed professionals (PRO_* codes).
@@ -701,8 +707,13 @@ model PlanProduct {
   planId       String           @map("plan_id") @db.Uuid
   provider     PaymentProvider
   productId    String           @map("product_id") @db.VarChar(120)
+  /// 7, 30, 60, 90, 180 or 365 (DB check).
   durationDays Int              @map("duration_days") @db.SmallInt
   isActive     Boolean          @default(true) @map("is_active")
+  /// Reference price for the dashboard and as a fallback label; the store price is what the user pays.
+  referencePriceMinor Int?      @map("reference_price_minor")
+  currency     String?          @db.Char(3)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   plan         SubscriptionPlan @relation(fields: [planId], references: [id])
 
   @@unique([provider, productId])
@@ -736,6 +747,7 @@ model UserSubscription {
 
   @@unique([provider, originalTransactionId])
   @@index([userId, status, expiresAt(sort: Desc)], map: "user_subscriptions_active_idx")
+  @@index([status, expiresAt], map: "user_subscriptions_status_expiry_idx")
   @@map("user_subscriptions")
 }
 

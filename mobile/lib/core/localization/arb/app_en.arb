@@ -2055,5 +2055,153 @@
         "type": "String"
       }
     }
+  },
+  "periodWeek": "week",
+  "@periodWeek": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodMonth": "month",
+  "@periodMonth": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodYear": "year",
+  "@periodYear": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallCancelled": "The purchase wasn’t completed and nothing was charged.",
+  "@paywallCancelled": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallSuccessBody": "Your new features are on now, on all your devices.",
+  "@paywallSuccessBody": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallContinue": "Continue",
+  "@paywallContinue": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallPendingTitle": "Waiting for the payment",
+  "@paywallPendingTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallProcessing": "Confirming payment…",
+  "@paywallProcessing": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLater": "Maybe later",
+  "@paywallLater": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLikesTitle": "You’re out of likes for today",
+  "@paywallLikesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallMessagesTitle": "You’re out of conversation starters today",
+  "@paywallMessagesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallUndosTitle": "No undo left",
+  "@paywallUndosTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallComplimentsTitle": "You’re out of compliments this month",
+  "@paywallComplimentsTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodDays": "{days} days",
+  "@periodDays": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallSuccessTitle": "{plan} is on",
+  "@paywallSuccessTitle": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallLikesBody": "You’ve used your {count} daily likes on {plan}. They renew at {time}, or get more now.",
+  "@paywallLikesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMessagesBody": "You’ve used your {count} daily conversation starters on {plan}. They renew at {time}; your draft is kept.",
+  "@paywallMessagesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosBody": "You’ve used your {count} daily undos on {plan}. They renew at {time}.",
+  "@paywallUndosBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosLocked": "Undoing your last swipe isn’t part of {plan}.",
+  "@paywallUndosLocked": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallComplimentsBody": "You’ve used this month’s {count} compliments on {plan}. They renew on {date}.",
+  "@paywallComplimentsBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallTopPlan": "You’re on the top plan; your limits renew at {time}.",
+  "@paywallTopPlan": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }
