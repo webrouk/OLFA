@@ -2204,7 +2204,7 @@
       }
     }
   },
-  "navConsultations": "Consultations",
+  "navConsultations": "Advice",
   "@navConsultations": {
     "description": "Bottom bar / heart page / consultations search"
   },

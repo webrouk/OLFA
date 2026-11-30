@@ -17,13 +17,16 @@ import 'verification_ticks.dart';
 /// stays large and the card blends into the page. While it's dragged, a heart
 /// (like) or a broken heart (pass) grows in the middle of the photo.
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen});
+  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actionsInset = 0});
   final UserProfile profile;
 
   /// 0…1 while the card is dragged to the like side / the pass side.
   final double likeOpacity;
   final double passOpacity;
   final VoidCallback? onOpen;
+
+  /// Room left on the reading-start side for the action buttons that sit on the photo.
+  final double actionsInset;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -119,7 +122,7 @@ class _ProfileCardState extends State<ProfileCard> {
               // Heart / broken heart while dragging (decoration: the buttons say the same).
               Center(child: ExcludeSemantics(child: _SwipeMark(like: like, pass: pass))),
               PositionedDirectional(
-                start: 18,
+                start: 18 + widget.actionsInset,
                 end: 18,
                 bottom: 18,
                 child: Column(
