@@ -108,7 +108,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
   bool _submitted = false;
 
   /// One anchor per field, in screen order, to scroll to the first one that needs attention.
-  final _anchors = {for (final k in const ['name', 'city', 'marital', 'education', 'job', 'religion', 'timeline', 'bio', 'interests']) k: GlobalKey()};
+  final _anchors = {for (final k in const ['name', 'city', 'marital', 'education', 'job', 'religion', 'ethnicity', 'timeline', 'bio', 'interests']) k: GlobalKey()};
 
   Widget _at(String key, Widget child) => KeyedSubtree(key: _anchors[key], child: child);
 
@@ -137,6 +137,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
       'bio': ProfileValidators.bio(d.bio),
       'interests': d.interests.isEmpty ? 'required' : null,
       'religion': d.religion == null ? 'required' : (!d.religionValid ? 'consent' : null),
+      'ethnicity': d.ethnicityValid ? null : 'consent',
     };
     String? e(String k) => _submitted ? _err(l, errors[k]) : null;
     final valid = errors.values.every((v) => v == null);
@@ -204,6 +205,14 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
           onReligion: (v) => ctrl.update((x) => x.withReligion(v)),
           onSect: (v) => ctrl.update((x) => x.copyWith(sect: () => v)),
           onConsent: (v) => ctrl.update((x) => x.copyWith(religionConsent: v)),
+        ),
+        KeyedSubtree(key: _anchors['ethnicity'], child: const SizedBox.shrink()),
+        EthnicityField(
+          value: d.ethnicity,
+          consent: d.ethnicityConsent,
+          error: e('ethnicity') == null ? null : l.ethnicityConsentRequired,
+          onChanged: (v) => ctrl.update((x) => x.copyWith(ethnicity: () => v)),
+          onConsent: (v) => ctrl.update((x) => x.copyWith(ethnicityConsent: v)),
         ),
         if (widget.editMode)
           BodyMetricsFields(

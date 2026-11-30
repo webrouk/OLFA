@@ -35,6 +35,7 @@ class DiscoveryQuery {
   @ApiPropertyOptional({ description: 'paid · nationality ISO code' }) @IsOptional() @IsIn(ref.nationalities) nationality?: string;
   @ApiPropertyOptional({ description: 'comma-separated religion keys (all plans)' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(ref.religions, { each: true }) religions?: string[];
   @ApiPropertyOptional({ description: 'comma-separated "religion.sect" keys; must belong to the chosen religions' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(71, { each: true }) sects?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated ethnicity keys (all plans); members who did not share theirs are left out only when this is set' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsIn(ref.ethnicities, { each: true }) ethnicities?: string[];
   @ApiPropertyOptional({ enum: ['nearest', 'best'], description: 'nearest (default): closest first, then own country' }) @IsOptional() @IsIn(['nearest', 'best']) sort?: 'nearest' | 'best';
   @ApiPropertyOptional({ description: 'paid' }) @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100) minCompatibility?: number;
 }
@@ -172,6 +173,25 @@ export class LikesService {
       items: merged.map((x) => ({ kind: x.kind, at: x.at, compliment: x.compliment, matched: x.kind === 'LIKE' && m.has(x.to.id), profile: toPublicProfile(x.to, this.env.CDN_BASE_URL, { viewer }) })),
       limit: LIMIT,
     };
+  }
+
+  /**
+   * Who opened my profile: the newest 30 (the DB keeps no more). Everyone sees
+   * how many; the people themselves are a Premium feature (see_profile_viewers).
+   * Accounts that are gone, frozen or blocked either way are left out.
+   */
+  async viewers(userId: string) {
+    const LIMIT = 30;
+    const ent = await this.entitlements.forUser(userId);
+    const where = {
+      viewedId: userId,
+      viewer: { status: 'ACTIVE' as const, deletedAt: null, frozenAt: null, blocksMade: { none: { blockedId: userId } }, blocksReceived: { none: { blockerId: userId } }, profile: { isNot: null } },
+    };
+    const count = await this.prisma.profileView.count({ where });
+    if (!ent.seeProfileViewers) return { count, locked: true, items: [], limit: LIMIT };
+    const viewer = privacyOf(await this.prisma.userPrivacySettings.findUnique({ where: { userId } }));
+    const rows = await this.prisma.profileView.findMany({ where, orderBy: { viewedAt: 'desc' }, take: LIMIT, select: { viewedAt: true, viewer: { include: profileInclude } } });
+    return { count, locked: false, limit: LIMIT, items: rows.map((r) => ({ at: r.viewedAt, profile: toPublicProfile(r.viewer, this.env.CDN_BASE_URL, { viewer }) })) };
   }
 
   async received(userId: string, cursor?: string) {
@@ -322,6 +342,11 @@ export class MatchingController {
   @Get('swipes/recent')
   recent(@CurrentUser() u: AuthUser) {
     return this.likes.recent(u.id);
+  }
+
+  @Get('profile-views')
+  viewers(@CurrentUser() u: AuthUser) {
+    return this.likes.viewers(u.id);
   }
 
   @Get('likes/received')

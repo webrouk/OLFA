@@ -5,6 +5,7 @@ import { Queue } from 'bullmq';
 import { PrismaService } from '../../common/infra';
 import { NotificationsService } from '../notifications/notifications.module';
 import { StorageService } from '../media/storage.service';
+import { StorePricesService } from '../subscriptions/store-prices.service';
 
 export const RETENTION_QUEUE = 'retention';
 
@@ -27,6 +28,7 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly storage: StorageService,
+    private readonly storePrices: StorePricesService,
     @InjectQueue(RETENTION_QUEUE) private readonly queue: Queue,
   ) {
     super();
@@ -34,6 +36,8 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
 
   async onApplicationBootstrap() {
     await this.queue.upsertJobScheduler('sweep', { pattern: '7 * * * *' }, { name: 'sweep' });
+    // the stores adjust non-base storefront prices for exchange rates and taxes: mirror them daily
+    await this.queue.upsertJobScheduler('store-prices', { pattern: '23 4 * * *' }, { name: 'store-prices' });
   }
 
   private async sweepSubscriptions() {
@@ -52,7 +56,11 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     }
   }
 
-  async process() {
+  async process(job?: { name?: string }) {
+    if (job?.name === 'store-prices') {
+      await this.storePrices.sync();
+      return;
+    }
     const rows = await this.prisma.$queryRaw<RetentionRow[]>`SELECT * FROM olfa_run_retention(now())`;
     for (const r of rows) {
       if (r.action === 'warned' && r.user_id) {

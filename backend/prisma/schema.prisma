@@ -366,6 +366,8 @@ model User {
 
   selfieChallenges SelfieChallenge[]
   counselorProfileViews CounselorProfileView[] @relation("CounselorProfileViews")
+  profileViewsReceived ProfileView[]     @relation("ProfileViewed")
+  profileViewsMade     ProfileView[]     @relation("ProfileViewer")
   @@map("users")
 }
 
@@ -397,6 +399,9 @@ model UserProfile {
   religion          String?          @db.VarChar(30)
   sect              String?          @db.VarChar(40)
   religionConsentAt DateTime?        @map("religion_consent_at") @db.Timestamptz
+  /// Key from shared/reference/ethnicities.tsv; optional, stored only with explicit consent, never scored.
+  ethnicity          String?         @db.VarChar(40)
+  ethnicityConsentAt DateTime?       @map("ethnicity_consent_at") @db.Timestamptz
   latitude          Float? // rounded to 2 decimals (~1 km), never exposed
   longitude         Float?
   locationCountry   String?          @map("location_country") @db.Char(2)
@@ -713,8 +718,11 @@ model PlanProduct {
   /// Reference price for the dashboard and as a fallback label; the store price is what the user pays.
   referencePriceMinor Int?      @map("reference_price_minor")
   currency     String?          @db.Char(3)
+  /// Base storefront set in App Store Connect / Play Console (informational).
+  baseCountry  String?          @map("base_country") @db.Char(2)
   updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   plan         SubscriptionPlan @relation(fields: [planId], references: [id])
+  storePrices  StoreProductPrice[]
 
   @@unique([provider, productId])
   @@map("plan_products")
@@ -1766,3 +1774,43 @@ model CompatResult {
 
   @@map("compat_results")
 }
+
+// ───────────── Viewers, ethnicity, store prices (migration 20261201090000) ─────────────
+
+/// Who opened a member's profile: one row per viewer, newest 30 kept by a DB trigger.
+model ProfileView {
+  viewedId String   @map("viewed_id") @db.Uuid
+  viewerId String   @map("viewer_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  viewed   User     @relation("ProfileViewed", fields: [viewedId], references: [id], onDelete: Cascade)
+  viewer   User     @relation("ProfileViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([viewedId, viewerId])
+  @@index([viewedId, viewedAt(sort: Desc)], map: "profile_views_recent_idx")
+  @@index([viewerId], map: "profile_views_viewer_idx")
+  @@map("profile_views")
+}
+
+model Ethnicity {
+  key       String @id @db.VarChar(40)
+  groupKey  String @map("group_key") @db.VarChar(30)
+  nameEn    String @map("name_en") @db.VarChar(80)
+  nameAr    String @map("name_ar") @db.VarChar(80)
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@map("ethnicities")
+}
+
+/// Read-only copy of each storefront's price (synced from App Store Connect / Google Play).
+model StoreProductPrice {
+  planProductId String      @map("plan_product_id") @db.Uuid
+  country       String      @db.Char(2)
+  currency      String      @db.Char(3)
+  amountMinor   BigInt      @map("amount_minor")
+  syncedAt      DateTime    @default(now()) @map("synced_at") @db.Timestamptz
+  product       PlanProduct @relation(fields: [planProductId], references: [id], onDelete: Cascade)
+
+  @@id([planProductId, country])
+  @@map("store_product_prices")
+}
+

@@ -126,6 +126,13 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
         const SizedBox(height: 18),
         RangeFilter(label: l.height, unit: l.cm, min: 140, max: 220, defaultRange: (155, 185), value: _f.height, onChanged: (v) => setState(() => _f = _f.copyWith(height: () => v))),
         RangeFilter(label: l.weight, unit: l.kg, min: 40, max: 160, defaultRange: (50, 90), value: _f.weight, onChanged: (v) => setState(() => _f = _f.copyWith(weight: () => v))),
+        // Religion / sect and ethnicity: free for every plan; members who did not share them are left out only when one is chosen.
+        const SizedBox(height: 6),
+        Text(l.religion, style: context.type.inputLabel),
+        const SizedBox(height: 8),
+        ReligionFilter(religions: _f.religions, sects: _f.sects, onChanged: (r, x) => setState(() => _f = _f.copyWith(religions: r, sects: x))),
+        const SizedBox(height: 18),
+        EthnicityFilter(selected: _f.ethnicities, onChanged: (v) => setState(() => _f = _f.copyWith(ethnicities: v))),
         SectionLabel(
           l.advancedFilters,
           trailing: paid ? OlfaTag(l.planLabel(ent!.plan), style: OlfaTagStyle.accent) : OlfaTag('Plus', style: OlfaTagStyle.dark, icon: Icons.lock_outline_rounded),

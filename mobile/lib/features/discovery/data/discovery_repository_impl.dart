@@ -34,6 +34,7 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
           if (f.weight != null) ...{'weightMin': f.weight!.$1, 'weightMax': f.weight!.$2},
           if (f.religions.isNotEmpty) 'religions': f.religions.join(','),
           if (f.sects.isNotEmpty) 'sects': f.sects.join(','),
+          if (f.ethnicities.isNotEmpty) 'ethnicities': f.ethnicities.join(','),
         };
         final r = await _api.dio.get<Map<String, dynamic>>('/discovery', queryParameters: q);
         final list = (r.data!['items'] as List).map((j) => ApiMappers.profile(Map<String, dynamic>.from(j as Map))).toList();
@@ -76,6 +77,20 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
 
   @override
   Future<void> undo(String userId) => guard(() => _api.dio.post<void>('/undo', data: {'userId': userId}), quota: 'undos');
+
+  @override
+  Future<ProfileViewers> viewers() => guard(() async {
+        final r = await _api.dio.get<Map<String, dynamic>>('/profile-views');
+        final j = r.data!;
+        return ProfileViewers(
+          count: (j['count'] as num?)?.toInt() ?? 0,
+          locked: j['locked'] == true,
+          items: [
+            for (final x in (j['items'] as List? ?? const []).cast<Map<String, dynamic>>())
+              ProfileVisit(at: DateTime.parse(x['at'] as String), profile: ApiMappers.profile(x['profile'] as Map<String, dynamic>)),
+          ],
+        );
+      });
 }
 
 class DemoDiscoveryRepository implements DiscoveryRepository {
@@ -92,6 +107,8 @@ class DemoDiscoveryRepository implements DiscoveryRepository {
   Future<List<SwipeRecord>> recentSwipes() => _b.recentSwipes();
   @override
   Future<void> undo(String userId) => _b.undo(userId);
+  @override
+  Future<ProfileViewers> viewers() => _b.profileViewers();
 }
 
 final discoveryRepositoryProvider = Provider<DiscoveryRepository>(
@@ -102,3 +119,6 @@ final undoUseCaseProvider = Provider((ref) => UndoUseCase(ref.watch(discoveryRep
 
 /// My last 30 likes and passes (the heart page's "My activity" tab).
 final recentSwipesProvider = FutureProvider.autoDispose<List<SwipeRecord>>((ref) => ref.watch(discoveryRepositoryProvider).recentSwipes());
+
+/// Who opened my profile — the last 30 (the heart page's "Viewed you" tab; Premium).
+final profileViewersProvider = FutureProvider.autoDispose<ProfileViewers>((ref) => ref.watch(discoveryRepositoryProvider).viewers());

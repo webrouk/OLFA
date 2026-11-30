@@ -383,6 +383,7 @@ class _DetailsState extends ConsumerState<_Details> {
                           (l.occupation, occupationLabel(context, p.occupation)),
                           if (p.religion != null) (l.religion, religionLabel(context, p.religion)),
                           if (p.sect != null && sectLabel(context, p.religion, p.sect).isNotEmpty) (l.sect, sectLabel(context, p.religion, p.sect)),
+                          if (ethnicityLabel(context, p.ethnicity).isNotEmpty) (l.ethnicity, ethnicityLabel(context, p.ethnicity)),
                         ]),
                       ]),
                       card(_Section.marriage, [

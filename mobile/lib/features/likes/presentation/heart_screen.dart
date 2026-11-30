@@ -18,11 +18,11 @@ import '../../matching/data/matching_repository_impl.dart';
 import '../../matching/presentation/matches_screen.dart';
 import 'likes_screen.dart';
 
-enum HeartTab { likes, matches, activity }
+enum HeartTab { likes, matches, viewers, activity }
 
 /// The heart (round button of the member bar): everything about interest in
-/// one place — who liked you, your matches, and your own last 30 likes and
-/// passes. Tabs keep their scroll position; the dots say where something is new.
+/// one place — who liked you, your matches, who viewed your profile (Premium,
+/// the last 30) and your own last 30 likes and passes. Tabs keep their scroll position; the dots say where something is new.
 class HeartScreen extends ConsumerStatefulWidget {
   const HeartScreen({super.key, this.initial = HeartTab.likes});
   final HeartTab initial;
@@ -71,17 +71,167 @@ class _HeartScreenState extends ConsumerState<HeartScreen> with SingleTickerProv
           unselectedLabelColor: OlfaColors.textMuted,
           indicatorColor: OlfaColors.primary,
           indicatorSize: TabBarIndicatorSize.label,
+          // four tabs: scroll rather than squeeze the labels on small phones
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           labelStyle: context.type.bodyMedium.copyWith(fontWeight: FontWeight.w700),
           unselectedLabelStyle: context.type.bodyMedium,
-          tabs: [tab(l.likedYou, likes > 0), tab(l.screenMatches, newMatches > 0), tab(l.myActivity, false)],
+          tabs: [tab(l.likedYou, likes > 0), tab(l.screenMatches, newMatches > 0), tab(l.viewedYou, false), tab(l.myActivity, false)],
         ),
       ),
       body: TabBarView(
         controller: _tabs,
-        children: const [LikesScreen(embedded: true), MatchesScreen(embedded: true), _ActivityTab()],
+        children: const [LikesScreen(embedded: true), MatchesScreen(embedded: true), _ViewersTab(), _ActivityTab()],
       ),
     );
   }
+}
+
+/// Who opened my profile — the last 30, newest first. Everyone sees how many;
+/// the people themselves are a Premium feature. Visits made in incognito are
+/// never recorded.
+class _ViewersTab extends ConsumerStatefulWidget {
+  const _ViewersTab();
+  @override
+  ConsumerState<_ViewersTab> createState() => _ViewersTabState();
+}
+
+class _ViewersTabState extends ConsumerState<_ViewersTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    return AsyncView<ProfileViewers>(
+      value: ref.watch(profileViewersProvider),
+      onRetry: () => ref.invalidate(profileViewersProvider),
+      data: (v) {
+        if (v.count == 0) {
+          return EmptyState(icon: Icons.visibility_outlined, title: l.viewersEmptyTitle, body: l.viewersEmptyBody);
+        }
+        return RefreshIndicator(
+          color: OlfaColors.primary,
+          onRefresh: () => ref.refresh(profileViewersProvider.future),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, OlfaSize.navBarClearance(context)),
+            children: [
+              if (v.locked) ...[
+                _ViewersUpsell(count: v.count),
+                const SizedBox(height: 16),
+                // shapes only: who they are stays hidden until Premium
+                for (var i = 0; i < v.count.clamp(0, 6); i++) const _HiddenViewerRow(),
+              ] else ...[
+                Text(l.viewersNote, style: t.caption),
+                const SizedBox(height: 8),
+                for (final x in v.items) _ViewerRow(x: x),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ViewersUpsell extends StatelessWidget {
+  const _ViewersUpsell({required this.count});
+  final int count;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    return OlfaCard(
+      color: OlfaColors.black,
+      borderColor: OlfaColors.black,
+      padding: const EdgeInsets.all(18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(16)), child: const Icon(Icons.visibility_outlined, color: OlfaColors.white)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.viewersCount(count), style: t.h3.copyWith(color: OlfaColors.white)),
+              Text(l.viewersPremiumBody, style: t.caption.copyWith(color: OlfaColors.white.withValues(alpha: 0.75))),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        PrimaryButton(label: l.viewersUpgrade, onPressed: () => context.push(Routes.plans)),
+      ]),
+    );
+  }
+}
+
+class _HiddenViewerRow extends StatelessWidget {
+  const _HiddenViewerRow();
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Container(width: 52, height: 52, decoration: BoxDecoration(color: OlfaColors.gray, shape: BoxShape.circle), child: const Icon(Icons.lock_outline_rounded, color: OlfaColors.textMuted, size: 20)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(width: 120, height: 12, decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(6))),
+              const SizedBox(height: 8),
+              Container(width: 80, height: 10, decoration: BoxDecoration(color: OlfaColors.gray.withValues(alpha: 0.6), borderRadius: OlfaRadius.all(5))),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _ViewerRow extends StatelessWidget {
+  const _ViewerRow({required this.x});
+  final ProfileVisit x;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final p = x.profile;
+    final when = _whenLabel(context, l, x.at);
+    return Semantics(
+      button: true,
+      label: '${nameAge(context, p.name, p.age)}, $when',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: OlfaRadius.all(16),
+        onTap: () => context.pushOnce(Routes.profile(p.id), extra: p),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            OlfaAvatar(url: p.mainPhoto?.thumbUrl, size: 52),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p.name}  ${p.age}', style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(p.showLocation ? '${p.city} · $when' : when, style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ]),
+            ),
+            Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: OlfaColors.textMuted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+String _whenLabel(BuildContext context, AppLocalizations l, DateTime at0) {
+  final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' };
+  final at = at0.toLocal();
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
+  if (days <= 0) return DateFormat.jm(loc).format(at);
+  if (days == 1) return l.yesterday;
+  return DateFormat.MMMd(loc).format(at);
 }
 
 enum _ActivityFilter { all, likes, passes }

@@ -14,6 +14,7 @@ import { currencyExponent } from '../../domain/payments';
 import { appleSnapshot, classifyChange, deriveStatus, googleSnapshot, manageUrl, PlanLevel, resolveOwner, StoreSnapshot } from '../../domain/store-subscriptions';
 import { NotificationsService } from '../notifications/notifications.module';
 import { EntitlementsService } from '../quotas/quotas.module';
+import { StorePricesService } from './store-prices.service';
 import { StoreGateway } from './store.gateway';
 
 class AppleVerifyDto {
@@ -494,7 +495,25 @@ export class SubscriptionsController {
 @ApiTags('admin')
 @Controller('v1/admin')
 export class AdminSubscriptionsController {
-  constructor(private readonly subs: SubscriptionsService) {}
+  constructor(
+    private readonly subs: SubscriptionsService,
+    private readonly prices: StorePricesService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** Each storefront's price as published by App Store Connect / Google Play (read-only). */
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Get('store-prices')
+  storePrices() {
+    return this.prices.list();
+  }
+
+  /** Re-read the prices from the stores now (also runs daily in the worker). */
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @RateLimit(10, 3600) @Post('store-prices/sync') @HttpCode(200)
+  async syncStorePrices(@CurrentAdmin() a: AuthAdmin) {
+    const r = await this.prices.sync();
+    await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'plan.store_prices_sync', entityType: 'plan_product', entityId: 'all', after: { synced: r.synced.length, skipped: r.skipped.length } });
+    return r;
+  }
 
   @ApiBearerAuth() @RequirePermissions('plans.manage') @Get('catalog')
   catalog() {
@@ -532,5 +551,5 @@ export class AdminSubscriptionsController {
   }
 }
 
-@Module({ controllers: [SubscriptionsController, AdminSubscriptionsController], providers: [SubscriptionsService, StoreGateway] })
+@Module({ controllers: [SubscriptionsController, AdminSubscriptionsController], providers: [SubscriptionsService, StoreGateway, StorePricesService] })
 export class SubscriptionsModule {}

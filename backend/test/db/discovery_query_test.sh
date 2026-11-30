@@ -54,9 +54,9 @@ SQL
 
 QUERY=$(cat src/modules/matching/sql/candidates.sql)
 run(){ # countries [lat lng]
-  $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',$1,2,24,50,${2:-NULL},${3:-NULL})" | cut -d'|' -f2 | sort | tr '\n' ' '; }
+  $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',$1,2,24,50,${2:-NULL},${3:-NULL},'{}')" | cut -d'|' -f2 | sort | tr '\n' ' '; }
 ordered(){ # names in query order, viewer at lat/lng
-  $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,$1,$2)" | cut -d'|' -f2 | tr '\n' ' '; }
+  $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,$1,$2,'{}')" | cut -d'|' -f2 | tr '\n' ' '; }
 
 echo "discovery candidate query"
 got=$(run NULL)
@@ -71,7 +71,7 @@ echo "$got" | grep -qw pending && { echo "  ✓ new account awaiting review is l
 # nearest first: viewer in Dubai; 'ok' in Abu Dhabi (~123 km), 'pass_expired' in Dubai (~1 km), 'other_country' unknown location
 $PSQL -d "$DB" -c "UPDATE user_profiles SET latitude=24.45, longitude=54.38 WHERE display_name='ok'; UPDATE user_profiles SET latitude=25.21, longitude=55.27 WHERE display_name='pass_expired'" >/dev/null
 check "nearest candidates come first; unknown location last" "$(ordered 25.20 55.27)" "pass_expired ok pending other_country "
-check "distance is computed in SQL (km)" "$($PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,25.20,55.27)" | awk -F'|' '$2=="ok"{printf "%d", $19}')" "122"
+check "distance is computed in SQL (km)" "$($PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,25.20,55.27,'{}')" | awk -F'|' '$2=="ok"{printf "%d", $19}')" "122"
 
 echo "privacy, freeze, compliments"
 V=10000000-0000-0000-0000-000000000000
@@ -104,7 +104,7 @@ check "4th compliment refused with the quota key" "$got" "quota exceeded: compli
 check "next month starts fresh" "$($PSQL -d "$DB" -c "SELECT olfa_consume_quota('$OC','compliments',$M1,$M1 + interval '1 month',3)")" "2"
 got=$($PSQL -d "$DB" -c "UPDATE likes SET compliment = 'x' WHERE from_user_id = '$OK'" 2>&1 | grep -o 'likes_compliment_len')
 check "compliment length is checked by the database" "$got" "likes_compliment_len"
-plan=$($PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXPLAIN EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,NULL,NULL)" | head -1)
+plan=$($PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXPLAIN EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,NULL,NULL,'{}')" | head -1)
 [ -n "$plan" ] && { echo "  ✓ query plans successfully"; pass=$((pass+1)); }
 echo; echo "discovery tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -4,6 +4,7 @@ import '../../core/localization/generated/app_localizations.dart';
 import '../../core/theme/olfa_colors.dart';
 import '../../core/theme/olfa_spacing.dart';
 import '../../core/theme/olfa_typography.dart';
+import '../../core/widgets/buttons.dart';
 import '../../core/widgets/inputs.dart';
 import '../models/models.dart';
 import 'labels.dart';
@@ -451,5 +452,144 @@ class ReligionFilter extends StatelessWidget {
       const SizedBox(height: 6),
       Text(religions.isEmpty ? l.religionAny : l.religionFilterNote, style: context.type.caption),
     ]);
+  }
+}
+
+// ───────────── ethnicity ─────────────
+
+String ethnicityLabel(BuildContext context, String? key) => ethnicityByKey(key)?.label(langOf(context)) ?? '';
+
+List<_Option> _ethnicityOptions(String lang, {bool withUndisclosed = true}) => [
+      for (final g in kEthnicityGroups)
+        for (final e in g.items)
+          if (withUndisclosed || e.key != 'undisclosed') _Option(e.key, e.label(lang), group: g.label(lang)),
+    ];
+
+/// Optional ethnic origin, grouped by region and searchable, with the explicit
+/// consent the law requires for this kind of data. "Prefer not to say" needs
+/// no consent; it is never used for compatibility — only as a filter others choose.
+class EthnicityField extends StatelessWidget {
+  const EthnicityField({super.key, required this.value, required this.consent, required this.onChanged, required this.onConsent, this.error});
+  final String? value;
+  final bool consent;
+  final ValueChanged<String?> onChanged;
+  final ValueChanged<bool> onConsent;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _PickerField(
+        label: l.ethnicityOptional,
+        text: ethnicityByKey(value)?.label(lang),
+        error: error,
+        onTap: () async {
+          final v = await _pick(context, title: l.ethnicity, selected: value, options: [_Option(null, l.notSpecified), ..._ethnicityOptions(lang)]);
+          if (v != null) onChanged(v.isEmpty ? null : v);
+        },
+      ),
+      if (value != null && value != 'undisclosed')
+        Padding(padding: const EdgeInsets.only(top: 0, bottom: 14), child: OlfaCheck(value: consent, onChanged: onConsent, label: l.ethnicityConsent)),
+    ]);
+  }
+}
+
+/// Search filter: any number of ethnicities (none = any). Opens a grouped,
+/// searchable checklist.
+class EthnicityFilter extends StatelessWidget {
+  const EthnicityFilter({super.key, required this.selected, required this.onChanged});
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    final names = [for (final k in selected) ethnicityByKey(k)?.label(lang)].whereType<String>().toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _PickerField(
+        label: l.ethnicity,
+        text: names.isEmpty ? l.ethnicityAny : (names.length <= 2 ? names.join(listSeparator(lang)) : l.nSelected(names.length)),
+        onTap: () async {
+          final next = await showModalBottomSheet<Set<String>>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => _MultiPickerSheet(title: l.ethnicity, options: _ethnicityOptions(lang, withUndisclosed: false), selected: selected),
+          );
+          if (next != null) onChanged(next);
+        },
+      ),
+      if (selected.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ethnicityFilterNote, style: context.type.caption)),
+    ]);
+  }
+}
+
+class _MultiPickerSheet extends StatefulWidget {
+  const _MultiPickerSheet({required this.title, required this.options, required this.selected});
+  final String title;
+  final List<_Option> options;
+  final Set<String> selected;
+  @override
+  State<_MultiPickerSheet> createState() => _MultiPickerSheetState();
+}
+
+class _MultiPickerSheetState extends State<_MultiPickerSheet> {
+  String _q = '';
+  late final Set<String> _sel = {...widget.selected};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final q = _fold(_q.trim());
+    final list = q.isEmpty ? widget.options : widget.options.where((o) => _fold(o.label).contains(q)).toList();
+    return FractionallySizedBox(
+      heightFactor: 0.88,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(widget.title, style: context.type.h3)),
+              if (_sel.isNotEmpty) TextButton(onPressed: () => setState(_sel.clear), child: Text(l.clear)),
+            ]),
+            const SizedBox(height: 10),
+            TextField(onChanged: (v) => setState(() => _q = v), decoration: InputDecoration(hintText: l.searchList, prefixIcon: const Icon(Icons.search_rounded))),
+          ]),
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? Center(child: Text(l.noResults, style: context.type.bodyMedium.copyWith(color: OlfaColors.textMuted)))
+              : ListView.builder(
+                  itemCount: list.length,
+                  itemBuilder: (context, i) {
+                    final o = list[i];
+                    final prevGroup = i == 0 ? null : list[i - 1].group;
+                    final on = _sel.contains(o.value);
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (q.isEmpty && o.group != null && o.group != prevGroup)
+                        Padding(padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 6), child: Text(o.group!, style: context.type.caption.copyWith(fontWeight: FontWeight.w700))),
+                      CheckboxListTile(
+                        value: on,
+                        activeColor: OlfaColors.primary,
+                        controlAffinity: ListTileControlAffinity.trailing,
+                        title: Text(o.label, style: context.type.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+                        onChanged: (_) => setState(() => on ? _sel.remove(o.value) : _sel.add(o.value!)),
+                      ),
+                    ]);
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: PrimaryButton(label: _sel.isEmpty ? l.ethnicityAny : l.applyN(_sel.length), onPressed: () => Navigator.of(context).pop(_sel)),
+          ),
+        ),
+      ]),
+    );
   }
 }

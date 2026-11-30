@@ -45,6 +45,8 @@ export class CreateProfileDto {
   @ApiProperty({ example: 'islam', description: 'Key from shared/reference/religions.tsv ("undisclosed" keeps it private)' }) @IsIn(ref.religions) religion: string;
   @ApiPropertyOptional({ example: 'sunni', description: 'Must belong to the religion (validated by the API and a DB foreign key)' }) @IsOptional() @IsString() @MaxLength(40) sect?: string | null;
   @ApiPropertyOptional({ description: 'Explicit consent to store religion (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() religionConsent?: boolean;
+  @ApiPropertyOptional({ example: 'arab', description: 'Optional. Key from shared/reference/ethnicities.tsv ("undisclosed" keeps it private; null clears it)' }) @IsOptional() @IsIn(ref.ethnicities) ethnicity?: string | null;
+  @ApiPropertyOptional({ description: 'Explicit consent to store ethnicity (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() ethnicityConsent?: boolean;
   @ApiProperty() @IsString() @MinLength(20) @MaxLength(500) @Matches(NO_CONTACT, { message: 'contact details are not allowed in bio' }) bio: string;
   @ApiProperty({ type: [String], example: ['reading', 'travel'] })
   @IsArray() @ArrayUnique() @ArrayMaxSize(8) @IsString({ each: true }) interests: string[];

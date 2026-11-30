@@ -13,4 +13,7 @@ abstract interface class DiscoveryRepository {
 
   /// My last 30 likes and passes, newest first.
   Future<List<SwipeRecord>> recentSwipes();
+
+  /// The last 30 members who opened my profile (identities with Premium only).
+  Future<ProfileViewers> viewers();
 }

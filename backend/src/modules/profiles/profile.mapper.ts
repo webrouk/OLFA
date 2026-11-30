@@ -63,6 +63,7 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     weightKg: p.weightKg,
     religion: p.religion === 'undisclosed' ? null : p.religion,
     sect: p.religion === 'undisclosed' ? null : p.sect,
+    ethnicity: p.ethnicity === 'undisclosed' ? null : p.ethnicity,
     marriageTimeline: p.marriageTimeline,
     bio: underReview ? null : p.bio,
     interests: u.interests.map((i) => i.interest.key),

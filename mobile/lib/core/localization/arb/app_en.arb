@@ -2271,5 +2271,88 @@
   "consultNotEmergency": "Consultations aren’t emergency care; in an emergency, contact local emergency services.",
   "@consultNotEmergency": {
     "description": "Consultations page (members)"
+  },
+  "ethnicity": "Ethnicity",
+  "@ethnicity": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityOptional": "Ethnicity (optional)",
+  "@ethnicityOptional": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsent": "I agree that OLFA keeps my ethnicity on my profile, shown there and used only as a filter others choose — never in compatibility. I can remove it at any time.",
+  "@ethnicityConsent": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsentRequired": "Please confirm your consent to save your ethnicity, or choose “Prefer not to say”.",
+  "@ethnicityConsentRequired": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityAny": "Any ethnicity",
+  "@ethnicityAny": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityFilterNote": "Members who didn’t share theirs are left out while an ethnicity is chosen.",
+  "@ethnicityFilterNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "notSpecified": "Not specified",
+  "@notSpecified": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "nSelected": "{count} selected",
+  "@nSelected": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyN": "Apply ({count})",
+  "@applyN": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewedYou": "Viewed you",
+  "@viewedYou": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyTitle": "No visitors yet",
+  "@viewersEmptyTitle": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyBody": "When someone opens your profile they appear here. Only the last 30 visitors are kept.",
+  "@viewersEmptyBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersNote": "The last 30 people who opened your profile, newest first. People browsing in incognito don’t appear here.",
+  "@viewersNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersCount": "{count, plural, =1{1 person viewed your profile} other{{count} people viewed your profile}}",
+  "@viewersCount": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewersPremiumBody": "See who viewed your profile (the last 30) with Premium.",
+  "@viewersPremiumBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersUpgrade": "Upgrade to Premium",
+  "@viewersUpgrade": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "planSeeViewers": "See who viewed your profile (last 30)",
+  "@planSeeViewers": {
+    "description": "Heart page viewers / ethnicity"
   }
 }

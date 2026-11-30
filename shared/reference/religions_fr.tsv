@@ -1,21 +1,51 @@
 # key (religion or religion.sect)	français
 islam	Islam
 islam.sunni	Sunnite
-islam.shia	Chiite
+islam.shia	Chiite (duodécimain)
+islam.ismaili	Ismaélien
+islam.zaidi	Zaïdite
 islam.ibadi	Ibadite
+islam.alawite	Alaouite
+islam.sufi	Soufi
+islam.just_muslim	Musulman, sans école particulière
 islam.other	Autre / je préfère ne pas préciser
 christianity	Christianisme
 christianity.coptic_orthodox	Copte orthodoxe
-christianity.greek_orthodox	Grec orthodoxe
+christianity.greek_orthodox	Grec-orthodoxe (antiochien)
 christianity.syriac_orthodox	Syriaque orthodoxe
 christianity.armenian_orthodox	Arménien apostolique
-christianity.catholic	Catholique
+christianity.ethiopian_orthodox	Orthodoxe éthiopien Tewahedo
+christianity.eritrean_orthodox	Orthodoxe érythréen
+christianity.russian_orthodox	Orthodoxe russe / oriental
+christianity.assyrian_church_east	Église assyrienne de l’Orient
+christianity.catholic	Catholique romain (latin)
 christianity.maronite	Maronite
 christianity.melkite	Grec-catholique melkite
+christianity.coptic_catholic	Copte catholique
+christianity.syriac_catholic	Syriaque catholique
+christianity.armenian_catholic	Arménien catholique
+christianity.chaldean	Chaldéen catholique
 christianity.protestant	Protestant
 christianity.evangelical	Évangélique
+christianity.anglican	Anglican / épiscopalien
+christianity.lutheran	Luthérien
+christianity.presbyterian	Presbytérien
+christianity.baptist	Baptiste
+christianity.pentecostal	Pentecôtiste
+christianity.adventist	Adventiste du septième jour
 christianity.other	Autre / je préfère ne pas préciser
-druze	Druze
 judaism	Judaïsme
-other	Autre religion
+judaism.orthodox	Orthodoxe
+judaism.conservative	Massorti (conservateur)
+judaism.reform	Réformé
+judaism.other	Autre / je préfère ne pas préciser
+druze	Druze
+hinduism	Hindouisme
+sikhism	Sikhisme
+buddhism	Bouddhisme
+yazidism	Yézidisme
+mandaeism	Mandéisme (Sabéens)
+zoroastrianism	Zoroastrisme
+bahai	Foi bahá’íe
+other	Autre
 undisclosed	Je préfère ne pas le dire

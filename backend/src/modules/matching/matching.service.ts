@@ -31,6 +31,8 @@ export interface DiscoveryFilters {
   /** Free for every plan: religion and, under it, sects ("religion.sect"). */
   religions?: string[];
   sects?: string[];
+  /** Free for every plan; never part of the compatibility score. */
+  ethnicities?: string[];
   /** Height / weight ranges; members who left them empty are excluded only when a range is set. */
   heightMin?: number;
   heightMax?: number;
@@ -38,6 +40,30 @@ export interface DiscoveryFilters {
   weightMax?: number;
   minCompatibility?: number;
   sort?: 'nearest' | 'best';
+}
+
+/**
+ * The searcher's filters as the JSON object candidates.sql reads ($12): only
+ * the filters actually set, so an unused filter costs nothing. They run inside
+ * the SQL, before the pool limit, so a narrow filter finds every match (the
+ * TypeScript checks after the query stay as a second line of defence).
+ */
+export function searchFilterJson(f: DiscoveryFilters): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  const list = (k: string, v?: readonly string[]) => {
+    if (v?.length) o[k] = [...v];
+  };
+  if (f.nationality) o.nationality = f.nationality;
+  list('maritalStatuses', f.maritalStatuses);
+  list('educations', f.educations);
+  if (f.occupation) o.occupation = f.occupation;
+  if (f.city?.trim()) o.city = f.city.trim();
+  list('ethnicities', f.ethnicities);
+  list('religions', f.religions);
+  list('sects', f.sects);
+  list('interests', f.interests);
+  for (const k of ['heightMin', 'heightMax', 'weightMin', 'weightMax'] as const) if (f[k] != null) o[k] = f[k];
+  return o;
 }
 
 /** Inclusive range check; an empty value fails only when a bound is set. */
@@ -88,6 +114,7 @@ type CandidateRow = {
   weight_kg: number | null;
   religion: string | null;
   sect: string | null;
+  ethnicity: string | null;
   pref_religions: string[];
   pref_sects: string[];
   show_location: boolean;
@@ -207,6 +234,7 @@ export class MatchingService {
     const minPhotos = await this.settings.get('profile.minPhotos', 2);
     const cooldownH = await this.settings.get('matching.shownCooldownHours', 24);
     const pool = Math.min(400, f.limit * 20);
+    const search = searchFilterJson(f);
 
     const rows = await this.prisma.$queryRawUnsafe<CandidateRow[]>(
       CANDIDATES_SQL, // static SQL file; every value below is a bind parameter
@@ -221,6 +249,7 @@ export class MatchingService {
       pool,
       vp.latitude,
       vp.longitude,
+      JSON.stringify(search),
     );
 
     const candidates: Member[] = rows
@@ -232,6 +261,7 @@ export class MatchingService {
       .filter((r) => inRange(r.height_cm, f.heightMin, f.heightMax) && inRange(r.weight_kg, f.weightMin, f.weightMax))
       .filter((r) => !f.nationality || r.nationality === f.nationality)
       .filter((r) => religionAccepted(f.religions ?? [], f.sects ?? [], r.religion, r.sect))
+      .filter((r) => !f.ethnicities?.length || (!!r.ethnicity && f.ethnicities.includes(r.ethnicity)))
       .map((r) => ({
         profile: {
           id: r.id,

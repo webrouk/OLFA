@@ -53,6 +53,9 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         if (d.religion != null) 'religion': d.religion,
         if (d.religion != null) 'sect': d.religion == 'undisclosed' ? null : d.sect,
         if (d.religion != null && d.religion != 'undisclosed') 'religionConsent': d.religionConsent,
+        // optional; null clears it on edit, and is simply left out when creating
+        if (d.ethnicity != null || !create) 'ethnicity': d.ethnicity,
+        if (d.ethnicity != null && d.ethnicity != 'undisclosed') 'ethnicityConsent': d.ethnicityConsent,
         'bio': d.bio.trim(),
         'interests': d.interests.toList(),
         if (create) 'ageConfirmed': true,

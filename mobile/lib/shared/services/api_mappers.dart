@@ -36,6 +36,7 @@ abstract final class ApiMappers {
         weightKg: (j['weightKg'] as num?)?.toInt(),
         religion: j['religion'] as String?,
         sect: j['sect'] as String?,
+        ethnicity: j['ethnicity'] as String?,
         timeline: fromApiEnum(MarriageTimeline.values, j['marriageTimeline'], MarriageTimeline.notSure),
         bio: j['bio'] as String? ?? '',
         interests: (j['interests'] as List? ?? const []).cast<String>(),
@@ -112,6 +113,7 @@ abstract final class ApiMappers {
       advancedFilters: e['advanced_filters'] == true,
       seeWhoLikedYou: e['see_who_liked_you'] == true,
       priorityVisibility: e['priority_visibility'] == true,
+      seeProfileViewers: e['see_profile_viewers'] == true,
       storeProductId: products.isEmpty ? null : products.first['productId'] as String?,
       // the shortest active period (products arrive sorted by duration)
       durationDays: products.isEmpty ? 30 : (products.first['durationDays'] as num?)?.toInt() ?? 30,

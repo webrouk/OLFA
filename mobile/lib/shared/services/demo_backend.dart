@@ -212,6 +212,8 @@ class DemoBackend {
             .where((p) => f.minCompatibility == null || p.compatibility >= f.minCompatibility!)
             .where((p) => f.height == null || (p.heightCm != null && p.heightCm! >= f.height!.$1 && p.heightCm! <= f.height!.$2))
             .where((p) => f.weight == null || (p.weightKg != null && p.weightKg! >= f.weight!.$1 && p.weightKg! <= f.weight!.$2))
+            .where((p) => religionAccepted(f.religions, f.sects, p.religion, p.sect))
+            .where((p) => f.ethnicities.isEmpty || (p.ethnicity != null && f.ethnicities.contains(p.ethnicity)))
             .toList()
           // nearest first, unknown distance last
           ..sort((a, b) => (a.distanceKm ?? 1 << 30).compareTo(b.distanceKm ?? 1 << 30));
@@ -224,6 +226,15 @@ class DemoBackend {
         if (p.gender == myGender) throw const ServerFailure('not_found');
         return p;
       });
+
+  /// Demo: members who opened my profile (deterministic sample, newest first).
+  Future<ProfileViewers> profileViewers() => _call(() {
+        final others = _all().where((p) => p.gender != myGender && !_blocked.contains(p.id)).toList();
+        final now = DateTime.now();
+        final visits = [for (var i = 0; i < others.length; i++) ProfileVisit(profile: others[i], at: now.subtract(Duration(hours: 3 + i * 7)))].take(30).toList();
+        if (plan != PlanCode.premium) return ProfileViewers(count: visits.length, locked: true);
+        return ProfileViewers(count: visits.length, locked: false, items: visits);
+      }, ms: 250);
 
   /// Returns the created match, or null when the like is not mutual.
   int complimentsUsed = 0;
@@ -1290,6 +1301,10 @@ class DemoBackend {
       // stored as a reference key, like the server (labels come from reference_data)
       occupation: occupationByKey(jEn.toLowerCase().replaceAll(' ', '_'))?.key ?? (ar ? jAr : jEn),
       nationality: countryOrNull(iso)?.nationality,
+      // demo sample values (shared with consent in the demo story)
+      religion: id == 'd4' ? 'christianity' : 'islam',
+      sect: id == 'd4' ? 'greek_orthodox' : 'sunni',
+      ethnicity: id == 'd8' ? 'persian' : 'arab',
       // demo distances from Dubai, rounded like the server (≥1 km)
       distanceKm: const {'AE': 12, 'SA': 870, 'EG': 2420, 'JO': 2050, 'KW': 850, 'QA': 380, 'OM': 340, 'BH': 480}[iso] ?? (id.hashCode % 40 + 3),
       // demo sample values (deterministic per profile)
@@ -1334,3 +1349,16 @@ class _DemoConv {
   bool unmatchedByMe = false;
   RematchInfo? rematch;
 }
+
+/// Religion filter (same rule as the server): a sect list narrows only its own
+/// religion; "prefer not to say" is left out whenever a religion is chosen.
+bool religionAccepted(Set<String> religions, Set<String> sects, String? religion, String? sect) {
+  if (religions.isEmpty && sects.isEmpty) return true;
+  if (religion == null || religion == 'undisclosed') return false;
+  final sectRels = {for (final s in sects) s.split('.').first};
+  final relOk = religions.isEmpty ? sectRels.contains(religion) : religions.contains(religion);
+  if (!relOk) return false;
+  if (!sectRels.contains(religion)) return true;
+  return sect != null && sects.contains('$religion.$sect');
+}
+

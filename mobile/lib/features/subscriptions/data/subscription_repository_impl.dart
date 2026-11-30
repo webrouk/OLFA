@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/failure.dart';
@@ -92,7 +94,11 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<List<PlanInfo>> plans({bool professional = false}) async {
     final plans = await guard(() async {
-      final r = await _api.dio.get<List<dynamic>>('/plans', queryParameters: {if (professional) 'audience': 'PROFESSIONAL'}, options: ApiClient.public());
+      // The store's price for the buyer's storefront is what is shown and paid;
+      // the country only picks the matching fallback label (synced store price).
+      final country = PlatformDispatcher.instance.locale.countryCode;
+      final r = await _api.dio.get<List<dynamic>>('/plans',
+          queryParameters: {if (professional) 'audience': 'PROFESSIONAL', if (country != null && country.length == 2) 'country': country}, options: ApiClient.public());
       return r.data!.map((j) => ApiMappers.plan(Map<String, dynamic>.from(j as Map))).toList();
     });
     // Prices are the store's localized prices — never hard-coded.

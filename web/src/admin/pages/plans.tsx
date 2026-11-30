@@ -55,6 +55,7 @@ const MEMBER_KEYS: [string, 'number' | 'boolean'][] = [
   ['daily_undos', 'number'],
   ['advanced_filters', 'boolean'],
   ['see_who_liked_you', 'boolean'],
+  ['see_profile_viewers', 'boolean'],
   ['priority_visibility', 'boolean'],
 ];
 const PRO_KEYS: [string, 'number' | 'boolean'][] = [
@@ -249,6 +250,99 @@ function Products({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
         </Btn>
       </div>
       <p className="muted small">{t('sm.productIdHint')}</p>
+    </>
+  );
+}
+
+// ───────────── prices by country (read-only mirror of the stores) ─────────────
+
+type StoreRow = { country: string; currency: string; amountMinor: number; syncedAt: string };
+type PricedProduct = Product & { baseCountry: string | null; plan: { code: string }; storePrices: StoreRow[] };
+type SyncResult = { synced: { productId: string; provider: string; storefronts: number }[]; skipped: { productId: string; provider: string; reason: string }[] };
+
+function StorePrices() {
+  const { t, lang } = useT();
+  const f = useFmt();
+  const act = useAction();
+  const load = useLoad(() => GET<PricedProduct[]>('store-prices'));
+  const [q, setQ] = useState('');
+  const [last, setLast] = useState<SyncResult | null>(null);
+  const names = new Intl.DisplayNames([lang], { type: 'region' });
+  const match = (r: StoreRow) => {
+    const s = q.trim().toLowerCase();
+    return !s || r.country.toLowerCase() === s || r.currency.toLowerCase().includes(s) || (names.of(r.country) ?? '').toLowerCase().includes(s);
+  };
+  return (
+    <>
+      <p className="muted small">{t('sm.storePricesNote')}</p>
+      <div className="filters">
+        <input type="search" style={{ flex: '1 1 240px', width: 'auto' }} placeholder={t('sm.searchCountry')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('sm.searchCountry')} />
+        <Btn
+          disabled={act.busy}
+          onClick={async () => {
+            let r: SyncResult | null = null;
+            if (await act.run(async () => (r = await POST<SyncResult>('store-prices/sync', {})), t('sm.syncDone'))) {
+              setLast(r);
+              load.reload();
+            }
+          }}
+        >
+          {t('sm.syncNow')}
+        </Btn>
+      </div>
+      {last && last.skipped.length > 0 && (
+        <div className="note" role="status">
+          <b>{t('sm.skipped')}:</b> {last.skipped.map((s) => `${s.provider} ${s.productId} — ${s.reason}`).join(' · ')}
+        </div>
+      )}
+      <View load={load}>
+        {(rows) => (
+          <div className="stack">
+            {rows.map((p) => {
+              const list = p.storePrices.filter(match);
+              const synced = p.storePrices.reduce<string | null>((m, r) => (!m || r.syncedAt > m ? r.syncedAt : m), null);
+              return (
+                <section key={p.id} className="card">
+                  <h3 style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Badge>{p.plan.code}</Badge> <span dir="ltr">{p.productId}</span> <span className="muted small">{p.provider === 'APPLE' ? 'App Store' : 'Google Play'} · {t(('sm.d' + p.durationDays) as Key)}</span>
+                  </h3>
+                  {p.storePrices.length === 0 ? (
+                    <p className="muted small">{t('sm.noStorePrices')}</p>
+                  ) : (
+                    <>
+                      <p className="muted small">
+                        {f.num(p.storePrices.length)} {t('sm.storefronts')} · {t('sm.lastSync')}: {f.date(synced)}
+                      </p>
+                      <div style={{ maxHeight: 360, overflow: 'auto' }}>
+                        <table className="table compact">
+                          <thead>
+                            <tr>
+                              <th>{t('sm.country')}</th>
+                              <th>{t('sm.currency')}</th>
+                              <th>{t('sm.refPrice')}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {list.map((r) => (
+                              <tr key={r.country}>
+                                <td>
+                                  {names.of(r.country)} <span className="muted small" dir="ltr">({r.country})</span>
+                                </td>
+                                <td dir="ltr">{r.currency}</td>
+                                <td dir="ltr">{f.money(r.amountMinor, r.currency)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </View>
     </>
   );
 }
@@ -455,14 +549,14 @@ function Subscriptions() {
 
 export function PlansPage() {
   const { t } = useT();
-  const [tab, setTab] = useState<'plans' | 'features' | 'subs'>('plans');
+  const [tab, setTab] = useState<'plans' | 'features' | 'prices' | 'subs'>('plans');
   const load = useLoad(() => GET<Plan[]>('catalog'));
   const group = (plans: Plan[], pro: boolean) => plans.filter((p) => (pro ? p.code === 'FREE' || p.audience === 'PROFESSIONAL' : p.audience === 'MEMBER'));
   return (
     <Page title={t('nav.plans')}>
       <p className="muted">{t('plans.intro')}</p>
       <div className="tabs" role="tablist">
-        {(['plans', 'features', 'subs'] as const).map((k) => (
+        {(['plans', 'features', 'prices', 'subs'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
             {t(('sm.tab.' + k) as Key)}
           </button>
@@ -470,6 +564,8 @@ export function PlansPage() {
       </div>
       {tab === 'subs' ? (
         <Subscriptions />
+      ) : tab === 'prices' ? (
+        <StorePrices />
       ) : (
         <View load={load}>
           {(plans) => (

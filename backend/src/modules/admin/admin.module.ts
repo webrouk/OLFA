@@ -72,6 +72,7 @@ const FEATURE_KEYS: Record<string, 'number' | 'boolean'> = {
   daily_undos: 'number',
   advanced_filters: 'boolean',
   see_who_liked_you: 'boolean',
+  see_profile_viewers: 'boolean',
   incognito: 'boolean',
   priority_visibility: 'boolean',
   show_ads: 'boolean', // Free plan only — refused for paid plans here and by a DB trigger

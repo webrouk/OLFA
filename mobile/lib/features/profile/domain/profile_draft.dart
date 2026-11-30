@@ -31,6 +31,8 @@ class ProfileDraft {
     this.religion,
     this.sect,
     this.religionConsent = false,
+    this.ethnicity,
+    this.ethnicityConsent = false,
     this.prefReligions = const {},
     this.prefSects = const {},
   });
@@ -43,6 +45,12 @@ class ProfileDraft {
   final String? religion;
   final String? sect;
   final bool religionConsent;
+
+  /// Optional ethnic origin (shared/reference/ethnicities.tsv) and the explicit
+  /// consent to store it ("undisclosed" needs none). Never used in scores.
+  final String? ethnicity;
+  final bool ethnicityConsent;
+  bool get ethnicityValid => ethnicity == null || ethnicity == 'undisclosed' || ethnicityConsent;
 
   /// Partner preference: accepted religions and "religion.sect" keys (empty = any).
   final Set<String> prefReligions;
@@ -119,6 +127,8 @@ class ProfileDraft {
     String? Function()? religion,
     String? Function()? sect,
     bool? religionConsent,
+    String? Function()? ethnicity,
+    bool? ethnicityConsent,
     Set<String>? prefReligions,
     Set<String>? prefSects,
   }) =>
@@ -151,6 +161,8 @@ class ProfileDraft {
         religion: religion != null ? religion() : this.religion,
         sect: sect != null ? sect() : this.sect,
         religionConsent: religionConsent ?? this.religionConsent,
+        ethnicity: ethnicity != null ? ethnicity() : this.ethnicity,
+        ethnicityConsent: ethnicityConsent ?? this.ethnicityConsent,
         prefReligions: prefReligions ?? this.prefReligions,
         prefSects: prefSects ?? this.prefSects,
       );
@@ -181,6 +193,8 @@ class ProfileDraft {
         religion: p.religion ?? 'undisclosed',
         sect: p.sect,
         religionConsent: p.religion != null,
+        ethnicity: p.ethnicity,
+        ethnicityConsent: p.ethnicity != null,
       );
 }
 
@@ -242,6 +256,8 @@ abstract final class ProfileDraftCodec {
         'religion': d.religion,
         'sect': d.sect,
         'religionConsent': d.religionConsent,
+        'ethnicity': d.ethnicity,
+        'ethnicityConsent': d.ethnicityConsent,
         'prefReligions': d.prefReligions.toList(),
         'prefSects': d.prefSects.toList(),
       };
@@ -283,6 +299,8 @@ abstract final class ProfileDraftCodec {
         religion: j['religion'] as String?,
         sect: j['sect'] as String?,
         religionConsent: j['religionConsent'] == true,
+        ethnicity: j['ethnicity'] as String?,
+        ethnicityConsent: j['ethnicityConsent'] == true,
         prefReligions: list<String>(j['prefReligions']).toSet(),
         prefSects: list<String>(j['prefSects']).toSet(),
       );

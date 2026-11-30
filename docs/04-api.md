@@ -291,3 +291,11 @@ Licensed professionals have their own account area: no Discovery, likes, member 
 - `GET /v1/counselors?q=` — part of the counselor's display name (case-insensitive; `%` and `_` match literally), with the other filters.
 - `GET /v1/counselors?sort=recommended|rating|experience` — `recommended` (default) = boost, rating, number of ratings; `rating` = rating, number of ratings; `experience` = years of experience, rating. Ties end on id. `nextCursor` carries the sort; a cursor from another sort restarts from the top.
 - **Opposite gender only:** `GET /v1/profiles/:id` answers `404` when the viewer has the same gender; a like or pass between two people of the same gender is refused by a DB trigger (`P0079` → `NOT_ELIGIBLE`).
+
+## v0.24 additions
+- `GET /v1/profile-views` → `{ count, locked, limit: 30, items: [{ at, profile }] }`. Everyone gets `count`; `items` only with the plan feature `see_profile_viewers` (Premium; editable in the dashboard). Opening a profile (`GET /v1/profiles/:id`) records one view per viewer (newest 30 kept by a DB trigger); viewers in incognito are not recorded.
+- Profile: `ethnicity` (key from `shared/reference/ethnicities.tsv`, `null` clears it) + `ethnicityConsent` (required unless `undisclosed`, enforced by a DB check). Public profiles return `ethnicity` (null when undisclosed). Religions/sects: 13 religions, 37 sects (keys stable).
+- `GET /v1/discovery?ethnicities=a,b` (all plans). All search filters (nationality, religion/sects, ethnicity, marital status, education, occupation, city, height/weight, interests) now run inside the candidate SQL before the pool limit (bound JSON `$12`, gender-led indexes), so a narrow filter finds every matching account; the TypeScript checks remain as a second line.
+- `GET /v1/plans?country=XX` → per product `referencePriceMinor`, `currency`, `priceCountry` (the storefront's synced price, else the base price). See `docs/PRICING.md`.
+- Admin: `GET /v1/admin/store-prices`, `POST /v1/admin/store-prices/sync` (`plans.manage`).
+

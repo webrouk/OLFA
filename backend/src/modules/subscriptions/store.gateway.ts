@@ -2,7 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
-import { appStoreApiJwt, googleServiceJwt, JwsError, verifyAppleJws } from '../../domain/apple-jws';
+import { appStoreApiJwt, appStoreConnectJwt, googleServiceJwt, JwsError, verifyAppleJws } from '../../domain/apple-jws';
+import { currentApplePrices, googleMoneyToMinor, StorefrontPrice } from '../../domain/store-prices';
+import ref from '../../reference/reference.json';
 import { AppleRenewalInfo, AppleTransaction, GoogleSubscriptionV2 } from '../../domain/store-subscriptions';
 
 /** App Store Server Notifications V2 (decoded). */
@@ -118,6 +120,71 @@ export class StoreGateway {
     if (res.status === 404 || res.status === 410) throw new AppError(ErrorCode.STORE_VERIFICATION_FAILED, 'unknown purchase token');
     if (!res.ok) throw new AppError(ErrorCode.STORE_VERIFICATION_FAILED, `Play API ${res.status}`);
     return (await res.json()) as GoogleSubscriptionV2;
+  }
+
+  // ── Storefront prices (read-only; prices are set in the store consoles) ──
+
+  get canReadApplePrices() {
+    return !!(this.env.ASC_ISSUER_ID && this.env.ASC_KEY_ID && this.env.ASC_PRIVATE_KEY && this.env.ASC_APP_ID);
+  }
+  get canReadGooglePrices() {
+    return !!(this.env.GOOGLE_PACKAGE_NAME && this.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  }
+
+  private async asc<T>(path: string): Promise<T> {
+    const jwt = appStoreConnectJwt({ issuerId: this.env.ASC_ISSUER_ID!, keyId: this.env.ASC_KEY_ID!, privateKeyPem: this.env.ASC_PRIVATE_KEY!.replace(/\\n/g, '\n') });
+    const res = await fetch(path.startsWith('http') ? path : `https://api.appstoreconnect.apple.com${path}`, { headers: { Authorization: `Bearer ${jwt}` } });
+    if (!res.ok) throw new AppError(ErrorCode.INTERNAL, `App Store Connect API ${res.status}`);
+    return (await res.json()) as T;
+  }
+
+  /** Every storefront's current price of an auto-renewable subscription (App Store Connect API). */
+  async appleSubscriptionPrices(productId: string): Promise<StorefrontPrice[]> {
+    type Doc = { data: { id: string; type: string; attributes?: Record<string, unknown>; relationships?: Record<string, { data?: { id: string; type: string } }> }[]; included?: { id: string; type: string; attributes?: Record<string, unknown> }[]; links?: { next?: string } };
+    // find the subscription's App Store Connect id from its product id
+    let subId: string | undefined;
+    for (let url: string | undefined = `/v1/apps/${encodeURIComponent(this.env.ASC_APP_ID!)}/subscriptionGroups?include=subscriptions&limit=50&limit[subscriptions]=50`; url && !subId; ) {
+      const doc = await this.asc<Doc>(url);
+      subId = doc.included?.find((x) => x.type === 'subscriptions' && x.attributes?.productId === productId)?.id;
+      url = doc.links?.next;
+    }
+    if (!subId) throw new AppError(ErrorCode.NOT_FOUND, `No App Store subscription with product id ${productId}`);
+    const entries: { territory: string; currency: string; customerPrice: string; startDate: string | null }[] = [];
+    for (let url: string | undefined = `/v1/subscriptions/${subId}/prices?include=subscriptionPricePoint,territory&limit=200`; url; ) {
+      const doc = await this.asc<Doc>(url);
+      const inc = new Map((doc.included ?? []).map((x) => [`${x.type}:${x.id}`, x.attributes ?? {}]));
+      for (const p of doc.data) {
+        const t = p.relationships?.territory?.data;
+        const pp = p.relationships?.subscriptionPricePoint?.data;
+        if (!t || !pp) continue;
+        const currency = inc.get(`territories:${t.id}`)?.currency as string | undefined;
+        const customerPrice = inc.get(`subscriptionPricePoints:${pp.id}`)?.customerPrice as string | undefined;
+        if (currency && customerPrice) entries.push({ territory: t.id, currency, customerPrice, startDate: (p.attributes?.startDate as string | null) ?? null });
+      }
+      url = doc.links?.next;
+    }
+    return currentApplePrices(entries, ref.alpha3 as Record<string, string>);
+  }
+
+  /**
+   * Every region's price of a Google Play subscription base plan. The product
+   * id is the subscription id, or "subscriptionId:basePlanId" to pick a base plan
+   * (else the first active one).
+   */
+  async googleSubscriptionPrices(productId: string): Promise<StorefrontPrice[]> {
+    const [subId, basePlanId] = productId.split(':');
+    const res = await fetch(this.gp(`subscriptions/${encodeURIComponent(subId)}`), { headers: { Authorization: `Bearer ${await this.googleAccessToken()}` } });
+    if (!res.ok) throw new AppError(ErrorCode.INTERNAL, `Play API ${res.status}`);
+    const sub = (await res.json()) as { basePlans?: { basePlanId: string; state?: string; regionalConfigs?: { regionCode: string; newSubscriberAvailability?: boolean; price?: { currencyCode: string; units?: string; nanos?: number } }[] }[] };
+    const plan = (sub.basePlans ?? []).find((b) => (basePlanId ? b.basePlanId === basePlanId : b.state === 'ACTIVE'));
+    if (!plan) throw new AppError(ErrorCode.NOT_FOUND, `No base plan for ${productId}`);
+    const out: StorefrontPrice[] = [];
+    for (const r of plan.regionalConfigs ?? []) {
+      if (!r.price || r.newSubscriberAvailability === false) continue;
+      const amountMinor = googleMoneyToMinor(r.price);
+      if (amountMinor != null) out.push({ country: r.regionCode.toUpperCase(), currency: r.price.currencyCode.toUpperCase(), amountMinor });
+    }
+    return out.sort((a, b) => a.country.localeCompare(b.country));
   }
 
   /** Must happen within 3 days of purchase or Google refunds it automatically. */

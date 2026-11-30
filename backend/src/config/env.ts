@@ -54,6 +54,11 @@ const schema = z.object({
   APPLE_ISSUER_ID: z.string().optional(), // App Store Server API (optional: refresh on restore)
   APPLE_KEY_ID: z.string().optional(),
   APPLE_PRIVATE_KEY: z.string().optional(), // .p8 PEM, from the secret manager
+  // App Store Connect API (team key, read access to app pricing) — syncs storefront prices
+  ASC_ISSUER_ID: z.string().optional(),
+  ASC_KEY_ID: z.string().optional(),
+  ASC_PRIVATE_KEY: z.string().optional(), // .p8 PEM, from the secret manager
+  ASC_APP_ID: z.string().optional(), // the app's Apple ID (numeric) in App Store Connect
   // Google Play (subscriptions)
   GOOGLE_PACKAGE_NAME: z.string().optional(),
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().optional(), // service account with "View financial data / Manage orders"

@@ -36,6 +36,7 @@ class SubscriptionCard extends StatelessWidget {
       l.planStartersPerDay(plan.dailyMessages),
       plan.code == PlanCode.free ? l.planBasicFilters : (plan.code == PlanCode.plus ? l.planExtraFilters : l.planAllFilters),
       if (plan.seeWhoLikedYou) l.planSeeLikes,
+      if (plan.seeProfileViewers) l.planSeeViewers,
       if (plan.dailyUndos > 0) l.planUndos(plan.dailyUndos),
       if (plan.priorityVisibility) l.planPriority,
     ];

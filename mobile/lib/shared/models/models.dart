@@ -137,8 +137,12 @@ class UserProfile {
     this.underReview = false,
     this.religion,
     this.sect,
+    this.ethnicity,
     this.managedBy,
   });
+
+  /// Key from shared/reference/ethnicities.tsv; null when not shared.
+  final String? ethnicity;
 
   /// Set when a relative or trusted person runs this account for its owner:
   /// only the relation is public ("Managed by her father").
@@ -360,6 +364,7 @@ class PlanInfo {
     required this.advancedFilters,
     required this.seeWhoLikedYou,
     required this.priorityVisibility,
+    this.seeProfileViewers = false,
     this.storeProductId,
     this.localizedPrice,
     this.directoryBoost = 0,
@@ -399,6 +404,7 @@ class PlanInfo {
         advancedFilters: advancedFilters,
         seeWhoLikedYou: seeWhoLikedYou,
         priorityVisibility: priorityVisibility,
+        seeProfileViewers: seeProfileViewers,
         storeProductId: productId ?? storeProductId,
         localizedPrice: price ?? localizedPrice,
         directoryBoost: directoryBoost,
@@ -423,6 +429,9 @@ class PlanInfo {
   final bool advancedFilters;
   final bool seeWhoLikedYou;
   final bool priorityVisibility;
+
+  /// Premium: who opened your profile (the last 30).
+  final bool seeProfileViewers;
   final String? storeProductId;
   final String? localizedPrice; // from StoreKit / Play Billing, never hard-coded
 }
@@ -456,7 +465,12 @@ class DiscoverFilters {
     this.weight,
     this.religions = const {},
     this.sects = const {},
+    this.ethnicities = const {},
   });
+
+  /// Free for every plan; never part of the compatibility score. Members who
+  /// did not share theirs are left out only when this is set.
+  final Set<String> ethnicities;
 
   /// Free for every plan. Sects are "religion.sect" and narrow only their own religion.
   final Set<String> religions;
@@ -495,6 +509,7 @@ class DiscoverFilters {
       height != null,
       weight != null,
       religions.isNotEmpty || sects.isNotEmpty,
+      ethnicities.isNotEmpty,
     ].where((x) => x).length;
   }
 
@@ -523,6 +538,7 @@ class DiscoverFilters {
     (int, int)? Function()? weight,
     Set<String>? religions,
     Set<String>? sects,
+    Set<String>? ethnicities,
   }) =>
       DiscoverFilters(
         scope: scope ?? this.scope,
@@ -540,6 +556,7 @@ class DiscoverFilters {
         weight: weight != null ? weight() : this.weight,
         religions: religions ?? this.religions,
         sects: sects ?? this.sects,
+        ethnicities: ethnicities ?? this.ethnicities,
       );
 
   Map<String, dynamic> toQuery() => {
@@ -1540,3 +1557,20 @@ class SwipeRecord {
   final bool matched;
   final String? compliment;
 }
+
+/// One member who opened my profile (heart page, "Viewed you"; Premium).
+class ProfileVisit {
+  const ProfileVisit({required this.profile, required this.at});
+  final UserProfile profile;
+  final DateTime at;
+}
+
+/// The last 30 people who viewed my profile. Everyone sees [count]; the
+/// people themselves need Premium ([locked] = false).
+class ProfileViewers {
+  const ProfileViewers({required this.count, required this.locked, this.items = const []});
+  final int count;
+  final bool locked;
+  final List<ProfileVisit> items;
+}
+

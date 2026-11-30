@@ -92,4 +92,36 @@ void main() {
       expect(byYears[i - 1].yearsExperience >= byYears[i].yearsExperience, isTrue);
     }
   });
+
+  test('who viewed my profile: count for everyone, people only with Premium', () async {
+    b.plan = PlanCode.free;
+    final free = await b.profileViewers();
+    expect(free.locked, isTrue);
+    expect(free.items, isEmpty);
+    expect(free.count, greaterThan(0));
+    b.plan = PlanCode.premium;
+    final premium = await b.profileViewers();
+    expect(premium.locked, isFalse);
+    expect(premium.items.length, premium.count);
+    expect(premium.items.length, lessThanOrEqualTo(30));
+    expect(premium.items.every((v) => v.profile.gender != b.myGender), isTrue);
+  });
+
+  test('ethnicity and religion filters narrow discovery', () async {
+    b.plan = PlanCode.premium;
+    b.myGender = Gender.female;
+    final persian = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80, ethnicities: {'persian'}));
+    expect(persian.map((p) => p.id), ['d8']);
+    b.myGender = Gender.male;
+    final christian = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80, religions: {'christianity'}, sects: {'christianity.greek_orthodox'}));
+    expect(christian.map((p) => p.id), ['d4']);
+  });
+
+  test('religion rule: a sect narrows only its own religion', () {
+    expect(religionAccepted({}, {}, null, null), isTrue);
+    expect(religionAccepted({'islam'}, {}, 'undisclosed', null), isFalse);
+    expect(religionAccepted({'islam', 'christianity'}, {'islam.sunni'}, 'christianity', 'maronite'), isTrue);
+    expect(religionAccepted({'islam'}, {'islam.sunni'}, 'islam', 'shia'), isFalse);
+  });
 }
+

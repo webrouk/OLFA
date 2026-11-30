@@ -675,28 +675,166 @@ class Sect {
 const kReligions = <Religion>[
   Religion('islam', 'Islam', 'الإسلام', 'Islam'),
   Religion('christianity', 'Christianity', 'المسيحية', 'Christianisme'),
-  Religion('druze', 'Druze', 'الدرزية', 'Druze'),
   Religion('judaism', 'Judaism', 'اليهودية', 'Judaïsme'),
-  Religion('other', 'Other', 'ديانة أخرى', 'Autre religion'),
+  Religion('druze', 'Druze', 'الدرزية', 'Druze'),
+  Religion('hinduism', 'Hinduism', 'الهندوسية', 'Hindouisme'),
+  Religion('sikhism', 'Sikhism', 'السيخية', 'Sikhisme'),
+  Religion('buddhism', 'Buddhism', 'البوذية', 'Bouddhisme'),
+  Religion('yazidism', 'Yazidism', 'الإيزيدية', 'Yézidisme'),
+  Religion('mandaeism', 'Mandaeism (Sabians)', 'الصابئة المندائية', 'Mandéisme (Sabéens)'),
+  Religion('zoroastrianism', 'Zoroastrianism', 'الزرادشتية', 'Zoroastrisme'),
+  Religion('bahai', 'Baháʼí Faith', 'البهائية', 'Foi bahá’íe'),
+  Religion('other', 'Other', 'ديانة أخرى', 'Autre'),
   Religion('undisclosed', 'Prefer not to say', 'أفضّل عدم الإفصاح', 'Je préfère ne pas le dire'),
 ];
 
 const kSects = <Sect>[
   Sect('islam', 'sunni', 'Sunni', 'سنّي', 'Sunnite'),
-  Sect('islam', 'shia', 'Shia', 'شيعي', 'Chiite'),
+  Sect('islam', 'shia', 'Shia (Twelver)', 'شيعي (اثنا عشري)', 'Chiite (duodécimain)'),
+  Sect('islam', 'ismaili', 'Ismaili', 'إسماعيلي', 'Ismaélien'),
+  Sect('islam', 'zaidi', 'Zaydi', 'زيدي', 'Zaïdite'),
   Sect('islam', 'ibadi', 'Ibadi', 'إباضي', 'Ibadite'),
+  Sect('islam', 'alawite', 'Alawite', 'علوي', 'Alaouite'),
+  Sect('islam', 'sufi', 'Sufi', 'صوفي', 'Soufi'),
+  Sect('islam', 'just_muslim', 'Just Muslim (no specific school)', 'مسلم دون مذهب محدد', 'Musulman, sans école particulière'),
   Sect('islam', 'other', 'Other / prefer not to say', 'أخرى / أفضّل عدم التحديد', 'Autre / je préfère ne pas préciser'),
   Sect('christianity', 'coptic_orthodox', 'Coptic Orthodox', 'قبطي أرثوذكسي', 'Copte orthodoxe'),
-  Sect('christianity', 'greek_orthodox', 'Greek Orthodox', 'روم أرثوذكس', 'Grec orthodoxe'),
+  Sect('christianity', 'greek_orthodox', 'Greek (Antiochian) Orthodox', 'روم أرثوذكس', 'Grec-orthodoxe (antiochien)'),
   Sect('christianity', 'syriac_orthodox', 'Syriac Orthodox', 'سرياني أرثوذكسي', 'Syriaque orthodoxe'),
-  Sect('christianity', 'armenian_orthodox', 'Armenian Orthodox', 'أرمني أرثوذكسي', 'Arménien apostolique'),
-  Sect('christianity', 'catholic', 'Catholic', 'كاثوليكي', 'Catholique'),
+  Sect('christianity', 'armenian_orthodox', 'Armenian Apostolic', 'أرمني أرثوذكسي', 'Arménien apostolique'),
+  Sect('christianity', 'ethiopian_orthodox', 'Ethiopian Orthodox Tewahedo', 'حبشي أرثوذكسي (إثيوبي)', 'Orthodoxe éthiopien Tewahedo'),
+  Sect('christianity', 'eritrean_orthodox', 'Eritrean Orthodox', 'إريتري أرثوذكسي', 'Orthodoxe érythréen'),
+  Sect('christianity', 'russian_orthodox', 'Russian / Eastern Orthodox', 'روسي / أرثوذكسي شرقي', 'Orthodoxe russe / oriental'),
+  Sect('christianity', 'assyrian_church_east', 'Assyrian Church of the East', 'كنيسة المشرق الآشورية', 'Église assyrienne de l’Orient'),
+  Sect('christianity', 'catholic', 'Roman (Latin) Catholic', 'كاثوليكي (لاتيني)', 'Catholique romain (latin)'),
   Sect('christianity', 'maronite', 'Maronite', 'ماروني', 'Maronite'),
   Sect('christianity', 'melkite', 'Melkite Greek Catholic', 'روم كاثوليك', 'Grec-catholique melkite'),
+  Sect('christianity', 'coptic_catholic', 'Coptic Catholic', 'قبطي كاثوليكي', 'Copte catholique'),
+  Sect('christianity', 'syriac_catholic', 'Syriac Catholic', 'سرياني كاثوليكي', 'Syriaque catholique'),
+  Sect('christianity', 'armenian_catholic', 'Armenian Catholic', 'أرمني كاثوليكي', 'Arménien catholique'),
+  Sect('christianity', 'chaldean', 'Chaldean Catholic', 'كلداني', 'Chaldéen catholique'),
   Sect('christianity', 'protestant', 'Protestant', 'بروتستانتي', 'Protestant'),
   Sect('christianity', 'evangelical', 'Evangelical', 'إنجيلي', 'Évangélique'),
+  Sect('christianity', 'anglican', 'Anglican / Episcopal', 'أنجليكاني (أسقفي)', 'Anglican / épiscopalien'),
+  Sect('christianity', 'lutheran', 'Lutheran', 'لوثري', 'Luthérien'),
+  Sect('christianity', 'presbyterian', 'Presbyterian', 'مشيخي (برسبيتيري)', 'Presbytérien'),
+  Sect('christianity', 'baptist', 'Baptist', 'معمداني', 'Baptiste'),
+  Sect('christianity', 'pentecostal', 'Pentecostal', 'خمسيني', 'Pentecôtiste'),
+  Sect('christianity', 'adventist', 'Seventh-day Adventist', 'سبتي (الأدفنتست)', 'Adventiste du septième jour'),
   Sect('christianity', 'other', 'Other / prefer not to say', 'أخرى / أفضّل عدم التحديد', 'Autre / je préfère ne pas préciser'),
+  Sect('judaism', 'orthodox', 'Orthodox', 'أرثوذكسي', 'Orthodoxe'),
+  Sect('judaism', 'conservative', 'Conservative', 'محافظ', 'Massorti (conservateur)'),
+  Sect('judaism', 'reform', 'Reform', 'إصلاحي', 'Réformé'),
+  Sect('judaism', 'other', 'Other / prefer not to say', 'أخرى / أفضّل عدم التحديد', 'Autre / je préfère ne pas préciser'),
 ];
+
+/// Region heading for the ethnicity list.
+class EthnicityGroup {
+  const EthnicityGroup(this.key, this.en, this.ar, this.fr);
+  final String key;
+  final String en;
+  final String ar;
+  final String fr;
+  String label(String lang) => pickLang(lang, ar, en, fr);
+  List<Ethnicity> get items => [for (final e in kEthnicities) if (e.group == key) e];
+}
+
+class Ethnicity {
+  const Ethnicity(this.key, this.group, this.en, this.ar, this.fr);
+  final String key;
+  final String group;
+  final String en;
+  final String ar;
+  final String fr;
+  String label(String lang) => pickLang(lang, ar, en, fr);
+}
+
+const kEthnicityGroups = <EthnicityGroup>[
+  EthnicityGroup('mena', 'Middle East & North Africa', 'الشرق الأوسط وشمال أفريقيا', 'Moyen-Orient et Afrique du Nord'),
+  EthnicityGroup('africa', 'Sub-Saharan Africa', 'أفريقيا جنوب الصحراء', 'Afrique subsaharienne'),
+  EthnicityGroup('south_asia', 'South Asia', 'جنوب آسيا', 'Asie du Sud'),
+  EthnicityGroup('central_asia', 'Central Asia', 'آسيا الوسطى', 'Asie centrale'),
+  EthnicityGroup('east_asia', 'East & Southeast Asia', 'شرق وجنوب شرق آسيا', 'Asie de l’Est et du Sud-Est'),
+  EthnicityGroup('europe', 'Europe', 'أوروبا', 'Europe'),
+  EthnicityGroup('americas', 'Americas & Oceania', 'الأمريكتان وأوقيانوسيا', 'Amériques et Océanie'),
+  EthnicityGroup('mixed_other', 'Mixed & other', 'مختلط وأخرى', 'Métissé et autre'),
+];
+
+const kEthnicities = <Ethnicity>[
+  Ethnicity('arab', 'mena', 'Arab', 'عربي', 'Arabe'),
+  Ethnicity('amazigh', 'mena', 'Amazigh (Berber)', 'أمازيغي', 'Amazigh (berbère)'),
+  Ethnicity('kurdish', 'mena', 'Kurdish', 'كردي', 'Kurde'),
+  Ethnicity('turkmen', 'mena', 'Turkmen', 'تركماني', 'Turkmène'),
+  Ethnicity('turkish', 'mena', 'Turkish', 'تركي', 'Turc'),
+  Ethnicity('persian', 'mena', 'Persian', 'فارسي', 'Perse'),
+  Ethnicity('azerbaijani', 'mena', 'Azerbaijani', 'أذري', 'Azerbaïdjanais'),
+  Ethnicity('armenian', 'mena', 'Armenian', 'أرمني', 'Arménien'),
+  Ethnicity('assyrian', 'mena', 'Assyrian / Syriac', 'آشوري / سرياني', 'Assyrien / syriaque'),
+  Ethnicity('coptic', 'mena', 'Copt', 'قبطي', 'Copte'),
+  Ethnicity('circassian', 'mena', 'Circassian', 'شركسي', 'Circassien'),
+  Ethnicity('chechen', 'mena', 'Chechen', 'شيشاني', 'Tchétchène'),
+  Ethnicity('nubian', 'mena', 'Nubian', 'نوبي', 'Nubien'),
+  Ethnicity('baloch', 'mena', 'Baloch', 'بلوشي', 'Baloutche'),
+  Ethnicity('other_mena', 'mena', 'Other (Middle East & North Africa)', 'أخرى من الشرق الأوسط وشمال أفريقيا', 'Autre (Moyen-Orient et Afrique du Nord)'),
+  Ethnicity('somali', 'africa', 'Somali', 'صومالي', 'Somali'),
+  Ethnicity('afar', 'africa', 'Afar', 'عفري', 'Afar'),
+  Ethnicity('oromo', 'africa', 'Oromo', 'أورومي', 'Oromo'),
+  Ethnicity('amhara', 'africa', 'Amhara', 'أمهري', 'Amhara'),
+  Ethnicity('tigrinya', 'africa', 'Tigrinya / Tigrayan', 'تيغريني', 'Tigrinya / Tigréen'),
+  Ethnicity('beja', 'africa', 'Beja', 'بجاوي', 'Bedja'),
+  Ethnicity('swahili', 'africa', 'Swahili', 'سواحيلي', 'Swahili'),
+  Ethnicity('hausa', 'africa', 'Hausa', 'هوسا', 'Haoussa'),
+  Ethnicity('fulani', 'africa', 'Fulani', 'فولاني', 'Peul'),
+  Ethnicity('yoruba', 'africa', 'Yoruba', 'يوروبا', 'Yoruba'),
+  Ethnicity('igbo', 'africa', 'Igbo', 'إيغبو', 'Igbo'),
+  Ethnicity('other_african', 'africa', 'Other African', 'أفريقي آخر', 'Autre (Afrique)'),
+  Ethnicity('punjabi', 'south_asia', 'Punjabi', 'بنجابي', 'Pendjabi'),
+  Ethnicity('sindhi', 'south_asia', 'Sindhi', 'سندي', 'Sindhi'),
+  Ethnicity('pashtun', 'south_asia', 'Pashtun', 'بشتوني', 'Pachtoune'),
+  Ethnicity('urdu_speaking', 'south_asia', 'Urdu-speaking (Muhajir)', 'ناطق بالأردية (مهاجر)', 'Ourdouphone (Mohajir)'),
+  Ethnicity('kashmiri', 'south_asia', 'Kashmiri', 'كشميري', 'Cachemiri'),
+  Ethnicity('bengali', 'south_asia', 'Bengali', 'بنغالي', 'Bengali'),
+  Ethnicity('gujarati', 'south_asia', 'Gujarati', 'غوجاراتي', 'Gujarati'),
+  Ethnicity('hindustani', 'south_asia', 'Hindi-speaking (North Indian)', 'ناطق بالهندية (شمال الهند)', 'Hindiphone (Inde du Nord)'),
+  Ethnicity('malayali', 'south_asia', 'Malayali', 'مالايالي', 'Malayali'),
+  Ethnicity('tamil', 'south_asia', 'Tamil', 'تاميلي', 'Tamoul'),
+  Ethnicity('telugu', 'south_asia', 'Telugu', 'تيلوغو', 'Télougou'),
+  Ethnicity('sinhalese', 'south_asia', 'Sinhalese', 'سنهالي', 'Cinghalais'),
+  Ethnicity('nepali', 'south_asia', 'Nepali', 'نيبالي', 'Népalais'),
+  Ethnicity('other_south_asian', 'south_asia', 'Other South Asian', 'أخرى من جنوب آسيا', 'Autre (Asie du Sud)'),
+  Ethnicity('tajik', 'central_asia', 'Tajik', 'طاجيكي', 'Tadjik'),
+  Ethnicity('uzbek', 'central_asia', 'Uzbek', 'أوزبكي', 'Ouzbek'),
+  Ethnicity('hazara', 'central_asia', 'Hazara', 'هزاري', 'Hazara'),
+  Ethnicity('kazakh', 'central_asia', 'Kazakh', 'كازاخي', 'Kazakh'),
+  Ethnicity('kyrgyz', 'central_asia', 'Kyrgyz', 'قرغيزي', 'Kirghize'),
+  Ethnicity('uyghur', 'central_asia', 'Uyghur', 'أويغوري', 'Ouïghour'),
+  Ethnicity('tatar', 'central_asia', 'Tatar', 'تتري', 'Tatar'),
+  Ethnicity('other_central_asian', 'central_asia', 'Other Central Asian', 'أخرى من آسيا الوسطى', 'Autre (Asie centrale)'),
+  Ethnicity('malay', 'east_asia', 'Malay', 'ملايوي', 'Malais'),
+  Ethnicity('javanese', 'east_asia', 'Javanese', 'جاوي', 'Javanais'),
+  Ethnicity('filipino', 'east_asia', 'Filipino', 'فلبيني', 'Philippin'),
+  Ethnicity('chinese', 'east_asia', 'Chinese', 'صيني', 'Chinois'),
+  Ethnicity('thai', 'east_asia', 'Thai', 'تايلاندي', 'Thaï'),
+  Ethnicity('other_east_asian', 'east_asia', 'Other East / Southeast Asian', 'أخرى من شرق وجنوب شرق آسيا', 'Autre (Asie de l’Est et du Sud-Est)'),
+  Ethnicity('western_european', 'europe', 'Western European', 'أوروبي غربي', 'Européen de l’Ouest'),
+  Ethnicity('eastern_european', 'europe', 'Eastern European', 'أوروبي شرقي', 'Européen de l’Est'),
+  Ethnicity('southern_european', 'europe', 'Southern European', 'أوروبي جنوبي', 'Européen du Sud'),
+  Ethnicity('bosniak', 'europe', 'Bosniak', 'بوشناقي', 'Bosniaque'),
+  Ethnicity('albanian', 'europe', 'Albanian', 'ألباني', 'Albanais'),
+  Ethnicity('other_european', 'europe', 'Other European', 'أوروبي آخر', 'Autre (Europe)'),
+  Ethnicity('latin_american', 'americas', 'Latin American', 'من أمريكا اللاتينية', 'Latino-américain'),
+  Ethnicity('african_american', 'americas', 'African American', 'أمريكي من أصل أفريقي', 'Afro-américain'),
+  Ethnicity('caribbean', 'americas', 'Caribbean', 'كاريبي', 'Caribéen'),
+  Ethnicity('indigenous_american', 'americas', 'Indigenous American', 'من السكان الأصليين للأمريكتين', 'Autochtone des Amériques'),
+  Ethnicity('pacific_islander', 'americas', 'Pacific Islander', 'من جزر المحيط الهادئ', 'Insulaire du Pacifique'),
+  Ethnicity('other_americas', 'americas', 'Other (Americas & Oceania)', 'أخرى من الأمريكتين وأوقيانوسيا', 'Autre (Amériques et Océanie)'),
+  Ethnicity('mixed', 'mixed_other', 'Mixed heritage', 'أصول مختلطة', 'Origines mixtes'),
+  Ethnicity('other', 'mixed_other', 'Other', 'أخرى', 'Autre'),
+  Ethnicity('undisclosed', 'mixed_other', 'Prefer not to say', 'أفضّل عدم الإفصاح', 'Je préfère ne pas le dire'),
+];
+
+Ethnicity? ethnicityByKey(String? key) => key == null ? null : _ethnicityIndex[key];
+final _ethnicityIndex = {for (final e in kEthnicities) e.key: e};
 
 Religion? religionByKey(String? key) => key == null ? null : _religionIndex[key];
 Sect? sectOf(String? religion, String? key) => religion == null || key == null ? null : _sectIndex['$religion.$key'];

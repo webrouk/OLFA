@@ -77,6 +77,15 @@ export function appStoreApiJwt(o: { issuerId: string; keyId: string; privateKeyP
   return `${head}.${body}.${sig.toString('base64url')}`;
 }
 
+/** ES256 token for the App Store Connect API (team key; no bundle id claim). */
+export function appStoreConnectJwt(o: { issuerId: string; keyId: string; privateKeyPem: string; now?: Date }): string {
+  const iat = Math.floor((o.now ?? new Date()).getTime() / 1000);
+  const head = enc({ alg: 'ES256', kid: o.keyId, typ: 'JWT' });
+  const body = enc({ iss: o.issuerId, iat, exp: iat + 15 * 60, aud: 'appstoreconnect-v1' });
+  const sig = cryptoSign('sha256', Buffer.from(`${head}.${body}`), { key: createPrivateKey(o.privateKeyPem), dsaEncoding: 'ieee-p1363' });
+  return `${head}.${body}.${sig.toString('base64url')}`;
+}
+
 /** RS256 assertion exchanged for an OAuth token (Google Play Developer API). */
 export function googleServiceJwt(o: { clientEmail: string; privateKeyPem: string; tokenUri?: string; now?: Date }): string {
   const iat = Math.floor((o.now ?? new Date()).getTime() / 1000);

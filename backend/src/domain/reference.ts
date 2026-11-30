@@ -14,6 +14,9 @@ export const defaultNationality = (countryIso: string) => countryNationality[cou
 const religions = new Set<string>(ref.religions);
 const sects = ref.sects as Record<string, string[]>;
 export const isReligion = (key: string) => religions.has(key);
+const ethnicities = new Set<string>(ref.ethnicities);
+/** Key from shared/reference/ethnicities.tsv. */
+export const isEthnicity = (key: string) => ethnicities.has(key);
 /** A sect must belong to the chosen religion; religions without sects take none. */
 export const isSectOf = (religion: string, sect: string) => (sects[religion] ?? []).includes(sect);
 /** "religion.sect" keys used in partner preferences and filters. */

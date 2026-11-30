@@ -1230,5 +1230,22 @@
   "sortRating": "Mieux notés",
   "sortExperience": "Plus expérimentés",
   "noCounselorsFiltered": "Essayez un autre nom ou moins de filtres.",
-  "consultNotEmergency": "Les consultations ne remplacent pas les urgences ; en cas d’urgence, contactez les services d’urgence locaux."
+  "consultNotEmergency": "Les consultations ne remplacent pas les urgences ; en cas d’urgence, contactez les services d’urgence locaux.",
+  "ethnicity": "Origine ethnique",
+  "ethnicityOptional": "Origine ethnique (facultatif)",
+  "ethnicityConsent": "J’accepte qu’OLFA conserve mon origine ethnique sur mon profil, affichée et utilisée uniquement comme filtre choisi par les autres — jamais dans la compatibilité. Je peux la retirer à tout moment.",
+  "ethnicityConsentRequired": "Confirmez votre accord pour enregistrer votre origine ethnique, ou choisissez « Je préfère ne pas le dire ».",
+  "ethnicityAny": "Toutes origines",
+  "ethnicityFilterNote": "Les membres qui ne l’ont pas indiquée sont exclus tant qu’une origine est choisie.",
+  "notSpecified": "Non précisé",
+  "nSelected": "{count} sélectionnées",
+  "applyN": "Appliquer ({count})",
+  "viewedYou": "Ont vu votre profil",
+  "viewersEmptyTitle": "Pas encore de visiteurs",
+  "viewersEmptyBody": "Quand quelqu’un ouvre votre profil, il apparaît ici. Seuls les 30 derniers visiteurs sont conservés.",
+  "viewersNote": "Les 30 dernières personnes qui ont ouvert votre profil, les plus récentes d’abord. Les personnes en mode incognito n’apparaissent pas.",
+  "viewersCount": "{count, plural, =1{1 personne a vu votre profil} other{{count} personnes ont vu votre profil}}",
+  "viewersPremiumBody": "Découvrez qui a vu votre profil (les 30 derniers) avec Premium.",
+  "viewersUpgrade": "Passer à Premium",
+  "planSeeViewers": "Voir qui a vu votre profil (30 derniers)"
 }

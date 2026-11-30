@@ -10,7 +10,7 @@ import { profileInclude, toOwnProfile, toPublicProfile } from './profile.mapper'
 import { AccountTypeDto, CreateProfileDto, DeleteAccountDto, FreezeDto, LocaleDto, ManagerDto, PreferencesDto, PrivacyDto, UpdateProfileDto, LocationDto } from './profiles.dto';
 import { privacyOf } from '../../domain/privacy';
 import { EntitlementsService } from '../quotas/quotas.module';
-import { defaultNationality, isQualifiedSect, isSectOf } from '../../domain/reference';
+import { defaultNationality, isEthnicity, isQualifiedSect, isSectOf } from '../../domain/reference';
 import { roundCoord } from '../../domain/proximity';
 
 @Injectable()
@@ -84,6 +84,16 @@ export class ProfilesService {
     };
   }
 
+  /** Ethnicity: optional; like religion it needs explicit consent unless "undisclosed"; null clears it. */
+  private ethnicityFields(dto: { ethnicity?: string | null; ethnicityConsent?: boolean }, current?: { ethnicityConsentAt: Date | null }) {
+    if (dto.ethnicity === undefined) return {};
+    if (dto.ethnicity === null) return { ethnicity: null, ethnicityConsentAt: null };
+    if (!isEthnicity(dto.ethnicity)) throw new AppError(ErrorCode.VALIDATION, 'Unknown ethnicity', { field: 'ethnicity' });
+    const needsConsent = dto.ethnicity !== 'undisclosed';
+    if (needsConsent && !dto.ethnicityConsent && !current?.ethnicityConsentAt) throw new AppError(ErrorCode.VALIDATION, 'Consent is required to save your ethnicity', { field: 'ethnicity' });
+    return { ethnicity: dto.ethnicity, ethnicityConsentAt: needsConsent ? current?.ethnicityConsentAt ?? new Date() : null };
+  }
+
   async create(userId: string, dto: CreateProfileDto) {
     const minAge = await this.settings.get('profile.minAge', 18);
     const birth = new Date(`${dto.birthDate}T00:00:00Z`);
@@ -114,6 +124,7 @@ export class ProfilesService {
           heightCm: dto.heightCm ?? null,
           weightKg: dto.weightKg ?? null,
           ...religion,
+          ...this.ethnicityFields(dto),
           marriageTimeline: dto.marriageTimeline,
           smoking: dto.smoking,
           willingToRelocate: dto.willingToRelocate,
@@ -155,6 +166,7 @@ export class ProfilesService {
       willingToRelocate: dto.willingToRelocate,
       bio: dto.bio?.trim(),
       ...this.religionFields(dto, current),
+      ...this.ethnicityFields(dto, current),
       // A name change waits for review when the account is already live.
       displayName: nameChanged && !reReview ? dto.displayName!.trim() : undefined,
     };
@@ -310,7 +322,14 @@ export class ProfilesService {
       this.prisma.userPrivacySettings.findUnique({ where: { userId: viewerId } }),
       this.prisma.match.findUnique({ where: { userAId_userBId: { userAId: a, userBId: b } }, select: { status: true } }),
     ]);
-    return toPublicProfile(u, this.env.CDN_BASE_URL, { compatibility: score?.score, viewer: privacyOf(viewer), matched: match?.status === 'ACTIVE' });
+    const viewerPrivacy = privacyOf(viewer);
+    // "Who viewed my profile" (Premium): one row per viewer, the DB keeps the newest 30.
+    // Browsing in incognito leaves no trace.
+    if (!viewerPrivacy.incognito) {
+      await this.prisma.$executeRaw`INSERT INTO profile_views (viewed_id, viewer_id) VALUES (${targetId}::uuid, ${viewerId}::uuid)
+        ON CONFLICT (viewed_id, viewer_id) DO UPDATE SET viewed_at = now()`.catch(() => undefined);
+    }
+    return toPublicProfile(u, this.env.CDN_BASE_URL, { compatibility: score?.score, viewer: viewerPrivacy, matched: match?.status === 'ACTIVE' });
   }
 
   async refreshCompleteness(userId: string) {

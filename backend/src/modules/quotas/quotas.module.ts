@@ -5,6 +5,7 @@ import { fromPgError } from '../../common/errors';
 import { AllowPending, AuthUser, CurrentUser, Public } from '../../common/http';
 import { PrismaService, SettingsService } from '../../common/infra';
 import { adsForMember, parseAdsSettings } from '../../domain/ads';
+import { referencePriceFor } from '../../domain/store-prices';
 import { dayWindow, DayWindow, monthWindow } from '../../domain/quota-period';
 
 export interface Entitlements {
@@ -15,6 +16,8 @@ export interface Entitlements {
   dailyUndos: number;
   advancedFilters: boolean;
   seeWhoLikedYou: boolean;
+  /** Premium: the last 30 members who opened your profile. */
+  seeProfileViewers: boolean;
   incognito: boolean;
   priorityVisibility: boolean;
   /** Discovery outside the country the user is in (Free: own country only). */
@@ -57,6 +60,7 @@ export class EntitlementsService {
       dailyUndos: num('daily_undos'),
       advancedFilters: bool('advanced_filters'),
       seeWhoLikedYou: bool('see_who_liked_you'),
+      seeProfileViewers: bool('see_profile_viewers'),
       incognito: bool('incognito'),
       priorityVisibility: bool('priority_visibility'),
       searchOutsideCountry: bool('search_outside_country'),
@@ -147,6 +151,7 @@ export class QuotaService {
       features: {
         advancedFilters: e.advancedFilters,
         seeWhoLikedYou: e.seeWhoLikedYou,
+        seeProfileViewers: e.seeProfileViewers,
         incognito: e.incognito,
         priorityVisibility: e.priorityVisibility,
         searchOutsideCountry: e.searchOutsideCountry,
@@ -179,9 +184,15 @@ export class EntitlementsController {
 export class PlansController {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Plans and their (admin-managed) features. Prices come from the stores at purchase time. */
+  /**
+   * Plans and their (admin-managed) features. The price a member sees and pays
+   * is always the one App Store / Google Play return for their storefront; the
+   * reference price here is only a fallback label: the storefront's own price
+   * (?country= the store's country) when synced, else the base price.
+   */
   @Public() @Get('plans')
-  async plans(@Query('audience') audience?: string) {
+  async plans(@Query('audience') audience?: string, @Query('country') country?: string) {
+    const cc = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : null;
     // Member plans unless counselor plans are asked for (older apps never ask).
     const plans = await this.prisma.subscriptionPlan.findMany({
       where: { isActive: true, OR: [{ code: 'FREE' }, { audience: audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'MEMBER' }] },
@@ -190,10 +201,18 @@ export class PlansController {
         code: true, nameAr: true, nameEn: true, nameFr: true, audience: true, highlight: true, taglineAr: true, taglineEn: true, taglineFr: true,
         entitlements: { select: { featureKey: true, value: true } },
         // durations and reference prices come from the dashboard; the store's own price wins in the app
-        products: { where: { isActive: true }, orderBy: { durationDays: 'asc' }, select: { provider: true, productId: true, durationDays: true, referencePriceMinor: true, currency: true } },
+        products: {
+          where: { isActive: true },
+          orderBy: { durationDays: 'asc' },
+          select: { provider: true, productId: true, durationDays: true, referencePriceMinor: true, currency: true, storePrices: { where: cc ? { country: cc } : { country: { in: [] } }, select: { country: true, currency: true, amountMinor: true } } },
+        },
       },
     });
-    return plans.map((p) => ({ ...p, entitlements: Object.fromEntries(p.entitlements.map((e) => [e.featureKey, e.value])) }));
+    return plans.map((p) => ({
+      ...p,
+      entitlements: Object.fromEntries(p.entitlements.map((e) => [e.featureKey, e.value])),
+      products: p.products.map(({ storePrices, ...x }) => ({ ...x, ...referencePriceFor(cc, x, storePrices) })),
+    }));
   }
 
   @ApiBearerAuth() @AllowPending() @Get('me/payments')

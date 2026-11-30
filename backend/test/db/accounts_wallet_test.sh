@@ -52,7 +52,7 @@ q "INSERT INTO user_preferences (user_id) VALUES ('$M1')" >/dev/null
 check "preferences accept religions with their sects" "$(q "UPDATE user_preferences SET religions='{islam,christianity}', sects='{islam.sunni,christianity.coptic_orthodox}' WHERE user_id='$M1' RETURNING cardinality(sects)")" "2"
 expect_error "preference sect outside the accepted religions" 23503 "UPDATE user_preferences SET religions='{islam}', sects='{christianity.catholic}' WHERE user_id='$M1'"
 expect_error "unknown preference sect" 23503 "UPDATE user_preferences SET religions='{}', sects='{islam.nope}' WHERE user_id='$M1'"
-check "14 sects seeded under their religions" "$(q "SELECT count(*) FROM sects")" "14"
+check "37 sects seeded under their religions" "$(q "SELECT count(*) FROM sects")" "37"
 
 echo "commission snapshot & wallet"
 q "UPDATE users SET account_type='MEMBER' WHERE id='$M2'" >/dev/null

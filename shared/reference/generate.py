@@ -55,6 +55,23 @@ for kind, key, en, ar in rows('religions.tsv'):
         assert any(r['key'] == rel for r in religions), key
         sects.append({'key': sk, 'religion': rel, 'en': en, 'ar': ar, 'fr': REL_FR[key][0]})
 assert len({r['key'] for r in religions}) == len(religions)
+eth_groups, ethnicities = [], []
+for kind, key, en, ar, fr in rows('ethnicities.tsv'):
+    if kind == 'G':
+        eth_groups.append({'key': key, 'en': en, 'ar': ar, 'fr': fr})
+    else:
+        assert eth_groups, key
+        ethnicities.append({'key': key, 'group': eth_groups[-1]['key'], 'en': en, 'ar': ar, 'fr': fr})
+assert len({e['key'] for e in ethnicities}) == len(ethnicities), 'duplicate ethnicity key'
+# ISO alpha-3 (App Store territories use it) and the local currency of each country
+import datetime
+from babel.core import get_global
+from babel.numbers import get_territory_currencies
+ALPHA3 = {a3: a2 for a3, a2 in get_global('territory_aliases').items() if len(a3) == 3 and a3.isalpha() and isinstance(a2, list) and len(a2) == 1 and len(a2[0]) == 2}
+ALPHA3 = {a3: a2[0] for a3, a2 in ALPHA3.items()}
+def currency_of(iso):
+    cur = get_territory_currencies(iso, datetime.date(2026, 1, 1))
+    return cur[0] if cur else None
 assert len({(x['religion'], x['key']) for x in sects}) == len(sects)
 
 flag = lambda iso: ''.join(chr(0x1F1E6 + ord(ch) - 65) for ch in iso)
@@ -102,6 +119,21 @@ dart += [f"  Religion({q(r['key'])}, {q(r['en'])}, {q(r['ar'])}, {q(r['fr'])}),"
 dart += ['];', '', 'const kSects = <Sect>[']
 dart += [f"  Sect({q(x['religion'])}, {q(x['key'])}, {q(x['en'])}, {q(x['ar'])}, {q(x['fr'])})," for x in sects]
 dart += ['];', '',
+'/// Region heading for the ethnicity list.',
+'class EthnicityGroup {',
+'  const EthnicityGroup(this.key, this.en, this.ar, this.fr);', '  final String key;', '  final String en;', '  final String ar;', '  final String fr;',
+"  String label(String lang) => pickLang(lang, ar, en, fr);",
+'  List<Ethnicity> get items => [for (final e in kEthnicities) if (e.group == key) e];', '}', '',
+'class Ethnicity {',
+'  const Ethnicity(this.key, this.group, this.en, this.ar, this.fr);', '  final String key;', '  final String group;', '  final String en;', '  final String ar;', '  final String fr;',
+"  String label(String lang) => pickLang(lang, ar, en, fr);", '}', '',
+'const kEthnicityGroups = <EthnicityGroup>[']
+dart += [f"  EthnicityGroup({q(g['key'])}, {q(g['en'])}, {q(g['ar'])}, {q(g['fr'])})," for g in eth_groups]
+dart += ['];', '', 'const kEthnicities = <Ethnicity>[']
+dart += [f"  Ethnicity({q(e['key'])}, {q(e['group'])}, {q(e['en'])}, {q(e['ar'])}, {q(e['fr'])})," for e in ethnicities]
+dart += ['];', '',
+'Ethnicity? ethnicityByKey(String? key) => key == null ? null : _ethnicityIndex[key];',
+'final _ethnicityIndex = {for (final e in kEthnicities) e.key: e};', '',
 'Religion? religionByKey(String? key) => key == null ? null : _religionIndex[key];',
 'Sect? sectOf(String? religion, String? key) => religion == null || key == null ? null : _sectIndex[\'$religion.$key\'];',
 'final _religionIndex = {for (final r in kReligions) r.key: r};',
@@ -130,14 +162,18 @@ json.dump({'countries': [c['iso'] for c in countries],
            'nationalities': [n['iso'] for n in nats],
            'occupations': [o['key'] for o in occupations],
            'religions': [r['key'] for r in religions],
-           'sects': {r['key']: [x['key'] for x in sects if x['religion'] == r['key']] for r in religions}},
+           'sects': {r['key']: [x['key'] for x in sects if x['religion'] == r['key']] for r in religions},
+           'ethnicities': [e['key'] for e in ethnicities],
+           'alpha3': {a3: a2 for a3, a2 in sorted(ALPHA3.items()) if a2 in {c['iso'] for c in countries}},
+           'currency': {c['iso']: currency_of(c['iso']) for c in countries if currency_of(c['iso'])}},
           open(here('backend/src/reference/reference.json'), 'w'), indent=0)
 
 # ── Preview ──
 p = here('preview/index.html'); s = open(p, encoding='utf-8').read()
 block = ('/*REFERENCE-DATA:BEGIN*/const REF=' + json.dumps({'countries': [[c['iso'], c['dial'], flag(c['iso']), c['ar'], c['en'], c['nationality'], c['fr']] for c in countries],
          'nationalities': [[n['iso'], n['en'], n['ar'], n['fr'], n['frF']] for n in nats], 'occupations': [[o['key'], o['category'], o['en'], o['ar'], o['fr']] for o in occupations],
-         'religions': [[r['key'], r['en'], r['ar'], [[x['key'], x['en'], x['ar'], x['fr']] for x in sects if x['religion'] == r['key']], r['fr']] for r in religions]},
+         'religions': [[r['key'], r['en'], r['ar'], [[x['key'], x['en'], x['ar'], x['fr']] for x in sects if x['religion'] == r['key']], r['fr']] for r in religions],
+         'ethnicities': [[g['key'], g['en'], g['ar'], g['fr'], [[e['key'], e['en'], e['ar'], e['fr']] for e in ethnicities if e['group'] == g['key']]] for g in eth_groups]},
          ensure_ascii=False, separators=(',', ':')) + ';/*REFERENCE-DATA:END*/')
 if '/*REFERENCE-DATA:BEGIN*/' in s:
     s = re.sub(r'/\*REFERENCE-DATA:BEGIN\*/.*?/\*REFERENCE-DATA:END\*/', lambda _: block, s, flags=re.S)
@@ -149,5 +185,9 @@ sql += [',\n'.join(f"  ({sq(r['key'])}, {sq(r['en'])}, {sq(r['ar'])}, {i})" for 
 sql += ['INSERT INTO sects (religion_key, key, name_en, name_ar, sort_order) VALUES']
 sql += [',\n'.join(f"  ({sq(x['religion'])}, {sq(x['key'])}, {sq(x['en'])}, {sq(x['ar'])}, {i})" for i, x in enumerate(sects)) + '\nON CONFLICT (religion_key, key) DO UPDATE SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, sort_order = EXCLUDED.sort_order;']
 open(here('backend/prisma/reference_religions.sql'), 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
+esql = ['-- GENERATED by shared/reference/generate.py from ethnicities.tsv', 'INSERT INTO ethnicities (key, group_key, name_en, name_ar, sort_order) VALUES']
+esql += [',\n'.join(f"  ({sq(e['key'])}, {sq(e['group'])}, {sq(e['en'])}, {sq(e['ar'])}, {i})" for i, e in enumerate(ethnicities)) + '\nON CONFLICT (key) DO UPDATE SET group_key = EXCLUDED.group_key, name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, sort_order = EXCLUDED.sort_order;']
+open(here('backend/prisma/reference_ethnicities.sql'), 'w', encoding='utf-8').write('\n'.join(esql) + '\n')
+print(f'{len(eth_groups)} ethnicity groups, {len(ethnicities)} ethnicities')
 print(f'{len(religions)} religions, {len(sects)} sects')
 print(f'{len(countries)} countries, {len(nats)} nationalities, {len(occupations)} occupations')

@@ -178,7 +178,8 @@ class _ProfileCardState extends State<ProfileCard> {
                             runSpacing: 6,
                             // nationality · religion · marital status, as glass capsules (like the bottom bar)
                             children: [
-                              if (nationalityByIso(p.nationality) case final n?) _GlassTag(n.label(langOf(context), female: p.gender == Gender.female)),
+                              if (nationalityByIso(p.nationality) case final n?)
+                                _GlassTag(n.label(langOf(context), female: p.gender == Gender.female), flag: countryOrNull(n.iso)?.flag),
                               if (p.religion != null && religionLabel(context, p.religion).isNotEmpty) _GlassTag(religionLabel(context, p.religion)),
                               _GlassTag(l.maritalLabel(p.maritalStatus)),
                             ],
@@ -252,8 +253,11 @@ class _UnderReviewCover extends StatelessWidget {
 /// A capsule of frosted glass, the same treatment as the floating bottom bar:
 /// blurred photo behind, #1A1A1A at 70 %, a faint white rim, white text.
 class _GlassTag extends StatelessWidget {
-  const _GlassTag(this.label);
+  const _GlassTag(this.label, {this.flag});
   final String label;
+
+  /// Country flag (emoji) shown before the text, e.g. for the nationality.
+  final String? flag;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +274,14 @@ class _GlassTag extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(label, style: context.type.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (flag != null) ...[
+                // the flag is decoration: the nationality text says it
+                ExcludeSemantics(child: Text(flag!, style: const TextStyle(fontSize: 15, height: 1.1))),
+                const SizedBox(width: 6),
+              ],
+              Text(label, style: context.type.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+            ]),
           ),
         ),
       ),
