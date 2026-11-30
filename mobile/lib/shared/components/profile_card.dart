@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../core/localization/bidi_text.dart';
@@ -8,17 +10,18 @@ import '../../core/theme/olfa_typography.dart';
 import '../../core/widgets/olfa_widgets.dart';
 import '../models/models.dart';
 import 'labels.dart';
+import '../reference/reference_data.dart';
 import 'reference_pickers.dart';
 import 'verification_ticks.dart';
 
 /// Discovery card, photo first: the main photo (card-size variant, never the
-/// original) fills the whole card; the decision buttons, then name, age,
-/// verification, place and interests sit on the photo over a dark fade at the
-/// bottom (the bio is on the full profile), so the photo
+/// original) fills the whole card; name, age, verification, place and glass
+/// capsules for nationality, religion and marital status sit on the photo (the
+/// bio is on the full profile) over a dark fade at the bottom, so the photo
 /// stays large and the card blends into the page. While it's dragged, a heart
 /// (like) or a broken heart (pass) grows in the middle of the photo.
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actions});
+  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actionsInset = 0});
   final UserProfile profile;
 
   /// 0…1 while the card is dragged to the like side / the pass side.
@@ -26,8 +29,8 @@ class ProfileCard extends StatefulWidget {
   final double passOpacity;
   final VoidCallback? onOpen;
 
-  /// The decision buttons, shown on the photo just above the name (top card only).
-  final Widget? actions;
+  /// Room left on the reading-start side for the action buttons that sit on the photo.
+  final double actionsInset;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -123,14 +126,13 @@ class _ProfileCardState extends State<ProfileCard> {
               // Heart / broken heart while dragging (decoration: the buttons say the same).
               Center(child: ExcludeSemantics(child: _SwipeMark(like: like, pass: pass))),
               PositionedDirectional(
-                start: 18,
+                start: 18 + widget.actionsInset,
                 end: 18,
                 bottom: 18,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.actions != null) ...[Center(child: widget.actions!), const SizedBox(height: 14)],
                     Row(
                       children: [
                         Flexible(
@@ -174,7 +176,12 @@ class _ProfileCardState extends State<ProfileCard> {
                           child: Wrap(
                             spacing: 6,
                             runSpacing: 6,
-                            children: [for (final k in p.interests.take(3)) OlfaTag(interestLabel(context, k), style: OlfaTagStyle.onImage)],
+                            // nationality · religion · marital status, as glass capsules (like the bottom bar)
+                            children: [
+                              if (nationalityByIso(p.nationality) case final n?) _GlassTag(n.label(langOf(context), female: p.gender == Gender.female)),
+                              if (p.religion != null && religionLabel(context, p.religion).isNotEmpty) _GlassTag(religionLabel(context, p.religion)),
+                              _GlassTag(l.maritalLabel(p.maritalStatus)),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -237,6 +244,35 @@ class _UnderReviewCover extends StatelessWidget {
           Text(l.newUnderReview, style: context.type.h3),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 6), child: Text(l.newUnderReviewBody, textAlign: TextAlign.center, style: context.type.bodySmall)),
         ]),
+      ),
+    );
+  }
+}
+
+/// A capsule of frosted glass, the same treatment as the floating bottom bar:
+/// blurred photo behind, #1A1A1A at 70 %, a faint white rim, white text.
+class _GlassTag extends StatelessWidget {
+  const _GlassTag(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(999);
+    return ClipRRect(
+      borderRadius: r,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: OlfaColors.black.withValues(alpha: 0.70),
+            borderRadius: r,
+            border: Border.all(color: OlfaColors.white.withValues(alpha: 0.18)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(label, style: context.type.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+          ),
+        ),
       ),
     );
   }

@@ -663,7 +663,7 @@ SC.verify=()=>{const v=S.verif;const steps=[['tSub',1],['tAuto',1],['tHuman',v==
 
 SC.discover=()=>{const list=opp();const left=Math.max(0,quota().l-S.likesUsed);const cur=list[S.deck],nx=list[S.deck+1];
  const card=(p,back)=>`<div class="card ${back?'back':''}" ${back?'':'id="topcard"'} data-pid="${p.id}"><div class="ph">${SIL}<div class="bars">${[0,1,2].map(i=>`<i class="${i===0?'on':''}"></i>`).join('')}</div>${back?'':`<span class="stamp like">${t('like')}</span><span class="stamp pass">${t('pass')}</span>`}<span class="tag pnum" style="background:var(--w)">${I('match',13,2)} <span class="ltr">${p.cmp}%</span> ${t('compatP')}</span></div>
- <div class="info"><div class="nm">${pn(p)}<span class="age">${p.age}</span>${vm(p,22)}</div><div class="cap" style="display:flex;gap:4px;align-items:center;margin:3px 0 8px">${I('pin',14)}${pc(p)} · ${pj(p)}</div><p class="bs" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${pb(p)}</p><div class="chips" style="margin-top:10px">${p.ints.map(k=>`<span class="chip sm">${iname(k)}</span>`).join('')}</div></div></div>`;
+ <div class="info"><div class="nm">${pn(p)}<span class="age">${p.age}</span>${vm(p,22)}</div><div class="cap" style="display:flex;gap:4px;align-items:center;margin:3px 0 8px">${I('pin',14)}${pc(p)} · ${pj(p)}</div><p class="bs" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${pb(p)}</p><div class="chips" style="margin-top:10px">${capsOf(p)}</div></div></div>`;
  return `<div class="full" style="height:100%;min-height:0"><div class="safe-top"></div>
  <div class="dhead">${LOGO(34)}<div style="flex:1"><div class="h3" style="font-size:18px;font-weight:700">${t('discoverT')}</div><div class="cap"><span class="ltr">${left}</span> ${t('likesLeft')}</div></div><button class="ib soft" data-go="notifs" aria-label="notifications">${I('bell',20)}</button><button class="ib soft" data-go="search" aria-label="filters">${I('filter',20)}</button></div>
  ${cur?`<div class="deck">${nx?card(nx,true):''}${card(cur,false)}</div>
@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.22</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.23</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -2752,13 +2752,14 @@ const _disc20=SC.discover;SC.discover=()=>_disc20().replace(`<span class="stamp 
 /* ===== v0.22 — Explore: no bio on the card; the decision buttons sit in a row above the name ===== */
 const _disc22=SC.discover;SC.discover=()=>{let h=_disc22().replace(/<p class="bs" style="display:-webkit-box;-webkit-line-clamp:2[^"]*">[\s\S]*?<\/p>/g,'');
  if(S.adShow&&adsLive())return h;
+ // v0.23: the buttons go back to a column on the photo (right in Arabic, left in English/French)
  const a=h.indexOf('\n <div class="acts">');if(a<0)return h;
  const e=h.indexOf('</div>',a)+6;const acts=h.slice(a+1,e);const rest=h.slice(0,a)+h.slice(e);
- const top=rest.indexOf('id="topcard"');const inf=top<0?-1:rest.indexOf('<div class="info">',top);if(inf<0)return h;
- const at=inf+'<div class="info">'.length;return rest.slice(0,at)+acts+rest.slice(at)};
-// taps on the buttons are not drags or "open profile" taps
-const _swipe22=swipe;swipe=function(){_swipe22();const c=$('#topcard');if(!c)return;const d=c.onpointerdown,m=c.onpointermove,u=c.onpointerup;let skip=false;
- c.onpointerdown=e=>{skip=!!e.target.closest('.acts');if(!skip&&d)d(e)};c.onpointermove=e=>{if(!skip&&m)m(e)};c.onpointerup=e=>{if(skip){skip=false;return}if(u)u(e)}};
+ const d=rest.lastIndexOf('</div>',a-1);return d<0?h:rest.slice(0,d)+acts+rest.slice(d)};
+// nationality · religion · marital status as glass capsules (demo values for the sample people)
+const DEMO_NR={1:['AE','islam'],2:['SA','islam'],3:['EG','islam'],4:['JO','christianity'],5:['AE','islam'],6:['SA','islam'],7:['QA','islam'],8:['KW','islam']};
+PEOPLE.forEach(p=>{const x=DEMO_NR[p.id];if(x){if(!p.nat)p.nat=x[0];if(p.rel===undefined&&RELS.some(r=>r[0]===x[1]))p.rel=x[1]}});
+const capsOf=p=>[p.nat?natName(p.nat,p.g==='F'):'',p.rel&&p.rel!=='undisclosed'?relName(p.rel):'',p.m?t(p.m):''].filter(x=>x&&x!=='—').map(x=>`<span class="gcap">${x}</span>`).join('');
 // booking: the emergency note sits where it matters
 const _bk22=SC.book;SC.book=()=>{const h=_bk22();const i=h.lastIndexOf('<button class="btn');return i<0?h:h.slice(0,i)+`<p class="cap" style="margin:0 2px 12px">${t('cEmerg')}</p>`+h.slice(i)};
 // consultations: service tiles, sort, next session
@@ -2770,13 +2771,14 @@ Object.assign(P,{kid:'<circle cx="12" cy="6" r="3"/><path d="M8 21v-6l-2-3 3-2h6
 L8({nextSes:['جلستك القادمة','Your next session','Votre prochaine séance'],whatHelp:['ما الذي تحتاج المساعدة فيه؟','What do you need help with?','Sur quoi avez-vous besoin d’aide ?'],sortBy:['الترتيب','Sort by','Trier par'],so_rec:['الأنسب','Best match','Recommandés'],so_rating:['الأعلى تقييمًا','Highest rated','Mieux notés'],so_exp:['الأكثر خبرة','Most experienced','Plus expérimentés'],noCnsF:['جرّب اسمًا آخر أو خفّف الفلاتر.','Try another name or fewer filters.','Essayez un autre nom ou moins de filtres.'],cEmerg:['الاستشارات لا تغني عن خدمات الطوارئ؛ في حالة الطوارئ تواصل مع خدمات الطوارئ المحلية.','Consultations aren’t emergency care; in an emergency, contact local emergency services.','Les consultations ne remplacent pas les urgences ; en cas d’urgence, contactez les services d’urgence locaux.']});
 {const st22=document.createElement('style');st22.textContent=`
 .deck{margin:6px 8px 12px}
-.deck .card .info .acts{pointer-events:auto;direction:ltr;justify-content:center;gap:14px;padding:0 0 14px}
-.deck .card .info .acts button{box-shadow:0 4px 14px rgba(26,26,26,.25)}
-.deck .card .info .acts button svg{color:currentColor!important}.deck .card .info .acts button{color:#1A1A1A}.deck .card .info .acts .lk{color:#fff}.deck .card .info .acts [data-act="compl"]{color:var(--p)}.deck .card .info .acts [data-act="undo"]{color:#6b6b6b}
-.deck .card .info .acts .s{width:44px;height:44px;background:rgba(255,255,255,.94)}
-.deck .card .info .acts .l{width:56px;height:56px}.deck .card .info .acts .lk{width:60px;height:60px}
-.deck .card .info .acts [data-act="undo"]{order:1}.deck .card .info .acts [data-a="pass"]{order:2}.deck .card .info .acts [data-a="like"]{order:3}.deck .card .info .acts [data-act="openDetail"]{order:5}.deck .card .info .acts [data-act="compl"]{order:4}
-.deck .card .info{padding-top:110px}
+.deck>.acts{position:absolute;z-index:6;inset-inline-start:12px;bottom:16px;flex-direction:column;gap:12px;padding:0;direction:inherit}
+.deck>.acts button{box-shadow:0 4px 14px rgba(26,26,26,.25)}
+.deck>.acts .s{width:44px;height:44px;background:rgba(255,255,255,.94)}
+.deck>.acts .l{width:56px;height:56px}.deck>.acts .lk{width:62px;height:62px}
+.deck>.acts [data-act="undo"]{order:1}.deck>.acts [data-act="compl"]{order:2}.deck>.acts [data-a="pass"]{order:3}.deck>.acts [data-a="like"]{order:4}
+.deck>.acts [data-act="compl"]{color:var(--p)}
+.deck .card .info{padding-inline-start:88px}
+.gcap{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:rgba(26,26,26,.70);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 12px rgba(26,26,26,.18);white-space:nowrap}
 .csticky{position:sticky;top:0;z-index:3;background:var(--w);padding:6px 0 2px;margin:0 -2px}.csticky .cqs{margin-bottom:8px}.csticky .cbar{position:static;padding:0 0 8px}
 .nextses{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:20px;background:var(--k);color:var(--w);padding:14px;margin:2px 0 10px;font:inherit;cursor:pointer;text-align:start}
 .nsic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}

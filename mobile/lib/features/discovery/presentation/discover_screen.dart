@@ -254,7 +254,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                                 Positioned.fill(
                                   child: Transform.scale(
                                     scale: 0.95 + 0.05 * progress,
-                                    child: ExcludeSemantics(child: ProfileCard(key: ValueKey('next-${s.next!.id}'), profile: s.next!)),
+                                    child: ExcludeSemantics(child: ProfileCard(key: ValueKey('next-${s.next!.id}'), profile: s.next!, actionsInset: _kActionsInset)),
                                   ),
                                 ),
                               Positioned.fill(
@@ -279,25 +279,31 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                                         profile: cur,
                                         likeOpacity: dx / 90,
                                         passOpacity: -dx / 90,
+                                        actionsInset: _kActionsInset,
                                         onOpen: () => _open(cur),
-                                        // the decisions sit on the photo, just above the name
-                                        actions: _ActionBar(
-                                          canUndo: !(state.valueOrNull?.history.isEmpty ?? true),
-                                          onUndo: () {
-                                            if ((ent?.undosLeft ?? 0) <= 0) {
-                                              showPaywall(context, PaywallReason.undos);
-                                              return;
-                                            }
-                                            ref.read(discoverControllerProvider.notifier).undo();
-                                          },
-                                          complimentsLeft: ent?.complimentsLeft,
-                                          onCompliment: () => _compliment(cur),
-                                          onPass: () => _decide(SwipeKind.pass),
-                                          onLike: () => _decide(SwipeKind.like),
-                                        ),
                                       ),
                                     ),
                                   ),
+                                ),
+                              ),
+                              // Actions on the photo, in a column on the reading-start side
+                              // (right in Arabic, left in English); the heart is lowest, nearest the thumb.
+                              PositionedDirectional(
+                                start: 12,
+                                bottom: 16,
+                                child: _ActionColumn(
+                                  canUndo: !(state.valueOrNull?.history.isEmpty ?? true),
+                                  onUndo: () {
+                                    if ((ent?.undosLeft ?? 0) <= 0) {
+                                      showPaywall(context, PaywallReason.undos);
+                                      return;
+                                    }
+                                    ref.read(discoverControllerProvider.notifier).undo();
+                                  },
+                                  complimentsLeft: ent?.complimentsLeft,
+                                  onCompliment: () => _compliment(cur),
+                                  onPass: () => _decide(SwipeKind.pass),
+                                  onLike: () => _decide(SwipeKind.like),
                                 ),
                               ),
                             ],
@@ -332,11 +338,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
   }
 }
 
-/// The card's decisions in one row on the photo, above the name: undo · pass ·
-/// heart · compliment. Same physical order in every language, matching the
-/// swipe (right = like), so the heart is right of centre — near the right thumb.
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.canUndo, required this.onUndo, required this.complimentsLeft, required this.onCompliment, required this.onPass, required this.onLike});
+/// Space the card's details leave on the actions' side.
+const double _kActionsInset = 70;
+
+/// The card's actions, stacked on the photo: undo · compliment · pass · heart.
+class _ActionColumn extends StatelessWidget {
+  const _ActionColumn({required this.canUndo, required this.onUndo, required this.complimentsLeft, required this.onCompliment, required this.onPass, required this.onLike});
   final bool canUndo;
   final VoidCallback onUndo;
   final int? complimentsLeft;
@@ -347,20 +354,17 @@ class _ActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          OlfaIconButton(icon: Icons.undo_rounded, tooltip: l.undo, style: OlfaIconStyle.elevated, circle: true, size: 44, onPressed: canUndo ? onUndo : null),
-          const SizedBox(width: 14),
-          OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: onPass),
-          const SizedBox(width: 14),
-          OlfaIconButton(icon: Icons.favorite_rounded, tooltip: l.like, style: OlfaIconStyle.filled, circle: true, size: 60, onPressed: onLike),
-          const SizedBox(width: 14),
-          _ComplimentButton(left: complimentsLeft, onPressed: onCompliment),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OlfaIconButton(icon: Icons.undo_rounded, tooltip: l.undo, style: OlfaIconStyle.elevated, circle: true, size: 44, onPressed: canUndo ? onUndo : null),
+        const SizedBox(height: 12),
+        _ComplimentButton(left: complimentsLeft, onPressed: onCompliment),
+        const SizedBox(height: 12),
+        OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: onPass),
+        const SizedBox(height: 12),
+        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: l.like, style: OlfaIconStyle.filled, circle: true, size: 62, onPressed: onLike),
+      ],
     );
   }
 }
@@ -374,7 +378,7 @@ class _ComplimentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Stack(clipBehavior: Clip.none, children: [
-      OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 44, onPressed: onPressed),
+      OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 48, onPressed: onPressed),
       if (left != null)
         PositionedDirectional(
           top: -4,

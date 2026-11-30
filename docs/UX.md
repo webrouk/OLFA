@@ -144,3 +144,7 @@
 - **No intro banner** on the page. The emergency line («الاستشارات لا تغني عن خدمات الطوارئ…») now sits on the booking step, right before payment. The Menu row shows «اختصاصي نفسي · مستشار أسري» instead of the slogan.
 - **Explore card:** the bio is gone from the card (it stays on the profile page). The decision buttons are a centered row on the photo, right above the name, in the same order in every language (left → right): undo (44) · pass (56) · heart (60, filled burgundy) · compliment (44). Replaces the v0.21 side column; the details use the full card width again. Tapping a button never counts as a drag or an "open profile" tap.
 - **Opposite gender only:** a man's account sees only women and a woman's only men — in Explore (server SQL), on any profile page (`404` for the same gender), and in likes/passes (DB trigger, `P0079`).
+
+## v0.23 — buttons back in a column, glass capsules
+- **Explore buttons:** back to the vertical column on the photo (v0.21): right side in Arabic, left in English/French; top to bottom undo (44) · compliment (48) · pass (56) · heart (62). The details leave 70 px on that side. The bio stays off the card.
+- **Capsules under the name:** nationality (feminine form for women in Arabic/French) · religion (only when shared; never "prefer not to say") · marital status — instead of interests. They are frosted glass like the bottom bar: blurred photo behind, #1A1A1A at 70 %, a faint white rim, white text (`_GlassTag`). Interests stay on the profile page.
