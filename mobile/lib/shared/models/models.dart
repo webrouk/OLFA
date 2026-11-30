@@ -865,6 +865,9 @@ enum CounselorKind { psychologist, familyCounselor }
 
 enum ConsultationService { premarital, marital, family, parenting, individual, divorceRecovery }
 
+/// Order of the counselor list: recommended (counselor plans first, then rating), rating, experience.
+enum CounselorSort { recommended, rating, experience }
+
 enum ConsultationStatus { awaitingPayment, paid, confirmed, completed, declined, cancelled, refunded, expired }
 
 enum CounselorStatus { pending, approved, rejected, suspended }

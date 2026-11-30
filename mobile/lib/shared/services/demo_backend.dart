@@ -219,7 +219,10 @@ class DemoBackend {
 
   Future<UserProfile> profile(String id) => _call(() {
         if (_blocked.contains(id)) throw const ServerFailure('not_found');
-        return _all().firstWhere((p) => p.id == id, orElse: () => throw const ServerFailure('not_found'));
+        final p = _all().firstWhere((p) => p.id == id, orElse: () => throw const ServerFailure('not_found'));
+        // a man sees only women and a woman only men (same as the server)
+        if (p.gender == myGender) throw const ServerFailure('not_found');
+        return p;
       });
 
   /// Returns the created match, or null when the like is not mutual.
@@ -757,13 +760,20 @@ class DemoBackend {
     ];
   }
 
-  Future<List<Counselor>> counselors(CounselorKind? kind, ConsultationService? svc, String? language, int? duration, {String? name}) => _call(() {
+  Future<List<Counselor>> counselors(CounselorKind? kind, ConsultationService? svc, String? language, int? duration, {String? name, CounselorSort sort = CounselorSort.recommended}) => _call(() {
         final n = name?.trim().toLowerCase() ?? '';
-        return _counselorsAll()
+        final list = _counselorsAll()
             .where((c) => n.isEmpty || c.name.toLowerCase().contains(n))
             .where((c) => kind == null || c.kind == kind)
             .where((c) => c.offerings.any((o) => (svc == null || o.service == svc) && (language == null || o.language == language) && (duration == null || o.durationMinutes == duration)))
             .toList();
+        int byRating(Counselor a, Counselor b) => b.ratingAvg.compareTo(a.ratingAvg) != 0 ? b.ratingAvg.compareTo(a.ratingAvg) : b.ratingCount.compareTo(a.ratingCount);
+        list.sort(switch (sort) {
+          CounselorSort.rating => byRating,
+          CounselorSort.experience => (a, b) => b.yearsExperience.compareTo(a.yearsExperience) != 0 ? b.yearsExperience.compareTo(a.yearsExperience) : byRating(a, b),
+          CounselorSort.recommended => (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) != 0 ? (b.featured ? 1 : 0) - (a.featured ? 1 : 0) : byRating(a, b),
+        });
+        return list;
       });
 
   Future<Counselor> counselor(String id) => _call(() {

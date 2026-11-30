@@ -1214,7 +1214,7 @@
   "paywallUndosLocked": "التراجع عن آخر تمرير غير متاح في خطة {plan}.",
   "paywallComplimentsBody": "استخدمت مجاملات هذا الشهر ({count}) في خطة {plan}. تتجدد {date}.",
   "paywallTopPlan": "أنت على أعلى خطة، وتتجدد حدودك الساعة {time}.",
-  "navConsultations": "الاستشارات",
+  "navConsultations": "استشارة",
   "myActivity": "سجلي",
   "activityNote": "آخر 30 شخصًا أعجبت بهم أو تخطيتهم. هذا السجل لك وحدك.",
   "activityLiked": "أعجبتَ",
@@ -1222,5 +1222,13 @@
   "activityMatched": "توافق",
   "activityEmptyTitle": "لا يوجد سجل بعد",
   "activityEmptyBody": "من تعجب به أو تتخطاه في الاكتشاف يظهر هنا.",
-  "searchCounselorHint": "ابحث باسم المختص"
+  "searchCounselorHint": "ابحث باسم المختص",
+  "whatHelp": "ما الذي تحتاج المساعدة فيه؟",
+  "nextSession": "جلستك القادمة",
+  "sortBy": "الترتيب",
+  "sortRecommended": "الأنسب",
+  "sortRating": "الأعلى تقييمًا",
+  "sortExperience": "الأكثر خبرة",
+  "noCounselorsFiltered": "جرّب اسمًا آخر أو خفّف الفلاتر.",
+  "consultNotEmergency": "الاستشارات لا تغني عن خدمات الطوارئ؛ في حالة الطوارئ تواصل مع خدمات الطوارئ المحلية."
 }

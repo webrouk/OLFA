@@ -26,33 +26,52 @@ export function planFitsAccount(audience: Audience, accountType: AccountKind | n
 /** Which plan audience an account type shops in. */
 export const audienceOf = (t: AccountKind | null | undefined): Audience => (isProfessional(t) ? 'PROFESSIONAL' : 'MEMBER');
 
-/** Directory page cursor: the last row's sort key (boost, rating, ratings count, id). */
+/** How the directory is ordered. Every order ends with the counselor id so pages never overlap. */
+export const DIRECTORY_SORTS = ['recommended', 'rating', 'experience'] as const;
+export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
+
+/** Directory page cursor: the last row's sort key. */
 export interface DirectoryKey {
   boost: number;
   rating: number;
   count: number;
+  years: number;
   id: string;
 }
 
-export function encodeDirectoryCursor(k: DirectoryKey): string {
-  return Buffer.from(`${k.boost}|${k.rating}|${k.count}|${k.id}`).toString('base64url');
+/** The key columns of each order (all descending, then the id ascending). */
+export function directoryKeyOf(sort: DirectorySort, k: DirectoryKey): number[] {
+  switch (sort) {
+    case 'rating':
+      return [k.rating, k.count];
+    case 'experience':
+      return [k.years, k.rating];
+    default:
+      return [k.boost, k.rating, k.count]; // counselor plans first (Premium, Plus), then rating
+  }
 }
 
-/** Lenient: a bad or old-style cursor restarts from the top instead of failing. */
-export function decodeDirectoryCursor(s: string | undefined): DirectoryKey | null {
+export function encodeDirectoryCursor(sort: DirectorySort, k: DirectoryKey): string {
+  return Buffer.from(`${sort}|${k.boost}|${k.rating}|${k.count}|${k.years}|${k.id}`).toString('base64url');
+}
+
+/** Lenient: a bad cursor, or one from another order, restarts from the top instead of failing. */
+export function decodeDirectoryCursor(s: string | undefined, sort: DirectorySort = 'recommended'): DirectoryKey | null {
   if (!s) return null;
   const parts = Buffer.from(s, 'base64url').toString('utf8').split('|');
-  if (parts.length !== 4) return null;
-  const [b, r, c, id] = parts;
-  const boost = Number(b), rating = Number(r), count = Number(c);
-  if (![0, 1, 2].includes(boost) || !Number.isFinite(rating) || rating < 0 || rating > 5 || !Number.isInteger(count) || count < 0) return null;
+  if (parts.length !== 6 || parts[0] !== sort) return null;
+  const [, b, r, c, y, id] = parts;
+  const boost = Number(b), rating = Number(r), count = Number(c), years = Number(y);
+  if (![0, 1, 2].includes(boost) || !Number.isFinite(rating) || rating < 0 || rating > 5 || !Number.isInteger(count) || count < 0 || !Number.isInteger(years) || years < 0 || years > 80) return null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  return { boost, rating, count, id };
+  return { boost, rating, count, years, id };
 }
 
-/** Sort order of the directory, as a comparator (tests mirror the SQL with it). */
-export function compareDirectory(a: DirectoryKey, b: DirectoryKey): number {
-  return b.boost - a.boost || b.rating - a.rating || b.count - a.count || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** The directory order as a comparator (tests mirror the SQL with it). */
+export function compareDirectory(a: DirectoryKey, b: DirectoryKey, sort: DirectorySort = 'recommended'): number {
+  const ka = directoryKeyOf(sort, a), kb = directoryKeyOf(sort, b);
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** Insights over the last 30 days; conversion is requests per unique visitor (0–1, 2 decimals). */

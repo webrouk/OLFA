@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.21</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.22</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -1141,7 +1141,7 @@ SC.search=()=>{let h=_search();const f=S.filters,paid=S.userPlan!=='free';
 
 /* ── 17. My profile: consultations entry points ── */
 const _me=SC.me;
-SC.me=()=>_me().replace('<div class="list" style="margin-top:12px">',`<div class="sec">${t('consultSec')}</div><div class="list">${row('counsel',t('s_consult'),t('cIntro').split('.')[0],{go:'consult',p:true})}${row('cal',t('myCons'),'',{go:'myconsult'})}${S.capp.status==='approved'?row('badge',t('deskT'),'',{go:'cdesk'}):row('badge',t('joinPro'),t('areYouPro'),{go:'capply'})}</div><div class="list" style="margin-top:12px">`);
+SC.me=()=>_me().replace('<div class="list" style="margin-top:12px">',`<div class="sec">${t('consultSec')}</div><div class="list">${row('counsel',t('s_consult'),t('kPsych')+' · '+t('kFamily'),{go:'consult',p:true})}${row('cal',t('myCons'),'',{go:'myconsult'})}${S.capp.status==='approved'?row('badge',t('deskT'),'',{go:'cdesk'}):row('badge',t('joinPro'),t('areYouPro'),{go:'capply'})}</div><div class="list" style="margin-top:12px">`);
 
 /* ── Consultations ── */
 const kindL=k=>k==='psych'?t('kPsych'):t('kFamily');
@@ -2165,18 +2165,25 @@ const ccard10=c=>{const m=cmin(c),more=c.svcs.length-3;return `<div class="ccard
  <p class="bs" style="margin:0">${AR()?c.hAr:c.hEn}</p>
  <div style="display:flex;gap:6px;flex-wrap:wrap">${c.svcs.slice(0,3).map(s=>`<span class="tag">${t('sv_'+s)}</span>`).join('')}${more>0?`<span class="tag">+${more}</span>`:''}${c.langs.map(l=>`<span class="tag p">${t('l_'+l)}</span>`).join('')}</div>
  <div class="cfoot"><span class="bs">${t('from')} <b>${money(m.p)}</b> / <span class="ltr">${m.d}</span> ${t('min')}</span><span class="clink">${t('bookNow')}</span></div></div>`};
-const consult10=()=>{const f=S.cf;const L=COUNSELORS.filter(c=>(!f.q||(c.ar+' '+c.en).toLowerCase().includes(f.q.trim().toLowerCase()))&&(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur]));
- const extra=[f.svc,f.lang,f.dur].filter(Boolean).length;const x=(lab,a)=>`<button class="fchip" data-act="${a}" data-a="">${lab} ${I('close',14)}</button>`;
- return `<div>${bar(t('s_consult'),{back:false,right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad">
- <div class="banner p" style="margin-bottom:12px">${I('counsel',18)}<span>${t('cIntro')}</span></div>
- <div class="fld cqs">${I('search',18)}<input type="search" id="cq" value="${(f.q||'').replace(/"/g,'&quot;')}" placeholder="${t('cqName')}" aria-label="${t('cqName')}" maxlength="60"></div>
- <div class="cbar">${chipRow([[null,t('all')],['family',t('kFamily')],['psych',t('kPsych')]],f.kind,'cfKind')}<button class="ib soft" data-act="cfOpen" aria-label="${t('filtersT')}" style="position:relative;flex:none">${I('filter',20)}${extra?cbadge(extra):''}</button></div>
+const SVC_IC={PREMARITAL:'join',MARITAL:'heart',FAMILY:'fam',PARENTING:'kid',INDIVIDUAL:'user',DIVORCE_RECOVERY:'sprout'};
+const csorted=L=>{const k=S.cf.sort||'rec';const r=(a,b)=>b.rating-a.rating||b.cnt-a.cnt;return k==='rating'?[...L].sort(r):k==='exp'?[...L].sort((a,b)=>b.yrs-a.yrs||r(a,b)):L};
+const nextSession=()=>S.bookings.filter(b=>(b.st==='conf'||b.st==='paid')&&b.at&&b.at>Date.now()).sort((a,b)=>a.at-b.at)[0];
+const whenTxt=ms=>new Date(ms).toLocaleString(AR()?'ar-u-nu-latn':S.lang,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const consult10=()=>{const f=S.cf;const L=csorted(COUNSELORS.filter(c=>(!f.q||(c.ar+' '+c.en).toLowerCase().includes(f.q.trim().toLowerCase()))&&(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur])));
+ const extra=[f.svc,f.lang,f.dur].filter(Boolean).length;const narrowed=extra||f.kind||(f.q&&f.q.trim());const x=(lab,a)=>`<button class="fchip" data-act="${a}" data-a="">${lab} ${I('close',14)}</button>`;
+ const nx=nextSession(),nc=nx&&cnsl(nx.c);
+ return `<div>${bar(t('s_consult'),{back:false,right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad" style="padding-top:4px">
+ ${nx?`<button class="nextses" data-go="myconsult"><span class="nsic">${I('cal',22)}</span><span style="flex:1;min-width:0;text-align:start"><span class="cap" style="color:rgba(255,255,255,.75);display:block">${t('nextSes')}</span><b style="display:block;font-size:16px">${AR()?nc.ar:nc.en}</b><span class="cap" style="color:rgba(255,255,255,.85)">${whenTxt(nx.at)} · <span class="ltr">${nx.dur}</span> ${t('min')}</span></span>${Ix('fwd',20)}</button>`:''}
+ <div class="csticky"><div class="fld cqs">${I('search',18)}<input type="search" id="cq" value="${(f.q||'').replace(/"/g,'&quot;')}" placeholder="${t('cqName')}" aria-label="${t('cqName')}" maxlength="60"></div>
+ <div class="cbar">${chipRow([[null,t('all')],['family',t('kFamily')],['psych',t('kPsych')]],f.kind,'cfKind')}<button class="ib soft" data-act="cfOpen" aria-label="${t('filtersT')}" style="position:relative;flex:none">${I('filter',20)}${extra?cbadge(extra):''}</button></div></div>
+ <div class="h3" style="font-size:16px;margin:6px 0 10px">${t('whatHelp')}</div>
+ <div class="svtiles">${Object.keys(SVC_IC).map(k=>`<button class="svt ${f.svc===k?'on':''}" data-act="cfSvcT" data-a="${k}" aria-pressed="${f.svc===k}">${I(SVC_IC[k],24)}<span>${t('sv_'+k)}</span></button>`).join('')}</div>
  ${extra?`<div class="fchips">${f.svc?x(t('sv_'+f.svc),'cfSvc'):''}${f.lang?x(t('l_'+f.lang),'cfLang'):''}${f.dur?x(f.dur+' '+t('min'),'cfDur'):''}</div>`:''}
- <div class="cap" style="margin:6px 0 10px">${tf('cFound',{n:L.length})}</div>
- <div style="display:grid;gap:12px">${L.map(ccard10).join('')||`<div class="empty"><div class="eic">${I('counsel',34)}</div><p class="bm">${t('noCns')}</p><button class="btn sm out" data-act="cfClear">${t('clearF')}</button></div>`}</div>
+ <div class="cres"><span class="cap">${tf('cFound',{n:L.length})}</span><button class="csort" data-act="cSortOpen">${I('sortv',18)} ${t('so_'+(f.sort||'rec'))}</button></div>
+ <div style="display:grid;gap:12px">${L.map(ccard10).join('')||`<div class="empty"><div class="eic">${I('search',34)}</div><div class="h3">${t('noCns')}</div><p class="bs mut">${narrowed?t('noCnsF'):''}</p>${narrowed?`<button class="btn sm out" data-act="cfClear">${t('clearF')}</button>`:''}</div>`}</div>
  <div class="ccard" style="margin:18px 0 26px;background:var(--k);color:var(--w);border-color:var(--k)"><div class="h3">${t('areYouPro')}</div><button class="btn wh" data-go="capply">${t('joinPro')}</button></div></div></div>`};
 SC.consult=()=>{let h=consult10();const b=pendingReview();if(!b)return h;const i=h.indexOf('<div class="pad"');return i<0?h:h.slice(0,i)+`<div class="pad" style="padding-bottom:0"><div class="banner p" style="margin:4px 0 0">${I('star',18)}<span style="flex:1">${t('rvGate')}</span><button class="btn sm" data-act="rateBk" data-a="${b.id}">${t('rateNow')}</button></div></div>`+h.slice(i)};
-ACT.cfOpen=()=>{S.sheet='cfilters';render()};ACT.cfClear=()=>{S.cf={kind:null,svc:null,lang:null,dur:null};render()};ACT.cfReset=()=>{S.cf={...S.cf,svc:null,lang:null,dur:null};render()};ACT.cfDone=()=>{S.sheet=null;render()};
+ACT.cfOpen=()=>{S.sheet='cfilters';render()};ACT.cfClear=()=>{S.cf={kind:null,svc:null,lang:null,dur:null,sort:S.cf.sort};render()};ACT.cfReset=()=>{S.cf={...S.cf,svc:null,lang:null,dur:null};render()};ACT.cfDone=()=>{S.sheet=null;render()};
 SHEETS.cfilters=()=>{const f=S.cf;return `<div class="h3" style="margin-bottom:12px">${t('filtersT')}</div>
  <label class="lbl">${t('svcType')}</label><div class="fld">${chipRow([[null,t('all')],...['PREMARITAL','MARITAL','FAMILY','PARENTING','INDIVIDUAL','DIVORCE_RECOVERY'].map(s=>[s,t('sv_'+s)])],f.svc,'cfSvc')}</div>
  <label class="lbl">${t('svcLang')}</label><div class="fld">${chipRow([[null,t('all')],['ar',t('l_ar')],['en',t('l_en')],['fr',t('l_fr')],['ur',t('l_ur')]],f.lang,'cfLang')}</div>
@@ -2690,7 +2697,7 @@ const _doSwipe19=doSwipe;doSwipe=function(kind){if(kind==='like'&&!isPro()&&S.li
 .pwopt:disabled{opacity:.6;cursor:default}`;document.head.appendChild(st19)}
 
 /* ===== v0.20 — heart page (likes · matches · my activity), consultations in the bar, photo-first Explore card ===== */
-L8({nConsults:['الاستشارات','Advice','Conseils'],hLiked:['أعجبوا بك','Liked you','Vous ont aimé'],hMatches:['التوافقات','Matches','Matchs'],hAct:['سجلي','My activity','Mon activité'],
+L8({nConsults:['استشارة','Advice','Conseils'],hLiked:['أعجبوا بك','Liked you','Vous ont aimé'],hMatches:['التوافقات','Matches','Matchs'],hAct:['سجلي','My activity','Mon activité'],
  actNote:['آخر 30 شخصًا أعجبت بهم أو تخطيتهم. هذا السجل لك وحدك.','The last 30 people you liked or passed. Only you see this.','Les 30 dernières personnes que vous avez aimées ou passées. Vous seul le voyez.'],
  actLiked:['أعجبتَ','Liked','Aimé'],actPassed:['تخطيت','Passed','Passé'],actMatch:['توافق','Match','Match'],actEmptyT:['لا يوجد سجل بعد','Nothing here yet','Rien pour l’instant'],
  actEmptyD:['من تعجب به أو تتخطاه في الاكتشاف يظهر هنا.','People you like or pass in Explore show up here.','Les personnes que vous aimez ou passez dans Découvrir apparaissent ici.'],
@@ -2742,19 +2749,43 @@ const _disc20=SC.discover;SC.discover=()=>_disc20().replace(`<span class="stamp 
 .cqs{position:relative;margin-bottom:14px}.cqs svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#777}.cqs input{width:100%;height:46px;border-radius:14px;border:1.5px solid var(--g2,#E9E9E9);padding-inline-start:42px;padding-inline-end:12px;font:inherit;background:#fff}
 `;document.head.appendChild(st20)}
 
-/* ===== v0.21 — actions in a column on the photo (right in Arabic, left in English), wider card ===== */
-const _disc21=SC.discover;SC.discover=()=>{const h=_disc21();const a=h.indexOf('<div class="acts">');if(a<0)return h;
- const e=h.indexOf('</div>',a)+6;const acts=h.slice(a,e);const rest=h.slice(0,a)+h.slice(e);
- // the deck ends right before where the actions were: put them inside it
- const d=rest.lastIndexOf('</div>',a-1);return d<0?h:rest.slice(0,d)+acts+rest.slice(d)};
-{const st21=document.createElement('style');st21.textContent=`
+/* ===== v0.22 — Explore: no bio on the card; the decision buttons sit in a row above the name ===== */
+const _disc22=SC.discover;SC.discover=()=>{let h=_disc22().replace(/<p class="bs" style="display:-webkit-box;-webkit-line-clamp:2[^"]*">[\s\S]*?<\/p>/g,'');
+ if(S.adShow&&adsLive())return h;
+ const a=h.indexOf('\n <div class="acts">');if(a<0)return h;
+ const e=h.indexOf('</div>',a)+6;const acts=h.slice(a+1,e);const rest=h.slice(0,a)+h.slice(e);
+ const top=rest.indexOf('id="topcard"');const inf=top<0?-1:rest.indexOf('<div class="info">',top);if(inf<0)return h;
+ const at=inf+'<div class="info">'.length;return rest.slice(0,at)+acts+rest.slice(at)};
+// taps on the buttons are not drags or "open profile" taps
+const _swipe22=swipe;swipe=function(){_swipe22();const c=$('#topcard');if(!c)return;const d=c.onpointerdown,m=c.onpointermove,u=c.onpointerup;let skip=false;
+ c.onpointerdown=e=>{skip=!!e.target.closest('.acts');if(!skip&&d)d(e)};c.onpointermove=e=>{if(!skip&&m)m(e)};c.onpointerup=e=>{if(skip){skip=false;return}if(u)u(e)}};
+// booking: the emergency note sits where it matters
+const _bk22=SC.book;SC.book=()=>{const h=_bk22();const i=h.lastIndexOf('<button class="btn');return i<0?h:h.slice(0,i)+`<p class="cap" style="margin:0 2px 12px">${t('cEmerg')}</p>`+h.slice(i)};
+// consultations: service tiles, sort, next session
+ACT.cfSvcT=k=>{S.cf={...S.cf,svc:S.cf.svc===k?null:k};render()};
+ACT.cSortOpen=()=>{S.sheet='csort';render()};ACT.cSort=k=>{S.cf={...S.cf,sort:k};S.sheet=null;render()};
+SHEETS.csort=()=>`<div class="h3" style="margin-bottom:10px">${t('sortBy')}</div><div class="list">${['rec','rating','exp'].map(k=>`<button class="row" data-act="cSort" data-a="${k}" style="width:100%;border:0;background:none;font:inherit;text-align:start;display:flex;align-items:center;gap:10px;padding:14px 4px;cursor:pointer"><span style="flex:1">${t('so_'+k)}</span>${(S.cf.sort||'rec')===k?`<span style="color:var(--p)">${I('check',20,2.4)}</span>`:''}</button>`).join('')}</div>`;
+S.bookings.forEach(b=>{if(b.st==='conf'&&!b.at){const d=new Date();d.setDate(d.getDate()+2);d.setHours(19,0,0,0);b.at=+d}});
+Object.assign(P,{kid:'<circle cx="12" cy="6" r="3"/><path d="M8 21v-6l-2-3 3-2h6l3 2-2 3v6"/>',sprout:'<path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 14c0-3-2.5-5-7-5 0 4 2.5 5 7 5z"/>',sortv:'<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>'});
+L8({nextSes:['جلستك القادمة','Your next session','Votre prochaine séance'],whatHelp:['ما الذي تحتاج المساعدة فيه؟','What do you need help with?','Sur quoi avez-vous besoin d’aide ?'],sortBy:['الترتيب','Sort by','Trier par'],so_rec:['الأنسب','Best match','Recommandés'],so_rating:['الأعلى تقييمًا','Highest rated','Mieux notés'],so_exp:['الأكثر خبرة','Most experienced','Plus expérimentés'],noCnsF:['جرّب اسمًا آخر أو خفّف الفلاتر.','Try another name or fewer filters.','Essayez un autre nom ou moins de filtres.'],cEmerg:['الاستشارات لا تغني عن خدمات الطوارئ؛ في حالة الطوارئ تواصل مع خدمات الطوارئ المحلية.','Consultations aren’t emergency care; in an emergency, contact local emergency services.','Les consultations ne remplacent pas les urgences ; en cas d’urgence, contactez les services d’urgence locaux.']});
+{const st22=document.createElement('style');st22.textContent=`
 .deck{margin:6px 8px 12px}
-.deck>.acts{position:absolute;z-index:6;inset-inline-start:12px;bottom:16px;flex-direction:column;gap:12px;padding:0;direction:inherit}
-.deck>.acts .s{width:44px;height:44px;background:rgba(255,255,255,.94)}
-.deck>.acts .l{width:56px;height:56px}.deck>.acts .lk{width:62px;height:62px}
-.deck>.acts [data-act="openDetail"]{order:1}.deck>.acts [data-act="undo"]{order:2}.deck>.acts [data-a="pass"]{order:3}.deck>.acts [data-a="like"]{order:4}
-.deck .card .info{padding-inline-start:88px}
-`;document.head.appendChild(st21)}
+.deck .card .info .acts{pointer-events:auto;direction:ltr;justify-content:center;gap:14px;padding:0 0 14px}
+.deck .card .info .acts button{box-shadow:0 4px 14px rgba(26,26,26,.25)}
+.deck .card .info .acts button svg{color:currentColor!important}.deck .card .info .acts button{color:#1A1A1A}.deck .card .info .acts .lk{color:#fff}.deck .card .info .acts [data-act="compl"]{color:var(--p)}.deck .card .info .acts [data-act="undo"]{color:#6b6b6b}
+.deck .card .info .acts .s{width:44px;height:44px;background:rgba(255,255,255,.94)}
+.deck .card .info .acts .l{width:56px;height:56px}.deck .card .info .acts .lk{width:60px;height:60px}
+.deck .card .info .acts [data-act="undo"]{order:1}.deck .card .info .acts [data-a="pass"]{order:2}.deck .card .info .acts [data-a="like"]{order:3}.deck .card .info .acts [data-act="openDetail"]{order:5}.deck .card .info .acts [data-act="compl"]{order:4}
+.deck .card .info{padding-top:110px}
+.csticky{position:sticky;top:0;z-index:3;background:var(--w);padding:6px 0 2px;margin:0 -2px}.csticky .cqs{margin-bottom:8px}.csticky .cbar{position:static;padding:0 0 8px}
+.nextses{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:20px;background:var(--k);color:var(--w);padding:14px;margin:2px 0 10px;font:inherit;cursor:pointer;text-align:start}
+.nsic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
+.svtiles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}.svtiles::-webkit-scrollbar{display:none}
+.svt{flex:none;width:96px;min-height:84px;border-radius:18px;border:1.2px solid var(--g);background:var(--w);color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;font:600 12px/1.15 Tajawal,Montserrat,sans-serif;text-align:center;cursor:pointer}
+.svt svg{color:var(--p)}.svt.on{background:var(--p);border-color:var(--p);color:var(--w)}.svt.on svg{color:var(--w)}
+.cres{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.csort{display:inline-flex;gap:4px;align-items:center;border:0;background:none;color:var(--p);font:700 13px Tajawal,Montserrat,sans-serif;padding:8px 4px;cursor:pointer}
+`;document.head.appendChild(st22)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

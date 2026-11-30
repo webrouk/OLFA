@@ -5,7 +5,8 @@ export 'schedule.dart';
 
 /// Filters for the counselor directory (all optional).
 class CounselorQuery {
-  const CounselorQuery({this.kind, this.service, this.language, this.durationMinutes, this.name});
+  const CounselorQuery({this.kind, this.service, this.language, this.durationMinutes, this.name, this.sort = CounselorSort.recommended});
+  final CounselorSort sort;
   final CounselorKind? kind;
 
   /// Part of a counselor's display name (search a specific counselor).
@@ -14,7 +15,8 @@ class CounselorQuery {
   final String? language;
   final int? durationMinutes;
 
-  CounselorQuery copyWith({CounselorKind? Function()? kind, ConsultationService? Function()? service, String? Function()? language, int? Function()? durationMinutes, String? Function()? name}) => CounselorQuery(
+  CounselorQuery copyWith({CounselorKind? Function()? kind, ConsultationService? Function()? service, String? Function()? language, int? Function()? durationMinutes, String? Function()? name, CounselorSort? sort}) => CounselorQuery(
+        sort: sort ?? this.sort,
         name: name != null ? name() : this.name,
         kind: kind != null ? kind() : this.kind,
         service: service != null ? service() : this.service,
@@ -23,9 +25,9 @@ class CounselorQuery {
       );
 
   @override
-  bool operator ==(Object other) => other is CounselorQuery && other.kind == kind && other.service == service && other.language == language && other.durationMinutes == durationMinutes && other.name == name;
+  bool operator ==(Object other) => other is CounselorQuery && other.kind == kind && other.service == service && other.language == language && other.durationMinutes == durationMinutes && other.name == name && other.sort == sort;
   @override
-  int get hashCode => Object.hash(kind, service, language, durationMinutes, name);
+  int get hashCode => Object.hash(kind, service, language, durationMinutes, name, sort);
 }
 
 /// Version of the professional policy shown at sign-up (server setting counselor.policyVersion).

@@ -26,6 +26,7 @@ class ApiConsultationsRepository implements ConsultationsRepository {
           if (q.language != null) 'language': q.language,
           if (q.durationMinutes != null) 'durationMinutes': q.durationMinutes,
           if (q.name != null && q.name!.trim().isNotEmpty) 'q': q.name!.trim(),
+          if (q.sort != CounselorSort.recommended) 'sort': q.sort.name,
         });
         return (r.data!['items'] as List).map((j) => ApiMappers.counselor(Map<String, dynamic>.from(j as Map))).toList();
       });
@@ -285,7 +286,7 @@ class DemoConsultationsRepository implements ConsultationsRepository {
   DemoConsultationsRepository(this._b);
   final DemoBackend _b;
   @override
-  Future<List<Counselor>> counselors(CounselorQuery q) => _b.counselors(q.kind, q.service, q.language, q.durationMinutes, name: q.name);
+  Future<List<Counselor>> counselors(CounselorQuery q) => _b.counselors(q.kind, q.service, q.language, q.durationMinutes, name: q.name, sort: q.sort);
   @override
   Future<Counselor> counselor(String id) => _b.counselor(id);
   @override

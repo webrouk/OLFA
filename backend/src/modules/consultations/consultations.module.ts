@@ -7,7 +7,7 @@ import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, MembersOnly, OlfaRequest, ProfessionalsOnly, Public, RateLimit, Req, RequirePermissions } from '../../common/http';
 import { QUESTIONNAIRE_VERSION } from '../../domain/integrity';
-import { decodeDirectoryCursor, encodeDirectoryCursor, insightsSummary } from '../../domain/pro-plans';
+import { decodeDirectoryCursor, DirectorySort, directoryKeyOf, encodeDirectoryCursor, insightsSummary } from '../../domain/pro-plans';
 import { EntitlementsService } from '../quotas/quotas.module';
 import { BansService, IntegrityService } from '../integrity/integrity.module';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
@@ -214,16 +214,25 @@ export class ConsultationsService {
   // ── client side ──────────────────────────────────────────────────
 
   /**
-   * The directory: counselors on a counselor plan come first (Premium, then Plus),
-   * then by rating and number of ratings. `featured` marks Premium's badge.
+   * The directory. Orders: recommended (counselor plans first — Premium, then
+   * Plus — then rating and number of ratings), rating, experience. Filters: type,
+   * service, language, length, name. `featured` marks Premium's badge.
    */
   async list(q: CounselorListQuery) {
-    const c = decodeDirectoryCursor(q.cursor);
+    const sort: DirectorySort = q.sort ?? 'recommended';
+    const c = decodeDirectoryCursor(q.cursor, sort);
     // name search: a plain substring (the user's % and _ are matched literally)
     const name = q.q?.trim() ? `%${q.q.trim().replace(/[\\%_]/g, (m) => '\\' + m)}%` : null;
-    const rows = await this.prisma.$queryRaw<{ user_id: string; boost: number; featured: boolean; rating_avg: Prisma.Decimal; rating_count: number }[]>(Prisma.sql`
+    // static column lists per order (never user text); all descending, then id ascending
+    const cols = { recommended: Prisma.sql`(boost, rating_avg, rating_count)`, rating: Prisma.sql`(rating_avg, rating_count)`, experience: Prisma.sql`(years, rating_avg)` }[sort];
+    const order = { recommended: Prisma.sql`boost DESC, rating_avg DESC, rating_count DESC`, rating: Prisma.sql`rating_avg DESC, rating_count DESC`, experience: Prisma.sql`years DESC, rating_avg DESC` }[sort];
+    const after = c
+      ? Prisma.sql`AND (${cols} < (${Prisma.join(directoryKeyOf(sort, c))}) OR (${cols} = (${Prisma.join(directoryKeyOf(sort, c))}) AND user_id > ${c.id}::uuid))`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<{ user_id: string; boost: number; featured: boolean; rating_avg: Prisma.Decimal; rating_count: number; years: number }[]>(Prisma.sql`
       WITH d AS (
-        SELECT cp.user_id, olfa_counselor_boost(cp.user_id) AS boost, olfa_has_feature(cp.user_id, 'featured_badge') AS featured, cp.rating_avg, cp.rating_count
+        SELECT cp.user_id, olfa_counselor_boost(cp.user_id) AS boost, olfa_has_feature(cp.user_id, 'featured_badge') AS featured,
+               cp.rating_avg::float8 AS rating_avg, cp.rating_count, cp.years_experience::int AS years
         FROM counselor_profiles cp JOIN users u ON u.id = cp.user_id
         WHERE cp.status = 'APPROVED' AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
           AND (${q.kind ?? null}::text IS NULL OR cp.kind::text = ${q.kind ?? null})
@@ -234,16 +243,15 @@ export class ConsultationsService {
             AND (${q.durationMinutes ?? null}::int IS NULL OR o.duration_minutes = ${q.durationMinutes ?? null}))
       )
       SELECT * FROM d
-      WHERE ${c === null} OR boost < ${c?.boost ?? 0} OR (boost = ${c?.boost ?? 0} AND (rating_avg < ${c?.rating ?? 0}
-        OR (rating_avg = ${c?.rating ?? 0} AND (rating_count < ${c?.count ?? 0} OR (rating_count = ${c?.count ?? 0} AND user_id > ${c?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))))))
-      ORDER BY boost DESC, rating_avg DESC, rating_count DESC, user_id ASC
+      WHERE true ${after}
+      ORDER BY ${order}, user_id ASC
       LIMIT ${PAGE + 1}`);
     const page = rows.slice(0, PAGE);
     const profiles = await this.prisma.counselorProfile.findMany({ where: { userId: { in: page.map((r) => r.user_id) } }, select: publicCounselor });
     const byId = new Map(profiles.map((p) => [p.userId, p]));
     const items = page.flatMap((r) => (byId.has(r.user_id) ? [{ ...byId.get(r.user_id)!, featured: r.featured }] : []));
     const last = page[page.length - 1];
-    const nextCursor = rows.length > PAGE ? encodeDirectoryCursor({ boost: last.boost, rating: Number(last.rating_avg), count: last.rating_count, id: last.user_id }) : null;
+    const nextCursor = rows.length > PAGE ? encodeDirectoryCursor(sort, { boost: last.boost, rating: Number(last.rating_avg), count: last.rating_count, years: last.years, id: last.user_id }) : null;
     return { items, nextCursor };
   }
 

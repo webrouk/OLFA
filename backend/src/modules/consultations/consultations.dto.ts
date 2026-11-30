@@ -56,6 +56,8 @@ export class CounselorListQuery {
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
   /** Part of a counselor's display name. */
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) q?: string;
+  /** recommended (counselor plans first, then rating) · rating · experience */
+  @ApiPropertyOptional({ enum: ['recommended', 'rating', 'experience'] }) @IsOptional() @IsIn(['recommended', 'rating', 'experience']) sort?: 'recommended' | 'rating' | 'experience';
 }
 
 export class BookDto {

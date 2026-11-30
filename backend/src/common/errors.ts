@@ -152,6 +152,8 @@ export function fromPgError(e: unknown): AppError | null {
       return new AppError(ErrorCode.WRONG_ACCOUNT_TYPE, 'this plan is for another account type');
     case 'P0077':
       return new AppError(ErrorCode.VALIDATION, 'invalid counselor plan feature');
+    case 'P0079':
+      return new AppError(ErrorCode.NOT_ELIGIBLE, 'Outside mutual preferences');
     case 'P0078':
       return new AppError(ErrorCode.VALIDATION, 'store products: none on the free plan, and an id never changes');
     // escrow / scheduling / support (migration 20261124160000)

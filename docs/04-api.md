@@ -289,3 +289,5 @@ Licensed professionals have their own account area: no Discovery, likes, member 
 ## My activity, counselor name search
 - `GET /v1/swipes/recent` (members) → `{ items: [{ kind: LIKE|PASS, at, compliment, matched, profile }], limit: 30 }` — my own last 30 likes and passes, newest first; accounts gone, frozen or blocked either way are left out; `matched` = the like became an active match.
 - `GET /v1/counselors?q=` — part of the counselor's display name (case-insensitive; `%` and `_` match literally), with the other filters.
+- `GET /v1/counselors?sort=recommended|rating|experience` — `recommended` (default) = boost, rating, number of ratings; `rating` = rating, number of ratings; `experience` = years of experience, rating. Ties end on id. `nextCursor` carries the sort; a cursor from another sort restarts from the top.
+- **Opposite gender only:** `GET /v1/profiles/:id` answers `404` when the viewer has the same gender; a like or pass between two people of the same gender is refused by a DB trigger (`P0079` → `NOT_ELIGIBLE`).

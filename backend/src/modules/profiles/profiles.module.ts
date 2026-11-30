@@ -301,6 +301,9 @@ export class ProfilesService {
     if (blocked) throw new AppError(ErrorCode.NOT_FOUND);
     const u = await this.prisma.user.findFirst({ where: { id: targetId, status: 'ACTIVE', deletedAt: null, frozenAt: null }, include: profileInclude });
     if (!u?.profile) throw new AppError(ErrorCode.NOT_FOUND);
+    // a man sees only women and a woman only men — a same-gender profile doesn't exist for the viewer
+    const me = await this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { gender: true } });
+    if (!me || me.gender === u.profile.gender) throw new AppError(ErrorCode.NOT_FOUND);
     const [a, b] = [viewerId, targetId].sort();
     const [score, viewer, match] = await Promise.all([
       this.prisma.compatibilityScore.findUnique({ where: { viewerId_candidateId: { viewerId, candidateId: targetId } }, select: { score: true } }),

@@ -89,8 +89,21 @@ class _CounselorSearchState extends ConsumerState<_CounselorSearch> {
   }
 }
 
+/// Consultations (a tab of the member bar): find a counselor and request a
+/// session. Top to bottom: your next session (if any) · search by name with the
+/// counselor type and filters pinned while scrolling · "what do you need help
+/// with?" service tiles · results with their count and order · the list.
 class ConsultationsScreen extends ConsumerWidget {
   const ConsultationsScreen({super.key});
+
+  static const _serviceIcons = {
+    ConsultationService.premarital: Icons.favorite_border_rounded,
+    ConsultationService.marital: Icons.people_outline_rounded,
+    ConsultationService.family: Icons.family_restroom_rounded,
+    ConsultationService.parenting: Icons.child_care_rounded,
+    ConsultationService.individual: Icons.self_improvement_rounded,
+    ConsultationService.divorceRecovery: Icons.healing_outlined,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -100,6 +113,11 @@ class ConsultationsScreen extends ConsumerWidget {
     final ctrl = ref.read(counselorQueryProvider.notifier);
     final extra = [q.service != null, q.language != null, q.durationMinutes != null].where((x) => x).length;
     final list = ref.watch(counselorsProvider);
+    final narrowed = extra > 0 || q.kind != null || (q.name?.isNotEmpty ?? false);
+    // the nearest session that is booked and still ahead
+    final next = (ref.watch(myConsultationsProvider).valueOrNull ?? const <Consultation>[])
+        .where((c) => (c.status == ConsultationStatus.confirmed || c.status == ConsultationStatus.paid) && (c.scheduledAt ?? c.preferredTime)?.isAfter(DateTime.now()) == true)
+        .fold<Consultation?>(null, (a, c) => a == null || (c.scheduledAt ?? c.preferredTime)!.isBefore((a.scheduledAt ?? a.preferredTime)!) ? c : a);
     return Scaffold(
       appBar: AppBar(
         title: Text(l.screenConsultations),
@@ -109,46 +127,72 @@ class ConsultationsScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         color: OlfaColors.primary,
-        onRefresh: () => ref.refresh(counselorsByQueryProvider(q).future),
+        onRefresh: () async {
+          ref.invalidate(myConsultationsProvider);
+          await ref.refresh(counselorsByQueryProvider(q).future);
+        },
         child: CustomScrollView(
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              sliver: SliverToBoxAdapter(child: InfoBanner(text: l.consultIntro, icon: Icons.support_agent_rounded, accent: true)),
-            ),
-            // Search a specific counselor by name.
-            const SliverPadding(padding: EdgeInsets.fromLTRB(20, 12, 20, 0), sliver: SliverToBoxAdapter(child: _CounselorSearch())),
-            // Counselor type: quick tabs, always visible while scrolling.
+            if (next != null)
+              SliverPadding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 4), sliver: SliverToBoxAdapter(child: _NextSessionCard(c: next))),
+            // Search + type + filters: always at hand while scrolling.
             SliverPersistentHeader(
               pinned: true,
               delegate: _FixedHeader(
-                height: 64,
+                height: 122,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Row(children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: ChoiceWrap<CounselorKind?>(
-                          options: const [null, CounselorKind.familyCounselor, CounselorKind.psychologist],
-                          label: (k) => k == null ? l.all : kindLabel(l, k),
-                          isSelected: (k) => q.kind == k,
-                          onTap: (k) => ctrl.set(q.copyWith(kind: () => k)),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const _CounselorSearch(),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: ChoiceWrap<CounselorKind?>(
+                            options: const [null, CounselorKind.familyCounselor, CounselorKind.psychologist],
+                            label: (k) => k == null ? l.all : kindLabel(l, k),
+                            isSelected: (k) => q.kind == k,
+                            onTap: (k) => ctrl.set(q.copyWith(kind: () => k)),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Stack(clipBehavior: Clip.none, children: [
-                      OlfaIconButton(icon: Icons.tune_rounded, tooltip: l.filters, style: OlfaIconStyle.soft, onPressed: () => _showFilters(context, ref)),
-                      if (extra > 0) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: extra)),
+                      const SizedBox(width: 8),
+                      Stack(clipBehavior: Clip.none, children: [
+                        OlfaIconButton(icon: Icons.tune_rounded, tooltip: l.filters, style: OlfaIconStyle.soft, onPressed: () => _showFilters(context, ref)),
+                        if (extra > 0) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: extra)),
+                      ]),
                     ]),
                   ]),
                 ),
               ),
             ),
+            // What do you need help with? One tap filters by service (tap again to clear).
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Text(l.whatHelp, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 96,
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: ConsultationService.values.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final svc = ConsultationService.values[i];
+                    final on = q.service == svc;
+                    return _ServiceTile(icon: _serviceIcons[svc]!, label: serviceLabel(l, svc), selected: on, onTap: () => ctrl.set(q.copyWith(service: () => on ? null : svc)));
+                  },
+                ),
+              ),
+            ),
             if (extra > 0)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
                     if (q.service != null) _ActiveFilter(serviceLabel(l, q.service!), () => ctrl.set(q.copyWith(service: () => null))),
@@ -157,6 +201,33 @@ class ConsultationsScreen extends ConsumerWidget {
                   ]),
                 ),
               ),
+            // count + order
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 12, 0),
+              sliver: SliverToBoxAdapter(
+                child: Row(children: [
+                  Expanded(child: Text(list.valueOrNull == null ? '' : l.counselorsFound(list.valueOrNull!.length), style: t.caption)),
+                  if (list.isLoading && list.hasValue) const Padding(padding: EdgeInsetsDirectional.only(end: 8), child: SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.primary))),
+                  PopupMenuButton<CounselorSort>(
+                    tooltip: l.sortBy,
+                    initialValue: q.sort,
+                    onSelected: (v) => ctrl.set(q.copyWith(sort: v)),
+                    itemBuilder: (_) => [
+                      for (final v in CounselorSort.values)
+                        CheckedPopupMenuItem(value: v, checked: q.sort == v, child: Text(_sortLabel(l, v))),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.swap_vert_rounded, size: 18, color: OlfaColors.primary),
+                        const SizedBox(width: 4),
+                        Text(_sortLabel(l, q.sort), style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
             ...switch (list) {
               AsyncValue(:final valueOrNull?) when valueOrNull.isEmpty => [
                   SliverFillRemaining(
@@ -164,23 +235,14 @@ class ConsultationsScreen extends ConsumerWidget {
                     child: EmptyState(
                       icon: Icons.search_off_rounded,
                       title: l.noCounselors,
-                      body: l.professionalsRegisterNote,
-                      action: (extra > 0 || q.kind != null || (q.name?.isNotEmpty ?? false)) ? SecondaryButton(label: l.clearFilters, expand: false, onPressed: () => ctrl.set(const CounselorQuery())) : null,
+                      body: narrowed ? l.noCounselorsFiltered : l.professionalsRegisterNote,
+                      action: narrowed ? SecondaryButton(label: l.clearFilters, expand: false, onPressed: () => ctrl.set(CounselorQuery(sort: q.sort))) : null,
                     ),
                   ),
                 ],
               AsyncValue(valueOrNull: final value?) => [
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: Row(children: [
-                        Expanded(child: Text(l.counselorsFound(value.length), style: t.caption)),
-                        if (list.isLoading) const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.primary)),
-                      ]),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                     sliver: SliverList.separated(
                       itemCount: value.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -197,7 +259,7 @@ class ConsultationsScreen extends ConsumerWidget {
                 ],
               _ => [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                     sliver: SliverList.separated(itemCount: 3, separatorBuilder: (_, __) => const SizedBox(height: 12), itemBuilder: (_, __) => const _CounselorCardSkeleton()),
                   ),
                 ],
@@ -207,6 +269,12 @@ class ConsultationsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  static String _sortLabel(AppLocalizations l, CounselorSort s) => switch (s) {
+        CounselorSort.recommended => l.sortRecommended,
+        CounselorSort.rating => l.sortRating,
+        CounselorSort.experience => l.sortExperience,
+      };
 
   Future<void> _showFilters(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
@@ -254,7 +322,7 @@ class ConsultationsScreen extends ConsumerWidget {
                   Expanded(
                     child: SecondaryButton(
                       label: l.reset,
-                      onPressed: () => set(() => draft = CounselorQuery(kind: draft.kind)),
+                      onPressed: () => set(() => draft = CounselorQuery(kind: draft.kind, name: draft.name, sort: draft.sort)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -271,6 +339,86 @@ class ConsultationsScreen extends ConsumerWidget {
               ]),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A service to filter by: icon + name, burgundy when selected.
+class _ServiceTile extends StatelessWidget {
+  const _ServiceTile({required this.icon, required this.label, required this.selected, required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? OlfaColors.primary : OlfaColors.white,
+        shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(18), side: BorderSide(color: selected ? OlfaColors.primary : OlfaColors.gray, width: 1.2)),
+        child: InkWell(
+          borderRadius: OlfaRadius.all(18),
+          onTap: onTap,
+          child: SizedBox(
+            width: 96,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 24, color: selected ? OlfaColors.white : OlfaColors.primary),
+                const SizedBox(height: 6),
+                Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: selected ? OlfaColors.white : OlfaColors.black, fontWeight: FontWeight.w600, height: 1.15)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Your next session": the nearest booked session still ahead, one tap to it.
+class _NextSessionCard extends StatelessWidget {
+  const _NextSessionCard({required this.c});
+  final Consultation c;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final at = (c.scheduledAt ?? c.preferredTime)!.toLocal();
+    final when = DateFormat.MMMEd(langOf(context)).add_Hm().format(at);
+    return Material(
+      color: OlfaColors.black,
+      borderRadius: OlfaRadius.all(20),
+      child: InkWell(
+        borderRadius: OlfaRadius.all(20),
+        onTap: () => context.push(Routes.myConsultations),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: OlfaColors.white.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: const Icon(Icons.event_available_rounded, color: OlfaColors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.nextSession, style: t.caption.copyWith(color: OlfaColors.white.withValues(alpha: 0.75))),
+                Text(c.counselorName, style: t.bodyLarge.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('$when · ${l.minutesShort(c.durationMinutes)}', style: t.caption.copyWith(color: OlfaColors.white.withValues(alpha: 0.85))),
+              ]),
+            ),
+            Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: OlfaColors.white),
+          ]),
         ),
       ),
     );
@@ -756,6 +904,9 @@ class _BookConsultationScreenState extends ConsumerState<BookConsultationScreen>
                 ),
                 const SizedBox(height: 14),
                 InfoBanner(icon: Icons.shield_outlined, accent: true, text: l.payBeforeConfirmNote),
+                const SizedBox(height: 10),
+                // where it matters: before booking (kept off the browsing page)
+                Text(l.consultNotEmergency, style: t.caption),
               ]),
             ),
             SafeArea(

@@ -12,12 +12,13 @@ import 'reference_pickers.dart';
 import 'verification_ticks.dart';
 
 /// Discovery card, photo first: the main photo (card-size variant, never the
-/// original) fills the whole card; name, age, verification, place, a short bio
-/// and interests sit on the photo over a dark fade at the bottom, so the photo
+/// original) fills the whole card; the decision buttons, then name, age,
+/// verification, place and interests sit on the photo over a dark fade at the
+/// bottom (the bio is on the full profile), so the photo
 /// stays large and the card blends into the page. While it's dragged, a heart
 /// (like) or a broken heart (pass) grows in the middle of the photo.
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actionsInset = 0});
+  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actions});
   final UserProfile profile;
 
   /// 0…1 while the card is dragged to the like side / the pass side.
@@ -25,8 +26,8 @@ class ProfileCard extends StatefulWidget {
   final double passOpacity;
   final VoidCallback? onOpen;
 
-  /// Room left on the reading-start side for the action buttons that sit on the photo.
-  final double actionsInset;
+  /// The decision buttons, shown on the photo just above the name (top card only).
+  final Widget? actions;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -122,13 +123,14 @@ class _ProfileCardState extends State<ProfileCard> {
               // Heart / broken heart while dragging (decoration: the buttons say the same).
               Center(child: ExcludeSemantics(child: _SwipeMark(like: like, pass: pass))),
               PositionedDirectional(
-                start: 18 + widget.actionsInset,
+                start: 18,
                 end: 18,
                 bottom: 18,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (widget.actions != null) ...[Center(child: widget.actions!), const SizedBox(height: 14)],
                     Row(
                       children: [
                         Flexible(
@@ -164,10 +166,6 @@ class _ProfileCardState extends State<ProfileCard> {
                           ),
                         ],
                       ),
-                    ],
-                    if (p.bio.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(p.bio, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall.copyWith(color: onPhoto)),
                     ],
                     const SizedBox(height: 10),
                     Row(

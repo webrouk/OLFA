@@ -1222,5 +1222,13 @@
   "activityMatched": "Match",
   "activityEmptyTitle": "Rien pour l’instant",
   "activityEmptyBody": "Les personnes que vous aimez ou passez dans Découvrir apparaissent ici.",
-  "searchCounselorHint": "Rechercher un conseiller par nom"
+  "searchCounselorHint": "Rechercher un conseiller par nom",
+  "whatHelp": "Sur quoi avez-vous besoin d’aide ?",
+  "nextSession": "Votre prochaine séance",
+  "sortBy": "Trier",
+  "sortRecommended": "Recommandés",
+  "sortRating": "Mieux notés",
+  "sortExperience": "Plus expérimentés",
+  "noCounselorsFiltered": "Essayez un autre nom ou moins de filtres.",
+  "consultNotEmergency": "Les consultations ne remplacent pas les urgences ; en cas d’urgence, contactez les services d’urgence locaux."
 }

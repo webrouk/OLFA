@@ -2239,5 +2239,37 @@
   "searchCounselorHint": "Search by counselor name",
   "@searchCounselorHint": {
     "description": "Bottom bar / heart page / consultations search"
+  },
+  "whatHelp": "What do you need help with?",
+  "@whatHelp": {
+    "description": "Consultations page (members)"
+  },
+  "nextSession": "Your next session",
+  "@nextSession": {
+    "description": "Consultations page (members)"
+  },
+  "sortBy": "Sort",
+  "@sortBy": {
+    "description": "Consultations page (members)"
+  },
+  "sortRecommended": "Best match",
+  "@sortRecommended": {
+    "description": "Consultations page (members)"
+  },
+  "sortRating": "Highest rated",
+  "@sortRating": {
+    "description": "Consultations page (members)"
+  },
+  "sortExperience": "Most experienced",
+  "@sortExperience": {
+    "description": "Consultations page (members)"
+  },
+  "noCounselorsFiltered": "Try another name or fewer filters.",
+  "@noCounselorsFiltered": {
+    "description": "Consultations page (members)"
+  },
+  "consultNotEmergency": "Consultations aren’t emergency care; in an emergency, contact local emergency services.",
+  "@consultNotEmergency": {
+    "description": "Consultations page (members)"
   }
 }

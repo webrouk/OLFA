@@ -72,4 +72,24 @@ void main() {
     await b.requestOtp('+971501234567');
     expect(() => b.verifyOtp('000000'), throwsA(isA<InvalidOtpFailure>()));
   });
+
+  test('a man sees only women and a woman only men', () async {
+    b.myGender = Gender.male;
+    expect((await b.profile('d1')).gender, Gender.female);
+    expect(() => b.profile('d5'), throwsA(isA<ServerFailure>()), reason: 'd5 is a man');
+    b.myGender = Gender.female;
+    expect((await b.profile('d5')).gender, Gender.male);
+    expect(() => b.profile('d1'), throwsA(isA<ServerFailure>()));
+  });
+
+  test('counselors can be sorted by rating or experience', () async {
+    final byRating = await b.counselors(null, null, null, null, sort: CounselorSort.rating);
+    for (var i = 1; i < byRating.length; i++) {
+      expect(byRating[i - 1].ratingAvg >= byRating[i].ratingAvg, isTrue);
+    }
+    final byYears = await b.counselors(null, null, null, null, sort: CounselorSort.experience);
+    for (var i = 1; i < byYears.length; i++) {
+      expect(byYears[i - 1].yearsExperience >= byYears[i].yearsExperience, isTrue);
+    }
+  });
 }
