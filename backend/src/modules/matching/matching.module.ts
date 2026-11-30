@@ -144,6 +144,36 @@ export class LikesService {
    * Count for everyone; identities only with see_who_liked_you. Compliments
    * are always shown with their sender, first. Cursor-paginated (30 per page).
    */
+  /**
+   * My own recent activity: the last 30 profiles I liked or passed, newest
+   * first, with whether a like became a match. Only my own actions; accounts
+   * that are gone, frozen or blocked either way are left out.
+   */
+  async recent(userId: string) {
+    const LIMIT = 30;
+    const viewer = privacyOf(await this.prisma.userPrivacySettings.findUnique({ where: { userId } }));
+    const visible = { status: 'ACTIVE' as const, deletedAt: null, frozenAt: null, blocksMade: { none: { blockedId: userId } }, blocksReceived: { none: { blockerId: userId } }, profile: { isNot: null } };
+    const [likes, passes] = await Promise.all([
+      this.prisma.like.findMany({ where: { fromUserId: userId, to: visible }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: LIMIT, select: { createdAt: true, compliment: true, to: { include: profileInclude } } }),
+      this.prisma.pass.findMany({ where: { fromUserId: userId, to: visible }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: LIMIT, select: { createdAt: true, to: { include: profileInclude } } }),
+    ]);
+    const merged = [
+      ...likes.map((x) => ({ kind: 'LIKE' as const, at: x.createdAt, compliment: x.compliment, to: x.to })),
+      ...passes.map((x) => ({ kind: 'PASS' as const, at: x.createdAt, compliment: null, to: x.to })),
+    ]
+      .sort((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, LIMIT);
+    const likedIds = merged.filter((x) => x.kind === 'LIKE').map((x) => x.to.id);
+    const matched = likedIds.length
+      ? await this.prisma.match.findMany({ where: { status: 'ACTIVE', OR: [{ userAId: userId, userBId: { in: likedIds } }, { userBId: userId, userAId: { in: likedIds } }] }, select: { userAId: true, userBId: true } })
+      : [];
+    const m = new Set(matched.map((x) => (x.userAId === userId ? x.userBId : x.userAId)));
+    return {
+      items: merged.map((x) => ({ kind: x.kind, at: x.at, compliment: x.compliment, matched: x.kind === 'LIKE' && m.has(x.to.id), profile: toPublicProfile(x.to, this.env.CDN_BASE_URL, { viewer }) })),
+      limit: LIMIT,
+    };
+  }
+
   async received(userId: string, cursor?: string) {
     const PAGE = 30;
     const ent = await this.entitlements.forUser(userId);
@@ -287,6 +317,11 @@ export class MatchingController {
   @Post('undo') @HttpCode(204)
   async undo(@CurrentUser() u: AuthUser, @Body() dto: TargetDto) {
     await this.likes.undo(u.id, dto.userId);
+  }
+
+  @Get('swipes/recent')
+  recent(@CurrentUser() u: AuthUser) {
+    return this.likes.recent(u.id);
   }
 
   @Get('likes/received')

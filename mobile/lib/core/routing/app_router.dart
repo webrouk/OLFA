@@ -15,9 +15,8 @@ import '../../features/consultations/presentation/pro_performance_screen.dart';
 import '../../features/discovery/presentation/discover_screen.dart';
 import '../../features/discovery/presentation/search_filters_screen.dart';
 import '../../features/legal/legal_screens.dart';
-import '../../features/likes/presentation/likes_screen.dart';
+import '../../features/likes/presentation/heart_screen.dart';
 import '../../features/location/presentation/location_screen.dart';
-import '../../features/matching/presentation/matches_screen.dart';
 import '../../features/messaging/presentation/chat_screen.dart';
 import '../../features/messaging/presentation/conversations_screen.dart';
 import '../../features/messaging/presentation/counselor_inbox_screen.dart';
@@ -102,7 +101,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.unmatched, (_) => const UnmatchedScreen()),
       _root(Routes.chat, (s) => ChatScreen(conversationId: s.pathParameters['conversationId']!)),
       // F — Consultations (fixed paths before parameterised ones)
-      _root(Routes.consultations, (_) => const ConsultationsScreen()),
       _root(Routes.myConsultations, (_) => const MyConsultationsScreen()),
       _root(Routes.book, (s) => BookConsultationScreen(counselorId: s.pathParameters['id']!)),
       _root(Routes.counselor, (s) => CounselorDetailsScreen(counselorId: s.pathParameters['id']!)),
@@ -137,8 +135,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [_tab(0, Routes.discover, const DiscoverScreen())]),
-          StatefulShellBranch(routes: [_tab(1, Routes.likes, const LikesScreen())]),
-          StatefulShellBranch(routes: [_tab(2, Routes.matches, const MatchesScreen())]),
+          // the heart: likes received, matches and my own activity in one page
+          StatefulShellBranch(routes: [
+            _tab(1, Routes.likes, const HeartScreen()),
+            _tab(1, Routes.matches, const HeartScreen(initial: HeartTab.matches)),
+          ]),
+          // consultations: every member can find a counselor and request a session
+          StatefulShellBranch(routes: [_tab(2, Routes.consultations, const ConsultationsScreen())]),
           StatefulShellBranch(routes: [_tab(3, Routes.conversations, const ConversationsScreen())]),
           StatefulShellBranch(routes: [_tab(4, Routes.myProfile, const MyProfileScreen())]),
         ],

@@ -234,6 +234,7 @@ class DemoBackend {
           complimentsUsed++;
         }
         _liked.add(id);
+        _history.insert(0, (id: id, liked: true, at: DateTime.now(), compliment: compliment));
         likesUsed++;
         if (_likesMe.contains(id)) {
           final m = MatchItem(id: 'm-$id', peer: _all().firstWhere((p) => p.id == id), createdAt: DateTime.now(), isNew: true);
@@ -246,6 +247,19 @@ class DemoBackend {
   Future<void> pass(String id) => _call(() {
         if (_passed.contains(id)) throw const AlreadyActedFailure();
         _passed.add(id);
+        _history.insert(0, (id: id, liked: false, at: DateTime.now(), compliment: null));
+      }, ms: 250);
+
+  /// My own likes and passes, newest first (demo memory).
+  final _history = <({String id, bool liked, DateTime at, String? compliment})>[];
+
+  Future<List<SwipeRecord>> recentSwipes() => _call(() {
+        final all = _all();
+        return [
+          for (final h in _history.take(30))
+            if (all.where((p) => p.id == h.id).firstOrNull case final p?)
+              SwipeRecord(liked: h.liked, at: h.at, profile: p, matched: h.liked && _matches.containsKey('m-${h.id}'), compliment: h.compliment),
+        ];
       }, ms: 250);
 
   Future<void> undo(String id) => _call(() {
@@ -254,6 +268,7 @@ class DemoBackend {
         undosUsed++;
         if (_liked.remove(id)) likesUsed--;
         _passed.remove(id);
+        _history.removeWhere((h) => h.id == id);
       }, ms: 250);
 
   /// Free users get the count only — identities are never sent to them.
@@ -742,8 +757,10 @@ class DemoBackend {
     ];
   }
 
-  Future<List<Counselor>> counselors(CounselorKind? kind, ConsultationService? svc, String? language, int? duration) => _call(() {
+  Future<List<Counselor>> counselors(CounselorKind? kind, ConsultationService? svc, String? language, int? duration, {String? name}) => _call(() {
+        final n = name?.trim().toLowerCase() ?? '';
         return _counselorsAll()
+            .where((c) => n.isEmpty || c.name.toLowerCase().contains(n))
             .where((c) => kind == null || c.kind == kind)
             .where((c) => c.offerings.any((o) => (svc == null || o.service == svc) && (language == null || o.language == language) && (duration == null || o.durationMinutes == duration)))
             .toList();

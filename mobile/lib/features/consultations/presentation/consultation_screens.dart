@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,67 @@ import '../../../core/routing/navigation.dart';
 /// C1 — Family & marital consultations: a directory with the counselor type
 /// as quick tabs and the other filters (service, language, duration) in one
 /// sheet. Results are cached per filter combination, so going back is instant.
+/// Name search for the counselor list: waits 350 ms after typing, keeps the
+/// other filters, and clears with one tap.
+class _CounselorSearch extends ConsumerStatefulWidget {
+  const _CounselorSearch();
+  @override
+  ConsumerState<_CounselorSearch> createState() => _CounselorSearchState();
+}
+
+class _CounselorSearchState extends ConsumerState<_CounselorSearch> {
+  late final _c = TextEditingController(text: ref.read(counselorQueryProvider).name ?? '');
+  Timer? _debounce;
+
+  void _set(String v) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      final q = ref.read(counselorQueryProvider);
+      final name = v.trim().isEmpty ? null : v.trim();
+      if (q.name != name) ref.read(counselorQueryProvider.notifier).set(q.copyWith(name: () => name));
+    });
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    // follow a "clear filters" from elsewhere
+    ref.listen(counselorQueryProvider.select((q) => q.name), (_, n) {
+      if ((n ?? '') != _c.text.trim()) _c.text = n ?? '';
+    });
+    return TextField(
+      controller: _c,
+      onChanged: _set,
+      textInputAction: TextInputAction.search,
+      maxLength: 60,
+      decoration: InputDecoration(
+        hintText: l.searchCounselorHint,
+        counterText: '',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _c.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: l.clear,
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () {
+                  _c.clear();
+                  _set('');
+                },
+              ),
+      ),
+    );
+  }
+}
+
 class ConsultationsScreen extends ConsumerWidget {
   const ConsultationsScreen({super.key});
 
@@ -40,6 +103,8 @@ class ConsultationsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.screenConsultations),
+        // a tab of the bottom bar for members: no back arrow
+        automaticallyImplyLeading: context.canPop(),
         actions: [OlfaIconButton(icon: Icons.event_note_outlined, tooltip: l.screenMyConsultations, onPressed: () => context.push(Routes.myConsultations)), const SizedBox(width: 6)],
       ),
       body: RefreshIndicator(
@@ -51,6 +116,8 @@ class ConsultationsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               sliver: SliverToBoxAdapter(child: InfoBanner(text: l.consultIntro, icon: Icons.support_agent_rounded, accent: true)),
             ),
+            // Search a specific counselor by name.
+            const SliverPadding(padding: EdgeInsets.fromLTRB(20, 12, 20, 0), sliver: SliverToBoxAdapter(child: _CounselorSearch())),
             // Counselor type: quick tabs, always visible while scrolling.
             SliverPersistentHeader(
               pinned: true,
@@ -98,7 +165,7 @@ class ConsultationsScreen extends ConsumerWidget {
                       icon: Icons.search_off_rounded,
                       title: l.noCounselors,
                       body: l.professionalsRegisterNote,
-                      action: (extra > 0 || q.kind != null) ? SecondaryButton(label: l.clearFilters, expand: false, onPressed: () => ctrl.set(const CounselorQuery())) : null,
+                      action: (extra > 0 || q.kind != null || (q.name?.isNotEmpty ?? false)) ? SecondaryButton(label: l.clearFilters, expand: false, onPressed: () => ctrl.set(const CounselorQuery())) : null,
                     ),
                   ),
                 ],
@@ -121,7 +188,7 @@ class ConsultationsScreen extends ConsumerWidget {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+                    padding: EdgeInsets.fromLTRB(28, 20, 28, 28 + OlfaSize.navBarClearance(context)),
                     sliver: SliverToBoxAdapter(child: Text(l.professionalsRegisterNote, style: t.caption, textAlign: TextAlign.center)),
                   ),
                 ],

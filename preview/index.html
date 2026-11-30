@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.19</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.20</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -1145,9 +1145,10 @@ SC.me=()=>_me().replace('<div class="list" style="margin-top:12px">',`<div class
 
 /* ── Consultations ── */
 const kindL=k=>k==='psych'?t('kPsych'):t('kFamily');
-SC.consult=()=>{const f=S.cf;const L=COUNSELORS.filter(c=>(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur]));
- return `<div>${bar(t('s_consult'),{right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad">
- <div class="banner p" style="margin-bottom:16px">${I('counsel',18)}<span>${t('cIntro')}</span></div>
+SC.consult=()=>{const f=S.cf;const L=COUNSELORS.filter(c=>(!f.q||(c.ar+' '+c.en).toLowerCase().includes(f.q.trim().toLowerCase()))&&(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur]));
+ return `<div>${bar(t('s_consult'),{back:false,right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad">
+ <div class="banner p" style="margin-bottom:12px">${I('counsel',18)}<span>${t('cIntro')}</span></div>
+ <div class="fld cqs">${I('search',18)}<input type="search" id="cq" value="${(f.q||'').replace(/"/g,'&quot;')}" placeholder="${t('cqName')}" aria-label="${t('cqName')}" maxlength="60"></div>
  <div class="fld">${chipRow([[null,t('all')],['family',t('kFamily')],['psych',t('kPsych')]],f.kind,'cfKind')}</div>
  <label class="lbl">${t('svcType')}</label><div class="fld">${chipRow([[null,t('all')],...['PREMARITAL','MARITAL','FAMILY','PARENTING','INDIVIDUAL','DIVORCE_RECOVERY'].map(s=>[s,t('sv_'+s)])],f.svc,'cfSvc')}</div>
  <div class="g2"><div><label class="lbl">${t('svcLang')}</label>${chipRow([[null,t('all')],['ar',t('l_ar')],['en',t('l_en')],['fr',t('l_fr')]],f.lang,'cfLang')}</div><div><label class="lbl">${t('duration')}</label>${chipRow([[null,t('all')],['30','30'],['60','60'],['90','90']],f.dur,'cfDur')}</div></div>
@@ -1430,8 +1431,10 @@ SC.discover=()=>{const list=opp(),cur=list[S.deck];let h=_disc4();if(!cur)return
  const pTicks=p=>ticks(p,20)+(p.isNew?` <span class="newrev">${I('clock',12)} ${t('newReview')}</span>`:'');
  list.forEach(p=>{h=h.split(`${pn(p)}<span class="age">${p.age}</span>${vm(p,22)}`).join(`${pn(p)}<span class="age">${p.age}</span>${pTicks(p)}`)});
  return h};
-const _swipe4=swipe;swipe=function(){_swipe4();const c=$('#topcard');if(!c)return;const d=c.onpointerdown,u=c.onpointerup;let sx=0,sy=0;
- c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;d(e)};c.onpointerup=e=>{const tap=Math.abs(e.clientX-sx)<6&&Math.abs(e.clientY-sy)<6;u(e);if(tap)ACT.openDetail(c.dataset.pid)}};
+const _swipe4=swipe;swipe=function(){_swipe4();const c=$('#topcard');if(!c)return;const d=c.onpointerdown,u=c.onpointerup,mv=c.onpointermove;let sx=0,sy=0,far=0;
+ // a tap opens the profile; a drag that comes back to where it started does not
+ c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;far=0;d(e)};c.onpointermove=e=>{far=Math.max(far,Math.abs(e.clientX-sx),Math.abs(e.clientY-sy));mv(e)};
+ c.onpointerup=e=>{const tap=far<6&&Math.abs(e.clientX-sx)<6&&Math.abs(e.clientY-sy)<6;u(e);if(tap)ACT.openDetail(c.dataset.pid)}};
 ACT.compl=a=>{S.complTo=+a;S.sheet='compl';render()};
 ACT.sendCompl=()=>{if(S.complUsed>=COMPL_LIM()){S.sheet=null;go('plans');return}S.complUsed++;S.sheet=null;toast(t('complSent'));doSwipe('like')};
 SHEETS.compl=()=>{const p=byId(S.complTo)||opp()[0];const left=Math.max(0,COMPL_LIM()-S.complUsed);return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(p,48)}<div><div class="h3">${t('compl')} · ${pn(p)}</div><div class="cap">${t('complD')}</div></div></div>
@@ -2145,7 +2148,7 @@ const NAVCOUNT=()=>isPro()?{cdesk:S.desk.filter(d=>d.st==='paid').length,pchats:
  :{likes:opp().filter(p=>p.likesYou).length,convs:convs().filter(c=>(c.unread||0)>0&&c.folder!=='archive').length};
 const cbadge=n=>`<b class="cbadge ltr">${n>99?'99+':n}</b>`;
 const NAVITEMS=()=>isPro()?[['cdesk','cal','nRequests'],['wallet','card','navWallet'],['pchats','chat','nChats'],['prome','user','nProfile'],['pperf','chart','nPerf']]
- :[['discover','discover','nExplore'],['likes','heart','nLikes'],['matches','match','nMarriage'],['convs','chat','nChat'],['me','user','nMenu']];
+ :[['discover','discover','nExplore'],['likes','heart','nLikes'],['consult','counsel','nConsults'],['convs','chat','nChat'],['me','user','nMenu']];
 navbar=function(on,rail){const n=NAVCOUNT();
  return `<nav class="${rail?'rail':'nav'}" aria-label="main">${rail?`<div class="rail-logo">${LOGO(36)}</div>`:''}${NAVITEMS().map(([k,ic,l])=>`<button class="${on===k?'on':''}" data-tab="${k}" aria-current="${on===k}" aria-label="${t(l)}${n[k]?' — '+tf('navNew',{n:n[k]}):''}"><span class="nic">${I(k===on&&ic==='heart'?'heartf':ic,23,on===k?2.1:1.8)}${n[k]?cbadge(n[k]):''}</span><span>${t(l)}</span></button>`).join('')}</nav>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&b.classList.contains('on')){const sc=$('#scr');if(sc)sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}},true);
@@ -2162,10 +2165,11 @@ const ccard10=c=>{const m=cmin(c),more=c.svcs.length-3;return `<div class="ccard
  <p class="bs" style="margin:0">${AR()?c.hAr:c.hEn}</p>
  <div style="display:flex;gap:6px;flex-wrap:wrap">${c.svcs.slice(0,3).map(s=>`<span class="tag">${t('sv_'+s)}</span>`).join('')}${more>0?`<span class="tag">+${more}</span>`:''}${c.langs.map(l=>`<span class="tag p">${t('l_'+l)}</span>`).join('')}</div>
  <div class="cfoot"><span class="bs">${t('from')} <b>${money(m.p)}</b> / <span class="ltr">${m.d}</span> ${t('min')}</span><span class="clink">${t('bookNow')}</span></div></div>`};
-const consult10=()=>{const f=S.cf;const L=COUNSELORS.filter(c=>(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur]));
+const consult10=()=>{const f=S.cf;const L=COUNSELORS.filter(c=>(!f.q||(c.ar+' '+c.en).toLowerCase().includes(f.q.trim().toLowerCase()))&&(!f.kind||c.k===f.kind)&&(!f.svc||c.svcs.includes(f.svc))&&(!f.lang||c.langs.includes(f.lang))&&(!f.dur||c.offers[f.dur]));
  const extra=[f.svc,f.lang,f.dur].filter(Boolean).length;const x=(lab,a)=>`<button class="fchip" data-act="${a}" data-a="">${lab} ${I('close',14)}</button>`;
- return `<div>${bar(t('s_consult'),{right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad">
+ return `<div>${bar(t('s_consult'),{back:false,right:`<button class="ib" data-go="myconsult" aria-label="${t('myCons')}">${I('cal')}</button>`})}<div class="pad">
  <div class="banner p" style="margin-bottom:12px">${I('counsel',18)}<span>${t('cIntro')}</span></div>
+ <div class="fld cqs">${I('search',18)}<input type="search" id="cq" value="${(f.q||'').replace(/"/g,'&quot;')}" placeholder="${t('cqName')}" aria-label="${t('cqName')}" maxlength="60"></div>
  <div class="cbar">${chipRow([[null,t('all')],['family',t('kFamily')],['psych',t('kPsych')]],f.kind,'cfKind')}<button class="ib soft" data-act="cfOpen" aria-label="${t('filtersT')}" style="position:relative;flex:none">${I('filter',20)}${extra?cbadge(extra):''}</button></div>
  ${extra?`<div class="fchips">${f.svc?x(t('sv_'+f.svc),'cfSvc'):''}${f.lang?x(t('l_'+f.lang),'cfLang'):''}${f.dur?x(f.dur+' '+t('min'),'cfDur'):''}</div>`:''}
  <div class="cap" style="margin:6px 0 10px">${tf('cFound',{n:L.length})}</div>
@@ -2560,7 +2564,7 @@ const _navbar14=navbar;
 Object.assign(T.ar,{nMenu:'القائمة',nChat:'دردشة',nExplore:'استكشاف',nMarriage:'الزواج'});Object.assign(T.en,{nMenu:'Menu',nChat:'Chat',nExplore:'Explore',nMarriage:'Marriage'});Object.assign(T.fr,{nMenu:'Menu',nChat:'Discussion',nExplore:'Explorer',nMarriage:'Mariage'});
 /* phone bar (members): a capsule — Explore · Marriage · Chat · Menu in reading order, so in Arabic Explore comes first on the right —
    and Likes on its own round glass button at the far end (far left in Arabic), icon only. Professionals keep all their tabs in the capsule. */
-const BAR_M=['discover','matches','convs','me'],SOLO_M='likes';
+const BAR_M=['discover','consult','convs','me'],SOLO_M='likes';
 /* counselors: same bar — Requests · Chats · Wallet · Profile (Arabic: Requests first on the right), Performance on the round button */
 const BAR_P=['cdesk','pchats','wallet','prome'],SOLO_P='pperf';
 navbar=function(on,rail){const h=_navbar14(on,rail);if(rail||DEVICES[S.dev].W>=840)return h; // tablets turn the bar into a side rail
@@ -2684,6 +2688,59 @@ const _doSwipe19=doSwipe;doSwipe=function(kind){if(kind==='like'&&!isPro()&&S.li
 {const st19=document.createElement('style');st19.textContent=`.pwopt{display:block;width:100%;text-align:start;background:#fff;border:1.2px solid var(--g2,#E9E9E9);border-radius:20px;padding:14px;margin:0 0 10px;font:inherit;color:inherit;cursor:pointer}
 .pwopt.on{border:2px solid var(--p);padding:13.2px}.pwopt ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}.pwopt li{display:flex;gap:8px;align-items:center;font-size:14px}.pwopt li svg{color:var(--p);flex:none}
 .pwopt:disabled{opacity:.6;cursor:default}`;document.head.appendChild(st19)}
+
+/* ===== v0.20 — heart page (likes · matches · my activity), consultations in the bar, photo-first Explore card ===== */
+L8({nConsults:['الاستشارات','Consultations','Consultations'],hLiked:['أعجبوا بك','Liked you','Vous ont aimé'],hMatches:['التوافقات','Matches','Matchs'],hAct:['سجلي','My activity','Mon activité'],
+ actNote:['آخر 30 شخصًا أعجبت بهم أو تخطيتهم. هذا السجل لك وحدك.','The last 30 people you liked or passed. Only you see this.','Les 30 dernières personnes que vous avez aimées ou passées. Vous seul le voyez.'],
+ actLiked:['أعجبتَ','Liked','Aimé'],actPassed:['تخطيت','Passed','Passé'],actMatch:['توافق','Match','Match'],actEmptyT:['لا يوجد سجل بعد','Nothing here yet','Rien pour l’instant'],
+ actEmptyD:['من تعجب به أو تتخطاه في الاكتشاف يظهر هنا.','People you like or pass in Explore show up here.','Les personnes que vous aimez ou passez dans Découvrir apparaissent ici.'],
+ cqName:['ابحث باسم المختص','Search by counselor name','Rechercher un conseiller par nom']});
+P.hbroken='<path fill="currentColor" stroke="none" d="M11.2 6.6 9.9 9.7l2.3 2.1-1.6 3.6 2.6-3.7-2.2-2.1 1.3-2.7A4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10S4.5 15.4 4.5 10a4.5 4.5 0 0 1 6.7-3.4Z"/>';
+NAVTAB.consult='consult';NAVTAB.matches='likes';
+Object.assign(S,{heartTab:'likes',swipeLog:[],actF:'all'});
+// one heart page: likes received, matches, my own last 30
+const _go20=go;go=function(id,push){if(id==='matches'){S.heartTab='matches';id='likes'}return _go20(id,push)};
+const _likes20=SC.likes,_matches20=SC.matches;
+SC.activity20=()=>{const H=S.swipeLog.slice(0,30),f=S.actF;const L=H.filter(h=>f==='all'||(f==='likes')===h.like);
+ if(!H.length)return `<div class="pad" style="text-align:center;padding-top:48px"><div style="color:var(--p)">${I('undo',36)}</div><div class="h3" style="margin:10px 0 6px">${t('actEmptyT')}</div><p class="bm mut">${t('actEmptyD')}</p><button class="btn sm" style="width:auto;margin-top:12px" data-go="discover">${t('nExplore')}</button></div>`;
+ return `<div class="pad"><p class="cap" style="margin:0 0 10px">${t('actNote')}</p><div style="display:flex;gap:8px;margin-bottom:8px">${[['all',t('all')],['likes',t('actLiked')],['passes',t('actPassed')]].map(([k,l])=>`<button class="chip sm ${f===k?'on':''}" data-act="actF" data-a="${k}">${l}</button>`).join('')}</div>
+ ${L.map(h=>{const p=byId(h.id);const m=h.like&&h.match;return `<button class="actrow" data-act="openDetail" data-a="${p.id}">${av(p,52)}<span style="flex:1;min-width:0;text-align:start"><b class="bm" style="display:block">${pn(p)} <span class="ltr">${p.age}</span></b><span class="cap">${pc(p)} · <span class="ltr">${h.at}</span></span></span><span class="actpill ${h.like?'lk':''}">${I(m||h.like?'heartf':'hbroken',14)} ${t(m?'actMatch':h.like?'actLiked':'actPassed')}</span></button>`}).join('')||`<p class="bm mut" style="text-align:center;padding:24px 0">${t('noResults')}</p>`}</div>`};
+SC.likes=()=>{const tab=S.heartTab;const strip=(h,title)=>h.replace(bar(t(title),{back:false}),'');
+ const tabs=`<div class="htabs" role="tablist">${[['likes','hLiked'],['matches','hMatches'],['activity','hAct']].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="heartTab" data-a="${k}">${t(l)}${k==='likes'&&opp().some(p=>p.likesYou)?'<i class="hdot"></i>':''}</button>`).join('')}</div>`;
+ const body=tab==='matches'?strip(_matches20(),'matchesT'):tab==='activity'?SC.activity20():strip(_likes20(),'likesT');
+ return `<div>${bar(t('nLikes'),{back:false})}${tabs}${body}</div>`};
+Object.assign(ACT,{heartTab:a=>{S.heartTab=a;render();const sc=$('#scr');if(sc)sc.scrollTop=0},actF:a=>{S.actF=a;render()}});
+// remember my own decisions for "My activity"
+const _swipe20=doSwipe;doSwipe=function(kind){const p=opp()[S.deck];
+ // a like at the daily limit opens the upgrade sheet instead: nothing to record
+ const blocked=kind==='like'&&!isPro()&&S.likesUsed>=quota().l;
+ if(p&&!blocked){S.swipeLog.unshift({id:p.id,like:kind==='like',match:kind==='like'&&!!p.likesYou,at:new Intl.DateTimeFormat(S.lang==='ar'?'ar-u-nu-latn':S.lang,{hour:'numeric',minute:'2-digit'}).format(new Date())});S.swipeLog=S.swipeLog.slice(0,30)}
+ return _swipe20(kind)};
+// consultations name search (keeps focus while typing)
+{let tq;document.addEventListener('input',e=>{if(e.target&&e.target.id==='cq'){const v=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{S.cf.q=v;render();const el=$('#cq');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},300)}})}
+// Explore card: heart / broken heart instead of word stamps
+const _disc20=SC.discover;SC.discover=()=>_disc20().replace(`<span class="stamp like">${t('like')}</span>`,`<span class="stamp like" aria-hidden="true">${I('heartf',58)}</span>`).replace(`<span class="stamp pass">${t('pass')}</span>`,`<span class="stamp pass" aria-hidden="true">${I('hbroken',58)}</span>`);
+{const st20=document.createElement('style');st20.textContent=`
+/* photo first: the photo fills the card, details sit on it over a dark fade */
+.deck .card{overflow:hidden;background:#1A1A1A}
+.deck .card .ph{position:absolute;inset:0;height:auto!important;border-radius:0}
+.deck .card .info{position:absolute;left:0;right:0;bottom:0;padding:90px 18px 16px;color:#fff;background:linear-gradient(to bottom,rgba(26,26,26,0),rgba(26,26,26,.55) 40%,rgba(26,26,26,.92));pointer-events:none}
+.deck .card .info .nm{color:#fff;font-size:28px}.deck .card .info .nm .age{color:#fff}
+.deck .card .info .cap,.deck .card .info .bs{color:rgba(255,255,255,.88)!important}.deck .card .info svg{color:rgba(255,255,255,.88)}
+.deck .card .info .chip{background:rgba(255,255,255,.92);color:#1A1A1A;border:0}
+.deck .card .info .vm{box-shadow:0 0 0 1.5px #fff;border-radius:50%}
+.deck .card .tag.pnum{top:22px;bottom:auto;inset-inline-start:14px;inset-inline-end:auto}
+.deck .card .stamp{position:absolute;top:50%;left:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border:0!important;border-radius:50%;background:#fff;display:grid;place-items:center;transform:none!important;box-shadow:0 8px 24px rgba(26,26,26,.25);padding:0;font-size:0}
+.deck .card .stamp.like{color:var(--p)}.deck .card .stamp.pass{color:#1A1A1A}
+/* the heart sits on the right in every language, like the swipe */
+.acts{direction:ltr}
+.htabs{display:flex;gap:4px;padding:0 20px;border-bottom:1.5px solid var(--g2,#E9E9E9);margin:-4px 0 12px}
+.htabs button{border:0;background:none;font:inherit;font-weight:700;color:var(--mut,#6b6b6b);padding:10px 10px 9px;border-bottom:3px solid transparent;margin-bottom:-1.5px;cursor:pointer;position:relative}
+.htabs button.on{color:var(--p);border-bottom-color:var(--p)}.hdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--p);margin-inline-start:6px;vertical-align:middle}
+.actrow{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px solid var(--g2,#E9E9E9)}
+.actpill{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--g2,#E9E9E9);color:#555;flex:none}.actpill.lk{background:var(--p8);color:var(--p)}
+.cqs{position:relative;margin-bottom:14px}.cqs svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#777}.cqs input{width:100%;height:46px;border-radius:14px;border:1.5px solid var(--g2,#E9E9E9);padding-inline-start:42px;padding-inline-end:12px;font:inherit;background:#fff}
+`;document.head.appendChild(st20)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

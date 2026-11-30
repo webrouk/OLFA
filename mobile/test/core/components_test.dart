@@ -48,7 +48,7 @@ void main() {
       await tester.pumpWidget(host(Align(alignment: Alignment.bottomCenter, child: Builder(builder: (c) => FloatingNavBar(items: OlfaNavItems.member(AppLocalizations.of(c)), index: 0, onTap: (i) => tapped = i))), locale: locale));
       await tester.pumpAndSettle();
       final l = await AppLocalizations.delegate.load(locale);
-      for (final label in [l.navExplore, l.navLikes, l.navMarriage, l.navChat, l.navMenu]) {
+      for (final label in [l.navExplore, l.navLikes, l.navConsultations, l.navChat, l.navMenu]) {
         expect(find.text(label), findsOneWidget);
       }
       await tester.tap(find.text(l.navChat));

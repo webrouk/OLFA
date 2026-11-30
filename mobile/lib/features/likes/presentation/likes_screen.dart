@@ -25,7 +25,10 @@ enum _LikesFilter { all, compliments, nearby, verified }
 /// first; other likes show identities only on Plus/Premium (Free receives
 /// the count from the server, no identities). Like back or pass in place.
 class LikesScreen extends ConsumerStatefulWidget {
-  const LikesScreen({super.key});
+  const LikesScreen({super.key, this.embedded = false});
+
+  /// Shown as a tab of the heart page (no title bar of its own).
+  final bool embedded;
   @override
   ConsumerState<LikesScreen> createState() => _LikesScreenState();
 }
@@ -63,7 +66,7 @@ class _LikesScreenState extends ConsumerState<LikesScreen> {
     final l = AppLocalizations.of(context);
     final t = context.type;
     return Scaffold(
-      appBar: AppBar(title: Text(l.screenLikes), automaticallyImplyLeading: false),
+      appBar: widget.embedded ? null : AppBar(title: Text(l.screenLikes), automaticallyImplyLeading: false),
       body: AsyncView<LikesInbox>(
         value: ref.watch(likesReceivedProvider),
         onRetry: () => ref.invalidate(likesReceivedProvider),

@@ -60,6 +60,21 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
   Future<void> pass(String userId) => guard(() => _api.dio.post<void>('/passes', data: {'userId': userId}));
 
   @override
+  Future<List<SwipeRecord>> recentSwipes() => guard(() async {
+        final r = await _api.dio.get<Map<String, dynamic>>('/swipes/recent');
+        return [
+          for (final j in (r.data!['items'] as List).cast<Map<String, dynamic>>())
+            SwipeRecord(
+              liked: j['kind'] == 'LIKE',
+              at: DateTime.parse(j['at'] as String),
+              matched: j['matched'] == true,
+              compliment: j['compliment'] as String?,
+              profile: ApiMappers.profile(j['profile'] as Map<String, dynamic>),
+            ),
+        ];
+      });
+
+  @override
   Future<void> undo(String userId) => guard(() => _api.dio.post<void>('/undo', data: {'userId': userId}), quota: 'undos');
 }
 
@@ -74,6 +89,8 @@ class DemoDiscoveryRepository implements DiscoveryRepository {
   @override
   Future<void> pass(String userId) => _b.pass(userId);
   @override
+  Future<List<SwipeRecord>> recentSwipes() => _b.recentSwipes();
+  @override
   Future<void> undo(String userId) => _b.undo(userId);
 }
 
@@ -82,3 +99,6 @@ final discoveryRepositoryProvider = Provider<DiscoveryRepository>(
 );
 final swipeUseCaseProvider = Provider((ref) => SwipeUseCase(ref.watch(discoveryRepositoryProvider)));
 final undoUseCaseProvider = Provider((ref) => UndoUseCase(ref.watch(discoveryRepositoryProvider)));
+
+/// My last 30 likes and passes (the heart page's "My activity" tab).
+final recentSwipesProvider = FutureProvider.autoDispose<List<SwipeRecord>>((ref) => ref.watch(discoveryRepositoryProvider).recentSwipes());

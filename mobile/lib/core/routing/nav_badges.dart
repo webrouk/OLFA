@@ -8,12 +8,13 @@ import '../../shared/models/models.dart';
 /// Badge counts on the bottom navigation, from real data only (0 = no badge).
 /// Each count is a `select`, so the bar rebuilds only when a number changes.
 
-/// Member tabs: 0 Discover · 1 Likes · 2 Matches · 3 Messages · 4 Profile.
+/// Member tabs: 0 Explore · 1 the heart (likes + matches) · 2 Consultations · 3 Chat · 4 Menu.
 final memberNavBadgesProvider = Provider.autoDispose<Map<int, int>>((ref) {
   final likes = ref.watch(likesReceivedProvider.select((v) => v.valueOrNull?.count ?? 0));
   final newMatches = ref.watch(matchesProvider.select((v) => v.valueOrNull?.where((m) => m.isNew && m.conversationId == null).length ?? 0));
   final unread = ref.watch(unreadMessagesProvider);
-  return {1: likes, 2: newMatches, 3: unread};
+  // the heart covers likes received and new matches
+  return {1: likes + newMatches, 3: unread};
 });
 
 /// Professional tabs: 0 Desk · 1 Wallet · 2 Messages · 3 Profile.

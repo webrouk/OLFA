@@ -1213,5 +1213,14 @@
   "paywallUndosBody": "Vous avez utilisé vos {count} retours du jour avec {plan}. Ils se renouvellent à {time}.",
   "paywallUndosLocked": "Annuler le dernier swipe ne fait pas partie de {plan}.",
   "paywallComplimentsBody": "Vous avez utilisé les {count} compliments du mois avec {plan}. Ils se renouvellent le {date}.",
-  "paywallTopPlan": "Vous avez la meilleure formule ; vos limites se renouvellent à {time}."
+  "paywallTopPlan": "Vous avez la meilleure formule ; vos limites se renouvellent à {time}.",
+  "navConsultations": "Consultations",
+  "myActivity": "Mon activité",
+  "activityNote": "Les 30 dernières personnes que vous avez aimées ou passées. Vous seul le voyez.",
+  "activityLiked": "Aimé",
+  "activityPassed": "Passé",
+  "activityMatched": "Match",
+  "activityEmptyTitle": "Rien pour l’instant",
+  "activityEmptyBody": "Les personnes que vous aimez ou passez dans Découvrir apparaissent ici.",
+  "searchCounselorHint": "Rechercher un conseiller par nom"
 }

@@ -19,7 +19,10 @@ import '../../../core/routing/navigation.dart';
 
 /// 16 — Matches. Starting a new conversation spends one daily credit.
 class MatchesScreen extends ConsumerStatefulWidget {
-  const MatchesScreen({super.key});
+  const MatchesScreen({super.key, this.embedded = false});
+
+  /// Shown as a tab of the heart page (no title bar of its own).
+  final bool embedded;
   @override
   ConsumerState<MatchesScreen> createState() => _MatchesScreenState();
 }
@@ -46,7 +49,7 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
     final t = context.type;
     final ent = ref.watch(entitlementsProvider).valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(l.screenMatches), automaticallyImplyLeading: false),
+      appBar: widget.embedded ? null : AppBar(title: Text(l.screenMatches), automaticallyImplyLeading: false),
       body: AsyncView<List<MatchItem>>(
         value: ref.watch(matchesProvider),
         onRetry: () => ref.invalidate(matchesProvider),

@@ -1525,3 +1525,15 @@ class CompatState {
   bool get iCompleted => myTotal > 0 && myAnswered >= myTotal;
   static const empty = CompatState(status: CompatStatus.notStarted);
 }
+
+/// One of my own recent decisions in Discovery (the last 30 likes and passes).
+class SwipeRecord {
+  const SwipeRecord({required this.liked, required this.at, required this.profile, this.matched = false, this.compliment});
+  final bool liked;
+  final DateTime at;
+  final UserProfile profile;
+
+  /// The like became a match.
+  final bool matched;
+  final String? compliment;
+}

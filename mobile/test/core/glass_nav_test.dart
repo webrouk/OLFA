@@ -37,10 +37,10 @@ void main() {
     expect(r.width, r.height, reason: 'the round button is a circle');
   });
 
-  testWidgets('Arabic: round button far left; Explore first on the right, then Marriage, Chat, Menu', (tester) async {
+  testWidgets('Arabic: round button far left; Explore first on the right, then Consultations, Chat, Menu', (tester) async {
     await tester.pumpWidget(bar(2, const Locale('ar')));
     expect(roundButton(tester).right, lessThan(capsule(tester).left));
-    final xs = ['القائمة', 'دردشة', 'الزواج', 'استكشاف'].map((s) => tester.getCenter(find.text(s)).dx).toList();
+    final xs = ['القائمة', 'دردشة', 'الاستشارات', 'استكشاف'].map((s) => tester.getCenter(find.text(s)).dx).toList();
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]));
     }
@@ -54,7 +54,7 @@ void main() {
   testWidgets('each item opens its own tab (router index)', (tester) async {
     var tapped = -1;
     await tester.pumpWidget(bar(2, const Locale('ar'), onTap: (i) => tapped = i));
-    for (final (label, tab) in [('القائمة', 4), ('دردشة', 3), ('استكشاف', 0), ('الزواج', 2)]) {
+    for (final (label, tab) in [('القائمة', 4), ('دردشة', 3), ('استكشاف', 0), ('الاستشارات', 2)]) {
       await tester.tap(find.text(label));
       expect(tapped, tab, reason: label);
     }
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpWidget(bar(2, const Locale('ar')));
     await tester.pumpAndSettle();
     final atMarriage = tester.getRect(pillFinder.first);
-    expect(atMarriage.center.dx, closeTo(tester.getCenter(find.text('الزواج')).dx, 2));
+    expect(atMarriage.center.dx, closeTo(tester.getCenter(find.text('الاستشارات')).dx, 2));
     await tester.pumpWidget(bar(4, const Locale('ar')));
     await tester.pumpAndSettle();
     expect(tester.getRect(pillFinder.first).center.dx, closeTo(tester.getCenter(find.text('القائمة')).dx, 2));
@@ -135,7 +135,7 @@ void main() {
         expect(xs[i], greaterThan(xs[i - 1]));
       }
       expect(roundButton(tester).right, lessThan(capsule(tester).left));
-      for (final member in ['استكشاف', 'الزواج', 'الإعجابات', 'دردشة']) {
+      for (final member in ['استكشاف', 'الاستشارات', 'الإعجابات', 'دردشة']) {
         expect(find.text(member), findsNothing, reason: 'no member tabs for counselors');
       }
       expect(find.byType(NavDot), findsNWidgets(2), reason: 'requests + chats');

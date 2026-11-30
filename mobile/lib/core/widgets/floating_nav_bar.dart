@@ -22,15 +22,15 @@ abstract final class OlfaNavItems {
   static List<OlfaNavItem> member(AppLocalizations l) => [
         OlfaNavItem(Icons.explore_outlined, Icons.explore, l.navExplore),
         OlfaNavItem(Icons.favorite_border_rounded, Icons.favorite_rounded, l.navLikes),
-        OlfaNavItem(Icons.people_outline_rounded, Icons.people_rounded, l.navMarriage),
+        OlfaNavItem(Icons.support_agent_outlined, Icons.support_agent_rounded, l.navConsultations),
         OlfaNavItem(Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, l.navChat),
         OlfaNavItem(Icons.person_outline_rounded, Icons.person_rounded, l.navMenu),
       ];
 
-  /// Member phone bar: Explore · Marriage · Chat · Menu in the capsule (reading
-  /// order — in Arabic, Explore first on the right, then Marriage, Chat, Menu)
-  /// and Likes on its own round button at the far end (far left in Arabic),
-  /// icon only.
+  /// Member phone bar: Explore · Consultations · Chat · Menu in the capsule
+  /// (reading order — in Arabic, Explore first on the right) and the heart on
+  /// its own round button at the far end (far left in Arabic), icon only: likes
+  /// received, matches and my own activity in one page.
   static const memberLayout = OlfaNavLayout(bar: [0, 2, 3, 4], solo: 1);
 
   /// Counselor tabs (router indexes): 0 requests (the desk), 1 wallet, 2 chats,

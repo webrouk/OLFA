@@ -219,12 +219,15 @@ export class ConsultationsService {
    */
   async list(q: CounselorListQuery) {
     const c = decodeDirectoryCursor(q.cursor);
+    // name search: a plain substring (the user's % and _ are matched literally)
+    const name = q.q?.trim() ? `%${q.q.trim().replace(/[\\%_]/g, (m) => '\\' + m)}%` : null;
     const rows = await this.prisma.$queryRaw<{ user_id: string; boost: number; featured: boolean; rating_avg: Prisma.Decimal; rating_count: number }[]>(Prisma.sql`
       WITH d AS (
         SELECT cp.user_id, olfa_counselor_boost(cp.user_id) AS boost, olfa_has_feature(cp.user_id, 'featured_badge') AS featured, cp.rating_avg, cp.rating_count
         FROM counselor_profiles cp JOIN users u ON u.id = cp.user_id
         WHERE cp.status = 'APPROVED' AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
           AND (${q.kind ?? null}::text IS NULL OR cp.kind::text = ${q.kind ?? null})
+          AND (${name}::text IS NULL OR cp.display_name ILIKE ${name})
           AND EXISTS (SELECT 1 FROM counselor_offerings o WHERE o.counselor_id = cp.user_id AND o.active
             AND (${q.service ?? null}::text IS NULL OR o.service::text = ${q.service ?? null})
             AND (${q.language ?? null}::text IS NULL OR o.language = ${q.language ?? null})

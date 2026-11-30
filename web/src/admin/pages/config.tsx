@@ -118,6 +118,56 @@ const trim3 = (x: L3): L3 => ({ ar: x.ar.trim(), en: x.en.trim(), fr: x.fr.trim(
 
 type Setting = { key: string; value: unknown; description: string | null; updatedAt: string };
 
+// Compatibility weights: how much each part counts in the "% compatible" score (members' Explore order and cards).
+const WEIGHT_KEYS = ['interests', 'timeline', 'location', 'lifestyle', 'education', 'preferenceFit'] as const;
+type Weights = Partial<Record<(typeof WEIGHT_KEYS)[number], number>> & { version?: number };
+
+function WeightsPanel() {
+  const { t } = useT();
+  const act = useAction();
+  const load = useLoad(() => GET<Weights>('matching/weights'));
+  const [w, setW] = useState<Record<string, number> | null>(null);
+  return (
+    <div className="panel" style={{ marginBottom: 20 }}>
+      <h2>{t('mw.title')}</h2>
+      <p className="muted small">{t('mw.intro')}</p>
+      <View load={load}>
+        {(cur) => {
+          const v = w ?? Object.fromEntries(WEIGHT_KEYS.map((k) => [k, cur[k] ?? 0]));
+          const sum = WEIGHT_KEYS.reduce((a, k) => a + (v[k] || 0), 0);
+          const bad = WEIGHT_KEYS.some((k) => !Number.isInteger(v[k]) || v[k] < 0 || v[k] > 100) || sum === 0;
+          return (
+            <>
+              <div className="grid-3">
+                {WEIGHT_KEYS.map((k) => (
+                  <Field key={k} label={t(('mw.' + k) as Key)} hint={sum ? `${Math.round(((v[k] || 0) / sum) * 100)}%` : ''}>
+                    <input type="number" min={0} max={100} value={v[k]} onChange={(e) => setW({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={!Number.isInteger(v[k]) || v[k] < 0 || v[k] > 100} />
+                  </Field>
+                ))}
+              </div>
+              <div className="row end">
+                <span className="muted small">{t('mw.version', { n: cur.version ?? 1 })}</span>
+                <Btn
+                  disabled={bad || act.busy || w === null}
+                  onClick={async () => {
+                    if (await act.run(() => PUT('matching/weights', v), t('saved'))) {
+                      setW(null);
+                      load.reload();
+                    }
+                  }}
+                >
+                  {t('save')}
+                </Btn>
+              </div>
+              {sum === 0 && <p className="muted small">{t('mw.zero')}</p>}
+            </>
+          );
+        }}
+      </View>
+    </div>
+  );
+}
+
 export function Settings() {
   const { t } = useT();
   const f = useFmt();
@@ -135,6 +185,7 @@ export function Settings() {
   return (
     <Page title={t('nav.settings')}>
       <p className="muted">{t('set.intro')}</p>
+      <WeightsPanel />
       <View load={load} empty={(d) => d.length === 0}>
         {(list) => (
           <table className="table">

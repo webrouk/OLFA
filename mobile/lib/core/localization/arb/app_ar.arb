@@ -1213,5 +1213,14 @@
   "paywallUndosBody": "استخدمت مرات التراجع اليومية ({count}) في خطة {plan}. تتجدد الساعة {time}.",
   "paywallUndosLocked": "التراجع عن آخر تمرير غير متاح في خطة {plan}.",
   "paywallComplimentsBody": "استخدمت مجاملات هذا الشهر ({count}) في خطة {plan}. تتجدد {date}.",
-  "paywallTopPlan": "أنت على أعلى خطة، وتتجدد حدودك الساعة {time}."
+  "paywallTopPlan": "أنت على أعلى خطة، وتتجدد حدودك الساعة {time}.",
+  "navConsultations": "الاستشارات",
+  "myActivity": "سجلي",
+  "activityNote": "آخر 30 شخصًا أعجبت بهم أو تخطيتهم. هذا السجل لك وحدك.",
+  "activityLiked": "أعجبتَ",
+  "activityPassed": "تخطيت",
+  "activityMatched": "توافق",
+  "activityEmptyTitle": "لا يوجد سجل بعد",
+  "activityEmptyBody": "من تعجب به أو تتخطاه في الاكتشاف يظهر هنا.",
+  "searchCounselorHint": "ابحث باسم المختص"
 }

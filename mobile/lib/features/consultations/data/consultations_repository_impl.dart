@@ -25,6 +25,7 @@ class ApiConsultationsRepository implements ConsultationsRepository {
           if (q.service != null) 'service': toApiEnum(q.service!),
           if (q.language != null) 'language': q.language,
           if (q.durationMinutes != null) 'durationMinutes': q.durationMinutes,
+          if (q.name != null && q.name!.trim().isNotEmpty) 'q': q.name!.trim(),
         });
         return (r.data!['items'] as List).map((j) => ApiMappers.counselor(Map<String, dynamic>.from(j as Map))).toList();
       });
@@ -284,7 +285,7 @@ class DemoConsultationsRepository implements ConsultationsRepository {
   DemoConsultationsRepository(this._b);
   final DemoBackend _b;
   @override
-  Future<List<Counselor>> counselors(CounselorQuery q) => _b.counselors(q.kind, q.service, q.language, q.durationMinutes);
+  Future<List<Counselor>> counselors(CounselorQuery q) => _b.counselors(q.kind, q.service, q.language, q.durationMinutes, name: q.name);
   @override
   Future<Counselor> counselor(String id) => _b.counselor(id);
   @override

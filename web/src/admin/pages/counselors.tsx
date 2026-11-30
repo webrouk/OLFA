@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GET, POST } from '../api';
 import type { Key } from '../i18n';
-import { Badge, Btn, Field, Page, ReasonDialog, useAction, useFmt, useLoad, useT, View } from '../ui';
+import { Badge, Btn, Dialog, Field, Page, ReasonDialog, useAction, useFmt, useLoad, useT, View } from '../ui';
 
 type Counselor = {
   userId: string;
@@ -39,6 +39,59 @@ function initials(name: string) {
   return (parts.length === 1 ? first : first + [...parts[parts.length - 1]][0]).toUpperCase();
 }
 
+// Manual wallet correction (credit or debit) with a written reason; audited, shown in the counselor's wallet history.
+const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'EGP', 'MAD', 'USD', 'EUR', 'GBP'];
+const expOf = (c: string) => (['KWD', 'BHD', 'OMR', 'JOD'].includes(c) ? 3 : 2);
+
+function AdjustWallet({ c, onClose }: { c: Counselor; onClose: () => void }) {
+  const { t } = useT();
+  const act = useAction();
+  const [d, setD] = useState({ sign: 1, amount: '', currency: 'AED', memo: '' });
+  const minor = Math.round(Number(d.amount) * 10 ** expOf(d.currency)) * d.sign;
+  const bad = !(Number(d.amount) > 0) || !Number.isFinite(minor) || Math.abs(minor) > 100_000_000 || d.memo.trim().length < 5;
+  return (
+    <Dialog title={t('wa.title')} onClose={onClose}>
+      <p className="muted small">{t('wa.intro')}</p>
+      <div className="row wrap">
+        <Field label={t('wa.kind')}>
+          <select value={d.sign} onChange={(e) => setD({ ...d, sign: Number(e.target.value) })}>
+            <option value={1}>{t('wa.credit')}</option>
+            <option value={-1}>{t('wa.debit')}</option>
+          </select>
+        </Field>
+        <Field label={t('wa.amount')}>
+          <input dir="ltr" inputMode="decimal" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value })} aria-invalid={d.amount !== '' && !(Number(d.amount) > 0)} />
+        </Field>
+        <Field label={t('sm.currency')}>
+          <select value={d.currency} onChange={(e) => setD({ ...d, currency: e.target.value })}>
+            {CURRENCIES.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Field label={t('wa.memo')} hint={t('wa.memoHint')}>
+        <textarea rows={3} maxLength={200} value={d.memo} onChange={(e) => setD({ ...d, memo: e.target.value })} />
+      </Field>
+      <div className="row end">
+        <Btn kind="ghost" onClick={onClose}>
+          {t('cancel')}
+        </Btn>
+        <Btn
+          disabled={bad || act.busy}
+          onClick={async () => {
+            if (await act.run(() => POST(`wallets/${c.userId}/adjust`, { currency: d.currency, amountMinor: minor, memo: d.memo.trim() }), t('saved'))) onClose();
+          }}
+        >
+          {t('save')}
+        </Btn>
+      </div>
+    </Dialog>
+  );
+}
+
 export function Counselors() {
   const { t, lang } = useT();
   const f = useFmt();
@@ -47,6 +100,7 @@ export function Counselors() {
   const load = useLoad(() => GET<Counselor[]>('counselors', { status }), [status]);
   const act = useAction();
   const [rejecting, setRejecting] = useState<Counselor | null>(null);
+  const [adjusting, setAdjusting] = useState<Counselor | null>(null);
   const openCredential = (c: Counselor, i: number) =>
     act.run(async () => {
       const r = await GET<{ url: string }>(`counselors/${c.userId}/credentials/${i}`);
@@ -160,6 +214,13 @@ export function Counselors() {
                     </Btn>
                   ))}
                 </div>
+                {c.status === 'APPROVED' && (
+                  <div className="row end">
+                    <Btn kind="ghost" onClick={() => setAdjusting(c)}>
+                      {t('wa.title')}
+                    </Btn>
+                  </div>
+                )}
                 {c.status === 'PENDING' && (
                   <div className="row end">
                     <Btn kind="danger" onClick={() => setRejecting(c)}>
@@ -175,6 +236,7 @@ export function Counselors() {
           </div>
         )}
       </View>
+      {adjusting && <AdjustWallet c={adjusting} onClose={() => setAdjusting(null)} />}
       {rejecting && (
         <ReasonDialog
           title={t('co.rejectTitle')}

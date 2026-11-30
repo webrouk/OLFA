@@ -92,7 +92,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
     final ent = ref.read(entitlementsProvider).valueOrNull;
     if (kind == SwipeKind.like && ent != null && ent.likesLeft <= 0) {
       await _animateTo(Offset.zero);
-      if (mounted) showToast(context, AppLocalizations.of(context).quotaLikes);
+      if (mounted) showPaywall(context, PaywallReason.likes); // why + the plans; the card stays
       return;
     }
     _animating = true;
@@ -311,7 +311,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
               else if (state.valueOrNull?.current != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 14, bottom: 6),
-                  child: Row(
+                  // Same physical order in every language, matching the swipe:
+                  // pass on the left, the heart on the right (near the right thumb).
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       OlfaIconButton(
@@ -324,7 +328,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                             ? null
                             : () {
                                 if ((ent?.undosLeft ?? 0) <= 0) {
-                                  showToast(context, l.quotaUndos);
+                                  showPaywall(context, PaywallReason.undos);
                                   return;
                                 }
                                 ref.read(discoverControllerProvider.notifier).undo();
@@ -338,6 +342,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                       // Compliment: a short message that arrives with the like and is shown first.
                       _ComplimentButton(left: ent?.complimentsLeft, onPressed: () => _compliment(state.valueOrNull!.current!)),
                     ],
+                    ),
                   ),
                 ),
               SizedBox(height: OlfaSize.navBarClearance(context)),

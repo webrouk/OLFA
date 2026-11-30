@@ -54,6 +54,8 @@ export class CounselorListQuery {
   @ApiPropertyOptional({ enum: SERVICE_LANGUAGES }) @IsOptional() @IsIn(SERVICE_LANGUAGES) language?: string;
   @ApiPropertyOptional({ enum: [30, 45, 60, 90] }) @IsOptional() @Type(() => Number) @IsIn([30, 45, 60, 90]) durationMinutes?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
+  /** Part of a counselor's display name. */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) q?: string;
 }
 
 export class BookDto {

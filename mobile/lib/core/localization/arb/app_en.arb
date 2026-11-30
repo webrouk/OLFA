@@ -2203,5 +2203,41 @@
         "type": "String"
       }
     }
+  },
+  "navConsultations": "Consultations",
+  "@navConsultations": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "myActivity": "My activity",
+  "@myActivity": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityNote": "The last 30 people you liked or passed. Only you see this.",
+  "@activityNote": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityLiked": "Liked",
+  "@activityLiked": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityPassed": "Passed",
+  "@activityPassed": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityMatched": "Match",
+  "@activityMatched": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityEmptyTitle": "Nothing here yet",
+  "@activityEmptyTitle": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityEmptyBody": "People you like or pass in Explore show up here.",
+  "@activityEmptyBody": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "searchCounselorHint": "Search by counselor name",
+  "@searchCounselorHint": {
+    "description": "Bottom bar / heart page / consultations search"
   }
 }
