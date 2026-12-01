@@ -28,7 +28,7 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
           if (f.educations.isNotEmpty) 'educations': f.educations.map(toApiEnum).join(','),
           if (f.profession.isNotEmpty) 'occupation': f.profession,
           if (f.nationality != null) 'nationality': f.nationality,
-          'sort': 'nearest',
+          'sort': f.sort.name, // nearest | best
           if (f.minCompatibility != null) 'minCompatibility': f.minCompatibility,
           if (f.height != null) ...{'heightMin': f.height!.$1, 'heightMax': f.height!.$2},
           if (f.weight != null) ...{'weightMin': f.weight!.$1, 'weightMax': f.weight!.$2},

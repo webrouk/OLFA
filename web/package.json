@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "node build.mjs --check && tsc -p tsconfig.json",
-    "legal": "python3 tools/extract-legal.py"
+    "legal": "python3 tools/gen-legal-dart.py"
   },
   "dependencies": {
     "react": "^19.2.0",

@@ -848,6 +848,8 @@ model AdminUser {
   email                String                @unique @db.VarChar(160)
   name                 String                @db.VarChar(80)
   passwordHash         String                @map("password_hash")
+  /// One-time password set by another admin: must be replaced before anything else.
+  passwordChangeRequired Boolean             @default(false) @map("password_change_required")
   totpSecretEnc        String?               @map("totp_secret_enc")
   /// Two-factor sign-in confirmed (set after the first valid code).
   totpConfirmedAt      DateTime?             @map("totp_confirmed_at") @db.Timestamptz

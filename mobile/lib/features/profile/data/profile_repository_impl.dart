@@ -9,11 +9,12 @@ import '../../../core/network/api_errors.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/services/api_mappers.dart';
 import '../../../shared/services/demo_backend.dart';
+import '../../legal/legal_content.dart';
 import '../domain/profile_draft.dart';
 import '../domain/profile_repository.dart';
 
 /// Terms version the user accepts at sign-up (bump when the terms change).
-const kTermsVersion = '2026-11';
+const kTermsVersion = kLegalVersion;
 
 class ApiProfileRepository implements ProfileRepository, PhotoRepository {
   ApiProfileRepository(this._api);

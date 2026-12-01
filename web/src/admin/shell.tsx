@@ -45,7 +45,17 @@ export const NAV: { path: string; key: Key; perm?: string }[] = [
   { path: 'plans', key: 'nav.plans', perm: 'plans.manage' },
   { path: 'ads', key: 'nav.ads', perm: 'settings.manage' },
   { path: 'settings', key: 'nav.settings', perm: 'settings.manage' },
+  { path: 'team', key: 'nav.team', perm: 'admins.manage' },
+  { path: 'audit', key: 'nav.audit', perm: 'audit.read' },
 ];
+
+/** The signed-in admin, for permission checks inside pages. */
+export const MeCtx = React.createContext<{ id: string; permissions: string[]; roles: string[] } | undefined>(undefined);
+/** Whether the signed-in admin holds a permission (pages hide actions they can't take). */
+export function useCan() {
+  const me = React.useContext(MeCtx);
+  return (p: string) => !!me && me.permissions.includes(p);
+}
 
 export function Shell({ route, me, onSignOut, children }: { route: string; me?: { name: string; email: string; permissions: string[] }; onSignOut: () => void; children: React.ReactNode }) {
   const { t } = useT();

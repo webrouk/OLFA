@@ -465,6 +465,10 @@ class StoreProductRef {
 /// user's current country requires Plus or Premium (enforced by the server).
 enum DiscoveryScope { nearby, myCountry, otherCountry }
 
+/// Order of Explore: closest first (then own country), or best compatibility.
+/// Free for every plan; boosted profiles and fair exposure apply in both.
+enum DiscoverySort { nearest, best }
+
 class DiscoverFilters {
   const DiscoverFilters({
     this.scope = DiscoveryScope.nearby,
@@ -483,7 +487,10 @@ class DiscoverFilters {
     this.religions = const {},
     this.sects = const {},
     this.ethnicities = const {},
+    this.sort = DiscoverySort.nearest,
   });
+
+  final DiscoverySort sort;
 
   /// Free for every plan; never part of the compatibility score. Members who
   /// did not share theirs are left out only when this is set.
@@ -527,6 +534,7 @@ class DiscoverFilters {
       weight != null,
       religions.isNotEmpty || sects.isNotEmpty,
       ethnicities.isNotEmpty,
+      sort != d.sort,
     ].where((x) => x).length;
   }
 
@@ -556,6 +564,7 @@ class DiscoverFilters {
     Set<String>? religions,
     Set<String>? sects,
     Set<String>? ethnicities,
+    DiscoverySort? sort,
   }) =>
       DiscoverFilters(
         scope: scope ?? this.scope,
@@ -574,7 +583,24 @@ class DiscoverFilters {
         religions: religions ?? this.religions,
         sects: sects ?? this.sects,
         ethnicities: ethnicities ?? this.ethnicities,
+        sort: sort ?? this.sort,
       );
+
+  /// Same search: applying unchanged filters must not reload Explore.
+  @override
+  bool operator ==(Object o) =>
+      o is DiscoverFilters &&
+      o.scope == scope && o.nationality == nationality && o.ageMin == ageMin && o.ageMax == ageMax && o.countryIso == countryIso &&
+      o.city == city && o.profession == profession && o.minCompatibility == minCompatibility && o.height == height && o.weight == weight &&
+      o.sort == sort && _sameSet(o.interests, interests) && _sameSet(o.maritalStatuses, maritalStatuses) && _sameSet(o.educations, educations) &&
+      _sameSet(o.religions, religions) && _sameSet(o.sects, sects) && _sameSet(o.ethnicities, ethnicities);
+
+  @override
+  int get hashCode => Object.hash(scope, nationality, ageMin, ageMax, countryIso, city, profession, minCompatibility, height, weight, sort,
+      Object.hashAllUnordered(interests), Object.hashAllUnordered(maritalStatuses), Object.hashAllUnordered(educations),
+      Object.hashAllUnordered(religions), Object.hashAllUnordered(sects), Object.hashAllUnordered(ethnicities));
+
+  static bool _sameSet<T>(Set<T> a, Set<T> b) => a.length == b.length && a.containsAll(b);
 
   Map<String, dynamic> toQuery() => {
         'ageMin': ageMin,

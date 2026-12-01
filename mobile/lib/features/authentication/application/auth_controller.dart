@@ -16,6 +16,7 @@ class AuthState {
     this.attemptsLeft = 5,
     this.challenge,
     this.result,
+    this.signIn = false,
   });
 
   final Country country;
@@ -27,6 +28,10 @@ class AuthState {
   final OtpChallenge? challenge;
   final AuthResult? result;
 
+  /// Sign in (existing account) or sign up (new account). Same SMS code either
+  /// way; it only changes the wording and where a new number goes afterwards.
+  final bool signIn;
+
   String get e164 => '${country.dial}${nationalNumber.replaceAll(RegExp(r'\D'), '')}';
 
   /// Masked for display: +971 50 *** **67
@@ -36,7 +41,7 @@ class AuthState {
     return '${country.dial} ${d.substring(0, 2)} *** **${d.substring(d.length - 2)}';
   }
 
-  AuthState copyWith({Country? country, String? nationalNumber, bool? busy, Failure? Function()? failure, DateTime? resendAt, int? attemptsLeft, OtpChallenge? challenge, AuthResult? result}) => AuthState(
+  AuthState copyWith({Country? country, String? nationalNumber, bool? busy, Failure? Function()? failure, DateTime? resendAt, int? attemptsLeft, OtpChallenge? challenge, AuthResult? result, bool? signIn}) => AuthState(
         country: country ?? this.country,
         nationalNumber: nationalNumber ?? this.nationalNumber,
         busy: busy ?? this.busy,
@@ -45,12 +50,17 @@ class AuthState {
         attemptsLeft: attemptsLeft ?? this.attemptsLeft,
         challenge: challenge ?? this.challenge,
         result: result ?? this.result,
+        signIn: signIn ?? this.signIn,
       );
 }
 
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() => const AuthState();
+
+  void setIntent({required bool signIn}) {
+    if (state.signIn != signIn) state = state.copyWith(signIn: signIn, failure: () => null);
+  }
 
   void setCountry(Country c) => state = state.copyWith(country: c, failure: () => null);
   void setNumber(String n) => state = state.copyWith(nationalNumber: n, failure: () => null);

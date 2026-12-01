@@ -197,3 +197,10 @@ details pre { background: #f6f6f6; padding: 10px; border-radius: 10px; overflow:
 .option-row { display: grid; grid-template-columns: 90px 70px 1fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 .option-row input.narrow { min-width: 0; }
 @media (max-width: 720px) { .option-row { grid-template-columns: 1fr 1fr; } .bars li { grid-template-columns: 100px 1fr 44px; } }
+.scroll-x { overflow-x: auto; }
+.table.matrix td.center, .table.matrix th { text-align: center; }
+.table.matrix td:first-child, .table.matrix th:first-child { text-align: start; }
+.table tr.muted td { opacity: .6; }
+fieldset.checks { border: 0; margin: 0; }
+fieldset.checks legend { font-weight: 700; margin-bottom: 6px; }
+.row.center { justify-content: center; }

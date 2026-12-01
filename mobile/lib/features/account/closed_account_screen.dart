@@ -55,7 +55,7 @@ class _ClosedAccountScreenState extends ConsumerState<ClosedAccountScreen> {
   Future<void> _signOut() async {
     await ref.read(secureStoreProvider).clear();
     accountRestriction.value = null;
-    if (mounted) context.go(Routes.phone);
+    if (mounted) context.go(Routes.signIn);
   }
 
   @override
@@ -111,7 +111,7 @@ class _ClosedAccountScreenState extends ConsumerState<ClosedAccountScreen> {
                 onPressed: _sent ? null : () => _appeal(r),
               ),
               const SizedBox(height: 8),
-              SecondaryButton(label: l.communityPolicy, onPressed: () => context.push(Routes.terms)),
+              SecondaryButton(label: l.communityPolicy, onPressed: () => context.push(Routes.communityGuidelines)),
               const SizedBox(height: 4),
               TextButton(onPressed: _signOut, child: Text(l.signOut)),
             ]),

@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { apiConfigured, GET, session, setSessionHandlers } from './api';
 import type { Lang } from './i18n';
-import { Login, NotConnected, TotpSetup } from './pages/auth';
+import { Login, NotConnected, PasswordChange, TotpSetup } from './pages/auth';
+import { AuditPage } from './pages/audit';
+import { TeamPage } from './pages/team';
 import { AdsPage } from './pages/ads';
 import { PlansPage } from './pages/plans';
 import { CompatPage } from './pages/compat';
@@ -14,11 +16,11 @@ import { Reports } from './pages/reports';
 import { Tickets, TicketThread } from './pages/support';
 import { UserDetailPage, Users } from './pages/users';
 import { VerificationDetail, VerificationQueue } from './pages/verification';
-import { Shell } from './shell';
+import { MeCtx, NAV, Shell } from './shell';
 import { I18nCtx, initialLang, makeT, ToastHost, useRoute, useT } from './ui';
 
-type Me = { id: string; email: string; name: string; totpEnrolled: boolean; permissions: string[] };
-type Phase = 'login' | 'setup' | 'app';
+type Me = { id: string; email: string; name: string; totpEnrolled: boolean; permissions: string[]; roles: string[] };
+type Phase = 'login' | 'password' | 'setup' | 'app';
 
 function App() {
   const { t } = useT();
@@ -27,7 +29,7 @@ function App() {
   const [me, setMe] = useState<Me>();
 
   useEffect(() => {
-    setSessionHandlers(() => setPhase('login'), () => setPhase('setup'));
+    setSessionHandlers(() => setPhase('login'), () => setPhase('setup'), () => setPhase('password'));
   }, []);
   useEffect(() => {
     if (phase !== 'app') return;
@@ -41,7 +43,8 @@ function App() {
   };
 
   if (!apiConfigured()) return <NotConnected />;
-  if (phase === 'login') return <Login onDone={(setup) => setPhase(setup ? 'setup' : 'app')} />;
+  if (phase === 'login') return <Login onDone={setPhase} />;
+  if (phase === 'password') return <PasswordChange onDone={() => setPhase('app')} onSignOut={signOut} />;
   if (phase === 'setup') return <TotpSetup onDone={() => setPhase('app')} onSignOut={signOut} />;
 
   const [a, b] = route;
@@ -89,6 +92,12 @@ function App() {
     case 'settings':
       page = <Settings />;
       break;
+    case 'team':
+      page = <TeamPage />;
+      break;
+    case 'audit':
+      page = <AuditPage />;
+      break;
     default:
       page = (
         <div className="state">
@@ -99,10 +108,24 @@ function App() {
         </div>
       );
   }
+  // A page needs its permission; the server refuses the data anyway, this just says so clearly.
+  const perm = NAV.find((n) => n.path === (a ?? ''))?.perm;
+  if (perm && me && !me.permissions.includes(perm)) {
+    page = (
+      <div className="state">
+        <p>{t('err.noAccess')}</p>
+        <a className="btn ghost" href="#/">
+          {t('nav.overview')}
+        </a>
+      </div>
+    );
+  }
   return (
-    <Shell route={a ?? ''} me={me} onSignOut={signOut}>
-      {page}
-    </Shell>
+    <MeCtx.Provider value={me}>
+      <Shell route={a ?? ''} me={me} onSignOut={signOut}>
+        {page}
+      </Shell>
+    </MeCtx.Provider>
   );
 }
 

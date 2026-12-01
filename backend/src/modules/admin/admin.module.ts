@@ -4,7 +4,7 @@ import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestj
 import { PlanCode, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AdminMfaSetup, AuthAdmin, CurrentAdmin, OlfaRequest, Public, RateLimit, Req, RequirePermissions } from '../../common/http';
@@ -12,6 +12,7 @@ import * as box from '../../domain/payout';
 import { newTotpSecret, otpauthUrl, verifyTotp } from '../../domain/totp';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
 import { parseWeights } from '../../domain/matching';
+import { checkTeamChange, isRoleKey, passwordProblem, permissionsOf, ROLE_KEYS, temporaryPassword } from '../../domain/rbac';
 import { adsForMember, ADS_LIMITS, AdContentRating, invalidAdsFields, parseAdsSettings } from '../../domain/ads';
 import { EntitlementsService } from '../quotas/quotas.module';
 
@@ -102,6 +103,31 @@ class AdsDto {
   @ApiProperty({ type: AdUnitsDto }) @ValidateNested() @Type(() => AdUnitsDto) units!: AdUnitsDto;
 }
 
+class TeamMemberDto {
+  @ApiProperty() @IsEmail() @Length(5, 160) email: string;
+  @ApiProperty() @IsString() @Length(2, 80) name: string;
+  @ApiProperty({ enum: ROLE_KEYS, isArray: true }) @IsArray() @ArrayMaxSize(6) @IsIn(ROLE_KEYS as unknown as string[], { each: true }) roles: string[];
+}
+
+class TeamRolesDto {
+  @ApiProperty({ enum: ROLE_KEYS, isArray: true }) @IsArray() @ArrayMaxSize(6) @IsIn(ROLE_KEYS as unknown as string[], { each: true }) roles: string[];
+}
+
+class TeamActiveDto {
+  @ApiProperty() @IsBoolean() active: boolean;
+}
+
+class PasswordChangeDto {
+  @ApiProperty() @IsString() @Length(1, 200) current: string;
+  @ApiProperty() @IsString() @Length(12, 200) next: string;
+}
+
+class AuditQuery {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 80) action?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 80) entityId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 40) before?: string; // cursor: id
+}
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -132,7 +158,7 @@ export class AdminService {
     }
     await this.prisma.adminUser.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } });
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'admin.login', entityType: 'admin', entityId: admin.id, ipHash });
-    return { accessToken: await this.token(admin.id, mfa), mfa, totpSetupRequired: !mfa && this.env.ADMIN_REQUIRE_TOTP };
+    return { accessToken: await this.token(admin.id, mfa), mfa, totpSetupRequired: !mfa && this.env.ADMIN_REQUIRE_TOTP, passwordChangeRequired: admin.passwordChangeRequired };
   }
 
   private token(id: string, mfa: boolean) {
@@ -149,8 +175,8 @@ export class AdminService {
   }
 
   async me(a: AuthAdmin) {
-    const x = await this.prisma.adminUser.findUniqueOrThrow({ where: { id: a.id }, select: { id: true, email: true, name: true, totpConfirmedAt: true, lastLoginAt: true } });
-    return { ...x, totpEnrolled: !!x.totpConfirmedAt, permissions: a.permissions };
+    const x = await this.prisma.adminUser.findUniqueOrThrow({ where: { id: a.id }, select: { id: true, email: true, name: true, totpConfirmedAt: true, lastLoginAt: true, passwordChangeRequired: true } });
+    return { ...x, totpEnrolled: !!x.totpConfirmedAt, permissions: a.permissions, roles: a.roles ?? [] };
   }
 
   /** Step 1 of two-factor set-up: a new secret for the authenticator app (QR / key). */
@@ -394,6 +420,145 @@ export class AdminService {
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'settings.update', entityType: 'system_setting', entityId: key, before: known.value, after: value });
   }
 
+  // ───────────── team: admins, roles and permissions ─────────────
+
+  /** Roles with their permissions (read-only: roles are defined by migrations). */
+  async roles() {
+    const rows = await this.prisma.role.findMany({ orderBy: { id: 'asc' }, select: { key: true, name: true, permissions: { select: { permission: { select: { key: true } } } }, _count: { select: { admins: true } } } });
+    const perms = await this.prisma.permission.findMany({ orderBy: { key: 'asc' }, select: { key: true, description: true } });
+    return {
+      roles: rows.map((r) => ({ key: r.key, name: r.name, permissions: r.permissions.map((p) => p.permission.key).sort(), members: r._count.admins })),
+      permissions: perms,
+    };
+  }
+
+  async team() {
+    const rows = await this.prisma.adminUser.findMany({
+      orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
+      select: { id: true, email: true, name: true, isActive: true, lastLoginAt: true, createdAt: true, totpConfirmedAt: true, passwordChangeRequired: true, roles: { select: { role: { select: { key: true, permissions: { select: { permission: { select: { key: true } } } } } } } } },
+    });
+    return rows.map(({ roles, totpConfirmedAt, ...a }) => ({
+      ...a,
+      twoFactor: !!totpConfirmedAt,
+      roles: roles.map((r) => r.role.key),
+      permissions: permissionsOf(roles.map((r) => ({ permissions: r.role.permissions.map((p) => p.permission.key) }))),
+    }));
+  }
+
+  private async activeSuperAdmins(tx: Prisma.TransactionClient) {
+    // Serialise team changes so two admins can't remove the last super admin at once.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('olfa:admin-team'))`;
+    return tx.adminUser.count({ where: { isActive: true, roles: { some: { role: { key: 'super_admin' } } } } });
+  }
+
+  private refuse(code: string) {
+    const msg: Record<string, string> = {
+      self: 'You cannot change your own roles or access',
+      super_admin_only: 'Only a super admin can grant or remove the super admin role',
+      last_super_admin: 'At least one active super admin must remain',
+      no_roles: 'An active team member needs at least one role',
+      unknown_role: 'Unknown role',
+    };
+    throw new AppError(ErrorCode.FORBIDDEN, msg[code] ?? 'Not allowed', { reason: code });
+  }
+
+  /** Adds a team member with a one-time password (shown once, must be changed at first sign-in). */
+  async addMember(dto: TeamMemberDto, a: AuthAdmin) {
+    const email = dto.email.trim().toLowerCase();
+    const roles = [...new Set(dto.roles)];
+    if (roles.length === 0) this.refuse('no_roles');
+    if (roles.includes('super_admin') && !(a.roles ?? []).includes('super_admin')) this.refuse('super_admin_only');
+    const temp = temporaryPassword();
+    const passwordHash = await argon2.hash(temp, { type: argon2.argon2id });
+    const created = await this.prisma.$transaction(async (tx) => {
+      if (await tx.adminUser.findUnique({ where: { email }, select: { id: true } })) throw new AppError(ErrorCode.CONFLICT, 'This email is already on the team');
+      const ids = await tx.role.findMany({ where: { key: { in: roles } }, select: { id: true } });
+      const x = await tx.adminUser.create({ data: { email, name: dto.name.trim(), passwordHash, passwordChangeRequired: true, roles: { create: ids.map((r) => ({ roleId: r.id })) } }, select: { id: true } });
+      await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'admin.team_add', entityType: 'admin', entityId: x.id, after: { email, roles } }, tx);
+      return x;
+    });
+    return { id: created.id, temporaryPassword: temp };
+  }
+
+  async setRoles(id: string, dto: TeamRolesDto, a: AuthAdmin) {
+    const after = [...new Set(dto.roles)].sort();
+    await this.prisma.$transaction(async (tx) => {
+      const supers = await this.activeSuperAdmins(tx);
+      const t = await tx.adminUser.findUnique({ where: { id }, select: { isActive: true, roles: { select: { role: { select: { key: true } } } } } });
+      if (!t) throw new AppError(ErrorCode.NOT_FOUND);
+      const before = t.roles.map((r) => r.role.key).sort();
+      const err = checkTeamChange({ actorId: a.id, actorRoles: a.roles ?? [], targetId: id, before, after, activeBefore: t.isActive, activeAfter: t.isActive, activeSuperAdmins: supers });
+      if (err) this.refuse(err);
+      const ids = await tx.role.findMany({ where: { key: { in: after } }, select: { id: true } });
+      await tx.adminUserRole.deleteMany({ where: { adminId: id } });
+      await tx.adminUserRole.createMany({ data: ids.map((r) => ({ adminId: id, roleId: r.id })) });
+      await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'admin.team_roles', entityType: 'admin', entityId: id, before: { roles: before }, after: { roles: after } }, tx);
+    });
+    return { id, roles: after };
+  }
+
+  /** Switching someone off takes effect on their next request (the guard re-reads it). */
+  async setActive(id: string, dto: TeamActiveDto, a: AuthAdmin) {
+    await this.prisma.$transaction(async (tx) => {
+      const supers = await this.activeSuperAdmins(tx);
+      const t = await tx.adminUser.findUnique({ where: { id }, select: { isActive: true, roles: { select: { role: { select: { key: true } } } } } });
+      if (!t) throw new AppError(ErrorCode.NOT_FOUND);
+      const roles = t.roles.map((r) => r.role.key);
+      const err = checkTeamChange({ actorId: a.id, actorRoles: a.roles ?? [], targetId: id, before: roles, after: roles, activeBefore: t.isActive, activeAfter: dto.active, activeSuperAdmins: supers });
+      if (err) this.refuse(err);
+      await tx.adminUser.update({ where: { id }, data: { isActive: dto.active } });
+      await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: dto.active ? 'admin.team_activate' : 'admin.team_deactivate', entityType: 'admin', entityId: id }, tx);
+    });
+    return { id, active: dto.active };
+  }
+
+  /** New one-time password and a fresh two-factor set-up (lost phone / forgotten password). */
+  async resetAccess(id: string, a: AuthAdmin) {
+    const temp = temporaryPassword();
+    const passwordHash = await argon2.hash(temp, { type: argon2.argon2id });
+    await this.prisma.$transaction(async (tx) => {
+      const t = await tx.adminUser.findUnique({ where: { id }, select: { roles: { select: { role: { select: { key: true } } } } } });
+      if (!t) throw new AppError(ErrorCode.NOT_FOUND);
+      if (id === a.id) this.refuse('self');
+      if (t.roles.some((r) => r.role.key === 'super_admin') && !(a.roles ?? []).includes('super_admin')) this.refuse('super_admin_only');
+      await tx.adminUser.update({ where: { id }, data: { passwordHash, passwordChangeRequired: true, totpSecretEnc: null, totpConfirmedAt: null, totpLastStep: null } });
+      await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'admin.team_reset_access', entityType: 'admin', entityId: id }, tx);
+    });
+    return { id, temporaryPassword: temp };
+  }
+
+  /** The signed-in admin replaces their password (required after a one-time password). */
+  async changePassword(dto: PasswordChangeDto, a: AuthAdmin) {
+    const x = await this.prisma.adminUser.findUniqueOrThrow({ where: { id: a.id }, select: { email: true, passwordHash: true } });
+    if (!(await argon2.verify(x.passwordHash, dto.current))) throw new AppError(ErrorCode.UNAUTHORIZED, 'Current password is wrong');
+    const problem = passwordProblem(dto.next, x.email);
+    if (problem) throw new AppError(ErrorCode.VALIDATION, 'Choose a stronger password', { reason: problem });
+    if (await argon2.verify(x.passwordHash, dto.next)) throw new AppError(ErrorCode.VALIDATION, 'Choose a different password', { reason: 'same' });
+    await this.prisma.adminUser.update({ where: { id: a.id }, data: { passwordHash: await argon2.hash(dto.next, { type: argon2.argon2id }), passwordChangeRequired: false } });
+    await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'admin.password_change', entityType: 'admin', entityId: a.id });
+    return { ok: true };
+  }
+
+  /** Newest first, 100 at a time (cursor = last id). */
+  async auditLog(q: AuditQuery) {
+    const rows = await this.prisma.auditLog.findMany({
+      where: {
+        ...(q.action ? { action: { startsWith: q.action } } : {}),
+        ...(q.entityId ? { entityId: q.entityId } : {}),
+        ...(q.before && /^\d+$/.test(q.before) ? { id: { lt: BigInt(q.before) } } : {}),
+      },
+      orderBy: { id: 'desc' },
+      take: 100,
+      select: { id: true, actorType: true, actorId: true, action: true, entityType: true, entityId: true, reason: true, before: true, after: true, createdAt: true },
+    });
+    const adminIds = [...new Set(rows.filter((r) => r.actorType === 'ADMIN' && r.actorId).map((r) => r.actorId!))];
+    const names = new Map((await this.prisma.adminUser.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true } })).map((x) => [x.id, x.name]));
+    return {
+      items: rows.map((r) => ({ ...r, id: r.id.toString(), actorName: r.actorId ? names.get(r.actorId) ?? null : null })),
+      next: rows.length === 100 ? rows[rows.length - 1].id.toString() : null,
+    };
+  }
+
   listSettings() {
     return this.prisma.systemSetting.findMany({ orderBy: { key: 'asc' } });
   }
@@ -427,6 +592,46 @@ export class AdminController {
   @ApiBearerAuth() @RequirePermissions() @AdminMfaSetup() @RateLimit(10, 900) @Post('auth/totp/confirm') @HttpCode(200)
   totpConfirm(@CurrentAdmin() a: AuthAdmin, @Body() dto: TotpCodeDto) {
     return this.admin.totpConfirm(a, dto);
+  }
+
+  @ApiBearerAuth() @RequirePermissions() @AdminMfaSetup() @RateLimit(10, 900) @Post('me/password') @HttpCode(200)
+  changePassword(@Body() dto: PasswordChangeDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.changePassword(dto, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @Get('team/roles')
+  roles() {
+    return this.admin.roles();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @Get('team')
+  team() {
+    return this.admin.team();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @RateLimit(20, 3600) @Post('team')
+  addMember(@Body() dto: TeamMemberDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.addMember(dto, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @Put('team/:id/roles')
+  setRoles(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TeamRolesDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.setRoles(id, dto, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @Put('team/:id/active')
+  setActive(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TeamActiveDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.setActive(id, dto, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('admins.manage') @RateLimit(20, 3600) @Post('team/:id/reset-access') @HttpCode(200)
+  resetAccess(@Param('id', ParseUUIDPipe) id: string, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.resetAccess(id, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('audit.read') @Get('audit')
+  auditLog(@Query() q: AuditQuery) {
+    return this.admin.auditLog(q);
   }
 
   @ApiBearerAuth() @RequirePermissions() @Get('stats')

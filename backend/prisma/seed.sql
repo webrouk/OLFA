@@ -78,7 +78,7 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON
   OR (r.key = 'admin' AND p.key <> 'admins.manage')
   OR (r.key = 'moderator' AND p.key IN ('users.read','verification.review','reports.manage','chat.moderate','counselors.review','integrity.manage'))
   OR (r.key = 'support' AND p.key IN ('users.read','support.manage','consultations.manage'))
-  OR (r.key = 'finance' AND p.key IN ('users.read','payments.read','payments.refund','plans.manage','payouts.manage'))
+  OR (r.key = 'finance' AND p.key IN ('users.read','payments.read','payments.refund','plans.manage','payouts.manage','consultations.manage'))
   OR (r.key = 'viewer' AND p.key IN ('users.read','payments.read','audit.read'))
 ON CONFLICT DO NOTHING;
 

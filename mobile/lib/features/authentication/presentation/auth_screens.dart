@@ -14,9 +14,11 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../profile/application/profile_controllers.dart';
 import '../application/auth_controller.dart';
 
-/// 4 — Phone registration
+/// 4 — Mobile number: sign up (new account) or sign in (existing account).
+/// Both send a one-time SMS code; there is no password.
 class PhoneScreen extends ConsumerStatefulWidget {
-  const PhoneScreen({super.key});
+  const PhoneScreen({super.key, this.signIn = false});
+  final bool signIn;
   @override
   ConsumerState<PhoneScreen> createState() => _PhoneScreenState();
 }
@@ -25,6 +27,9 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   late final _phone = TextEditingController(text: ref.read(authControllerProvider).nationalNumber);
   bool _terms = false;
   bool _touched = false;
+
+  /// Signing in needs no checkbox: the terms were accepted when the account was made.
+  bool get _accepted => widget.signIn || _terms;
 
   @override
   void dispose() {
@@ -35,7 +40,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   Future<void> _submit() async {
     setState(() => _touched = true);
     final ctrl = ref.read(authControllerProvider.notifier);
-    if (!ctrl.phoneValid || !_terms) return;
+    if (!ctrl.phoneValid || !_accepted) return;
+    ctrl.setIntent(signIn: widget.signIn);
     final ok = await ctrl.requestOtp();
     if (ok && mounted) context.push(Routes.otp);
   }
@@ -43,19 +49,31 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final t = context.type;
     final s = ref.watch(authControllerProvider);
     final ctrl = ref.read(authControllerProvider.notifier);
     final phoneError = _touched && !ctrl.phoneValid ? l.errorPhone : (s.failure == null ? null : failureMessage(context, s.failure!));
+    final signIn = widget.signIn;
     return FormPage(
-      action: PrimaryButton(
-        label: l.sendCode,
-        loading: s.busy,
-        onPressed: ctrl.phoneValid && _terms ? _submit : null,
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrimaryButton(
+            label: signIn ? l.signInSendCode : l.sendCode,
+            loading: s.busy,
+            onPressed: ctrl.phoneValid && _accepted ? _submit : null,
+          ),
+          // switch between the two without losing the typed number
+          TextButton(
+            onPressed: s.busy ? null : () => context.pushReplacement(signIn ? Routes.phone : Routes.signIn),
+            child: Text(signIn ? l.noAccountCreate : l.haveAccountSignIn),
+          ),
+        ],
       ),
       children: [
-        PageHeading(l.phoneTitle, body: l.phoneBody),
+        PageHeading(signIn ? l.signInTitle : l.signUpTitle, body: signIn ? l.signInBody : l.signUpBody),
         PhoneInput(
-          label: l.phoneLabel,
+          label: l.mobileNumberLabel,
           pickerTitle: l.chooseCountry,
           country: s.country,
           onCountry: ctrl.setCountry,
@@ -63,15 +81,40 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           onChanged: ctrl.setNumber,
           error: phoneError,
         ),
-        const SizedBox(height: 22),
-        OlfaCheck(value: _terms, onChanged: (v) => setState(() => _terms = v), label: l.agreeTerms),
+        const SizedBox(height: 14),
+        _Points(points: signIn
+            ? [(Icons.sms_outlined, l.signInPointCode), (Icons.key_off_outlined, l.signInPointNoPassword)]
+            : [(Icons.sms_outlined, l.signUpPointCode), (Icons.visibility_off_outlined, l.phonePrivacyNote), (Icons.person_outline_rounded, l.signUpPointOneAccount)]),
+        const SizedBox(height: 14),
+        if (!signIn) OlfaCheck(value: _terms, onChanged: (v) => setState(() => _terms = v), label: l.agreeTerms) else Text(l.signInAgree, style: t.caption),
         // Apple 1.2 / Play: the terms and privacy policy are readable before accepting.
         Wrap(spacing: 4, children: [
           TextButton(onPressed: () => context.push(Routes.terms), child: Text(l.terms)),
           TextButton(onPressed: () => context.push(Routes.privacyPolicy), child: Text(l.privacyPolicy)),
         ]),
-        const SizedBox(height: 8),
-        Text(l.phonePrivacyNote, style: context.type.caption),
+      ],
+    );
+  }
+}
+
+class _Points extends StatelessWidget {
+  const _Points({required this.points});
+  final List<(IconData, String)> points;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    return Column(
+      children: [
+        for (final (icon, text) in points)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ExcludeSemantics(child: Icon(icon, size: 20, color: OlfaColors.primary)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted))),
+            ]),
+          ),
       ],
     );
   }
@@ -108,9 +151,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final r = ref.read(authControllerProvider).result;
     // Returning users skip setup; new users continue to age confirmation.
     if (r != null && r.profileComplete) {
+      if (ref.read(authControllerProvider).signIn == false) showToast(context, AppLocalizations.of(context).welcomeBackExisting);
       final pro = r.accountType?.isProfessional ?? false;
       context.go(r.accountStatus == 'ACTIVE' ? (pro ? Routes.counselorDesk : Routes.discover) : Routes.verification);
     } else {
+      // A sign-in with a number that has no account yet becomes a sign-up.
+      if (ref.read(authControllerProvider).signIn) showToast(context, AppLocalizations.of(context).signInNewNumber);
       context.push(Routes.age);
     }
   }
@@ -133,7 +179,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ],
       ),
       children: [
-        PageHeading(l.otpTitle, body: l.otpBody(s.masked)),
+        PageHeading(s.signIn ? l.otpSignInTitle : l.otpTitle, body: l.otpBody(s.masked)),
         OtpInput(
           enabled: !locked,
           hasError: s.failure is InvalidOtpFailure,

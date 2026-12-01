@@ -86,6 +86,8 @@ class SettingsScreen extends ConsumerWidget {
           TileGroup(children: [
             OlfaListTile(icon: Icons.description_outlined, title: l.terms, onTap: () => context.push(Routes.terms)),
             OlfaListTile(icon: Icons.shield_outlined, title: l.privacyPolicy, onTap: () => context.push(Routes.privacyPolicy)),
+            OlfaListTile(icon: Icons.groups_outlined, title: l.communityPolicy, onTap: () => context.push(Routes.communityGuidelines)),
+            OlfaListTile(icon: Icons.child_care_outlined, title: l.childSafetyStandards, onTap: () => context.push(Routes.childSafety)),
             OlfaListTile(icon: Icons.info_outline_rounded, title: l.version, trailing: Text('0.3.0 (3)', textDirection: TextDirection.ltr, style: context.type.caption)),
           ]),
           const SizedBox(height: 16),

@@ -14,6 +14,7 @@ import '../../features/consultations/presentation/consultation_screens.dart';
 import '../../features/consultations/presentation/pro_performance_screen.dart';
 import '../../features/discovery/presentation/discover_screen.dart';
 import '../../features/discovery/presentation/search_filters_screen.dart';
+import '../../features/legal/legal_content.dart';
 import '../../features/legal/legal_screens.dart';
 import '../../features/likes/presentation/heart_screen.dart';
 import '../../features/location/presentation/location_screen.dart';
@@ -81,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.onboarding, (_) => const OnboardingScreen()),
       _root(Routes.language, (_) => const LanguageScreen()),
       _root(Routes.phone, (_) => const PhoneScreen()),
+      _root(Routes.signIn, (_) => const PhoneScreen(signIn: true)),
       _root(Routes.otp, (_) => const OtpScreen()),
       _root(Routes.age, (_) => const AgeScreen()),
       // B — Profile setup
@@ -124,6 +126,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.languageSettings, (_) => const LanguageSettingsScreen()),
       _root(Routes.terms, (_) => const LegalScreen.terms()),
       _root(Routes.privacyPolicy, (_) => const LegalScreen.privacy()),
+      _root(Routes.communityGuidelines, (_) => const LegalScreen(LegalKind.community)),
+      _root(Routes.childSafety, (_) => const LegalScreen(LegalKind.childSafety)),
+      _root(Routes.deleteAccountInfo, (_) => const LegalScreen(LegalKind.deleteAccount)),
       _root(Routes.frozen, (_) => const FrozenAccountScreen()),
       _root(Routes.closed, (_) => const ClosedAccountScreen()),
       _root(Routes.newTicket, (_) => const NewTicketScreen()),

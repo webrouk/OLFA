@@ -108,11 +108,15 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
 
   /// Downloads the next cards' photos while the member looks at this one, so
   /// the next card appears with its photo, not a placeholder.
+  /// Decoded at the card's own size (same cache key as the card's image), so
+  /// the photo is ready in memory, not only on disk, and no full-size bitmap is kept.
   void _prefetch(List<UserProfile> queue) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final w = ((MediaQuery.sizeOf(context).width - 16) * dpr).round();
     for (final p in queue.skip(1).take(3)) {
       final url = p.mainPhoto?.cardUrl;
       if (url == null || !_prefetched.add(url)) continue;
-      precacheImage(CachedNetworkImageProvider(url), context).ignore();
+      precacheImage(ResizeImage(CachedNetworkImageProvider(url), width: w), context).ignore();
     }
     if (_prefetched.length > 200) _prefetched.clear();
   }
@@ -218,6 +222,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                     final cur = s.current;
                     if (cur == null && s.fetchingMore) {
                       return const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: OlfaSkeleton(height: double.infinity, radius: OlfaRadius.profileCard));
+                    }
+                    if (cur == null && s.moreFailed != null) {
+                      return ErrorState(error: s.moreFailed!, onRetry: () => ref.read(discoverControllerProvider.notifier).loadMore());
                     }
                     if (cur == null) {
                       return EmptyState(

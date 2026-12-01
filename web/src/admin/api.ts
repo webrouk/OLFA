@@ -61,10 +61,12 @@ const current = () => session.get() ?? memory;
 
 let onUnauthorized: () => void = () => {};
 let onTotpSetup: () => void = () => {};
-/** Called when the session ends (401) and when the server asks for two-factor set-up first (403). */
-export const setSessionHandlers = (unauthorized: () => void, totpSetup: () => void) => {
+let onPasswordChange: () => void = () => {};
+/** Called when the session ends (401), and when the server asks for a new password or two-factor set-up first (403). */
+export const setSessionHandlers = (unauthorized: () => void, totpSetup: () => void, passwordChange: () => void = () => {}) => {
   onUnauthorized = unauthorized;
   onTotpSetup = totpSetup;
+  onPasswordChange = passwordChange;
 };
 
 export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, query?: Record<string, string | number | undefined>): Promise<T> {
@@ -98,7 +100,8 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' 
       session.clear();
       onUnauthorized();
     }
-    if (res.status === 403 && e?.details?.totpSetupRequired) onTotpSetup();
+    if (res.status === 403 && e?.details?.passwordChangeRequired) onPasswordChange();
+    else if (res.status === 403 && e?.details?.totpSetupRequired) onTotpSetup();
     throw err;
   }
   return json as T;

@@ -220,7 +220,7 @@ Criteria and review flow: [VERIFICATION.md](VERIFICATION.md).
 | POST | `/v1/consultations/:id/review` | `sessionHappened` — yes (questionnaire) releases the held fee; no (`disputeReason`) opens a dispute |
 | GET/PUT | `/v1/counselors/me/schedule` · PUT `/availability` · POST/DELETE `/time-off` | Controlled from the counselor's account |
 | GET | `/v1/counselors/me/reviews` · PUT `/reviews/:consultationId/reply` | Rating breakdown + public reply |
-| GET | `/v1/admin/consultations/disputes` · POST `/:id/escrow {decision: RELEASE|REFUND, reason}` | Support decides disputed fees |
+| GET | `/v1/admin/consultations/disputes` · POST `/:id/escrow {decision: RELEASE|REFUND, reason}` | Support reads disputes (`consultations.manage`); releasing or refunding needs `payments.refund` too (finance) |
 | GET | `/v1/support/faq?lang=` | Public, ar/en/fr |
 | POST | `/v1/support/attachments` | Image/PDF ≤ 10 MB, presigned private upload |
 | POST/GET | `/v1/support/tickets` · GET `/tickets/:id` · POST `/tickets/:id/messages` · POST `/tickets/:id/close` · GET `/unread` | In-page thread; staff replies arrive by socket `support:message` + push |
@@ -305,3 +305,28 @@ Licensed professionals have their own account area: no Discovery, likes, member 
 - Discovery: candidates.sql branch C adds members boosted now; ranking applies exposure tiers (`domain/boosts.ts`, `applyExposure`) using SHOWN impressions of the last 24 h (`discovery_history_shown_candidate_idx`).
 - Plan features `boost_interval_hours` (0–720, 0 = none) and `daily_exposure`; settings `boost.expiryHours`, `boost.durationMinutes`, `boost.maxPerPage`.
 
+
+### Admin team, roles and audit (v0.27)
+
+See docs/ROLES.md for the model. All routes are under `/v1/admin`.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| POST | `/me/password {current, next}` | signed in | Required after a one-time password; reachable before two-factor set-up |
+| GET | `/team` | `admins.manage` | Members with roles, effective permissions, 2FA state, last sign-in |
+| GET | `/team/roles` | `admins.manage` | Roles with their permissions and member counts; all permissions with descriptions |
+| POST | `/team {email, name, roles[]}` | `admins.manage` | Returns `{id, temporaryPassword}` once; stored as argon2id; must be changed at first sign-in |
+| PUT | `/team/:id/roles {roles[]}` | `admins.manage` | Not yourself; only a super admin grants/removes `super_admin`; the last active super admin stays |
+| PUT | `/team/:id/active {active}` | `admins.manage` | Effective on the next request |
+| POST | `/team/:id/reset-access` | `admins.manage` | New one-time password and a fresh two-factor set-up |
+| GET | `/audit?action=&entityId=&before=` | `audit.read` | Newest first, 100 per page (`next` cursor) |
+
+`POST /admin/auth/login` also returns `passwordChangeRequired`; while it is true every other route answers 403 `{passwordChangeRequired: true}`.
+
+### Sign in vs sign up (app)
+
+Both use `POST /auth/otp/request` and `POST /auth/otp/verify` (no password). The app shows two pages — *Create your account* (`/auth/phone`, with the terms checkbox) and *Sign in* (`/auth/sign-in`) — and `profileComplete` in the verify answer decides where the member goes next: an unknown number on the sign-in page continues to sign-up, a known number on the sign-up page goes straight in.
+
+### Explore order
+
+`GET /discovery?sort=nearest|best` — the app sends the member's choice (Search & filters → Explore order); boosts and fair exposure apply in both.

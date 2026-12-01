@@ -6,7 +6,8 @@ abstract final class Routes {
   static const splash = '/';
   static const onboarding = '/onboarding';
   static const language = '/language';
-  static const phone = '/auth/phone';
+  static const phone = '/auth/phone'; // sign up: create an account with a mobile number
+  static const signIn = '/auth/sign-in'; // sign in: existing account, one-time SMS code
   static const otp = '/auth/otp';
   static const age = '/auth/age';
 
@@ -49,6 +50,9 @@ abstract final class Routes {
   static const languageSettings = '/me/settings/language';
   static const terms = '/legal/terms';
   static const privacyPolicy = '/legal/privacy';
+  static const communityGuidelines = '/legal/community';
+  static const childSafety = '/legal/child-safety';
+  static const deleteAccountInfo = '/legal/delete-account';
   static const frozen = '/account/frozen';
   static const closed = '/account/closed'; // banned (permanent) or suspended (until a date)
   static const selfie = '/setup/selfie'; // after the photos, first sign-up

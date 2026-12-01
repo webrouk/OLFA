@@ -14,7 +14,12 @@ class DiscoverState {
     this.lastFailure,
     this.lastMatch,
     this.fetchingMore = false,
+    this.moreFailed,
   });
+
+  /// The last "load more" failed (offline, server error): an empty queue then
+  /// shows a retry, not "no more profiles".
+  final Failure? moreFailed;
 
   /// More suggestions are on the way: an empty queue shows a loading card,
   /// not "no more profiles".
@@ -36,6 +41,7 @@ class DiscoverState {
     Failure? Function()? lastFailure,
     MatchItem? Function()? lastMatch,
     bool? fetchingMore,
+    Failure? Function()? moreFailed,
   }) =>
       DiscoverState(
         queue: queue ?? this.queue,
@@ -44,6 +50,7 @@ class DiscoverState {
         lastFailure: lastFailure != null ? lastFailure() : this.lastFailure,
         lastMatch: lastMatch != null ? lastMatch() : this.lastMatch,
         fetchingMore: fetchingMore ?? this.fetchingMore,
+        moreFailed: moreFailed != null ? moreFailed() : this.moreFailed,
       );
 }
 
@@ -52,7 +59,10 @@ class DiscoverState {
 class FiltersController extends Notifier<DiscoverFilters> {
   @override
   DiscoverFilters build() => const DiscoverFilters();
-  void set(DiscoverFilters f) => state = f;
+  /// Unchanged filters keep the current queue (no reload, no lost cards).
+  void set(DiscoverFilters f) {
+    if (f != state) state = f;
+  }
   void reset() => state = const DiscoverFilters();
 }
 
@@ -61,9 +71,13 @@ final filtersProvider = NotifierProvider<FiltersController, DiscoverFilters>(Fil
 class DiscoverController extends AsyncNotifier<DiscoverState> {
   final _seen = <String>{};
 
+  /// Bumped on every (re)load: late answers from an older search are dropped.
+  int _generation = 0;
+
   @override
   Future<DiscoverState> build() async {
     final filters = ref.watch(filtersProvider);
+    _generation++;
     _seen.clear();
     final list = await ref.read(discoveryRepositoryProvider).suggestions(filters);
     return DiscoverState(queue: _dedupe(list));
@@ -93,22 +107,27 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
     }
     _prefetchIfLow();
 
+    final gen = _generation;
     try {
       final match = await ref.read(swipeUseCaseProvider).call(kind, p.id, ent ?? _fallbackEnt(), compliment: compliment);
-      final cur = state.valueOrNull!;
+      final cur = state.valueOrNull;
+      if (cur == null) return;
+      // A match is shown even if the filters changed meanwhile; the queue is not touched.
       state = AsyncData(cur.copyWith(inFlight: {...cur.inFlight}..remove(p.id), lastMatch: match == null ? null : () => match));
     } on AlreadyActedFailure {
-      final cur = state.valueOrNull!;
-      state = AsyncData(cur.copyWith(inFlight: {...cur.inFlight}..remove(p.id)));
+      final cur = state.valueOrNull;
+      if (cur != null) state = AsyncData(cur.copyWith(inFlight: {...cur.inFlight}..remove(p.id)));
     } on Failure catch (f) {
-      final cur = state.valueOrNull!;
+      final cur = state.valueOrNull;
+      if (kind == SwipeKind.like) ref.read(entitlementsProvider.notifier).refresh();
+      if (cur == null) return;
       state = AsyncData(cur.copyWith(
-        queue: [p, ...cur.queue],
+        // Back on top only in the same search; after a filter change it may not match any more.
+        queue: gen == _generation && !cur.queue.any((x) => x.id == p.id) ? [p, ...cur.queue] : cur.queue,
         inFlight: {...cur.inFlight}..remove(p.id),
         history: [...cur.history]..removeWhere((h) => h.profile.id == p.id),
         lastFailure: () => f,
       ));
-      if (kind == SwipeKind.like) ref.read(entitlementsProvider.notifier).refresh();
     }
   }
 
@@ -119,11 +138,17 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
     final ent = ref.read(entitlementsProvider).valueOrNull ?? _fallbackEnt();
     try {
       await ref.read(undoUseCaseProvider).call(last.profile.id, ent);
-      final cur = state.valueOrNull!;
-      state = AsyncData(cur.copyWith(queue: [last.profile, ...cur.queue], history: [...cur.history]..removeLast()));
+      final cur = state.valueOrNull;
+      if (cur != null) {
+        state = AsyncData(cur.copyWith(
+          queue: [last.profile, ...cur.queue.where((x) => x.id != last.profile.id)],
+          history: [...cur.history]..removeWhere((h) => h.profile.id == last.profile.id),
+        ));
+      }
       await ref.read(entitlementsProvider.notifier).refresh();
     } on Failure catch (f) {
-      state = AsyncData(state.valueOrNull!.copyWith(lastFailure: () => f));
+      final cur = state.valueOrNull;
+      if (cur != null) state = AsyncData(cur.copyWith(lastFailure: () => f));
     }
   }
 
@@ -133,23 +158,30 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
   }
 
   /// Next page while 4 cards are left (their photos are already downloading),
-  /// one request at a time; results for old filters are dropped.
-  Future<void> _prefetchIfLow() async {
+  /// one request at a time; results for an older search are dropped. The server
+  /// never repeats a profile it showed in the last day, so asking again is the
+  /// next page; [_seen] also drops repeats within this session.
+  Future<void> _prefetchIfLow({bool force = false}) async {
     final s = state.valueOrNull;
-    if (s == null || s.queue.length > 4 || s.fetchingMore) return;
+    if (s == null || s.fetchingMore || (!force && s.queue.length > 4)) return;
+    final gen = _generation;
     final filters = ref.read(filtersProvider);
-    state = AsyncData(s.copyWith(fetchingMore: true));
+    state = AsyncData(s.copyWith(fetchingMore: true, moreFailed: () => null));
     try {
       final more = await ref.read(discoveryRepositoryProvider).suggestions(filters);
       final cur = state.valueOrNull;
-      if (cur != null && ref.read(filtersProvider) == filters) state = AsyncData(cur.copyWith(queue: [...cur.queue, ..._dedupe(more)], fetchingMore: false));
-    } on Failure {
-      // Silent: the empty state offers a retry.
+      if (cur != null && gen == _generation) state = AsyncData(cur.copyWith(queue: [...cur.queue, ..._dedupe(more)], fetchingMore: false));
+    } on Failure catch (f) {
+      final cur = state.valueOrNull;
+      if (cur != null && gen == _generation) state = AsyncData(cur.copyWith(fetchingMore: false, moreFailed: () => f));
     } finally {
       final cur = state.valueOrNull;
-      if (cur != null && cur.fetchingMore) state = AsyncData(cur.copyWith(fetchingMore: false));
+      if (cur != null && cur.fetchingMore && gen == _generation) state = AsyncData(cur.copyWith(fetchingMore: false));
     }
   }
+
+  /// "Try again" on the empty card after a failed page.
+  Future<void> loadMore() => _prefetchIfLow(force: true);
 
   Entitlements _fallbackEnt() => const Entitlements(
         plan: PlanCode.free, dailyLikes: 1, likesUsed: 0, dailyMessages: 0, messagesUsed: 0,

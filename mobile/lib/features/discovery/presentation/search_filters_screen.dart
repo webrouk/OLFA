@@ -65,7 +65,14 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
       ],
       action: PrimaryButton(label: _f.copyWith(city: _city.text).activeCount == 0 ? l.showResults : '${l.showResults} · ${l.filtersCount(_f.copyWith(city: _city.text).activeCount)}', onPressed: _apply),
       children: [
-        SectionLabel(l.basicFilters, top: 8),
+        SectionLabel(l.sortExplore, top: 8),
+        ChoiceWrap<DiscoverySort>(
+          options: DiscoverySort.values,
+          label: (v) => v == DiscoverySort.nearest ? l.sortNearest : l.sortBestMatch,
+          isSelected: (v) => _f.sort == v,
+          onTap: (v) => setState(() => _f = _f.copyWith(sort: v)),
+        ),
+        SectionLabel(l.basicFilters),
         Text(l.ageRange, style: context.type.inputLabel),
         const SizedBox(height: 8),
         Row(

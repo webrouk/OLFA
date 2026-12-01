@@ -17,8 +17,9 @@ import '../../../shared/components/labels.dart';
 /// Where a returning user lands, from the server's view of the account.
 Future<String> resolveStartRoute(WidgetRef ref) async {
   if (!useApi) return Routes.onboarding;
-  final token = await ref.read(secureStoreProvider).readAccessToken();
-  if (token == null) return Routes.onboarding;
+  final store = ref.read(secureStoreProvider);
+  final token = await store.readAccessToken();
+  if (token == null) return await store.hasSignedInBefore() ? Routes.signIn : Routes.onboarding;
   try {
     final me = (await ref.read(apiClientProvider).dio.get<Map<String, dynamic>>('/me')).data!;
     // keep server-side push language in sync with the app
@@ -221,8 +222,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Expanded(child: PrimaryButton(label: last ? l.getStarted : l.next, onPressed: next)),
               ]),
             ),
+            TextButton(onPressed: () => context.push(Routes.signIn), child: Text(l.haveAccountSignIn)),
             Padding(
-              padding: const EdgeInsets.fromLTRB(28, 4, 28, 14),
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
               child: Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(l.agreeByContinuing, style: t.caption),
                 TextButton(onPressed: () => context.push(Routes.terms), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: Text(l.terms)),

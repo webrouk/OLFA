@@ -35,7 +35,10 @@ export interface AuthUser {
 }
 export interface AuthAdmin {
   id: string;
+  /** What the admin may do: the only thing routes check. */
   permissions: string[];
+  /** Role keys, for team rules (only a super admin manages super admins). */
+  roles?: string[];
 }
 export interface OlfaRequest extends Request {
   requestId: string;
@@ -250,11 +253,13 @@ export class AuthGuard implements CanActivate {
     if (this.env.ADMIN_REQUIRE_TOTP && !payload.mfa && !mfaSetup) throw new AppError(ErrorCode.FORBIDDEN, 'Two-factor sign-in is required', { totpSetupRequired: true });
     const admin = await this.prisma.adminUser.findUnique({
       where: { id: payload.sub },
-      select: { isActive: true, roles: { select: { role: { select: { permissions: { select: { permission: { select: { key: true } } } } } } } } },
+      select: { isActive: true, passwordChangeRequired: true, roles: { select: { role: { select: { key: true, permissions: { select: { permission: { select: { key: true } } } } } } } } },
     });
     if (!admin?.isActive) throw new AppError(ErrorCode.UNAUTHORIZED);
+    // A one-time password must be replaced before the dashboard opens.
+    if (admin.passwordChangeRequired && !mfaSetup) throw new AppError(ErrorCode.FORBIDDEN, 'Choose a new password first', { passwordChangeRequired: true });
     const perms = new Set(admin.roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key)));
     if (!required.every((p) => perms.has(p))) throw new AppError(ErrorCode.FORBIDDEN);
-    req.admin = { id: payload.sub, permissions: [...perms] };
+    req.admin = { id: payload.sub, permissions: [...perms], roles: admin.roles.map((r) => r.role.key) };
   }
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { GET, POST } from '../api';
 import type { Key } from '../i18n';
 import { Badge, Btn, Dialog, Field, Page, ReasonDialog, useAction, useFmt, useLoad, useT, View } from '../ui';
+import { useCan } from '../shell';
 
 type Dispute = {
   id: string;
@@ -25,6 +26,8 @@ export function Disputes() {
   const load = useLoad(() => GET<Dispute[]>('consultations/disputes'));
   const act = useAction();
   const [decide, setDecide] = useState<{ d: Dispute; decision: 'RELEASE' | 'REFUND' } | null>(null);
+  // Releasing or refunding moves money: finance decides (payments.refund); support can read.
+  const canDecide = useCan()('payments.refund');
   return (
     <Page title={t('nav.disputes')} actions={<Btn kind="ghost" onClick={load.reload}>{t('refresh')}</Btn>}>
       <p className="muted">{t('dis.intro')}</p>
@@ -55,12 +58,16 @@ export function Disputes() {
                   <dd>{t('minutes', { n: d.durationMinutes })}</dd>
                 </dl>
                 {d.disputeReason && <blockquote>{d.disputeReason}</blockquote>}
-                <div className="row end">
-                  <Btn kind="ghost" onClick={() => setDecide({ d, decision: 'REFUND' })}>
-                    {t('dis.refund')}
-                  </Btn>
-                  <Btn onClick={() => setDecide({ d, decision: 'RELEASE' })}>{t('dis.release')}</Btn>
-                </div>
+                {canDecide ? (
+                  <div className="row end">
+                    <Btn kind="ghost" onClick={() => setDecide({ d, decision: 'REFUND' })}>
+                      {t('dis.refund')}
+                    </Btn>
+                    <Btn onClick={() => setDecide({ d, decision: 'RELEASE' })}>{t('dis.release')}</Btn>
+                  </div>
+                ) : (
+                  <p className="muted small">{t('dis.financeOnly')}</p>
+                )}
               </article>
             ))}
           </div>

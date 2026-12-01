@@ -43,7 +43,7 @@ function footer(lang) {
   const b = base(lang);
   return `<footer class="foot"><div class="wrap row">
 <div class="brand light">${SYMBOL('#FFFFFF')}<span>${esc(t.name)}</span></div>
-<nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}professional/">${t.footer.pro}</a></nav>
+<nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}professional/">${t.footer.pro}</a><a href="${b}community/">${t.footer.community}</a><a href="${b}child-safety/">${t.footer.child}</a><a href="${b}delete-account/">${t.footer.del}</a></nav>
 <small>© ${new Date().getUTCFullYear()} ${esc(t.name)} · ${t.footer.rights}</small>
 </div></footer>`;
 }

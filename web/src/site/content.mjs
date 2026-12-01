@@ -50,10 +50,10 @@ export const site = {
         ['هل التطبيق متاح الآن؟', 'ليس بعد. نعمل على إطلاقه في App Store وGoogle Play، وسنعلن هنا عند توفّره.'],
         ['لمن أُلْفَة؟', 'للبالغين (18 عامًا فأكثر) الباحثين بجدية عن الزواج.'],
         ['هل التحقق بالسيلفي يعني التحقق من الهوية؟', 'لا. التحقق يؤكد أن صاحب الحساب شخص حقيقي يطابق صوره، ولا يُغني عن الحذر والتحقق الشخصي قبل أي ارتباط.'],
-        ['كيف أحذف حسابي؟', 'من الإعدادات داخل التطبيق ← الحساب ← حذف الحساب. تفاصيل ما يُحذف ومتى في سياسة الخصوصية.'],
+        ['كيف أحذف حسابي؟', 'من الإعدادات داخل التطبيق ← الحساب ← حذف الحساب. وإن لم يعد التطبيق لديك فاتبع الخطوات في صفحة «حذف الحساب». تفاصيل ما يُحذف ومتى في سياسة الخصوصية.'],
       ],
     },
-    footer: { rights: 'جميع الحقوق محفوظة.', terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', pro: 'سياسة المختصين', lang: 'اللغة' },
+    footer: { rights: 'جميع الحقوق محفوظة.', terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', pro: 'سياسة المختصين', community: 'إرشادات المجتمع', child: 'سلامة الأطفال', del: 'حذف الحساب', lang: 'اللغة' },
     back: 'العودة للرئيسية',
   },
   en: {
@@ -101,10 +101,10 @@ export const site = {
         ['Is the app available now?', 'Not yet. We are working on releasing it on the App Store and Google Play and will announce it here when it is available.'],
         ['Who is OLFA for?', 'Adults (18+) who are seriously looking for marriage.'],
         ['Is the selfie check an ID check?', 'No. It confirms the account belongs to a real person who matches their photos; it does not replace your own care and checks before any commitment.'],
-        ['How do I delete my account?', 'In the app: Settings → Account → Delete account. What is deleted and when is described in the Privacy Policy.'],
+        ['How do I delete my account?', 'In the app: Settings → Account → Delete account. No longer have the app? Follow the steps on the Delete account page. What is deleted and when is described in the Privacy Policy.'],
       ],
     },
-    footer: { rights: 'All rights reserved.', terms: 'Terms of Use', privacy: 'Privacy Policy', pro: 'Professional Policy', lang: 'Language' },
+    footer: { rights: 'All rights reserved.', terms: 'Terms of Use', privacy: 'Privacy Policy', pro: 'Professional Policy', community: 'Community Guidelines', child: 'Child Safety', del: 'Delete account', lang: 'Language' },
     back: 'Back to home',
   },
   fr: {
@@ -152,17 +152,20 @@ export const site = {
         ['L’application est-elle disponible ?', 'Pas encore. Nous préparons sa sortie sur l’App Store et Google Play et l’annoncerons ici.'],
         ['À qui s’adresse OLFA ?', 'Aux adultes (18 ans et plus) qui cherchent sérieusement à se marier.'],
         ['Le selfie est-il une vérification d’identité ?', 'Non. Il confirme que le compte appartient à une personne réelle qui correspond à ses photos ; il ne remplace pas votre prudence avant tout engagement.'],
-        ['Comment supprimer mon compte ?', 'Dans l’application : Réglages → Compte → Supprimer le compte. Ce qui est supprimé et quand est décrit dans la Politique de confidentialité.'],
+        ['Comment supprimer mon compte ?', 'Dans l’application : Réglages → Compte → Supprimer le compte. Vous n’avez plus l’application ? Suivez les étapes de la page Supprimer le compte. Ce qui est supprimé et quand est décrit dans la Politique de confidentialité.'],
       ],
     },
-    footer: { rights: 'Tous droits réservés.', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité', pro: 'Politique professionnelle', lang: 'Langue' },
+    footer: { rights: 'Tous droits réservés.', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité', pro: 'Politique professionnelle', community: 'Règles de la communauté', child: 'Sécurité des enfants', del: 'Supprimer le compte', lang: 'Langue' },
     back: 'Retour à l’accueil',
   },
 };
 
 /** legal.json keys per page and language */
 export const LEGAL = {
-  terms: { ar: '_termsAr', en: '_termsEn', fr: 'termsFr' },
-  privacy: { ar: '_privacyAr', en: '_privacyEn', fr: 'privacyFr' },
-  professional: { ar: '_proAr', en: '_proEn', fr: 'professionalPolicyFr' },
+  terms: { ar: 'terms_ar', en: 'terms_en', fr: 'terms_fr' },
+  privacy: { ar: 'privacy_ar', en: 'privacy_en', fr: 'privacy_fr' },
+  professional: { ar: 'professional_ar', en: 'professional_en', fr: 'professional_fr' },
+  community: { ar: 'community_ar', en: 'community_en', fr: 'community_fr' },
+  'child-safety': { ar: 'child_safety_ar', en: 'child_safety_en', fr: 'child_safety_fr' },
+  'delete-account': { ar: 'delete_account_ar', en: 'delete_account_en', fr: 'delete_account_fr' },
 };

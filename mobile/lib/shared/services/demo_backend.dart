@@ -215,8 +215,10 @@ class DemoBackend {
             .where((p) => religionAccepted(f.religions, f.sects, p.religion, p.sect))
             .where((p) => f.ethnicities.isEmpty || (p.ethnicity != null && f.ethnicities.contains(p.ethnicity)))
             .toList()
-          // nearest first, unknown distance last
-          ..sort((a, b) => (a.distanceKm ?? 1 << 30).compareTo(b.distanceKm ?? 1 << 30));
+          // nearest first (unknown distance last), or best compatibility first
+          ..sort((a, b) => f.sort == DiscoverySort.best
+              ? b.compatibility.compareTo(a.compatibility)
+              : (a.distanceKm ?? 1 << 30).compareTo(b.distanceKm ?? 1 << 30));
       }, ms: 650);
 
   Future<UserProfile> profile(String id) => _call(() {

@@ -960,7 +960,8 @@ export class ConsultationsAdminController {
   disputes() {
     return this.svc.adminDisputes();
   }
-  @RequirePermissions('consultations.manage') @Post('consultations/:id/escrow') @HttpCode(200)
+  /** Moves money (release or refund): needs payments.refund as well. */
+  @RequirePermissions('consultations.manage', 'payments.refund') @Post('consultations/:id/escrow') @HttpCode(200)
   escrow(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EscrowDecisionDto) {
     return this.svc.adminEscrowDecision(a, id, dto);
   }

@@ -3,9 +3,10 @@ import { ApiError, apiBase, POST, session } from '../api';
 import { Btn, errorText, Field, Logo, useT } from '../ui';
 import { LangSwitch } from '../shell';
 
-type LoginRes = { accessToken: string; mfa: boolean; totpSetupRequired: boolean };
+type LoginRes = { accessToken: string; mfa: boolean; totpSetupRequired: boolean; passwordChangeRequired?: boolean };
+export type AfterLogin = 'password' | 'setup' | 'app';
 
-export function Login({ onDone }: { onDone: (setupNeeded: boolean) => void }) {
+export function Login({ onDone }: { onDone: (next: AfterLogin) => void }) {
   const { t } = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +23,7 @@ export function Login({ onDone }: { onDone: (setupNeeded: boolean) => void }) {
       const r = await POST<LoginRes>('auth/login', { email: email.trim(), password, ...(needTotp ? { totp } : {}) });
       session.set({ token: r.accessToken, mfa: r.mfa });
       setPassword('');
-      onDone(r.totpSetupRequired);
+      onDone(r.passwordChangeRequired ? 'password' : r.totpSetupRequired ? 'setup' : 'app');
     } catch (x) {
       if (x instanceof ApiError && x.details?.totpRequired) {
         if (needTotp) setErr(t('auth.badCode'));
@@ -78,6 +79,62 @@ export function Login({ onDone }: { onDone: (setupNeeded: boolean) => void }) {
         )}
         <p className="muted small">{t('auth.note')}</p>
         <LangSwitch />
+      </form>
+    </div>
+  );
+}
+
+/** First sign-in with a one-time password (new team member or reset): choose your own. */
+export function PasswordChange({ onDone, onSignOut }: { onDone: () => void; onSignOut: () => void }) {
+  const { t } = useT();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (next !== repeat) return setErr(t('pw.mismatch'));
+    setBusy(true);
+    setErr('');
+    try {
+      await POST('me/password', { current, next });
+      setCurrent('');
+      setNext('');
+      setRepeat('');
+      onDone();
+    } catch (x) {
+      const reason = x instanceof ApiError ? (x.details?.reason as string | undefined) : undefined;
+      setErr(x instanceof ApiError && x.status === 401 ? t('pw.wrongCurrent') : reason ? t('pw.weak') : errorText(x, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth">
+      <form className="auth-card wide" onSubmit={submit}>
+        <h1>{t('pw.title')}</h1>
+        <p>{t('pw.why')}</p>
+        <Field label={t('pw.current')}>
+          <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} dir="ltr" />
+        </Field>
+        <Field label={t('pw.new')} hint={t('pw.rules')}>
+          <input type="password" autoComplete="new-password" required minLength={12} value={next} onChange={(e) => setNext(e.target.value)} dir="ltr" />
+        </Field>
+        <Field label={t('pw.repeat')}>
+          <input type="password" autoComplete="new-password" required minLength={12} value={repeat} onChange={(e) => setRepeat(e.target.value)} dir="ltr" />
+        </Field>
+        {err && (
+          <p className="err" role="alert">
+            {err}
+          </p>
+        )}
+        <Btn type="submit" disabled={busy || next.length < 12}>
+          {t('pw.save')}
+        </Btn>
+        <Btn kind="ghost" onClick={onSignOut}>
+          {t('signOut')}
+        </Btn>
       </form>
     </div>
   );
