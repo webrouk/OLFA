@@ -33,6 +33,9 @@ enum VerificationLevel {
 
 /// Member plans (free / plus / premium) and counselor plans (proPlus /
 /// proPremium — licensed professionals only, with their own benefits).
+/// "Active today / a day ago / this week / this month / this year" — never an exact time.
+enum ActivityBucket { today, yesterday, week, month, year }
+
 enum PlanCode {
   free,
   plus,
@@ -129,6 +132,7 @@ class UserProfile {
     this.completeness = 0,
     this.showLocation = true,
     this.online = false,
+    this.activity,
     this.nationality,
     this.distanceKm,
     this.photosBlurred = false,
@@ -188,6 +192,9 @@ class UserProfile {
   final int completeness;
   final bool showLocation;
   final bool online;
+
+  /// How recently they were active (coarse; reciprocal "show activity"); null = hidden or long ago.
+  final ActivityBucket? activity;
 
   ProfilePhoto? get mainPhoto => photos.isEmpty ? null : photos.first;
 

@@ -30,6 +30,8 @@ dependencies:
   flutter_timezone: ^3.0.1
   geolocator: ^13.0.2 # approximate location for "nearest first" (rounded to ~1 km)
   geocoding: ^3.0.0 # device-side country/city lookup
+  flutter_map: ^7.0.2 # location step: confirm the approximate place on a map (tiles from MAP_TILE_URL)
+  latlong2: ^0.9.1
   flutter_stripe: ^11.4.0 # consultation payments (person-to-person service, web payment)
   flutter_image_compress: ^2.3.0 # chat photos: ≤2048 px, q86, EXIF removed on device
   record: ^5.2.0 # voice notes: AAC-LC 48 kHz mono, ≤60 s

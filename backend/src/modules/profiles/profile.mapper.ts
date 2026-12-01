@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ageOn } from '../../domain/security';
-import { isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
+import { activityBucket, isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
 
 /** Everything needed to render a profile; loaded with this include. */
 export const profileInclude = {
@@ -79,6 +79,8 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     managedBy: u.accountManager && !u.accountManager.revokedAt ? { relation: u.accountManager.relation } : null,
     // reciprocal presence; never a precise last-seen time
     online: isSelf ? null : isOnlineVisible(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
+    // coarse "active today / this week…" (same reciprocal rule; no exact time)
+    activity: isSelf ? null : activityBucket(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
   };
 }
 

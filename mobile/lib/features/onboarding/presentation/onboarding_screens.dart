@@ -106,11 +106,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.type;
+    // title, body, illustration, panel colour, proof points (icon + text), badge on the illustration
     final slides = [
-      (l.onboarding1Title, l.onboarding1Body, const _IntentArt(), OlfaColors.primary, [l.proofSerious, l.proofOneAccount]),
-      (l.onboarding2Title, l.onboarding2Body, const _MatchArt(), OlfaColors.gray, [l.proofMutual, l.proofNearest]),
-      (l.onboarding3Title, l.onboarding3Body, const _VerifiedArt(), OlfaColors.black, [l.proofReviewed, l.proofTwoTicks]),
-      (l.onboarding4Title, l.onboarding4Body, const _ConsultArt(), OlfaColors.gray, [l.proofCounselors, l.proofPrivate]),
+      (l.onboarding1Title, l.onboarding1Body, const _IntentArt(), OlfaColors.primary, [(Icons.favorite_border_rounded, l.proofSerious), (Icons.phone_iphone_rounded, l.proofOneAccount)], (Icons.diamond_outlined, l.onbBadgeMarriage)),
+      (l.onboarding2Title, l.onboarding2Body, const _MatchArt(), OlfaColors.gray, [(Icons.sync_alt_rounded, l.proofMutual), (Icons.near_me_outlined, l.proofNearest)], (Icons.people_alt_outlined, l.onbBadgeCompat)),
+      (l.onboarding3Title, l.onboarding3Body, const _VerifiedArt(), OlfaColors.black, [(Icons.fact_check_outlined, l.proofReviewed), (Icons.verified_outlined, l.proofTwoTicks)], (Icons.verified_rounded, l.onbBadgeVerified)),
+      (l.onboarding4Title, l.onboarding4Body, const _ConsultArt(), OlfaColors.gray, [(Icons.psychology_alt_outlined, l.proofCounselors), (Icons.lock_outline_rounded, l.proofPrivate)], (Icons.support_agent_rounded, l.onbBadgeCounsel)),
     ];
     final last = _i == slides.length - 1;
     final next = () => last
@@ -156,30 +157,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     builder: (context, c) => SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Container(
-                          height: (c.maxHeight * 0.52).clamp(200.0, 400.0).toDouble(),
-                          width: double.infinity,
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(color: s.$4, borderRadius: OlfaRadius.all(32)),
-                          child: s.$3,
+                        // illustration panel with a floating trust badge
+                        Stack(clipBehavior: Clip.none, children: [
+                          Container(
+                            height: (c.maxHeight * 0.48).clamp(190.0, 380.0).toDouble(),
+                            width: double.infinity,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(color: s.$4, borderRadius: OlfaRadius.all(32)),
+                            child: s.$3,
+                          ),
+                          PositionedDirectional(
+                            start: 16,
+                            bottom: 16,
+                            child: _SlideBadge(icon: s.$6.$1, label: s.$6.$2),
+                          ),
+                        ]),
+                        const SizedBox(height: 24),
+                        // step: "01 / 04"
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: (i + 1).toString().padLeft(2, '0'), style: t.bodyLarge.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w800)),
+                            TextSpan(text: ' / ${slides.length.toString().padLeft(2, '0')}', style: t.caption),
+                          ]),
+                          textDirection: TextDirection.ltr,
                         ),
-                        const SizedBox(height: 26),
+                        const SizedBox(height: 6),
                         Text(s.$1, style: t.h1),
                         const SizedBox(height: 10),
                         Text(s.$2, style: t.bodyLarge.copyWith(color: OlfaColors.textMuted)),
-                        const SizedBox(height: 16),
-                        Wrap(spacing: 8, runSpacing: 8, children: [
-                          for (final p in s.$5)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(border: Border.all(color: OlfaColors.gray, width: 1.5), borderRadius: OlfaRadius.all(20)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const Icon(Icons.check_rounded, size: 16, color: OlfaColors.primary),
-                                const SizedBox(width: 6),
-                                Text(p, style: t.bodySmall.copyWith(fontWeight: FontWeight.w600)),
-                              ]),
-                            ),
-                        ]),
+                        const SizedBox(height: 18),
+                        for (final p in s.$5)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(12)),
+                                child: Icon(p.$1, size: 19, color: OlfaColors.primary),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(p.$2, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600))),
+                            ]),
+                          ),
                       ]),
                     ),
                   );
@@ -213,6 +233,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// The small white badge floating on each illustration.
+class _SlideBadge extends StatelessWidget {
+  const _SlideBadge({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: OlfaColors.white,
+        borderRadius: OlfaRadius.all(14),
+        boxShadow: [BoxShadow(color: OlfaColors.black.withValues(alpha: 0.12), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 18, color: OlfaColors.primary),
+        const SizedBox(width: 8),
+        Text(label, style: context.type.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+      ]),
     );
   }
 }
@@ -389,7 +433,16 @@ class LanguageScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(18),
                 child: Row(
                   children: [
-                    Icon(on ? Icons.radio_button_checked : Icons.radio_button_off, color: on ? OlfaColors.primary : OlfaColors.textDisabled),
+                    // the flag is decoration: the language name says it
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: OlfaColors.white, shape: BoxShape.circle, border: Border.all(color: OlfaColors.gray, width: 1.5)),
+                        child: Text(kLanguageFlags[code]!, style: const TextStyle(fontSize: 26, height: 1.15)),
+                      ),
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -399,6 +452,17 @@ class LanguageScreen extends ConsumerWidget {
                           Text(sub, style: context.type.caption),
                         ],
                       ),
+                    ),
+                    AnimatedContainer(
+                      duration: motion(context, const Duration(milliseconds: 180)),
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: on ? OlfaColors.primary : OlfaColors.white,
+                        border: Border.all(color: on ? OlfaColors.primary : OlfaColors.gray, width: 2),
+                      ),
+                      child: on ? const Icon(Icons.check_rounded, size: 16, color: OlfaColors.white) : null,
                     ),
                   ],
                 ),

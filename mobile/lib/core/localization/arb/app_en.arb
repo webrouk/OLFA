@@ -2571,5 +2571,141 @@
         "type": "int"
       }
     }
+  },
+  "activeToday": "Active today",
+  "@activeToday": {
+    "description": "v0.26 screens"
+  },
+  "activeYesterday": "Active a day ago",
+  "@activeYesterday": {
+    "description": "v0.26 screens"
+  },
+  "activeThisWeek": "Active this week",
+  "@activeThisWeek": {
+    "description": "v0.26 screens"
+  },
+  "activeThisMonth": "Active this month",
+  "@activeThisMonth": {
+    "description": "v0.26 screens"
+  },
+  "activeThisYear": "Active this year",
+  "@activeThisYear": {
+    "description": "v0.26 screens"
+  },
+  "onbBadgeMarriage": "Built for marriage",
+  "@onbBadgeMarriage": {
+    "description": "v0.26 screens"
+  },
+  "onbBadgeCompat": "Mutual compatibility",
+  "@onbBadgeCompat": {
+    "description": "v0.26 screens"
+  },
+  "onbBadgeVerified": "Verified identity",
+  "@onbBadgeVerified": {
+    "description": "v0.26 screens"
+  },
+  "onbBadgeCounsel": "Licensed professionals",
+  "@onbBadgeCounsel": {
+    "description": "v0.26 screens"
+  },
+  "infoBody": "What you share here appears on your profile and helps us suggest the right people. Your phone number is never shown.",
+  "@infoBody": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBasicsSub": "Your name as shown, where you live and your nationality",
+  "@infoSectionBasicsSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBackgroundSub": "Marital status, education and work",
+  "@infoSectionBackgroundSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaith": "Faith & origin",
+  "@infoSectionFaith": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaithSub": "Saved only with your consent; you can choose “Prefer not to say”",
+  "@infoSectionFaithSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionIntentionsSub": "When you plan to marry, a few words about you and your interests",
+  "@infoSectionIntentionsSub": {
+    "description": "v0.26 screens"
+  },
+  "unreadFilter": "Unread",
+  "@unreadFilter": {
+    "description": "v0.26 screens"
+  },
+  "expiringFilter": "Deleting soon",
+  "@expiringFilter": {
+    "description": "v0.26 screens"
+  },
+  "noConversationsFiltered": "No conversations with this filter",
+  "@noConversationsFiltered": {
+    "description": "v0.26 screens"
+  },
+  "showAll": "Show all",
+  "@showAll": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearTitle": "The nearest first",
+  "@locPromiseNearTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearBody": "You see people near you first, then the rest of your country.",
+  "@locPromiseNearBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxTitle": "Approximate only",
+  "@locPromiseApproxTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxBody": "We round to about 1 km; others only ever see an approximate distance.",
+  "@locPromiseApproxBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlTitle": "You’re in control",
+  "@locPromiseControlTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlBody": "You confirm the place on a map before it’s saved, and can hide the distance or change it later.",
+  "@locPromiseControlBody": {
+    "description": "v0.26 screens"
+  },
+  "locConfirmTitle": "Confirm your location",
+  "@locConfirmTitle": {
+    "description": "v0.26 screens"
+  },
+  "locMapLabel": "Map: move it to correct your place",
+  "@locMapLabel": {
+    "description": "v0.26 screens"
+  },
+  "locDragHint": "Move the map to put the pin in your area; the circle is the precision we keep (~1 km).",
+  "@locDragHint": {
+    "description": "v0.26 screens"
+  },
+  "locRecenter": "My current location",
+  "@locRecenter": {
+    "description": "v0.26 screens"
+  },
+  "zoomIn": "Zoom in",
+  "@zoomIn": {
+    "description": "v0.26 screens"
+  },
+  "zoomOut": "Zoom out",
+  "@zoomOut": {
+    "description": "v0.26 screens"
+  },
+  "locChosenPlace": "Chosen place",
+  "@locChosenPlace": {
+    "description": "v0.26 screens"
+  },
+  "locLooking": "Finding the place…",
+  "@locLooking": {
+    "description": "v0.26 screens"
+  },
+  "locConfirm": "Confirm this location",
+  "@locConfirm": {
+    "description": "v0.26 screens"
   }
 }

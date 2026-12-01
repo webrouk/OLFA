@@ -53,6 +53,7 @@ abstract final class ApiMappers {
         photosBlurred: j['photosBlurred'] == true,
         underReview: j['underReview'] == true,
         online: j['online'] == true, // reciprocal; computed by the server
+        activity: ActivityBucket.values.asNameMap()[j['activity']], // server sends 'today' | 'yesterday' | 'week' | 'month' | 'year'
       );
 
   /// GET /me/entitlements

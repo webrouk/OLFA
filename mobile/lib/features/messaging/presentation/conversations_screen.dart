@@ -195,37 +195,169 @@ class UnmatchedScreen extends ConsumerWidget {
   }
 }
 
-class _SectionScreen extends ConsumerWidget {
+enum _SectionFilter { all, unread, expiring }
+
+/// Archive / Unmatched: search (names here and now; message text on the
+/// server, limited to this section), filters (all · unread · expiring soon),
+/// a one-line summary, then the rows with their deletion countdown.
+class _SectionScreen extends ConsumerStatefulWidget {
   const _SectionScreen({required this.title, required this.note, required this.icon, required this.section, required this.emptyTitle, required this.emptyBody});
   final String title, note, emptyTitle, emptyBody;
   final IconData icon;
   final ConversationSection section;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SectionScreen> createState() => _SectionScreenState();
+}
+
+class _SectionScreenState extends ConsumerState<_SectionScreen> {
+  final _search = TextEditingController();
+  String _q = ''; // debounced query sent to the server
+  Timer? _debounce;
+  _SectionFilter _filter = _SectionFilter.all;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _q = v.trim());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(widget.title)),
       body: AsyncView<ConversationIndex>(
         value: ref.watch(conversationIndexProvider),
         onRetry: () => ref.invalidate(conversationIndexProvider),
         data: (ix) {
-          final rows = [
-            ...ix.section(section),
+          final all = [
+            ...ix.section(widget.section),
             // archived consultation chats (same 30-day rule) sit with the archived member chats
-            if (section == ConversationSection.archive) ...ix.section(ConversationSection.consultation).where((c) => c.consultState == ConsultChatState.archived),
+            if (widget.section == ConversationSection.archive) ...ix.section(ConversationSection.consultation).where((c) => c.consultState == ConsultChatState.archived),
           ];
-          final locked = ix.lockedIn(section);
-          if (rows.isEmpty && locked.isEmpty) return EmptyState(icon: icon, title: emptyTitle, body: emptyBody);
+          final locked = ix.lockedIn(widget.section);
+          if (all.isEmpty && locked.isEmpty) return EmptyState(icon: widget.icon, title: widget.emptyTitle, body: widget.emptyBody);
+          final typed = _search.text.trim();
+          final searching = typed.length >= 2;
+          final filtered = all.where((c) => switch (_filter) {
+                _SectionFilter.all => true,
+                _SectionFilter.unread => c.unread > 0,
+                _SectionFilter.expiring => c.expiringSoon,
+              });
+          final rows = searching ? filtered.where((c) => foldedContains(c.title, typed)).toList() : filtered.toList();
+          // message text: server search, kept to the conversations of this section
+          final ids = {for (final c in all) c.id};
+          final res = searching && _q.length >= 2 ? ref.watch(chatSearchProvider(_q)) : null;
+          final byId = {for (final c in all) c.id: c};
+          final messages = (res?.valueOrNull?.messages ?? const <ChatMessage>[]).where((m) => ids.contains(m.conversationId)).toList();
+          final expiring = all.where((c) => c.expiringSoon).length;
+          final unread = all.where((c) => c.unread > 0).length;
           return RefreshIndicator(
             color: OlfaColors.primary,
             onRefresh: () => ref.refresh(conversationIndexProvider.future),
             child: CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 10), child: InfoBanner(icon: icon, text: note))),
-              SliverList.builder(itemCount: rows.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(rows[i].id), conversation: rows[i])),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
-                sliver: SliverList.builder(itemCount: locked.length, itemBuilder: (_, __) => const LockedConversationTile()),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: _onSearch,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l.searchNamesMessages,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l.clear,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _search.clear();
+                                _onSearch('');
+                              },
+                            ),
+                    ),
+                  ),
+                ),
               ),
+              SliverToBoxAdapter(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: ChoiceWrap<_SectionFilter>(
+                    options: _SectionFilter.values,
+                    label: (f) => switch (f) {
+                      _SectionFilter.all => '${l.all} · ${all.length}',
+                      _SectionFilter.unread => '${l.unreadFilter} · $unread',
+                      _SectionFilter.expiring => '${l.expiringFilter} · $expiring',
+                    },
+                    isSelected: (f) => _filter == f,
+                    onTap: (f) => setState(() => _filter = f),
+                  ),
+                ),
+              ),
+              if (!searching)
+                SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: InfoBanner(icon: widget.icon, text: widget.note))),
+              if (res?.isLoading ?? false) const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
+              if (searching && rows.isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.searchPeople, top: 4))),
+              SliverList.builder(itemCount: rows.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(rows[i].id), conversation: rows[i])),
+              if (messages.isNotEmpty) ...[
+                SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.searchMessages))),
+                SliverList.builder(
+                  itemCount: messages.length,
+                  itemBuilder: (_, i) {
+                    final m = messages[i];
+                    return InkWell(
+                      onTap: () => context.pushOnce(Routes.chatWith(m.conversationId)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Icon(Icons.chat_bubble_outline_rounded, size: 20, color: OlfaColors.primary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Expanded(child: Text(byId[m.conversationId]?.title ?? '', style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                Text(shortTime(context, m.sentAt), style: t.caption),
+                              ]),
+                              const SizedBox(height: 2),
+                              _Highlighted(text: (m.fromMe ? '${l.you}: ' : '') + m.body, query: _q),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    );
+                  },
+                ),
+              ],
+              if (rows.isEmpty && messages.isEmpty && !(res?.isLoading ?? false))
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(children: [
+                      Text(searching ? l.noResultsFor(typed) : l.noConversationsFiltered, textAlign: TextAlign.center, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
+                      if (_filter != _SectionFilter.all) TextButton(onPressed: () => setState(() => _filter = _SectionFilter.all), child: Text(l.showAll)),
+                    ]),
+                  ),
+                ),
+              if (!searching && _filter == _SectionFilter.all)
+                SliverPadding(
+                  padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+                  sliver: SliverList.builder(itemCount: locked.length, itemBuilder: (_, __) => const LockedConversationTile()),
+                )
+              else
+                SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
             ]),
           );
         },

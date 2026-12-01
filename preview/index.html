@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.25</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.26</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -1544,7 +1544,9 @@ SC.onboarding=()=>{const i=S.ob;const ring=(d,c,w=0)=>`<span style="position:abs
   ['var(--k)',`<span style="display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:104px;height:104px;border-radius:34px;background:var(--p);color:#fff;display:grid;place-items:center">${I('shield',56,1.6)}</span>${tickRow('camera',t('tickPhoto'))}${tickRow('shield',t('tickData'))}</span>`,['pr5','pr6']],
   ['var(--g)',`<span style="width:78%;display:flex;flex-direction:column;gap:9px;position:relative">${[[160,'#fff','start'],[120,'var(--p)','end'],[180,'#fff','start'],[100,'var(--p)','end']].map(([w,c,a])=>`<span style="width:${w}px;height:38px;border-radius:19px;background:${c};align-self:flex-${a}"></span>`).join('')}<span style="position:absolute;top:-14px;inset-inline-end:-6px;width:54px;height:54px;border-radius:18px;background:var(--k);color:#fff;display:grid;place-items:center">${I('counsel',28)}</span><span style="position:absolute;bottom:-14px;inset-inline-start:-6px;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--p);color:var(--p);display:grid;place-items:center">${I('lock',20)}</span></span>`,['pr7','pr8']]][i];
  return `<div class="full"><div class="safe-top"></div><div style="display:flex;align-items:center;gap:12px;padding:6px 14px 0 20px">${LOGO(28)}<span class="obseg">${[0,1,2,3].map(j=>`<i class="${j<=i?'on':''}"></i>`).join('')}</span><button class="btn ghost sm" data-go="language">${t('skip')}</button></div>
- <div class="pad fade" key="${i}" style="margin-top:14px"><div class="obart" style="background:${S4[0]}">${S4[1]}</div><div class="h1" style="margin-top:24px">${t('ob'+(i+1)+'t')}</div><p class="bl mut" style="margin-top:10px">${t('ob'+(i+1)+'d')}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${S4[2].map(k=>`<span class="proof">${I('check',15,2.6)}${t(k)}</span>`).join('')}</div></div>
+ <div class="pad fade" key="${i}" style="margin-top:14px"><div style="position:relative"><div class="obart" style="background:${S4[0]}">${S4[1]}</div><span class="obbadge">${I(OB_BADGE[i][0],17)}${t(OB_BADGE[i][1])}</span></div>
+ <div class="obstep ltr"><b>${String(i+1).padStart(2,'0')}</b> / 04</div><div class="h1" style="margin-top:4px">${t('ob'+(i+1)+'t')}</div><p class="bl mut" style="margin-top:10px">${t('ob'+(i+1)+'d')}</p>
+ <div style="margin-top:16px">${S4[2].map((k,j)=>`<div class="obpt"><span class="obpti">${I(OB_ICONS[i][j],18)}</span><b>${t(k)}</b></div>`).join('')}</div></div>
  <div class="grow"></div><div class="foot" style="display:flex;gap:10px">${i?`<button class="ib soft" style="width:52px;height:52px" data-act="obPrev" aria-label="back">${Ix('back')}</button>`:''}${i<3?`<button class="btn" data-act="obNext">${t('next')}</button>`:`<button class="btn" data-go="language">${t('start')}</button>`}</div>
  <p class="cap" style="text-align:center;margin:-6px 20px 14px">${t('agreeC')} <button class="lnk" data-go="terms" style="border:0;background:none;color:var(--p);font:inherit;font-weight:600">${t('terms')}</button> ${t('and')} <button class="lnk" data-go="privpol" style="border:0;background:none;color:var(--p);font:inherit;font-weight:600">${t('privPol')}</button></p></div>`};
 ACT.obNext=()=>{S.ob=Math.min(3,S.ob+1);render()};ACT.obPrev=()=>{S.ob=Math.max(0,S.ob-1);render()};
@@ -2903,6 +2905,110 @@ L8({boost:['التعزيز','Boost','Boost'],bActive:['ملفك معزّز ال�
 .brule{display:flex;justify-content:space-between;align-items:center;border:1.2px solid var(--g2,#E9E9E9);border-radius:14px;padding:12px 14px;margin-top:8px}.brule.on{border:1.6px solid var(--p)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 `;document.head.appendChild(st25)}
+/* ===== v0.26 — flags on the language page, intro, "about you" sections, archive search, activity capsules, location on a map ===== */
+const OB_BADGE=[['heart','obbMar'],['users','obbComp'],['shield','obbVer'],['counsel','obbCns']];
+const OB_ICONS=[['heart','phone'],['match','pin'],['doc','badge'],['counsel','lock']];
+// country flags drawn as SVG (render the same on every system)
+const FLAG_SVG={
+ ar:'<svg viewBox="0 0 12 6" preserveAspectRatio="xMidYMid slice"><rect width="12" height="2" fill="#00732F"/><rect y="2" width="12" height="2" fill="#fff"/><rect y="4" width="12" height="2" fill="#000"/><rect width="3" height="6" fill="#FF0000"/></svg>',
+ en:'<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="fgS"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="fgT"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fgS)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#fgT)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg>',
+ fr:'<svg viewBox="0 0 3 2" preserveAspectRatio="xMidYMid slice"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#CE1126"/></svg>'};
+SC.language=()=>`<div class="full">${bar('',{})}<div class="pad"><div style="margin-bottom:22px">${LOGO(56)}</div><div class="h1">${t('langT')}</div><p class="bm mut" style="margin:8px 0 26px">${t('langD')}</p>
+ ${[['ar','العربية',{ar:'العربية',en:'Arabic',fr:'Arabe'}[S.lang]+' · RTL'],['en','English',{ar:'الإنجليزية',en:'English',fr:'Anglais'}[S.lang]+' · LTR'],['fr','Français',{ar:'الفرنسية',en:'French',fr:'Français'}[S.lang]+' · LTR']].map(([k,a,b])=>`<button class="opt lopt ${S.lang===k?'on':''}" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span style="flex:1;text-align:start"><div class="big" style="font-family:${k==='ar'?'Tajawal':'Montserrat'},system-ui,sans-serif">${a}</div><div class="cap">${b}</div></span><span class="lchk">${S.lang===k?I('check',15,3):''}</span></button>`).join('')}</div>
+ <div class="grow"></div><div class="foot"><button class="btn" data-go="phone">${t('cont')}</button></div></div>`;
+// "about you": four clear sections (basics · background · faith & origin · intentions)
+const ish=(ic,k,first)=>`<div class="ish ${first?'first':''}"><span class="ishi">${I(ic,20)}</span><span><b>${t(k)}</b><span class="cap">${t(k+'S')}</span></span></div>`;
+const _info26=SC.info;SC.info=()=>{let h=_info26();const rel=relFields(),eth=ethField();
+ h=h.replace(rel,'').replace(eth,'');
+ const h1=`<div class="h1" style="margin-bottom:24px">${t('infoT')}</div>`;
+ h=h.replace(h1,`<div class="h1">${t('infoT')}</div><p class="bm mut" style="margin:8px 0 6px">${t('infoD')}</p>`+ish('user','isB',true));
+ const mar=`<div class="fld"><label class="lbl">${t('marital')}</label>`,tl=`<div class="fld"><label class="lbl">${t('timeline')}</label>`;
+ h=h.replace(mar,ish('doc','isG')+mar).replace(tl,ish('globe','isF')+rel+eth+ish('heart','isI')+tl);
+ return h};
+// archive: search (names and messages), filters with counts, then the rows
+S.arq='';S.arf='all';
+const _seed26=seedConvs;seedConvs=function(){const L=_seed26();const c=L.find(x=>x.id==='c3');if(c)c.folder='archive';return L};S.convs=null;
+SC.archive=()=>{const a=ordered().filter(c=>c.folder==='archive');const q=S.arq.trim().toLowerCase();
+ const warn=c=>c.idle>=23,unread=c=>c.unread>0;
+ const f=a.filter(c=>S.arf==='all'||(S.arf==='unread'?unread(c):warn(c)));
+ const hit=c=>!q||!isLocked(c)&&((convName(c)+' '+(AR()?c.last[0]:c.last[1])).toLowerCase().includes(q));
+ const rows=f.filter(hit);const chip=(k,lab,n)=>`<button class="chip sm ${S.arf===k?'on':''}" data-act="arF" data-a="${k}">${lab} · <span class="ltr">${n}</span></button>`;
+ return `<div>${bar(t('archiveT'))}<div class="pad" style="padding-bottom:6px"><div class="fld cqs" style="margin-bottom:10px">${I('search',18)}<input type="search" id="arq" value="${S.arq.replace(/"/g,'&quot;')}" placeholder="${t('arSearch')}" aria-label="${t('arSearch')}"></div>
+  <div class="chips" style="flex-wrap:nowrap;overflow-x:auto">${chip('all',t('all'),a.length)}${chip('unread',t('arUnread'),a.filter(unread).length)}${chip('exp',t('arExp'),a.filter(warn).length)}</div>
+  ${q?'':`<div class="banner" style="margin-top:12px">${I('archive',18)}<span>${t('archiveNote')}</span></div>`}</div>
+  ${rows.length?rows.map(c=>convRow(c,{section:'archive',locked:isLocked(c)})).join(''):`<div class="empty"><div class="eic">${I(q?'search':'archive',34)}</div><div class="h3">${q?tf('arNone',{q:S.arq.trim()}):t('arNoneF')}</div>${S.arf!=='all'?`<button class="btn sm out" style="width:auto;margin-top:10px" data-act="arF" data-a="all">${t('arAll')}</button>`:''}</div>`}</div>`};
+ACT.arF=k=>{S.arf=k;render()};
+document.addEventListener('input',e=>{if(e.target.id==='arq'){S.arq=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById('arq');if(el){el.focus();el.setSelectionRange(pos,pos)}}});
+// Explore: "active today / a day ago / this week / month / year" on each photo (hidden when you hide yours)
+const ACTV={1:'today',2:'yesterday',3:'week',4:'today',5:'today',6:'month',7:'week',8:'year'};
+const actTag=p=>{const a=ACTV[p.id];if(!a||S.priv&&S.priv.online===false)return '';return `<span class="gact"><i class="${a==='today'?'now':''}"></i>${t('act_'+a)}</span>`};
+const _disc26=SC.discover;SC.discover=()=>_disc26().replace(/data-pid="(\d+)"([\s\S]*?)<span class="tag pnum"/g,(m,id,mid)=>{const p=byId(+id)||PEOPLE.find(x=>String(x.id)===id);return `data-pid="${id}"${mid}${p?actTag(p):''}<span class="tag pnum"`});
+// location: why (drawn map + three promises) → confirm on a real map (tiles when reachable, a drawn map otherwise)
+S.lmap=null;
+const LCITIES=[[25.2048,55.2708,'AE','دبي','Dubai'],[24.4539,54.3773,'AE','أبوظبي','Abu Dhabi'],[25.3463,55.4209,'AE','الشارقة','Sharjah'],[24.7136,46.6753,'SA','الرياض','Riyadh'],[21.4858,39.1925,'SA','جدة','Jeddah'],[25.2854,51.531,'QA','الدوحة','Doha'],[29.3759,47.9774,'KW','الكويت','Kuwait City'],[26.2285,50.586,'BH','المنامة','Manama'],[23.588,58.3829,'OM','مسقط','Muscat'],[31.9454,35.9284,'JO','عمّان','Amman'],[30.0444,31.2357,'EG','القاهرة','Cairo']];
+const nearestCity=(la,lo)=>LCITIES.reduce((a,b)=>((a[0]-la)**2+(a[1]-lo)**2)<=((b[0]-la)**2+(b[1]-lo)**2)?a:b);
+const MAPSKETCH=`<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="320" height="190" fill="#F4F4F4"/><path d="M0 137 Q96 114 176 190 L0 190Z" fill="#E9E9E9"/>${[64,128,192,256].map(x=>`<line x1="${x}" y1="0" x2="${x-30}" y2="190" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`).join('')}${[63,127].map(y=>`<line x1="0" y1="${y}" x2="320" y2="${y+18}" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`).join('')}<circle cx="186" cy="87" r="57" fill="rgba(139,13,43,.12)" stroke="#8B0D2B" stroke-width="2"/><circle cx="186" cy="87" r="15" fill="#fff"/><circle cx="186" cy="87" r="11" fill="#8B0D2B"/></svg>`;
+const MAPSTREETS=`<svg width="100%" height="100%"><defs><pattern id="lst" width="240" height="240" patternUnits="userSpaceOnUse"><rect width="240" height="240" fill="#F4F4F4"/><rect x="70" y="95" width="60" height="45" rx="6" fill="#E9E9E9"/><path d="M50 0 V240 M170 0 V240 M0 60 H240 M0 180 H240" stroke="#fff" stroke-width="10"/><path d="M110 0 V240 M0 120 H240" stroke="#fff" stroke-width="5"/></pattern></defs><rect width="100%" height="100%" fill="url(#lst)"/></svg>`;
+const lpromise=(ic,k)=>`<div class="lpr"><span class="ishi">${I(ic,20)}</span><span><b>${t(k)}</b><span class="cap">${t(k+'D')}</span></span></div>`;
+const mercX=(lo,z)=>(lo+180)/360*256*2**z,mercY=(la,z)=>{const r=la*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z};
+const unX=(x,z)=>x/(256*2**z)*360-180,unY=(y,z)=>{const n=Math.PI-2*Math.PI*y/(256*2**z);return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
+const tilesHtml=m=>{const z=m.z,cx=mercX(m.lo,z),cy=mercY(m.la,z),W=360,H=420,x0=cx-W/2,y0=cy-H/2,tx0=Math.floor(x0/256),ty0=Math.floor(y0/256),tx1=Math.floor((x0+W)/256),ty1=Math.floor((y0+H)/256);let h='';
+ for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){const n=2**z,X=((tx%n)+n)%n;if(ty<0||ty>=n)continue;h+=`<img alt="" draggable="false" src="https://tile.openstreetmap.org/${z}/${X}/${ty}.png" style="left:${tx*256-x0}px;top:${ty*256-y0}px" onerror="this.closest('.lmap').classList.add('notiles')">`}
+ return h};
+// the ~1 km precision circle at the current zoom (drawn above the tiles or the fallback)
+const lcircle=m=>{const r=1000/(156543.03*Math.cos(m.la*Math.PI/180)/2**m.z);return `<span class="lcirc" style="width:${2*r}px;height:${2*r}px"></span>`};
+SC.location=()=>{const m=S.lmap;
+ if(!m)return withProg('location',`<div class="full">${bar('')}<div class="pad"><div class="lsk">${MAPSKETCH}</div><div class="h1" style="margin-top:20px">${t('locT')}</div><p class="bm mut" style="margin:8px 0 16px">${t('locD')}</p>
+  ${lpromise('discover','lpN')}${lpromise('locate','lpA')}${lpromise('settings','lpC')}</div><div class="grow"></div>
+  <div class="foot"><button class="btn" data-act="allowLoc">${I('locate',18)} ${t('locAllow')}</button><button class="btn ghost" data-go="photos">${t('locLater')}</button></div></div>`);
+ const c=nearestCity(m.la,m.lo),moved=Math.abs(m.la-m.d[0])>0.004||Math.abs(m.lo-m.d[1])>0.004;
+ return `<div class="full">${bar(t('lcT'))}<div class="lmap" id="lmap" aria-label="${t('lcMap')}"><div class="ltiles" id="ltiles">${tilesHtml(m)}</div><div class="lfallback" id="lfb" style="transform:translate(${(m.fx||0)%240}px,${(m.fy||0)%240}px)">${MAPSTREETS}</div>${lcircle(m)}
+  <span class="lpin" aria-hidden="true">${I('heartf',16)}</span><div class="lhint">${t('lcHint')}</div>
+  <div class="lbtns"><button class="ib" data-act="lz" data-a="1" aria-label="${t('zIn')}">${I('plus',20)}</button><button class="ib" data-act="lz" data-a="-1" aria-label="${t('zOut')}">−</button><button class="ib" data-act="lre" aria-label="${t('lcRe')}">${I('locate',20)}</button></div>
+  <span class="lattr">© OpenStreetMap</span></div>
+  <div class="pad" style="padding-top:14px"><div style="display:flex;gap:12px;align-items:center"><span class="ishi" style="width:44px;height:44px">${I('pin',22)}</span><div aria-live="polite"><div class="cap">${moved?t('lcChosen'):t('locFound')}</div><div class="h3">${AR()?c[3]:c[4]}، ${cFlag(c[2])} ${cName(c[2])}</div></div></div>
+  <p class="cap" style="margin:10px 0 0">${I('lock',12)} ${t('locPriv')}</p></div><div class="grow"></div>
+  <div class="foot"><button class="btn" data-act="lconfirm">${t('lcOk')}</button><button class="btn ghost" data-go="photos">${t('locLater')}</button></div></div>`};
+ACT.allowLoc=()=>{S.lmap={la:25.2048,lo:55.2708,z:13,d:[25.2048,55.2708]};render()};
+ACT.lz=d=>{const m=S.lmap;m.z=Math.max(5,Math.min(16,m.z+ +d));render()};
+ACT.lre=()=>{const m=S.lmap;m.la=m.d[0];m.lo=m.d[1];m.z=13;render()};
+ACT.lconfirm=()=>{S.loc=true;go('photos')};
+// drag the map under the pin
+{let drag=null;document.addEventListener('pointerdown',e=>{const el=e.target.closest('#lmap');if(!el||e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,m:{...S.lmap}};el.setPointerCapture?.(e.pointerId)});
+ document.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;const tl=document.getElementById('ltiles');if(tl)tl.style.transform=`translate(${dx}px,${dy}px)`;const fb=document.getElementById('lfb');if(fb)fb.style.transform=`translate(${((drag.m.fx||0)+dx)%240}px,${((drag.m.fy||0)+dy)%240}px)`});
+ document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)<4)return;const z=d.m.z;S.lmap.lo=unX(mercX(d.m.lo,z)-dx,z);S.lmap.la=unY(mercY(d.m.la,z)-dy,z);S.lmap.fx=(d.m.fx||0)+dx;S.lmap.fy=(d.m.fy||0)+dy;render()})}
+L8({obbMar:['هدفنا الزواج','Built for marriage','Pensé pour le mariage'],obbComp:['توافق متبادل','Mutual compatibility','Compatibilité mutuelle'],obbVer:['هوية موثّقة','Verified identity','Identité vérifiée'],obbCns:['مختصون مرخّصون','Licensed professionals','Professionnels agréés'],
+ infoD:['ما تكتبه هنا يظهر في ملفك ويساعدنا على اقتراح الأنسب لك. رقم هاتفك لا يظهر لأحد.','What you share here appears on your profile and helps us suggest the right people. Your phone number is never shown.','Ce que vous indiquez ici apparaît sur votre profil et nous aide à vous proposer les bonnes personnes. Votre numéro n’est jamais affiché.'],
+ isB:['الأساسيات','The basics','L’essentiel'],isBS:['اسمك كما سيظهر، ومكان إقامتك وجنسيتك','Your name as shown, where you live and your nationality','Votre nom affiché, votre lieu de résidence et votre nationalité'],
+ isG:['الخلفية','Background','Parcours'],isGS:['حالتك الاجتماعية وتعليمك ومهنتك','Marital status, education and work','Situation, études et profession'],
+ isF:['الدين والأصل','Faith & origin','Religion et origine'],isFS:['تُحفظ بموافقتك فقط، ويمكنك اختيار «أفضّل عدم الإفصاح»','Saved only with your consent; you can choose “Prefer not to say”','Enregistrés uniquement avec votre accord ; « Je préfère ne pas le dire » est possible'],
+ isI:['النوايا','Intentions','Intentions'],isIS:['متى تخطط للزواج، ونبذة عنك واهتماماتك','When you plan to marry, a few words about you and your interests','Quand vous souhaitez vous marier, quelques mots sur vous et vos centres d’intérêt'],
+ arSearch:['ابحث بالاسم أو نص الرسالة','Search names and messages','Rechercher noms et messages'],arUnread:['غير مقروءة','Unread','Non lues'],arExp:['تُحذف قريبًا','Deleting soon','Bientôt supprimées'],arNone:['لا نتائج لـ «{q}»','No results for “{q}”','Aucun résultat pour « {q} »'],arNoneF:['لا محادثات بهذا الفلتر','No conversations with this filter','Aucune conversation avec ce filtre'],arAll:['عرض الكل','Show all','Tout afficher'],
+ act_today:['نشط اليوم','Active today','Actif aujourd’hui'],act_yesterday:['نشط منذ يوم','Active a day ago','Actif il y a un jour'],act_week:['نشط هذا الأسبوع','Active this week','Actif cette semaine'],act_month:['نشط هذا الشهر','Active this month','Actif ce mois-ci'],act_year:['نشط هذه السنة','Active this year','Actif cette année'],
+ lpN:['الأقرب إليك أولًا','The nearest first','Les plus proches d’abord'],lpND:['نعرض لك من هم بالقرب منك، ثم من في دولتك.','You see people near you first, then the rest of your country.','Vous voyez d’abord les personnes proches, puis le reste de votre pays.'],
+ lpA:['موقع تقريبي فقط','Approximate only','Approximatif uniquement'],lpAD:['نقرّب الإحداثيات إلى نحو 1 كم، ولا يرى أحد إلا مسافة تقريبية.','We round to about 1 km; others only ever see an approximate distance.','Nous arrondissons à environ 1 km ; les autres ne voient qu’une distance approximative.'],
+ lpC:['أنت تتحكم','You’re in control','Vous gardez la main'],lpCD:['تؤكد المكان على الخريطة قبل حفظه، ويمكنك إخفاء المسافة أو تغييره لاحقًا.','You confirm the place on a map before it’s saved, and can hide the distance or change it later.','Vous confirmez le lieu sur une carte avant l’enregistrement, et pouvez masquer la distance ou le modifier plus tard.'],
+ lcT:['أكّد موقعك','Confirm your location','Confirmez votre position'],lcMap:['خريطة: حرّكها لتصحيح مكانك','Map: move it to correct your place','Carte : déplacez-la pour corriger votre lieu'],lcHint:['حرّك الخريطة لوضع الدبوس في منطقتك؛ الدائرة هي الدقة التي نحفظها (~1 كم).','Move the map to put the pin in your area; the circle is the precision we keep (~1 km).','Déplacez la carte pour placer l’épingle dans votre quartier ; le cercle est la précision conservée (~1 km).'],
+ lcRe:['موقعي الحالي','My current location','Ma position actuelle'],zIn:['تكبير','Zoom in','Zoomer'],zOut:['تصغير','Zoom out','Dézoomer'],lcChosen:['المكان المختار','Chosen place','Lieu choisi'],lcOk:['تأكيد هذا الموقع','Confirm this location','Confirmer cette position']});
+{const st26=document.createElement('style');st26.textContent=`
+.lopt{align-items:center}.lflag{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 1.5px var(--g2,#E9E9E9);display:block}.lflag svg{width:100%;height:100%;display:block}
+.lchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--g2,#E9E9E9);display:grid;place-items:center;flex:none;color:#fff}.lopt.on .lchk{background:var(--p);border-color:var(--p)}
+.obbadge{position:absolute;bottom:14px;inset-inline-start:14px;display:inline-flex;gap:8px;align-items:center;background:#fff;color:var(--k);border-radius:14px;padding:8px 12px;font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(26,26,26,.12)}.obbadge svg{color:var(--p)}
+.obstep{margin-top:22px;font-size:13px;color:#8a8a8a;text-align:start}.obstep b{color:var(--p);font-size:16px}
+.obpt{display:flex;gap:12px;align-items:center;margin-bottom:10px}.obpt b{font-size:14px}.obpti,.ishi{width:38px;height:38px;border-radius:12px;background:var(--p8);color:var(--p);display:grid;place-items:center;flex:none}
+.ish{display:flex;gap:12px;align-items:center;border-top:1px solid var(--g2,#E9E9E9);padding-top:18px;margin:18px 0 14px}.ish.first{border-top:0;padding-top:0;margin-top:10px}.ish b{display:block;font-size:16px}.ish .cap{display:block}
+.gact{position:absolute;top:22px;inset-inline-end:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:600;background:rgba(26,26,26,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18)}
+.gact i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.7);border:1.4px solid #fff}.gact i.now{background:var(--p)}
+.lsk{height:190px;border-radius:28px;overflow:hidden}.lpr{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.lpr b{display:block;font-size:14px}.lpr .cap{display:block}
+.lmap{position:relative;height:420px;overflow:hidden;background:#EDEDED;touch-action:none;cursor:grab;flex:none}.ltiles{position:absolute;inset:0}.ltiles img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none}
+.lcirc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(139,13,43,.14);border:2px solid var(--p);pointer-events:none}
+.lfallback{position:absolute;inset:-240px;display:none}.lmap.notiles .lfallback{display:block}.lmap.notiles .lattr{display:none}.lmap.notiles .ltiles{display:none}
+.lpin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);width:36px;height:36px;border-radius:50%;background:var(--p);color:#fff;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.3);pointer-events:none}
+.lpin:after{content:'';position:absolute;bottom:-14px;left:50%;width:3px;height:12px;background:var(--p);transform:translateX(-50%)}
+.lhint{position:absolute;top:12px;inset-inline-start:12px;inset-inline-end:68px;background:#fff;border-radius:12px;padding:8px 12px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.1);pointer-events:none}
+.lbtns{position:absolute;top:12px;inset-inline-end:12px;display:flex;flex-direction:column;gap:8px}.lbtns .ib{background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18);font-size:22px;font-weight:600}
+.lattr{position:absolute;bottom:4px;inset-inline-start:6px;font-size:10px;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px;direction:ltr}
+`;document.head.appendChild(st26)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

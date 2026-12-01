@@ -39,6 +39,9 @@ String langOf(BuildContext context) => Localizations.localeOf(context).languageC
 /// A language's own name (shown the same in every UI language, as iOS and
 /// Android do) and its name in the current UI language.
 const kNativeLanguageNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français'};
+
+/// Flag shown next to each language (Arabic: the UAE, OLFA's home market).
+const kLanguageFlags = {'ar': '🇦🇪', 'en': '🇬🇧', 'fr': '🇫🇷'};
 String languageNameIn(String uiLang, String code) => switch (uiLang) {
       'ar' => const {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية'}[code]!,
       'fr' => const {'ar': 'Arabe', 'en': 'Anglais', 'fr': 'Français'}[code]!,

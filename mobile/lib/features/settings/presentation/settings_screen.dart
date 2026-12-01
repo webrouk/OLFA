@@ -331,7 +331,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
         TileGroup(children: [
           opt(LanguageChoice.system, l.languageSystem, l.languageSystemSub),
           for (final c in const [LanguageChoice.ar, LanguageChoice.en, LanguageChoice.fr])
-            opt(c, kNativeLanguageNames[c.name]!, languageNameIn(langOf(context), c.name)),
+            opt(c, '${kLanguageFlags[c.name]}  ${kNativeLanguageNames[c.name]}', languageNameIn(langOf(context), c.name)),
         ]),
         const SizedBox(height: 12),
         Text(l.languageNote, style: context.type.caption),

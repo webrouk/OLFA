@@ -1387,6 +1387,8 @@ class DemoBackend {
       completeness: completeness,
       // reciprocal, like the server: hiding your own status hides everyone's from you
       online: privacy.showOnline && (id == 'd1' || id == 'd5'),
+      // demo sample: how recently each person was active (hidden when you hide yours)
+      activity: !privacy.showOnline ? null : const {'d1': ActivityBucket.today, 'd2': ActivityBucket.yesterday, 'd3': ActivityBucket.week, 'd4': ActivityBucket.today, 'd5': ActivityBucket.today, 'd6': ActivityBucket.month, 'd7': ActivityBucket.week, 'd8': ActivityBucket.year}[id],
     );
   }
 }

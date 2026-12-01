@@ -122,7 +122,11 @@ class _ProfileCardState extends State<ProfileCard> {
                 start: 14,
                 child: OlfaTag(l.compatibility(p.compatibility), style: OlfaTagStyle.onImage, icon: Icons.people_alt_outlined),
               ),
-              if (p.underReview) PositionedDirectional(top: 22, end: 14, child: OlfaTag(l.newUnderReview, style: OlfaTagStyle.onImage, icon: Icons.hourglass_top_rounded)),
+              if (p.underReview)
+                PositionedDirectional(top: 22, end: 14, child: OlfaTag(l.newUnderReview, style: OlfaTagStyle.onImage, icon: Icons.hourglass_top_rounded))
+              else if (p.activity != null)
+                // how recently they were active — coarse, and only when both share it
+                PositionedDirectional(top: 22, end: 14, child: _ActivityTag(p.activity!)),
               // Heart / broken heart while dragging (decoration: the buttons say the same).
               Center(child: ExcludeSemantics(child: _SwipeMark(like: like, pass: pass))),
               PositionedDirectional(
@@ -288,3 +292,53 @@ class _GlassTag extends StatelessWidget {
     );
   }
 }
+
+/// "Active today / a day ago / this week / this month / this year" as a glass
+/// capsule on the photo; the dot is burgundy for today, white otherwise.
+class _ActivityTag extends StatelessWidget {
+  const _ActivityTag(this.a);
+  final ActivityBucket a;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final label = switch (a) {
+      ActivityBucket.today => l.activeToday,
+      ActivityBucket.yesterday => l.activeYesterday,
+      ActivityBucket.week => l.activeThisWeek,
+      ActivityBucket.month => l.activeThisMonth,
+      ActivityBucket.year => l.activeThisYear,
+    };
+    final r = BorderRadius.circular(999);
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: OlfaColors.black.withValues(alpha: 0.55), borderRadius: r, border: Border.all(color: OlfaColors.white.withValues(alpha: 0.18))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: a == ActivityBucket.today ? OlfaColors.primary : OlfaColors.white.withValues(alpha: 0.7),
+                    border: Border.all(color: OlfaColors.white, width: 1.4),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(label, style: context.type.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

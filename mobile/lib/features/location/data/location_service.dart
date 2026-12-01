@@ -25,6 +25,9 @@ abstract interface class LocationService {
   /// Asks for permission (when-in-use) and reads a low-accuracy fix.
   Future<(LocationOutcome, DetectedLocation?)> detect();
 
+  /// Country and city of a point (when the member moves the pin to correct it).
+  Future<DetectedLocation> describe(double latitude, double longitude);
+
   /// Sends the rounded location to the server (PUT /me/location).
   Future<void> save(DetectedLocation loc);
 }
@@ -43,17 +46,22 @@ class DeviceLocationService implements LocationService {
     final pos = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)),
     );
+    return (LocationOutcome.granted, await describe(pos.latitude, pos.longitude));
+  }
+
+  @override
+  Future<DetectedLocation> describe(double latitude, double longitude) async {
     String? iso, city;
     try {
-      final marks = await geo.placemarkFromCoordinates(pos.latitude, pos.longitude);
+      final marks = await geo.placemarkFromCoordinates(latitude, longitude);
       if (marks.isNotEmpty) {
         iso = marks.first.isoCountryCode?.toUpperCase();
-        city = marks.first.locality ?? marks.first.administrativeArea;
+        city = marks.first.locality ?? marks.first.subAdministrativeArea ?? marks.first.administrativeArea;
       }
     } catch (_) {
       // Reverse geocoding is optional: the server still sorts by distance.
     }
-    return (LocationOutcome.granted, DetectedLocation(latitude: roundCoord(pos.latitude), longitude: roundCoord(pos.longitude), countryIso: iso, city: city));
+    return DetectedLocation(latitude: roundCoord(latitude), longitude: roundCoord(longitude), countryIso: iso, city: city);
   }
 
   @override
@@ -72,6 +80,20 @@ class DemoLocationService implements LocationService {
   Future<(LocationOutcome, DetectedLocation?)> detect() async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
     return (LocationOutcome.granted, DetectedLocation(latitude: 25.2, longitude: 55.27, countryIso: 'AE', city: _b.lang == 'ar' ? 'دبي' : 'Dubai'));
+  }
+
+  // demo only: the nearest of a few sample cities
+  static const _cities = [
+    (25.20, 55.27, 'AE', 'دبي', 'Dubai'), (24.45, 54.38, 'AE', 'أبوظبي', 'Abu Dhabi'), (25.35, 55.39, 'AE', 'الشارقة', 'Sharjah'),
+    (24.71, 46.68, 'SA', 'الرياض', 'Riyadh'), (21.49, 39.19, 'SA', 'جدة', 'Jeddah'), (25.29, 51.53, 'QA', 'الدوحة', 'Doha'),
+    (29.38, 47.99, 'KW', 'الكويت', 'Kuwait City'), (26.23, 50.59, 'BH', 'المنامة', 'Manama'), (23.59, 58.41, 'OM', 'مسقط', 'Muscat'),
+    (31.95, 35.93, 'JO', 'عمّان', 'Amman'), (30.04, 31.24, 'EG', 'القاهرة', 'Cairo'),
+  ];
+
+  @override
+  Future<DetectedLocation> describe(double latitude, double longitude) async {
+    final c = _cities.reduce((a, b) => ((a.$1 - latitude) * (a.$1 - latitude) + (a.$2 - longitude) * (a.$2 - longitude)) <= ((b.$1 - latitude) * (b.$1 - latitude) + (b.$2 - longitude) * (b.$2 - longitude)) ? a : b);
+    return DetectedLocation(latitude: roundCoord(latitude), longitude: roundCoord(longitude), countryIso: c.$3, city: _b.lang == 'ar' ? c.$4 : c.$5);
   }
 
   @override

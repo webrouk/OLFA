@@ -165,9 +165,9 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
         },
       ),
       children: [
-        PageHeading(l.infoTitle),
+        PageHeading(l.infoTitle, body: l.infoBody),
         if (restored > 0 && !widget.editMode) ...[InfoBanner(icon: Icons.restore_rounded, accent: true, text: l.draftRestored), const SizedBox(height: 16)],
-        SectionLabel(l.infoSectionBasics, top: 0),
+        _InfoSection(icon: Icons.person_outline_rounded, title: l.infoSectionBasics, sub: l.infoSectionBasicsSub, first: true),
         _at('name', OlfaTextField(key: ValueKey('name$restored'), label: l.displayName, hint: l.displayNameHint, initialValue: d.name, error: e('name'), autofillHints: const [AutofillHints.givenName], onChanged: (v) => ctrl.update((x) => x.copyWith(name: v)))),
         CountryField(label: l.countryOfResidence, value: d.countryIso, onChanged: (v) => ctrl.update((x) => v == null ? x : x.withCountry(v))),
         NationalityField(
@@ -178,7 +178,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
           onChanged: (v) => ctrl.update((x) => x.copyWith(nationality: v, nationalityEdited: true)),
         ),
         _at('city', OlfaTextField(key: ValueKey('city$restored'), label: l.city, initialValue: d.city, error: e('city'), onChanged: (v) => ctrl.update((x) => x.copyWith(city: v)))),
-        SectionLabel(l.infoSectionBackground, top: 6),
+        _InfoSection(icon: Icons.school_outlined, title: l.infoSectionBackground, sub: l.infoSectionBackgroundSub),
         _at('marital', Text(l.maritalStatus, style: context.type.inputLabel)),
         const SizedBox(height: 8),
         ChoiceWrap<MaritalStatus>(options: MaritalStatus.values, label: l.maritalLabel, isSelected: (m) => d.maritalStatus == m, onTap: (m) => ctrl.update((x) => x.copyWith(maritalStatus: m))),
@@ -196,6 +196,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
         const SizedBox(height: 18),
         KeyedSubtree(key: _anchors['job'], child: const SizedBox.shrink()),
         OccupationField(label: l.occupation, value: d.occupation.isEmpty ? null : d.occupation, error: e('job'), onChanged: (v) => ctrl.update((x) => x.copyWith(occupation: v ?? ''))),
+        _InfoSection(icon: Icons.diversity_3_outlined, title: l.infoSectionFaith, sub: l.infoSectionFaithSub),
         KeyedSubtree(key: _anchors['religion'], child: const SizedBox.shrink()),
         ReligionSectFields(
           religion: d.religion,
@@ -221,7 +222,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
             onHeight: (v) => ctrl.update((x) => x.copyWith(heightCm: () => v)),
             onWeight: (v) => ctrl.update((x) => x.copyWith(weightKg: () => v)),
           ),
-        SectionLabel(l.infoSectionIntentions, top: 6),
+        _InfoSection(icon: Icons.favorite_border_rounded, title: l.infoSectionIntentions, sub: l.infoSectionIntentionsSub),
         _at('timeline', Text(l.marriageTimeline, style: context.type.inputLabel)),
         const SizedBox(height: 8),
         ChoiceWrap<MarriageTimeline>(options: MarriageTimeline.values, label: l.timelineLabel, isSelected: (t) => d.timeline == t, onTap: (t) => ctrl.update((x) => x.copyWith(timeline: t))),
@@ -239,6 +240,45 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
         ChoiceWrap<Interest>(options: kInterests, label: (i) => i.label(lang), isSelected: (i) => d.interests.contains(i.key), onTap: (i) => ctrl.toggleInterest(i.key)),
         fieldError('interests'),
       ],
+    );
+  }
+}
+
+/// A section of "about you": icon, title and one line on what it is for.
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({required this.icon, required this.title, required this.sub, this.first = false});
+  final IconData icon;
+  final String title;
+  final String sub;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 4 : 18, bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (!first) const Divider(height: 1, color: OlfaColors.gray),
+        if (!first) const SizedBox(height: 18),
+        Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(12)),
+            child: Icon(icon, size: 20, color: OlfaColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+                Text(sub, style: t.caption),
+              ]),
+            ),
+          ),
+        ]),
+      ]),
     );
   }
 }
