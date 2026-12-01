@@ -2354,5 +2354,222 @@
   "planSeeViewers": "See who viewed your profile (last 30)",
   "@planSeeViewers": {
     "description": "Heart page viewers / ethnicity"
+  },
+  "boost": "Boost",
+  "@boost": {
+    "description": "Boosts & exposure"
+  },
+  "boostActiveShort": "Boost running",
+  "@boostActiveShort": {
+    "description": "Boosts & exposure"
+  },
+  "boostAvailableN": "{count, plural, =1{1 boost available} other{{count} boosts available}}",
+  "@boostAvailableN": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostWhat": "Your profile leads Explore for {minutes} minutes, even for people farther away.",
+  "@boostWhat": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "boostNow": "Boost me now ({minutes} min)",
+  "@boostNow": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "boostRunning": "Boosted · {time} left",
+  "@boostRunning": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostNoneLeft": "No boost available right now",
+  "@boostNoneLeft": {
+    "description": "Boosts & exposure"
+  },
+  "boostNextIn": "Next boost in {time}",
+  "@boostNextIn": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostExpiresIn": "Expires in {time} if unused",
+  "@boostExpiresIn": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostFull": "You’re at the maximum: use one so the next isn’t wasted.",
+  "@boostFull": {
+    "description": "Boosts & exposure"
+  },
+  "boostHeld": "{count, plural, =0{No boosts held} =1{1 boost held} other{{count} boosts held}}",
+  "@boostHeld": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostActiveTitle": "Your profile is boosted",
+  "@boostActiveTitle": {
+    "description": "Boosts & exposure"
+  },
+  "boostTimeLeft": "{time} left",
+  "@boostTimeLeft": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostSoFar": "Shown {shown} times and {likes} likes so far",
+  "@boostSoFar": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "likes": {
+        "type": "int"
+      }
+    }
+  },
+  "boostStarted": "Your profile is boosted",
+  "@boostStarted": {
+    "description": "Boosts & exposure"
+  },
+  "boostAlreadyActive": "A boost is already running",
+  "@boostAlreadyActive": {
+    "description": "Boosts & exposure"
+  },
+  "boostIncognito": "Turn incognito off to boost your profile",
+  "@boostIncognito": {
+    "description": "Boosts & exposure"
+  },
+  "boostNeedsApproval": "You can boost once your profile is approved",
+  "@boostNeedsApproval": {
+    "description": "Boosts & exposure"
+  },
+  "boostLastResult": "Last boost",
+  "@boostLastResult": {
+    "description": "Boosts & exposure"
+  },
+  "boostStatShown": "times shown",
+  "@boostStatShown": {
+    "description": "Boosts & exposure"
+  },
+  "boostStatLikes": "likes",
+  "@boostStatLikes": {
+    "description": "Boosts & exposure"
+  },
+  "exposureTitle": "Your exposure, last 24 h",
+  "@exposureTitle": {
+    "description": "Boosts & exposure"
+  },
+  "exposureBody": "Every account gets a fair daily share of exposure ({share} views) at normal priority, so a few profiles can’t take all the attention. After that you keep appearing, after others; a boost puts you first right away.",
+  "@exposureBody": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "share": {
+        "type": "int"
+      }
+    }
+  },
+  "exposureOver": "You reached today’s share ({share} views): you still appear, after those below theirs. A boost puts you first now.",
+  "@exposureOver": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "share": {
+        "type": "int"
+      }
+    }
+  },
+  "boostHowTitle": "How you earn boosts",
+  "@boostHowTitle": {
+    "description": "Boosts & exposure"
+  },
+  "boostEveryHours": "1 every {hours} h",
+  "@boostEveryHours": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "boostRules": "Each boost lasts {days} days from when you get it; unused ones add up until they expire. The one expiring soonest is always used first.",
+  "@boostRules": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "boostMoreWithPlans": "More boosts with Plus and Premium",
+  "@boostMoreWithPlans": {
+    "description": "Boosts & exposure"
+  },
+  "currentPlanShort": "your plan",
+  "@currentPlanShort": {
+    "description": "Boosts & exposure"
+  },
+  "planBoostEvery": "A profile boost every {hours} h",
+  "@planBoostEvery": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durDaysHours": "{days}d {hours}h",
+  "@durDaysHours": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durHoursMinutes": "{hours}h {minutes}m",
+  "@durHoursMinutes": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

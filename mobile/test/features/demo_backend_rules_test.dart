@@ -123,5 +123,27 @@ void main() {
     expect(religionAccepted({'islam', 'christianity'}, {'islam.sunni'}, 'christianity', 'maronite'), isTrue);
     expect(religionAccepted({'islam'}, {'islam.sunni'}, 'islam', 'shia'), isFalse);
   });
+
+  test('boosts: one to start, spent once, one boost at a time', () async {
+    b.plan = PlanCode.free;
+    final s0 = await b.boostStatus();
+    expect(s0.available, 1);
+    expect(s0.intervalHours, 48);
+    expect(s0.maxHeld, 2); // 72 h life / 48 h interval
+    final s1 = await b.startBoost();
+    expect(s1.isActive, isTrue);
+    expect(s1.available, 0);
+    expect(() => b.startBoost(), throwsA(isA<ServerFailure>()));
+  });
+
+  test('boost plans: Plus every 24 h (3 held), Premium every 12 h (6 held)', () async {
+    b.plan = PlanCode.plus;
+    expect((await b.boostStatus()).maxHeld, 3);
+    b.plan = PlanCode.premium;
+    final p = await b.boostStatus();
+    expect(p.intervalHours, 12);
+    expect(p.maxHeld, 6);
+    expect(p.dailyShare, 100);
+  });
 }
 

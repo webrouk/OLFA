@@ -56,6 +56,8 @@ Failure toFailure(Object e, {String quota = 'likes'}) {
     'INSUFFICIENT_BALANCE' => const ServerFailure('insufficient_balance'),
     'REVIEW_REQUIRED' => const ServerFailure('review_required'),
     'STORE_VERIFICATION_FAILED' => const ServerFailure('store_verification_failed'),
+    'CONFLICT' when details['reason'] == 'boost_active' => const ServerFailure('boost_active'),
+    'CONFLICT' when details['reason'] == 'incognito' => const ServerFailure('incognito_on'),
     'CONFLICT' => const ServerFailure('conflict'),
     _ => const ServerFailure(),
   };

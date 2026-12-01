@@ -62,6 +62,11 @@ f2=$(ms "PREPARE q AS $QUERY; EXPLAIN (ANALYZE) EXECUTE q('$V','MALE','1980-01-0
 budget "filter: a rare ethnicity, no location" "$f2" 300
 f3=$(ms "PREPARE q AS $QUERY; EXPLAIN (ANALYZE) EXECUTE q('$V','MALE','1980-01-01','2002-11-14','1994-05-01',NULL,2,24,200,25.20,55.27,'{\"religions\":[\"christianity\"],\"sects\":[\"christianity.coptic_orthodox\"]}')")
 budget "filter: religion + sect" "$f3" 400
+# 300 members boosted at the same time (branch C of the candidate pool)
+$PSQL -d "$DB" -c "WITH c AS (INSERT INTO boost_credits (user_id, granted_at, expires_at) SELECT user_id, now() - interval '1 hour', now() + interval '71 hours' FROM user_profiles WHERE abs(hashtext(user_id::text)) % 600 = 3 LIMIT 300 RETURNING id, user_id)
+  INSERT INTO boosts (user_id, credit_id, ends_at) SELECT user_id, id, now() + interval '30 minutes' FROM c" -c "ANALYZE boosts" >/dev/null
+b1=$(ms "PREPARE q AS $QUERY; EXPLAIN (ANALYZE) EXECUTE q('$V','MALE','1980-01-01','2002-11-14','1994-05-01',NULL,2,24,200,25.20,55.27,'{}')")
+budget "discovery with 300 active boosts" "$b1" 400
 l1=$(ms "EXPLAIN (ANALYZE) SELECT l.id FROM likes l JOIN users u ON u.id = l.from_user_id WHERE l.to_user_id = '$V' AND u.status='ACTIVE' AND u.frozen_at IS NULL ORDER BY l.created_at DESC LIMIT 31")
 budget "likes received page" "$l1" 50
 c1=$(ms "EXPLAIN (ANALYZE) SELECT * FROM olfa_conversation_list('$V', 5)")

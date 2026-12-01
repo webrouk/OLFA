@@ -56,6 +56,8 @@ const MEMBER_KEYS: [string, 'number' | 'boolean'][] = [
   ['advanced_filters', 'boolean'],
   ['see_who_liked_you', 'boolean'],
   ['see_profile_viewers', 'boolean'],
+  ['boost_interval_hours', 'number'],
+  ['daily_exposure', 'number'],
   ['priority_visibility', 'boolean'],
 ];
 const PRO_KEYS: [string, 'number' | 'boolean'][] = [

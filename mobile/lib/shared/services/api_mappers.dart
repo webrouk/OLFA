@@ -114,6 +114,8 @@ abstract final class ApiMappers {
       seeWhoLikedYou: e['see_who_liked_you'] == true,
       priorityVisibility: e['priority_visibility'] == true,
       seeProfileViewers: e['see_profile_viewers'] == true,
+      boostIntervalHours: n('boost_interval_hours'),
+      dailyExposure: n('daily_exposure'),
       storeProductId: products.isEmpty ? null : products.first['productId'] as String?,
       // the shortest active period (products arrive sorted by duration)
       durationDays: products.isEmpty ? 30 : (products.first['durationDays'] as num?)?.toInt() ?? 30,

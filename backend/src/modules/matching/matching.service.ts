@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { PrismaService, SettingsService } from '../../common/infra';
+import { applyExposure } from '../../domain/boosts';
 import { compatibility, DEFAULT_WEIGHTS, Member, mutuallyCompatible, parseWeights, rankCandidates, religionAccepted, Weights } from '../../domain/matching';
 import { dayWindow } from '../../domain/quota-period';
 import { ageOn } from '../../domain/security';
@@ -115,6 +116,7 @@ type CandidateRow = {
   religion: string | null;
   sect: string | null;
   ethnicity: string | null;
+  boosted: boolean;
   pref_religions: string[];
   pref_sects: string[];
   show_location: boolean;
@@ -301,13 +303,29 @@ export class MatchingService {
     const rowById = new Map(rows.map((r) => [r.id, r]));
     const scored = rankCandidates(viewer, candidates, { weights, minScore: f.minCompatibility, dayKey: dayWindow(today, tz).dayKey });
     const sortMode = f.sort ?? (await this.settings.get<string>('matching.defaultSort', 'nearest'));
-    const ranked = (
+    const sorted = (
       sortMode === 'best'
         ? scored
         : sortNearest(
             scored.map((x) => ({ item: x, score: x.result.score, distanceKm: rowById.get(x.member.profile.id)?.distance_km ?? null, countryCode: x.member.profile.countryCode })),
             homeCountry,
           ).map((p) => p.item)
+    );
+    // Fair exposure: boosted now → within their daily share → over it (order kept inside each tier).
+    const exposureIds = sorted.map((x) => x.member.profile.id);
+    const since = new Date(today.getTime() - 24 * 3_600_000);
+    const shownRows = exposureIds.length
+      ? await this.prisma.discoveryHistory.groupBy({ by: ['candidateId'], where: { candidateId: { in: exposureIds }, action: 'SHOWN', createdAt: { gt: since } }, _count: { _all: true } })
+      : [];
+    const ranked = applyExposure(
+      sorted,
+      (x) => x.member.profile.id,
+      {
+        boosted: new Set(rows.filter((r) => r.boosted).map((r) => r.id)),
+        shown24h: new Map(shownRows.map((r) => [r.candidateId, r._count._all])),
+        dailyShare: await this.entitlements.dailyExposure(exposureIds),
+      },
+      await this.settings.get<number>('boost.maxPerPage', 3),
     ).slice(0, f.limit);
     if (ranked.length === 0) return { items: [], weightsVersion: weights.version };
 

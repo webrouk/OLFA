@@ -30,9 +30,9 @@ class DemoBackend {
   int undosUsed = 0;
 
   final Map<PlanCode, PlanInfo> plans = const {
-    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false),
-    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
-    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
+    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 50),
+    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, boostIntervalHours: 24, dailyExposure: 75, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
+    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 12, dailyExposure: 100, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
     PlanCode.proPlus: PlanInfo(code: PlanCode.proPlus, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.plus.monthly', directoryBoost: 1, profileInsights: true, referencePriceMinor: 9900, currency: 'AED', highlight: true),
     PlanCode.proPremium: PlanInfo(code: PlanCode.proPremium, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.premium.monthly', directoryBoost: 2, featuredBadge: true, profileInsights: true, referencePriceMinor: 19900, currency: 'AED'),
   };
@@ -225,6 +225,70 @@ class DemoBackend {
         // a man sees only women and a woman only men (same as the server)
         if (p.gender == myGender) throw const ServerFailure('not_found');
         return p;
+      });
+
+  // ── boosts (same rules as the server: domain/boosts.ts) ──
+  DateTime? _boostNext;
+  final List<(DateTime granted, DateTime expires)> _boostCredits = [];
+  BoostWindow? _boostActive;
+  BoostWindow? _boostLast;
+  int _boostInterval() => plans[plan]?.boostIntervalHours ?? 48;
+  static const _boostExpiryH = 72;
+  static const _boostMinutes = 30;
+
+  void _accrueBoosts(DateTime now) {
+    final step = Duration(hours: _boostInterval());
+    const life = Duration(hours: _boostExpiryH);
+    var next = _boostNext ?? now;
+    // plan upgraded: the next credit comes no later than one new interval from now
+    if (next.isAfter(now.add(step))) next = now.add(step);
+    while (!next.isAfter(now)) {
+      if (next.add(life).isAfter(now) && !_boostCredits.any((c) => c.$1 == next)) _boostCredits.add((next, next.add(life)));
+      next = next.add(step);
+    }
+    _boostNext = next;
+    _boostCredits.removeWhere((c) => !c.$2.isAfter(now));
+    _boostCredits.sort((a, b) => a.$2.compareTo(b.$2));
+    if (_boostActive != null && !_boostActive!.endsAt.isAfter(now)) {
+      _boostLast = BoostWindow(startsAt: _boostActive!.startsAt, endsAt: _boostActive!.endsAt, shown: 64, likes: 3);
+      _boostActive = null;
+    }
+  }
+
+  BoostStatus _boostStatus(DateTime now) {
+    final share = plans[plan]?.dailyExposure ?? 50;
+    final active = _boostActive == null
+        ? null
+        : BoostWindow(startsAt: _boostActive!.startsAt, endsAt: _boostActive!.endsAt, shown: (now.difference(_boostActive!.startsAt).inSeconds / 20).floor(), likes: now.difference(_boostActive!.startsAt).inMinutes ~/ 8);
+    return BoostStatus(
+      plan: plan,
+      intervalHours: _boostInterval(),
+      expiryHours: _boostExpiryH,
+      durationMinutes: _boostMinutes,
+      maxHeld: (_boostExpiryH / _boostInterval()).ceil(),
+      credits: [for (final c in _boostCredits) c.$2],
+      nextGrantAt: _boostNext,
+      active: active,
+      last: _boostLast,
+      shown24h: 23 + (active?.shown ?? 0),
+      dailyShare: share,
+    );
+  }
+
+  Future<BoostStatus> boostStatus() => _call(() {
+        final now = DateTime.now();
+        _accrueBoosts(now);
+        return _boostStatus(now);
+      }, ms: 200);
+
+  Future<BoostStatus> startBoost() => _call(() {
+        final now = DateTime.now();
+        _accrueBoosts(now);
+        if (_boostActive != null) throw const ServerFailure('boost_active');
+        if (_boostCredits.isEmpty) throw const QuotaExceededFailure('boosts');
+        _boostCredits.removeAt(0); // the one that expires first
+        _boostActive = BoostWindow(startsAt: now, endsAt: now.add(const Duration(minutes: _boostMinutes)));
+        return _boostStatus(now);
       });
 
   /// Demo: members who opened my profile (deterministic sample, newest first).

@@ -7,11 +7,11 @@ ON CONFLICT (code) DO NOTHING;
 
 WITH v(code, key, value) AS (VALUES
   ('FREE','daily_likes','10'), ('FREE','daily_messages','1'), ('FREE','daily_undos','0'),
-  ('FREE','advanced_filters','false'), ('FREE','see_who_liked_you','false'), ('FREE','incognito','false'), ('FREE','priority_visibility','false'), ('FREE','search_outside_country','false'), ('FREE','visible_conversations','5'), ('FREE','monthly_compliments','3'), ('FREE','see_profile_viewers','false'),
+  ('FREE','advanced_filters','false'), ('FREE','see_who_liked_you','false'), ('FREE','incognito','false'), ('FREE','priority_visibility','false'), ('FREE','search_outside_country','false'), ('FREE','visible_conversations','5'), ('FREE','monthly_compliments','3'), ('FREE','see_profile_viewers','false'), ('FREE','boost_interval_hours','48'), ('FREE','daily_exposure','50'),
   ('PLUS','daily_likes','100'), ('PLUS','daily_messages','5'), ('PLUS','daily_undos','3'),
-  ('PLUS','advanced_filters','true'), ('PLUS','see_who_liked_you','true'), ('PLUS','incognito','false'), ('PLUS','priority_visibility','false'), ('PLUS','search_outside_country','true'), ('PLUS','visible_conversations','10'), ('PLUS','monthly_compliments','10'), ('PLUS','see_profile_viewers','false'),
+  ('PLUS','advanced_filters','true'), ('PLUS','see_who_liked_you','true'), ('PLUS','incognito','false'), ('PLUS','priority_visibility','false'), ('PLUS','search_outside_country','true'), ('PLUS','visible_conversations','10'), ('PLUS','monthly_compliments','10'), ('PLUS','see_profile_viewers','false'), ('PLUS','boost_interval_hours','24'), ('PLUS','daily_exposure','75'),
   ('PREMIUM','daily_likes','200'), ('PREMIUM','daily_messages','10'), ('PREMIUM','daily_undos','10'),
-  ('PREMIUM','advanced_filters','true'), ('PREMIUM','see_who_liked_you','true'), ('PREMIUM','incognito','true'), ('PREMIUM','priority_visibility','true'), ('PREMIUM','search_outside_country','true'), ('PREMIUM','visible_conversations','-1'), ('PREMIUM','monthly_compliments','20'), ('PREMIUM','see_profile_viewers','true')
+  ('PREMIUM','advanced_filters','true'), ('PREMIUM','see_who_liked_you','true'), ('PREMIUM','incognito','true'), ('PREMIUM','priority_visibility','true'), ('PREMIUM','search_outside_country','true'), ('PREMIUM','visible_conversations','-1'), ('PREMIUM','monthly_compliments','20'), ('PREMIUM','see_profile_viewers','true'), ('PREMIUM','boost_interval_hours','12'), ('PREMIUM','daily_exposure','100')
 )
 INSERT INTO feature_entitlements (plan_id, feature_key, value)
 SELECT p.id, v.key, v.value::jsonb FROM v JOIN subscription_plans p ON p.code = v.code::plan_code
@@ -41,6 +41,9 @@ INSERT INTO system_settings (key, value, description) VALUES
   ('chat.messagesConsumeCredit', '"start_only"', 'start_only = credits only start conversations; every_message = each message consumes'),
   ('chat.attachmentsEnabled', 'false', 'Allow attachments in chat'),
   ('matching.defaultSort', '"nearest"', 'nearest = closest first, then own country; best = highest compatibility first'),
+  ('boost.expiryHours', '72', 'A boost credit expires this many hours after it is earned; unused credits add up until then'),
+  ('boost.durationMinutes', '30', 'How long one boost keeps a profile at the top of Explore'),
+  ('boost.maxPerPage', '3', 'At most this many boosted profiles lead one Explore page; the rest keep their normal place'),
   ('consultations.paymentWindowMinutes', '30', 'Unpaid bookings expire after this many minutes'),
   ('consultations.platformFeePercent', '15', 'Platform commission on each consultation'),
   ('consultations.chatRetentionDays', '30', 'Consultation chats are deleted for both sides this many days after the consultation ends or after the last message, whichever is later'),

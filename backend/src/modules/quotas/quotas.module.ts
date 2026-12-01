@@ -78,6 +78,36 @@ export class EntitlementsService {
     this.planCache.clear();
   }
 
+  /** Plan of each member (active store subscription, else Free). */
+  async planCodes(userIds: string[]): Promise<Map<string, PlanCode>> {
+    const out = new Map<string, PlanCode>(userIds.map((id) => [id, 'FREE' as PlanCode]));
+    if (userIds.length === 0) return out;
+    const subs = await this.prisma.userSubscription.findMany({
+      where: { userId: { in: userIds }, status: { in: ['ACTIVE', 'GRACE_PERIOD', 'CANCELLED'] }, expiresAt: { gt: new Date() } },
+      orderBy: { expiresAt: 'asc' },
+      select: { userId: true, plan: { select: { code: true } } },
+    });
+    for (const s of subs) out.set(s.userId, s.plan.code as PlanCode); // latest expiry wins
+    return out;
+  }
+
+  /** A plan's numeric feature (0 when missing). */
+  async planNumber(code: PlanCode, key: string): Promise<number> {
+    const v = (await this.planValues(code))[key];
+    return typeof v === 'number' ? v : 0;
+  }
+
+  /** Daily exposure share of each member (times shown per rolling 24 h at normal priority). */
+  async dailyExposure(userIds: string[]): Promise<Map<string, number>> {
+    const plans = await this.planCodes(userIds);
+    const out = new Map<string, number>();
+    for (const [id, code] of plans) {
+      const n = await this.planNumber(code, 'daily_exposure');
+      if (n > 0) out.set(id, n);
+    }
+    return out;
+  }
+
   private async planValues(code: PlanCode): Promise<Record<string, unknown>> {
     const hit = this.planCache.get(code);
     if (hit && Date.now() - hit.at < 30_000) return hit.values;

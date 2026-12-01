@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.24</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.25</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -2842,6 +2842,67 @@ L8({viewedYou:['زاروا ملفك','Viewed you','Ont vu votre profil'],vwNote:
 .vwl{display:block;height:11px;border-radius:6px;background:var(--g2,#E9E9E9);margin:4px 0}
 .fpick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:50px;border:1.5px solid var(--g2,#E9E9E9);border-radius:14px;background:#fff;padding:0 14px;font:inherit;color:var(--k);cursor:pointer;text-align:start}
 `;document.head.appendChild(st24)}
+/* ===== v0.25 — boosts (Free 1/48 h, Plus 1/24 h, Premium 1/12 h; each kept 3 days, they add up) + fair daily exposure ===== */
+Object.assign(P,{bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>'});
+const BOOST={iv:{free:48,plus:24,premium:12},share:{free:50,plus:75,premium:100},expH:72,min:30};
+const HMS=3600e3;
+S.boost={credits:[],next:null,active:null,last:null,iv:null};
+const boostAccrue=()=>{const b=S.boost,now=Date.now(),iv=BOOST.iv[S.userPlan]||48,step=iv*HMS,life=BOOST.expH*HMS;
+ let next=b.next??now;if(next>now+step)next=now+step; // upgrade: the next one comes sooner
+ while(next<=now){if(next+life>now&&!b.credits.some(c=>c.g===next))b.credits.push({g:next,e:next+life});next+=step}
+ b.next=next;b.iv=iv;b.credits=b.credits.filter(c=>c.e>now).sort((x,y)=>x.e-y.e);
+ if(b.active&&b.active.end<=now){b.last={...b.active,shown:64,likes:3};b.active=null}};
+const boostHeldMax=()=>Math.ceil(BOOST.expH/(BOOST.iv[S.userPlan]||48));
+const durTxt=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms/HMS)%24,m=Math.floor(ms/6e4)%60,sec=Math.floor(ms/1e3)%60;
+ return d>0?tf('dDH',{d,h}):h>0?tf('dHM',{h,m}):`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`};
+const _disc25=SC.discover;SC.discover=()=>{boostAccrue();const b=S.boost,n=b.credits.length,on=!!b.active;
+ return _disc25().replace('<button class="ib soft" data-go="notifs"',`<button class="ib ${on?'boostOn':'soft'}" data-act="boostOpen" aria-label="${on?t('bActive'):n?tf('bAvail',{n}):t('boost')}" style="position:relative">${I('bolt',20)}${!on&&n?cbadge(n):''}</button><button class="ib soft" data-go="notifs"`)};
+ACT.boostOpen=()=>{boostAccrue();S.sheet='boost';render()};
+ACT.boostGo=()=>{boostAccrue();const b=S.boost;if(b.active||!b.credits.length)return;b.credits.shift();const now=Date.now();b.active={start:now,end:now+BOOST.min*6e4};render();toast&&toast(t('bStarted'))};
+SHEETS.boost=()=>{boostAccrue();const b=S.boost,now=Date.now(),n=b.credits.length,mx=boostHeldMax(),act=b.active;
+ const shownNow=act?Math.floor((now-act.start)/2e4):0,likesNow=act?Math.floor((now-act.start)/48e4):0;
+ const share=BOOST.share[S.userPlan]||50,shown=23+shownNow,pct=Math.min(100,Math.round(shown/share*100));
+ return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span class="bico">${I('bolt',22)}</span><div><div class="h3">${t('boost')}</div><div class="cap">${tf('bWhat',{m:BOOST.min})}</div></div></div>
+ ${act?`<div class="ccard" style="background:var(--k);color:var(--w);border-color:var(--k)"><div style="display:flex;justify-content:space-between;align-items:center"><b>${t('bActive')}</b><b class="h3 ltr" data-cd="${act.end}" aria-live="polite">${durTxt(act.end-now)}</b></div>
+   <div class="bbar dark"><i style="width:${Math.min(100,(now-act.start)/(act.end-act.start)*100)}%"></i></div><div class="cap" style="color:rgba(255,255,255,.85)">${tf('bSoFar',{s:shownNow,l:likesNow})}</div></div>`
+ :`<div class="ccard"><div style="display:flex;justify-content:space-between;align-items:center"><b>${n?tf('bHeld',{n}):t('bNone')}</b><b class="ltr" style="color:var(--p)">${n} / ${mx}</b></div>
+   <div class="bslots">${Array.from({length:mx},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
+   ${b.credits.map(c=>`<div class="cap" style="display:flex;gap:6px;align-items:center;margin-top:4px"><span style="color:var(--p)">${I('bolt',14)}</span><span>${tf('bExp',{t:`<span data-cd="${c.e}">${durTxt(c.e-now)}</span>`})}</span></div>`).join('')}
+   <div class="cap" style="margin-top:8px">${n>=mx?t('bFull'):tf('bNext',{t:`<span data-cd="${b.next}">${durTxt(b.next-now)}</span>`})}</div></div>`}
+ <button class="btn" style="margin-top:14px" data-act="boostGo" ${act||!n?'disabled':''}>${act?tf('bRun',{t:`<span data-cd="${act.end}">${durTxt(act.end-now)}</span>`}):n?tf('bNow',{m:BOOST.min}):t('bNone')}</button>
+ <div style="margin-top:22px;display:flex;justify-content:space-between"><b>${t('expT')}</b><b class="ltr">${shown} / ${share}</b></div><div class="bbar"><i style="width:${pct}%"></i></div>
+ <p class="cap" style="margin:6px 0 0">${tf(shown>=share?'expOver':'expBody',{n:share})}</p>
+ <div style="margin-top:22px"><b>${t('bHow')}</b></div>
+ ${['free','plus','premium'].map(k=>`<div class="brule ${S.userPlan===k?'on':''}"><span><b>${k==='free'?t('free'):k==='plus'?'Plus':'Premium'}</b>${S.userPlan===k?` <span class="cap" style="color:var(--p)">· ${t('bYours')}</span>`:''}</span><span>${tf('bEvery',{h:BOOST.iv[k]})}</span></div>`).join('')}
+ <p class="cap" style="margin:4px 0 0">${tf('bRules',{d:BOOST.expH/24})}</p>
+ ${S.userPlan!=='premium'?`<button class="btn out" style="margin-top:12px" data-go="plans">${t('bMore')}</button>`:''}
+ ${b.last?`<div style="margin-top:22px"><b>${t('bLast')}</b></div><div style="display:flex;gap:10px;margin-top:8px"><div class="ccard" style="flex:1;margin:0"><div class="h3 ltr" style="color:var(--p)">${b.last.shown}</div><div class="cap">${t('bShown')}</div></div><div class="ccard" style="flex:1;margin:0"><div class="h3 ltr" style="color:var(--p)">${b.last.likes}</div><div class="cap">${t('bLikes')}</div></div></div>`:''}`};
+// live countdowns without re-rendering the sheet; a full refresh when a boost ends or a credit arrives
+setInterval(()=>{if(S.sheet!=='boost'&&S.screen!=='discover')return;const now=Date.now(),b=S.boost;
+ if((b.active&&b.active.end<=now)||(b.next&&b.next<=now)||b.credits.some(c=>c.e<=now)){render();return}
+ document.querySelectorAll('[data-cd]').forEach(el=>{el.textContent=durTxt(+el.dataset.cd-now)})},1000);
+const _plans25=SC.plans;SC.plans=()=>_plans25().replace(/(<button class="plan[^"]*"[^>]*data-a="(free|plus|premium)"[\s\S]*?<ul>)/g,(m,a,k)=>a+`<li>${I('check',17,2.4)}<span>${tf('bEvery',{h:BOOST.iv[k]})}</span></li>`);
+L8({boost:['التعزيز','Boost','Boost'],bActive:['ملفك معزّز الآن','Your profile is boosted','Votre profil est boosté'],bAvail:['لديك {n} تعزيز','{n} boosts available','{n} boosts disponibles'],
+ bWhat:['ملفك أول ما يراه الآخرون في استكشف لمدة {m} دقيقة، حتى عند من هم أبعد منك.','Your profile leads Explore for {m} minutes, even for people farther away.','Votre profil passe en tête d’Explorer pendant {m} minutes, même pour les personnes plus éloignées.'],
+ bNow:['عزّز ملفي الآن ({m} د)','Boost me now ({m} min)','Booster maintenant ({m} min)'],bRun:['معزّز · يتبقى {t}','Boosted · {t} left','Boosté · encore {t}'],bNone:['لا يوجد تعزيز متاح الآن','No boost available right now','Aucun boost disponible pour le moment'],
+ bHeld:['تعزيزات متاحة: {n}','{n} boosts held','{n} boosts disponibles'],bExp:['ينتهي بعد {t} إن لم يُستخدم','Expires in {t} if unused','Expire dans {t} s’il n’est pas utilisé'],bNext:['التعزيز التالي بعد {t}','Next boost in {t}','Prochain boost dans {t}'],
+ bFull:['رصيدك ممتلئ: استخدم تعزيزًا حتى لا يضيع التعزيز القادم.','You’re at the maximum: use one so the next isn’t wasted.','Vous êtes au maximum : utilisez-en un pour ne pas perdre le suivant.'],
+ bSoFar:['ظهر ملفك {s} مرة وحصلت على {l} إعجاب حتى الآن','Shown {s} times and {l} likes so far','Affiché {s} fois et {l} likes jusqu’ici'],bStarted:['تم تعزيز ملفك','Your profile is boosted','Votre profil est boosté'],
+ expT:['ظهورك خلال آخر 24 ساعة','Your exposure, last 24 h','Votre visibilité, dernières 24 h'],
+ expBody:['لكل حساب حصة عادلة من الظهور يوميًا ({n} مرة) بالأولوية العادية، حتى لا تستحوذ ملفات قليلة على الانتباه. بعدها يستمر ظهورك بعد غيرك، والتعزيز يضعك في المقدمة فورًا.','Every account gets a fair daily share of exposure ({n} views) at normal priority, so a few profiles can’t take all the attention. After that you keep appearing, after others; a boost puts you first right away.','Chaque compte reçoit une part équitable de visibilité par jour ({n} affichages) en priorité normale. Ensuite vous restez visible, après les autres ; un boost vous place en tête immédiatement.'],
+ expOver:['وصلت إلى حصتك اليومية ({n} مرة): ما زلت تظهر بعد من لم يصلوا لحصتهم. التعزيز يضعك في المقدمة الآن.','You reached today’s share ({n} views): you still appear, after those below theirs. A boost puts you first now.','Part du jour atteinte ({n} affichages) : vous restez visible, après les autres. Un boost vous place en tête maintenant.'],
+ bHow:['كيف تحصل على التعزيز','How you earn boosts','Comment gagner des boosts'],bEvery:['تعزيز كل {h} ساعة','1 boost every {h} h','1 boost toutes les {h} h'],bYours:['خطتك','your plan','votre forfait'],
+ bRules:['كل تعزيز يبقى {d} أيام من وقت حصولك عليه، وما لم تستخدمه يُجمع مع ما بعده حتى ينتهي. يُستخدم دائمًا الأقرب انتهاءً أولًا.','Each boost lasts {d} days from when you get it; unused ones add up until they expire. The one expiring soonest is always used first.','Chaque boost dure {d} jours à partir de son obtention ; ceux non utilisés s’additionnent jusqu’à expiration. Celui qui expire le plus tôt est utilisé en premier.'],
+ bMore:['احصل على تعزيز أكثر مع Plus وPremium','More boosts with Plus and Premium','Plus de boosts avec Plus et Premium'],bLast:['نتيجة آخر تعزيز','Last boost','Dernier boost'],bShown:['مرة ظهور','times shown','affichages'],bLikes:['إعجاب','likes','likes'],
+ dDH:['{d} ي {h} س','{d}d {h}h','{d} j {h} h'],dHM:['{h} س {m} د','{h}h {m}m','{h} h {m} min']});
+{const st25=document.createElement('style');st25.textContent=`
+.ib.boostOn{background:var(--p);color:var(--w)}
+.bico{width:44px;height:44px;border-radius:14px;background:var(--p);color:var(--w);display:grid;place-items:center;flex:none}
+.bslots{display:flex;gap:6px;margin:10px 0 6px}.bslots i{flex:1;height:8px;border-radius:4px;background:var(--g2,#E9E9E9)}.bslots i.on{background:var(--p)}
+.bbar{height:8px;border-radius:5px;background:var(--g2,#E9E9E9);overflow:hidden;margin:8px 0 6px}.bbar i{display:block;height:100%;background:var(--p);border-radius:5px}.bbar.dark{background:rgba(255,255,255,.15)}
+.brule{display:flex;justify-content:space-between;align-items:center;border:1.2px solid var(--g2,#E9E9E9);border-radius:14px;padding:12px 14px;margin-top:8px}.brule.on{border:1.6px solid var(--p)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+`;document.head.appendChild(st25)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

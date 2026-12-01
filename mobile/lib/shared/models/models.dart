@@ -365,6 +365,8 @@ class PlanInfo {
     required this.seeWhoLikedYou,
     required this.priorityVisibility,
     this.seeProfileViewers = false,
+    this.boostIntervalHours = 0,
+    this.dailyExposure = 0,
     this.storeProductId,
     this.localizedPrice,
     this.directoryBoost = 0,
@@ -405,6 +407,8 @@ class PlanInfo {
         seeWhoLikedYou: seeWhoLikedYou,
         priorityVisibility: priorityVisibility,
         seeProfileViewers: seeProfileViewers,
+        boostIntervalHours: boostIntervalHours,
+        dailyExposure: dailyExposure,
         storeProductId: productId ?? storeProductId,
         localizedPrice: price ?? localizedPrice,
         directoryBoost: directoryBoost,
@@ -432,6 +436,12 @@ class PlanInfo {
 
   /// Premium: who opened your profile (the last 30).
   final bool seeProfileViewers;
+
+  /// One boost credit every N hours (0 = none); credits live 72 h and add up.
+  final int boostIntervalHours;
+
+  /// Times the profile is shown per rolling 24 h at normal priority.
+  final int dailyExposure;
   final String? storeProductId;
   final String? localizedPrice; // from StoreKit / Play Billing, never hard-coded
 }
@@ -1572,5 +1582,51 @@ class ProfileViewers {
   final int count;
   final bool locked;
   final List<ProfileVisit> items;
+}
+
+/// A boost window and what it brought (times shown in Explore, likes received).
+class BoostWindow {
+  const BoostWindow({required this.startsAt, required this.endsAt, this.shown = 0, this.likes = 0});
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final int shown;
+  final int likes;
+}
+
+/// Boost credits and exposure (GET /v1/boosts). One credit is earned every
+/// [intervalHours] (Free 48, Plus 24, Premium 12); each lives [expiryHours]
+/// (72) and unused ones add up until then, at most [maxHeld].
+class BoostStatus {
+  const BoostStatus({
+    required this.plan,
+    required this.intervalHours,
+    required this.expiryHours,
+    required this.durationMinutes,
+    required this.maxHeld,
+    required this.credits,
+    this.nextGrantAt,
+    this.active,
+    this.last,
+    this.shown24h = 0,
+    this.dailyShare = 0,
+  });
+  final PlanCode plan;
+  final int intervalHours;
+  final int expiryHours;
+  final int durationMinutes;
+  final int maxHeld;
+
+  /// Expiry of each credit held, soonest first.
+  final List<DateTime> credits;
+  final DateTime? nextGrantAt;
+  final BoostWindow? active;
+  final BoostWindow? last;
+
+  /// Times shown in Explore during the last 24 h, against the plan's daily share.
+  final int shown24h;
+  final int dailyShare;
+
+  int get available => credits.length;
+  bool get isActive => active != null && active!.endsAt.isAfter(DateTime.now());
 }
 

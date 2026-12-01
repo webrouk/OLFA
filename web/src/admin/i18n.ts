@@ -123,6 +123,8 @@ const D = {
   'plans.k.advanced_filters': ['فلاتر متقدمة', 'Advanced filters', 'Filtres avancés'],
   'plans.k.see_who_liked_you': ['معرفة من أعجب بك', 'See who liked you', 'Voir qui vous a liké'],
   'plans.k.see_profile_viewers': ['معرفة من زار ملفك (آخر 30)', 'See who viewed your profile (last 30)', 'Voir qui a vu votre profil (30 derniers)'],
+  'plans.k.boost_interval_hours': ['تعزيز واحد كل (ساعات، 0 = بلا تعزيز)', 'One boost every (hours, 0 = none)', 'Un boost toutes les (heures, 0 = aucun)'],
+  'plans.k.daily_exposure': ['حصة الظهور اليومية (مرات الظهور / 24 ساعة)', 'Daily exposure share (views / 24 h)', 'Part de visibilité quotidienne (affichages / 24 h)'],
   'plans.k.priority_visibility': ['ظهور بأولوية في الاكتشاف', 'Priority visibility in Discovery', 'Visibilité prioritaire en Découverte'],
   'plans.k.directory_boost': ['الترتيب في دليل المستشارين', 'Placement in the counselor directory', 'Placement dans l’annuaire'],
   'plans.k.featured_badge': ['شارة «مستشار مميّز»', '“Featured counselor” badge', 'Badge « Conseiller mis en avant »'],

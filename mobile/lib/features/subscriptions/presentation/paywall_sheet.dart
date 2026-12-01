@@ -323,6 +323,7 @@ class _Option extends StatelessWidget {
       if (reason != PaywallReason.messages) l.planStartersPerDay(plan.dailyMessages),
       if (plan.seeWhoLikedYou) l.planSeeLikes,
       if (plan.seeProfileViewers) l.planSeeViewers,
+      if (plan.boostIntervalHours > 0) l.planBoostEvery(plan.boostIntervalHours),
       if (plan.dailyUndos > 0 && reason != PaywallReason.undos) l.planUndos(plan.dailyUndos),
       if (plan.advancedFilters) plan.priorityVisibility ? l.planAllFilters : l.planExtraFilters,
       if (plan.priorityVisibility) l.planPriority,

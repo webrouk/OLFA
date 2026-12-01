@@ -73,6 +73,8 @@ const FEATURE_KEYS: Record<string, 'number' | 'boolean'> = {
   advanced_filters: 'boolean',
   see_who_liked_you: 'boolean',
   see_profile_viewers: 'boolean',
+  boost_interval_hours: 'number',
+  daily_exposure: 'number',
   incognito: 'boolean',
   priority_visibility: 'boolean',
   show_ads: 'boolean', // Free plan only — refused for paid plans here and by a DB trigger
@@ -299,6 +301,8 @@ export class AdminService {
       if (pro && !PRO_KEYS.has(k) && k !== 'show_ads') throw new AppError(ErrorCode.VALIDATION, 'Member features belong to member plans', { field: k });
     }
     if (dto.values.directory_boost !== undefined && ((dto.values.directory_boost as number) > 2 || (code === 'FREE' && dto.values.directory_boost !== 0))) throw new AppError(ErrorCode.VALIDATION, 'Boost is 0–2, and 0 on the free plan', { field: 'directory_boost' });
+    const iv = dto.values.boost_interval_hours;
+    if (iv !== undefined && (typeof iv !== 'number' || !Number.isInteger(iv) || iv < 0 || iv > 720)) throw new AppError(ErrorCode.VALIDATION, 'Boost interval is 0 (none) to 720 hours', { field: 'boost_interval_hours' });
     for (const [k, v] of Object.entries(dto.values)) {
       const t = FEATURE_KEYS[k];
       if (!t || typeof v !== t || (t === 'number' && (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 10000))) {

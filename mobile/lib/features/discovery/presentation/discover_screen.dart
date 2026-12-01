@@ -12,6 +12,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/profile_card.dart';
 import '../../ads/application/discovery_ads_controller.dart';
 import '../../ads/presentation/discovery_ad_card.dart';
+import '../../boosts/presentation/boost_sheet.dart';
 import '../../matching/presentation/match_dialog.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
 import '../../subscriptions/presentation/paywall_sheet.dart';
@@ -188,6 +189,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                         ],
                       ),
                     ),
+                    // boost: one credit per plan interval (48 / 24 / 12 h), kept 3 days
+                    const BoostButton(),
+                    const SizedBox(width: 8),
                     OlfaIconButton(icon: Icons.notifications_none_rounded, tooltip: l.screenNotifications, style: OlfaIconStyle.soft, onPressed: () => context.push(Routes.notifications)),
                     const SizedBox(width: 8),
                     Consumer(builder: (context, ref, _) {

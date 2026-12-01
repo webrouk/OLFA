@@ -368,6 +368,9 @@ model User {
   counselorProfileViews CounselorProfileView[] @relation("CounselorProfileViews")
   profileViewsReceived ProfileView[]     @relation("ProfileViewed")
   profileViewsMade     ProfileView[]     @relation("ProfileViewer")
+  boostCredits         BoostCredit[]
+  boostAccrual         BoostAccrual?
+  boosts               Boost[]
   @@map("users")
 }
 
@@ -1812,5 +1815,45 @@ model StoreProductPrice {
 
   @@id([planProductId, country])
   @@map("store_product_prices")
+}
+
+// ───────────── Boosts (migration 20261201120000) ─────────────
+
+/// One boost credit: earned on the plan's schedule, alive 72 h, spent once.
+model BoostCredit {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  grantedAt DateTime  @map("granted_at") @db.Timestamptz
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boost     Boost?
+
+  @@unique([userId, grantedAt], map: "boost_credits_once")
+  @@map("boost_credits")
+}
+
+/// Where a member's credit schedule stands.
+model BoostAccrual {
+  userId        String   @id @map("user_id") @db.Uuid
+  nextGrantAt   DateTime @map("next_grant_at") @db.Timestamptz
+  intervalHours Int      @map("interval_hours")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("boost_accrual")
+}
+
+/// A boost window (one at a time per member, enforced by an exclusion constraint).
+model Boost {
+  id       String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String      @map("user_id") @db.Uuid
+  creditId String      @unique @map("credit_id") @db.Uuid
+  startsAt DateTime    @default(now()) @map("starts_at") @db.Timestamptz
+  endsAt   DateTime    @map("ends_at") @db.Timestamptz
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credit   BoostCredit @relation(fields: [creditId], references: [id])
+
+  @@index([endsAt, userId], map: "boosts_active_idx")
+  @@map("boosts")
 }
 

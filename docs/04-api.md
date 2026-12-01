@@ -299,3 +299,9 @@ Licensed professionals have their own account area: no Discovery, likes, member 
 - `GET /v1/plans?country=XX` → per product `referencePriceMinor`, `currency`, `priceCountry` (the storefront's synced price, else the base price). See `docs/PRICING.md`.
 - Admin: `GET /v1/admin/store-prices`, `POST /v1/admin/store-prices/sync` (`plans.manage`).
 
+## v0.25 — boosts & exposure
+- `GET /v1/boosts` → `{ plan, intervalHours, expiryHours, durationMinutes, maxHeld, available, credits: [{ grantedAt, expiresAt }], nextGrantAt, active: { startsAt, endsAt, shown, likes } | null, last: {…} | null, exposure: { shown24h, dailyShare } }`. Credits are granted lazily at their exact schedule times (row-locked, unique per time).
+- `POST /v1/boosts` → same body. Spends the credit expiring first and boosts for `boost.durationMinutes`. Errors: `QUOTA_EXCEEDED {quota:'boosts', nextGrantAt}`, `CONFLICT {reason:'boost_active'|'incognito'}`, `ACCOUNT_NOT_ACTIVE`. DB: a trigger spends exactly one live credit of the same member (`P0080`), an exclusion constraint allows one boost at a time, boosts are never edited.
+- Discovery: candidates.sql branch C adds members boosted now; ranking applies exposure tiers (`domain/boosts.ts`, `applyExposure`) using SHOWN impressions of the last 24 h (`discovery_history_shown_candidate_idx`).
+- Plan features `boost_interval_hours` (0–720, 0 = none) and `daily_exposure`; settings `boost.expiryHours`, `boost.durationMinutes`, `boost.maxPerPage`.
+
