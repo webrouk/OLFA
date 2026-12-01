@@ -4,7 +4,6 @@
 abstract final class Routes {
   // 1. Authentication & onboarding (6)
   static const splash = '/';
-  static const onboarding = '/onboarding';
   static const language = '/language';
   static const phone = '/auth/phone'; // sign up: create an account with a mobile number
   static const signIn = '/auth/sign-in'; // sign in: existing account, one-time SMS code
@@ -38,6 +37,8 @@ abstract final class Routes {
 
   // 5. Account & services (6)
   static const editProfile = '/me/edit';
+  static const editSectionPath = '/me/edit/:section';
+  static String editSection(String section) => '/me/edit/$section';
   static const plans = '/me/plans';
   static const partnerPreferences = '/me/partner-preferences'; // edit after sign-up (not a setup step)
   static const accountManagement = '/me/account-management'; // managed on the owner's behalf (members)
@@ -87,7 +88,7 @@ abstract final class Routes {
   /// the server refuses them too).
   static bool memberOnly(String loc) =>
       loc.startsWith('/discover') || loc.startsWith('/likes') || loc.startsWith('/matches') || loc == myProfile || loc == conversations ||
-      loc == editProfile || loc == partnerPreferences || loc == accountManagement || loc == plans || loc == preferences || loc == profileInfo || loc == archive || loc == unmatched ||
+      loc.startsWith(editProfile) || loc == partnerPreferences || loc == accountManagement || loc == plans || loc == preferences || loc == profileInfo || loc == archive || loc == unmatched ||
       // a counselor may open their own public card (counselorDetails), never booking or the list
       (loc.startsWith('/consultations') && !RegExp(r'^/consultations/counselor/[^/]+$').hasMatch(loc));
 

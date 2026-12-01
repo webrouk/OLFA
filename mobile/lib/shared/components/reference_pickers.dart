@@ -222,8 +222,10 @@ class OccupationField extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final lang = langOf(context);
     final o = occupationByKey(value);
+    // categories in their reference order, names alphabetical inside each
+    final order = {for (var i = 0; i < kOccupationCategories.length; i++) kOccupationCategories[i].key: i};
     final byCat = [...kOccupations]..sort((a, b) {
-        final c = a.category.compareTo(b.category);
+        final c = (order[a.category] ?? 99).compareTo(order[b.category] ?? 99);
         return c != 0 ? c : a.label(lang).compareTo(b.label(lang));
       });
     return _PickerField(
@@ -243,26 +245,8 @@ class OccupationField extends StatelessWidget {
   }
 }
 
-String occupationCategoryLabel(AppLocalizations l, String c) => switch (c) {
-      'health' => l.occHealth,
-      'tech' => l.occTech,
-      'engineering' => l.occEngineering,
-      'education' => l.occEducation,
-      'business' => l.occBusiness,
-      'law' => l.occLaw,
-      'government' => l.occGovernment,
-      'religion' => l.occReligion,
-      'media' => l.occMedia,
-      'hospitality' => l.occHospitality,
-      'transport' => l.occTransport,
-      'trades' => l.occTrades,
-      'agriculture' => l.occAgriculture,
-      'science' => l.occScience,
-      'social' => l.occSocial,
-      'sports' => l.occSports,
-      'retail' => l.occRetail,
-      _ => l.occOther,
-    };
+/// Category heading, from the shared reference data (ar / en / fr).
+String occupationCategoryLabel(AppLocalizations l, String c) => occupationCategoryByKey(c)?.label(l.localeName) ?? l.occOther;
 
 /// Display label for a stored occupation key (falls back to legacy free text).
 String occupationLabel(BuildContext context, String keyOrText) => occupationByKey(keyOrText)?.label(langOf(context)) ?? keyOrText;
@@ -528,10 +512,16 @@ class EthnicityFilter extends StatelessWidget {
 }
 
 class _MultiPickerSheet extends StatefulWidget {
-  const _MultiPickerSheet({required this.title, required this.options, required this.selected});
+  const _MultiPickerSheet({required this.title, required this.options, required this.selected, this.anyLabel, this.max});
   final String title;
   final List<_Option> options;
   final Set<String> selected;
+
+  /// Button text when nothing is chosen ("Any …"); defaults to the ethnicity wording.
+  final String? anyLabel;
+
+  /// Most items that can be ticked (profile languages: 8); null = no limit.
+  final int? max;
   @override
   State<_MultiPickerSheet> createState() => _MultiPickerSheetState();
 }
@@ -576,7 +566,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                         activeColor: OlfaColors.primary,
                         controlAffinity: ListTileControlAffinity.trailing,
                         title: Text(o.label, style: context.type.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
-                        onChanged: (_) => setState(() => on ? _sel.remove(o.value) : _sel.add(o.value!)),
+                        onChanged: !on && widget.max != null && _sel.length >= widget.max! ? null : (_) => setState(() => on ? _sel.remove(o.value) : _sel.add(o.value!)),
                       ),
                     ]);
                   },
@@ -586,10 +576,159 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: PrimaryButton(label: _sel.isEmpty ? l.ethnicityAny : l.applyN(_sel.length), onPressed: () => Navigator.of(context).pop(_sel)),
+            child: PrimaryButton(label: _sel.isEmpty ? (widget.anyLabel ?? l.ethnicityAny) : l.applyN(_sel.length), onPressed: () => Navigator.of(context).pop(_sel)),
           ),
         ),
       ]),
+    );
+  }
+}
+
+
+// ───────────── v0.28: regions, languages, practice, occupation categories ─────────────
+
+/// Opens the searchable checklist and returns the new selection (null = cancelled).
+Future<Set<String>?> _pickMany(BuildContext context, {required String title, required List<_Option> options, required Set<String> selected, String? anyLabel, int? max}) =>
+    showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _MultiPickerSheet(title: title, options: options, selected: selected, anyLabel: anyLabel, max: max),
+    );
+
+String _summary(BuildContext context, List<String> names, String any) {
+  final l = AppLocalizations.of(context);
+  if (names.isEmpty) return any;
+  return names.length <= 2 ? names.join(listSeparator(langOf(context))) : l.nSelected(names.length);
+}
+
+String regionLabel(BuildContext context, String? code) => regionByCode(code)?.label(langOf(context)) ?? '';
+String languageLabel(BuildContext context, String code) => languageByCode(code)?.label(langOf(context)) ?? code;
+
+/// Emirate / province / state of the residence country (ISO 3166-2). Hidden for
+/// countries without first-level regions.
+class RegionField extends StatelessWidget {
+  const RegionField({super.key, required this.country, required this.value, required this.onChanged, this.error});
+  final String? country;
+  final String? value;
+  final String? error;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    final list = [...regionsOf(country)]..sort((a, b) => a.label(lang).compareTo(b.label(lang)));
+    if (list.isEmpty) return const SizedBox.shrink();
+    return _PickerField(
+      label: l.region,
+      text: regionByCode(value)?.label(lang),
+      error: error,
+      onTap: () async {
+        final v = await _pick(context, title: l.region, selected: value, options: [for (final r in list) _Option(r.code, r.label(lang))]);
+        if (v != null) onChanged(v.isEmpty ? null : v);
+      },
+    );
+  }
+}
+
+/// Languages the member speaks (up to 8), Arabic first, then the reference order.
+class LanguagesField extends StatelessWidget {
+  const LanguagesField({super.key, required this.selected, required this.onChanged});
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+  static const max = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    return _PickerField(
+      label: l.languagesSpoken,
+      text: selected.isEmpty ? null : _summary(context, [for (final c in selected) languageLabel(context, c)], ''),
+      onTap: () async {
+        final v = await _pickMany(context, title: l.languagesSpoken, selected: selected, max: max, anyLabel: l.select, options: [for (final x in kSpokenLanguages) _Option(x.code, x.label(lang))]);
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+}
+
+/// Religious practice — shown only with a shared religion (same consent).
+String religiosityLabel(AppLocalizations l, Religiosity r) => switch (r) {
+      Religiosity.veryPracticing => l.relVeryPracticing,
+      Religiosity.practicing => l.relPracticing,
+      Religiosity.moderate => l.relModerate,
+      Religiosity.notPracticing => l.relNotPracticing,
+      Religiosity.preferNot => l.relPreferNot,
+    };
+
+/// Search: regions of the searched country (several).
+class RegionFilter extends StatelessWidget {
+  const RegionFilter({super.key, required this.country, required this.selected, required this.onChanged});
+  final String? country;
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    final list = [...regionsOf(country)]..sort((a, b) => a.label(lang).compareTo(b.label(lang)));
+    if (list.isEmpty) return const SizedBox.shrink();
+    return _PickerField(
+      label: l.region,
+      text: _summary(context, [for (final c in selected) regionLabel(context, c)], l.anyRegion),
+      onTap: () async {
+        final v = await _pickMany(context, title: l.region, selected: selected, anyLabel: l.anyRegion, options: [for (final r in list) _Option(r.code, r.label(lang))]);
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+}
+
+/// Search: speaks at least one of these languages.
+class LanguageFilter extends StatelessWidget {
+  const LanguageFilter({super.key, required this.selected, required this.onChanged});
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    return _PickerField(
+      label: l.languagesSpoken,
+      text: _summary(context, [for (final c in selected) languageLabel(context, c)], l.anyLanguage),
+      onTap: () async {
+        final v = await _pickMany(context, title: l.languagesSpoken, selected: selected, anyLabel: l.anyLanguage, options: [for (final x in kSpokenLanguages) _Option(x.code, x.label(lang))]);
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+}
+
+/// Search (Plus / Premium): fields of work.
+class OccupationCategoryFilter extends StatelessWidget {
+  const OccupationCategoryFilter({super.key, required this.selected, required this.onChanged, this.locked = false, this.onLockedTap});
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+  final bool locked;
+  final VoidCallback? onLockedTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    return _PickerField(
+      label: l.fieldOfWork,
+      locked: locked,
+      text: _summary(context, [for (final c in selected) occupationCategoryByKey(c)?.label(lang) ?? c], l.anyField),
+      onTap: () async {
+        if (locked) return onLockedTap?.call();
+        final v = await _pickMany(context, title: l.fieldOfWork, selected: selected, anyLabel: l.anyField, options: [for (final c in kOccupationCategories) _Option(c.key, c.label(lang))]);
+        if (v != null) onChanged(v);
+      },
     );
   }
 }

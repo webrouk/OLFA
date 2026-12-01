@@ -13,7 +13,7 @@ import '../helpers.dart';
 /// overflows, which Flutter reports as errors in tests.
 const routes = <String, String>{
   '01 splash': Routes.splash,
-  '02 onboarding': Routes.onboarding,
+  '02 sign in': Routes.signIn,
   '03 language': Routes.language,
   '04 phone': Routes.phone,
   '05 otp': Routes.otp,
@@ -33,6 +33,7 @@ const routes = <String, String>{
   '19 chat': '/messages/c-d1',
   '20 notifications': Routes.notifications,
   '21 edit profile': Routes.editProfile,
+  '21b edit section': '/me/edit/faith',
   '22 plans': Routes.plans,
   '23 payments': Routes.payments,
   '24 privacy': Routes.privacy,

@@ -44,6 +44,7 @@ INSERT INTO system_settings (key, value, description) VALUES
   ('boost.expiryHours', '72', 'A boost credit expires this many hours after it is earned; unused credits add up until then'),
   ('boost.durationMinutes', '30', 'How long one boost keeps a profile at the top of Explore'),
   ('boost.maxPerPage', '3', 'At most this many boosted profiles lead one Explore page; the rest keep their normal place'),
+  ('auth.biometricMaxIdleDays', '90', 'Face ID / fingerprint sign-in lapses after this many days without use; the SMS code is needed again'),
   ('consultations.paymentWindowMinutes', '30', 'Unpaid bookings expire after this many minutes'),
   ('consultations.platformFeePercent', '15', 'Platform commission on each consultation'),
   ('consultations.chatRetentionDays', '30', 'Consultation chats are deleted for both sides this many days after the consultation ends or after the last message, whichever is later'),

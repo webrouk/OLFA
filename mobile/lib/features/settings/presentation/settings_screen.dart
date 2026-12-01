@@ -12,7 +12,10 @@ import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/services/demo_backend.dart';
 import '../../account/account_type.dart';
+import '../../../core/security/biometric_gateway.dart';
+import '../../authentication/application/auth_controller.dart';
 import '../../authentication/data/auth_repository_impl.dart';
+import '../../authentication/presentation/auth_screens.dart' show biometricName;
 import '../data/settings_repository.dart';
 import '../../../shared/components/labels.dart';
 
@@ -53,6 +56,7 @@ class SettingsScreen extends ConsumerWidget {
             // members only: an account run by a family member on the owner's behalf
             if (!(ref.watch(accountTypeProvider)?.isProfessional ?? false))
               OlfaListTile(icon: Icons.family_restroom_rounded, title: l.accountManagement, onTap: () => context.push(Routes.accountManagement)),
+            const _BiometricTile(),
           ]),
           SectionLabel(l.pushNotifications),
           TileGroup(children: [
@@ -338,6 +342,52 @@ class LanguageSettingsScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         Text(l.languageNote, style: context.type.caption),
       ]),
+    );
+  }
+}
+
+/// Face ID / fingerprint sign-in for this device (shown only where the device has it).
+class _BiometricTile extends ConsumerStatefulWidget {
+  const _BiometricTile();
+  @override
+  ConsumerState<_BiometricTile> createState() => _BiometricTileState();
+}
+
+class _BiometricTileState extends ConsumerState<_BiometricTile> {
+  bool _busy = false;
+
+  Future<void> _set(bool on, String name) async {
+    final l = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      if (on) {
+        if (!await ref.read(biometricGatewayProvider).authenticate(l.bioReason)) return;
+        await ref.read(authRepositoryProvider).enableBiometric();
+        if (mounted) showToast(context, l.bioOn(name));
+      } else {
+        await ref.read(authRepositoryProvider).disableBiometric();
+        if (mounted) showToast(context, l.bioOff(name));
+      }
+    } catch (e) {
+      if (mounted) showToast(context, failureMessage(context, e));
+    } finally {
+      ref.invalidate(biometricStatusProvider);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final st = ref.watch(biometricStatusProvider).valueOrNull;
+    if (st == null || st.kind == BiometricKind.none) return const SizedBox.shrink();
+    final name = biometricName(l, st.kind);
+    return OlfaListTile(
+      icon: st.kind == BiometricKind.face ? Icons.face_retouching_natural_rounded : Icons.fingerprint_rounded,
+      title: l.signInWith(name),
+      subtitle: l.bioSettingSub,
+      onTap: _busy ? null : () => _set(!st.enabled, name),
+      trailing: Switch(value: st.enabled, onChanged: _busy ? null : (v) => _set(v, name)),
     );
   }
 }

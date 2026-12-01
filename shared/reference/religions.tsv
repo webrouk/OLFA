@@ -13,6 +13,10 @@ S	islam.ibadi	Ibadi	إباضي
 S	islam.alawite	Alawite	علوي
 S	islam.sufi	Sufi	صوفي
 S	islam.just_muslim	Just Muslim (no specific school)	مسلم دون مذهب محدد
+S	islam.alevi	Alevi	علوي (أليفي)
+S	islam.bohra	Dawoodi Bohra	البهرة الداوودية
+S	islam.ahmadi	Ahmadi	أحمدي
+S	islam.quranist	Quranist	قرآني
 S	islam.other	Other / prefer not to say	أخرى / أفضّل عدم التحديد
 R	christianity	Christianity	المسيحية
 S	christianity.coptic_orthodox	Coptic Orthodox	قبطي أرثوذكسي
@@ -38,19 +42,54 @@ S	christianity.presbyterian	Presbyterian	مشيخي (برسبيتيري)
 S	christianity.baptist	Baptist	معمداني
 S	christianity.pentecostal	Pentecostal	خمسيني
 S	christianity.adventist	Seventh-day Adventist	سبتي (الأدفنتست)
+S	christianity.malankara_orthodox	Malankara (Indian) Orthodox	الأرثوذكسية الملنكارية (الهندية)
+S	christianity.ukrainian_catholic	Ukrainian Greek Catholic	الروم الكاثوليك الأوكرانية
+S	christianity.syro_malabar	Syro-Malabar Catholic	السريانية المالابارية الكاثوليكية
+S	christianity.methodist	Methodist	ميثودية
+S	christianity.reformed	Reformed / Calvinist	إصلاحية (كالفينية)
+S	christianity.nondenominational	Non-denominational	مسيحي غير طائفي
+S	christianity.jehovahs_witness	Jehovah's Witnesses	شهود يهوه
+S	christianity.latter_day_saints	Latter-day Saints	قديسو الأيام الأخيرة (المورمون)
 S	christianity.other	Other / prefer not to say	أخرى / أفضّل عدم التحديد
 R	judaism	Judaism	اليهودية
 S	judaism.orthodox	Orthodox	أرثوذكسي
 S	judaism.conservative	Conservative	محافظ
 S	judaism.reform	Reform	إصلاحي
+S	judaism.modern_orthodox	Modern Orthodox	أرثوذكسية حديثة
+S	judaism.haredi	Haredi	حريدية
+S	judaism.reconstructionist	Reconstructionist	تجديدية
+S	judaism.karaite	Karaite	قرائية
+S	judaism.traditional	Traditional (Masorti)	تقليدية (ماسورتي)
+S	judaism.secular	Secular / cultural	علمانية / ثقافية
 S	judaism.other	Other / prefer not to say	أخرى / أفضّل عدم التحديد
 R	druze	Druze	الدرزية
 R	hinduism	Hinduism	الهندوسية
+S	hinduism.vaishnava	Vaishnava	الفيشنوية
+S	hinduism.shaiva	Shaiva	الشيفية
+S	hinduism.shakta	Shakta	الشاكتية
+S	hinduism.smarta	Smarta	السمارتية
+S	hinduism.other	Other / prefer not to say	أخرى / أفضّل عدم الإفصاح
 R	sikhism	Sikhism	السيخية
+S	sikhism.amritdhari	Amritdhari	أمريتداري
+S	sikhism.keshdhari	Keshdhari	كيشداري
+S	sikhism.sahajdhari	Sahajdhari	ساهاجداري
 R	buddhism	Buddhism	البوذية
+S	buddhism.theravada	Theravada	الثيرافادا
+S	buddhism.mahayana	Mahayana	الماهايانا
+S	buddhism.vajrayana	Vajrayana (Tibetan)	الفاجرايانا (التبتية)
+S	buddhism.other	Other / prefer not to say	أخرى / أفضّل عدم الإفصاح
 R	yazidism	Yazidism	الإيزيدية
 R	mandaeism	Mandaeism (Sabians)	الصابئة المندائية
 R	zoroastrianism	Zoroastrianism	الزرادشتية
 R	bahai	Baháʼí Faith	البهائية
+R	jainism	Jainism	الجاينية
+R	shinto	Shinto	الشنتو
+R	taoism	Taoism	الطاوية
+R	confucianism	Confucianism	الكونفوشيوسية
+R	yarsanism	Yarsanism (Ahl-e Haqq)	اليارسانية (أهل الحق)
+R	samaritanism	Samaritanism	السامرية
+R	traditional_african	Traditional African religions	الديانات الأفريقية التقليدية
+R	spiritual	Spiritual, not religious	روحاني دون انتماء ديني
+R	non_religious	Not religious	غير متدين
 R	other	Other	ديانة أخرى
 R	undisclosed	Prefer not to say	أفضّل عدم الإفصاح

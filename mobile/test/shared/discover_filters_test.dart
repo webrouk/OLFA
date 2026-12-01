@@ -24,4 +24,17 @@ void main() {
     expect(d.copyWith(sort: DiscoverySort.best).activeCount, 1);
     expect(d.copyWith(sort: DiscoverySort.best).usesPaidFilters, isFalse);
   });
+
+  test('regions belong to the searched country: a new country drops them', () {
+    final f = const DiscoverFilters().copyWith(countryIso: () => 'AE', regions: {'AE-DU'});
+    expect(f.copyWith(ageMin: 30).regions, {'AE-DU'});
+    expect(f.copyWith(countryIso: () => 'SA').regions, isEmpty);
+  });
+
+  test('new filters count; only the field of work is paid', () {
+    final f = const DiscoverFilters().copyWith(regions: {'AE-DU'}, languages: {'ar'}, religiosity: {Religiosity.practicing});
+    expect(f.activeCount, 3);
+    expect(f.usesPaidFilters, isFalse);
+    expect(f.copyWith(occupationCategories: {'health'}).usesPaidFilters, isTrue);
+  });
 }

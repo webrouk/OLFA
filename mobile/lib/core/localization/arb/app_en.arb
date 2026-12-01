@@ -2,9 +2,6 @@
   "@@locale": "en",
   "appName": "OLFA",
   "tagline": "Serious connections, made for marriage",
-  "skip": "Skip",
-  "next": "Next",
-  "getStarted": "Get started",
   "continueLabel": "Continue",
   "save": "Save",
   "saved": "Saved",
@@ -22,12 +19,6 @@
   "category": "Category",
   "today": "Today",
   "earlier": "Earlier",
-  "onboarding1Title": "Serious, with marriage in mind",
-  "onboarding1Body": "A community of people looking for a life partner — not a fling.",
-  "onboarding2Title": "Truly mutual compatibility",
-  "onboarding2Body": "Your profile is only shown to people who fit your preferences — and whose preferences you fit.",
-  "onboarding3Title": "Privacy and safety first",
-  "onboarding3Body": "Every profile is reviewed before it goes live, and you control what others see.",
   "languageTitle": "Choose your language",
   "languageBody": "You can change it later in Settings.",
   "chooseCountry": "Choose country",
@@ -1023,21 +1014,6 @@
   "thisWeek": "This week",
   "noNotificationsHere": "Nothing here",
   "swipeToRemove": "Swipe a notification to remove it",
-  "agreeByContinuing": "By continuing you agree to the",
-  "and": "and",
-  "back": "Back",
-  "onboarding4Title": "Guidance when you need it",
-  "onboarding4Body": "Book licensed family counselors and psychologists in your language — private chat, secure payment.",
-  "proofSerious": "Marriage-minded members",
-  "proofOneAccount": "One verified phone, one account",
-  "proofMutual": "Shown only when it's mutual",
-  "proofNearest": "Nearest first",
-  "proofReviewed": "Every profile reviewed",
-  "proofTwoTicks": "Photo + details verified",
-  "proofCounselors": "Licensed counselors",
-  "proofPrivate": "Private by design",
-  "photoVerifiedShort": "Selfie verified",
-  "detailsVerifiedShort": "ID verified",
   "subscriptions": "Subscriptions",
   "consultationsShort": "Consultations",
   "consultationPayment": "Consultation",
@@ -2589,22 +2565,6 @@
   "@activeThisYear": {
     "description": "v0.26 screens"
   },
-  "onbBadgeMarriage": "Built for marriage",
-  "@onbBadgeMarriage": {
-    "description": "v0.26 screens"
-  },
-  "onbBadgeCompat": "Mutual compatibility",
-  "@onbBadgeCompat": {
-    "description": "v0.26 screens"
-  },
-  "onbBadgeVerified": "Verified identity",
-  "@onbBadgeVerified": {
-    "description": "v0.26 screens"
-  },
-  "onbBadgeCounsel": "Licensed professionals",
-  "@onbBadgeCounsel": {
-    "description": "v0.26 screens"
-  },
   "infoBody": "What you share here appears on your profile and helps us suggest the right people. Your phone number is never shown.",
   "@infoBody": {
     "description": "v0.26 screens"
@@ -2724,5 +2684,113 @@
   "welcomeBackExisting": "You already have an account on this number — welcome back.",
   "sortExplore": "Explore order",
   "sortNearest": "Nearest first",
-  "sortBestMatch": "Best match first"
+  "sortBestMatch": "Best match first",
+  "yes": "Yes",
+  "no": "No",
+  "photos": "Photos",
+  "region": "Region / emirate / state",
+  "anyRegion": "All regions",
+  "languagesSpoken": "Languages spoken",
+  "anyLanguage": "Any language",
+  "fieldOfWork": "Field of work",
+  "anyField": "All fields",
+  "religiosity": "Religious practice",
+  "relVeryPracticing": "Very practicing",
+  "relPracticing": "Practicing",
+  "relModerate": "Moderate",
+  "relNotPracticing": "Not practicing",
+  "relPreferNot": "Prefer not to say",
+  "religiosityFilterNote": "Only members who shared their practice are shown.",
+  "secBasics": "Basics & location",
+  "secBasicsSub": "Name, where you live and nationality.",
+  "secFamily": "Marital status & family",
+  "secFamilySub": "Your status, and children now and in future.",
+  "secWork": "Education & work",
+  "secWorkSub": "Qualification, occupation and languages.",
+  "secFaith": "Faith & origin",
+  "secFaithSub": "Optional, with your consent; never part of the score.",
+  "secLifestyle": "Appearance & lifestyle",
+  "secLifestyleSub": "Height and weight, smoking and moving.",
+  "secAbout": "About you & intentions",
+  "secAboutSub": "Marriage timeline, your bio and interests.",
+  "hasChildrenQ": "Have children?",
+  "wantsChildrenQ": "Want children?",
+  "smokingQ": "Smoking",
+  "smoker": "Smoker",
+  "nonSmoker": "Non-smoker",
+  "relocateQ": "Open to moving after marriage?",
+  "cityOrArea": "City or area",
+  "savePhotos": "Save photos",
+  "profileCompleteTitle": "Your profile is complete",
+  "profileCompleteBody": "Complete profiles are trusted more and get more accurate matches.",
+  "profileStrengthTitle": "Profile strength",
+  "profileStrengthBody": "Complete “{section}” to make your profile clearer.",
+  "profileSections": "Profile sections",
+  "fsPlace": "Place",
+  "fsPlaceSub": "Range, country, region and city",
+  "fsBasics": "Age & appearance",
+  "fsBasicsSub": "Age range, height and weight",
+  "fsFaithSub": "Religion and sect, practice, origin, nationality",
+  "fsWorkSub": "Education, field, occupation and languages",
+  "fsFamily": "Status & interests",
+  "fsFamilySub": "Marital status and shared interests",
+  "fsMatch": "Compatibility",
+  "fsMatchSub": "Minimum compatibility",
+  "clearSection": "Clear this section",
+  "@profileStrengthBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "createAccount": "Create a new account",
+  "faceId": "Face ID",
+  "fingerprint": "fingerprint",
+  "biometrics": "biometrics",
+  "signInWith": "Sign in with {method}",
+  "bioOfferTitle": "Use {method} next time?",
+  "bioOfferBody": "Sign in with a glance, without waiting for a text code. The check happens only on your device — your face or fingerprint is never sent to us. Turn it off any time in Settings.",
+  "bioTurnOn": "Turn on {method}",
+  "bioOn": "{method} sign-in is on for this device.",
+  "bioOff": "{method} sign-in is off.",
+  "bioReason": "Confirm it's you to sign in to OLFA",
+  "bioExpired": "Biometric sign-in has lapsed on this device. Sign in with the text code, then turn it on again.",
+  "bioSettingSub": "On this device only. The first sign-in on a new device always uses the text code.",
+  "orUseCode": "or with a text code",
+  "@signInWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOfferTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioTurnOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOff": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  }
 }

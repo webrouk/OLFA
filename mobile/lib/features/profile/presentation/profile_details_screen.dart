@@ -198,14 +198,57 @@ class _DetailsState extends ConsumerState<_Details> {
     final actions = _actions(l);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final lang = langOf(context);
+    String? yn(bool? v, String yes, String no) => v == null ? null : (v ? yes : no);
+    // Each section lists only what the member shared; an empty section is left out.
+    final basics = <(String, String)>[
+      if (p.showLocation && p.countryIso.isNotEmpty) (l.countryOfResidence, countryLabel(context, p.countryIso)),
+      if (p.showLocation && p.regionCode != null) (l.region, regionLabel(context, p.regionCode)),
+      if (p.showLocation && p.city.isNotEmpty) (l.cityOrArea, p.city),
+      if (p.nationality != null) (l.nationality, nationalityByIso(p.nationality)?.label(lang, female: p.gender == Gender.female) ?? p.nationality!),
+      if (p.languages.isNotEmpty) (l.languagesSpoken, [for (final c in p.languages) languageLabel(context, c)].join(listSeparator(lang))),
+    ];
+    final family = <(String, String)>[
+      (l.maritalStatus, l.maritalLabel(p.maritalStatus)),
+      if (yn(p.hasChildren, l.yes, l.no) case final v?) (l.hasChildrenQ, v),
+      if (yn(p.wantsChildren, l.yes, l.no) case final v?) (l.wantsChildrenQ, v),
+    ];
+    final work = <(String, String)>[
+      (l.education, l.educationLabel(p.education)),
+      (l.occupation, occupationLabel(context, p.occupation)),
+      if (occupationByKey(p.occupation) case final o?) (l.fieldOfWork, occupationCategoryLabel(l, o.category)),
+    ];
+    final faith = <(String, String)>[
+      if (p.religion != null) (l.religion, religionLabel(context, p.religion)),
+      if (p.sect != null && sectLabel(context, p.religion, p.sect).isNotEmpty) (l.sect, sectLabel(context, p.religion, p.sect)),
+      if (p.religiosity != null) (l.religiosity, religiosityLabel(l, p.religiosity!)),
+      if (ethnicityLabel(context, p.ethnicity).isNotEmpty) (l.ethnicity, ethnicityLabel(context, p.ethnicity)),
+    ];
+    final lifestyle = <(String, String)>[
+      if (p.heightCm != null) (l.height, '${p.heightCm} ${l.cm}'),
+      if (p.weightKg != null) (l.weight, '${p.weightKg} ${l.kg}'),
+      if (yn(p.smoking, l.smoker, l.nonSmoker) case final v?) (l.smokingQ, v),
+      if (yn(p.willingToRelocate, l.yes, l.no) case final v?) (l.relocateQ, v),
+    ];
     final sections = <_Section, String>{
       _Section.photos: l.profileSectionPhotos,
       _Section.about: l.profileSectionAbout,
-      _Section.basics: l.profileSectionBasics,
-      _Section.background: l.profileSectionBackground,
+      _Section.basics: l.secBasics,
+      _Section.family: l.secFamily,
+      _Section.work: l.secWork,
+      if (faith.isNotEmpty) _Section.faith: l.secFaith,
+      if (lifestyle.isNotEmpty) _Section.lifestyle: l.secLifestyle,
       _Section.marriage: l.profileSectionMarriage,
-      if (p.interests.isNotEmpty) _Section.interests: l.profileSectionInterests,
       _Section.trust: l.profileSectionTrust,
+    };
+    const icons = {
+      _Section.about: Icons.chat_bubble_outline_rounded,
+      _Section.basics: Icons.person_outline_rounded,
+      _Section.family: Icons.family_restroom_rounded,
+      _Section.work: Icons.work_outline_rounded,
+      _Section.faith: Icons.diversity_3_outlined,
+      _Section.lifestyle: Icons.spa_outlined,
+      _Section.marriage: Icons.favorite_border_rounded,
+      _Section.trust: Icons.verified_user_outlined,
     };
 
     Widget card(_Section s, List<Widget> children) => Padding(
@@ -214,7 +257,13 @@ class _DetailsState extends ConsumerState<_Details> {
           child: OlfaCard(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(sections[s]!, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+              Semantics(
+                header: true,
+                child: Row(children: [
+                  if (icons[s] != null) ...[ExcludeSemantics(child: Icon(icons[s], size: 20, color: OlfaColors.primary)), const SizedBox(width: 8)],
+                  Expanded(child: Text(sections[s]!, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
+                ]),
+              ),
               const SizedBox(height: 10),
               ...children,
             ]),
@@ -367,30 +416,20 @@ class _DetailsState extends ConsumerState<_Details> {
                       SizedBox(height: 26),
                       OlfaSkeleton(height: 120, radius: 14),
                     ] else ...[
-                      card(_Section.about, [Text(p.bio.isEmpty ? '—' : p.bio, style: t.bodyMedium)]),
-                      card(_Section.basics, [
-                        _KeyValueGrid(items: [
-                          (l.maritalStatus, l.maritalLabel(p.maritalStatus)),
-                          if (p.showLocation) (l.city, p.city),
-                          if (p.nationality != null) (l.nationality, nationalityByIso(p.nationality)?.label(lang, female: p.gender == Gender.female) ?? p.nationality!),
-                          if (p.heightCm != null) (l.height, '${p.heightCm} ${l.cm}'),
-                          if (p.weightKg != null) (l.weight, '${p.weightKg} ${l.kg}'),
-                        ]),
+                      card(_Section.about, [
+                        Text(p.bio.isEmpty ? '—' : p.bio, style: t.bodyMedium),
+                        if (p.interests.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 8, runSpacing: 8, children: [for (final k in p.interests) OlfaTag(interestLabel(context, k))]),
+                        ],
                       ]),
-                      card(_Section.background, [
-                        _KeyValueGrid(items: [
-                          (l.education, l.educationLabel(p.education)),
-                          (l.occupation, occupationLabel(context, p.occupation)),
-                          if (p.religion != null) (l.religion, religionLabel(context, p.religion)),
-                          if (p.sect != null && sectLabel(context, p.religion, p.sect).isNotEmpty) (l.sect, sectLabel(context, p.religion, p.sect)),
-                          if (ethnicityLabel(context, p.ethnicity).isNotEmpty) (l.ethnicity, ethnicityLabel(context, p.ethnicity)),
-                        ]),
-                      ]),
+                      card(_Section.basics, [_KeyValueGrid(items: basics)]),
+                      card(_Section.family, [_KeyValueGrid(items: family)]),
+                      card(_Section.work, [_KeyValueGrid(items: work)]),
+                      if (faith.isNotEmpty) card(_Section.faith, [_KeyValueGrid(items: faith)]),
+                      if (lifestyle.isNotEmpty) card(_Section.lifestyle, [_KeyValueGrid(items: lifestyle)]),
                       card(_Section.marriage, [
-                        _KeyValueGrid(items: [
-                          (l.marriageTimeline, l.timelineLabel(p.timeline)),
-                          (l.maritalStatus, l.maritalLabel(p.maritalStatus)),
-                        ]),
+                        _KeyValueGrid(items: [(l.marriageTimeline, l.timelineLabel(p.timeline))]),
                         if (!widget.own && p.compatibility > 0) ...[
                           const SizedBox(height: 12),
                           Row(children: [
@@ -405,10 +444,6 @@ class _DetailsState extends ConsumerState<_Details> {
                           ]),
                         ],
                       ]),
-                      if (p.interests.isNotEmpty)
-                        card(_Section.interests, [
-                          Wrap(spacing: 8, runSpacing: 8, children: [for (final k in p.interests) OlfaTag(interestLabel(context, k))]),
-                        ]),
                       card(_Section.trust, [
                         TileGroup(children: [
                           _VerifRow(icon: Icons.face_retouching_natural_outlined, label: l.realPerson, ok: p.livenessVerified, pendingLabel: '—'),
@@ -452,7 +487,7 @@ class _DetailsState extends ConsumerState<_Details> {
   }
 }
 
-enum _Section { photos, about, basics, background, marriage, interests, trust }
+enum _Section { photos, about, basics, family, work, faith, lifestyle, marriage, trust }
 
 /// Pinned chips under the header: jump to any part of the profile.
 class _JumpBar extends SliverPersistentHeaderDelegate {

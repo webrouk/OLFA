@@ -155,3 +155,141 @@ homemaker	Au foyer
 retired	Retraité
 job_seeker	En recherche d’emploi
 other	Autre
+anesthesiologist	Anesthésiste
+cardiologist	Cardiologue
+pediatrician	Pédiatre
+gynecologist	Gynécologue
+dermatologist	Dermatologue
+ophthalmologist	Ophtalmologue
+orthopedic_surgeon	Chirurgien orthopédiste
+general_practitioner	Médecin généraliste
+dental_hygienist	Hygiéniste dentaire
+respiratory_therapist	Inhalothérapeute
+medical_researcher	Chercheur médical
+caregiver	Aide-soignant
+audiologist	Audiologiste
+cloud_engineer	Ingénieur cloud
+blockchain_developer	Développeur blockchain
+database_admin	Administrateur de bases de données
+it_manager	Responsable informatique
+solutions_architect	Architecte de solutions
+embedded_engineer	Ingénieur systèmes embarqués
+software_tester	Testeur logiciel
+mining_engineer	Ingénieur des mines
+marine_engineer	Ingénieur maritime
+telecom_engineer	Ingénieur télécoms
+structural_engineer	Ingénieur structure
+quality_engineer	Ingénieur qualité
+safety_officer	Responsable HSE
+landscape_architect	Architecte paysagiste
+draftsman	Dessinateur projeteur
+financial_controller	Contrôleur financier
+cfo	Directeur financier
+investment_banker	Banquier d'affaires
+islamic_finance	Spécialiste de la finance islamique
+risk_manager	Gestionnaire des risques
+compliance_officer	Responsable conformité
+trader	Trader
+bookkeeper	Aide-comptable
+loan_officer	Chargé de crédit
+operations_manager	Directeur des opérations
+general_manager	Directeur général
+office_manager	Responsable administratif
+brand_manager	Chef de marque
+ecommerce	Spécialiste e-commerce
+business_analyst	Analyste métier
+logistics	Coordinateur logistique
+receptionist	Réceptionniste
+data_entry	Opérateur de saisie
+prosecutor	Procureur
+legal_researcher	Juriste chercheur
+arbitrator	Arbitre / médiateur
+court_clerk	Greffier
+policy_analyst	Analyste des politiques
+municipal_officer	Agent municipal
+intelligence_analyst	Analyste du renseignement
+security_guard	Agent de sécurité
+security_manager	Responsable sécurité
+coast_guard	Garde-côte
+air_force	Armée de l'air
+navy	Marine nationale
+early_childhood	Éducateur de jeunes enfants
+language_teacher	Professeur de langues
+academic_admin	Administrateur universitaire
+trainer	Formateur
+phd_student	Doctorant
+muezzin	Muezzin
+khatib	Prédicateur (khatib)
+priest	Prêtre / clergé
+chaplain	Aumônier
+sharia_judge	Juge de tribunal religieux
+marriage_officiant	Officiant de mariage
+calligrapher	Calligraphe
+illustrator	Illustrateur
+animator	Animateur 2D/3D
+film_director	Réalisateur
+producer	Producteur
+sound_engineer	Ingénieur du son
+poet	Poète
+jeweler	Bijoutier
+model	Mannequin
+copywriter	Concepteur-rédacteur
+social_media_manager	Responsable réseaux sociaux
+news_anchor	Présentateur de journal
+podcaster	Podcasteur
+aircraft_engineer	Technicien de maintenance aéronautique
+cabin_crew_manager	Chef de cabine
+airport_operations	Opérations aéroportuaires
+drone_pilot	Télépilote de drone
+seafarer	Marin
+port_operations	Opérations portuaires
+marine_biologist	Biologiste marin
+oil_gas	Professionnel pétrole et gaz
+renewable_energy	Spécialiste des énergies renouvelables
+power_plant_operator	Opérateur de centrale
+nuclear_engineer	Ingénieur nucléaire
+property_manager	Gestionnaire immobilier
+real_estate_developer	Promoteur immobilier
+valuer	Expert immobilier
+quantity_surveyor	Métreur
+restaurant_owner	Restaurateur
+barista	Barista
+tour_guide	Guide touristique
+hotel_staff	Employé d'hôtel
+store_manager	Gérant de magasin
+cashier	Caissier
+wholesaler	Grossiste
+pharmacist_assistant	Préparateur en pharmacie
+veterinary_technician	Technicien vétérinaire
+food_technologist	Technologue alimentaire
+horse_trainer	Entraîneur de chevaux
+gardener	Jardinier
+astronomer	Astronome
+environmental_scientist	Scientifique de l'environnement
+pharmacologist	Pharmacologue
+archaeologist	Archéologue
+historian	Historien
+sociologist	Sociologue
+volunteer_coordinator	Coordinateur de bénévoles
+child_protection	Agent de protection de l'enfance
+humanitarian	Travailleur humanitaire
+referee	Arbitre sportif
+sports_manager	Directeur sportif
+martial_arts	Instructeur d'arts martiaux
+swimming_coach	Entraîneur de natation
+truck_driver	Chauffeur poids lourd
+delivery	Livreur
+railway	Cheminot
+fleet_manager	Gestionnaire de flotte
+painter	Peintre en bâtiment
+hvac_technician	Technicien CVC
+blacksmith	Métallier
+mason	Maçon
+upholsterer	Tapissier
+makeup_artist	Maquilleur
+hairdresser	Coiffeur
+nail_technician	Prothésiste ongulaire
+spa_therapist	Praticien spa
+government_employee	Fonctionnaire
+self_employed	Indépendant
+unemployed	Sans emploi

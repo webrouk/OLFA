@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Single source → app, backend and live preview.
 
-Inputs : countries.tsv (ISO, dial code, nationality), occupations.tsv, religions.tsv,
+Inputs : countries.tsv (ISO, dial code, nationality), occupations.tsv (+ occupation_categories.tsv),
+         religions.tsv, ethnicities.tsv, languages.tsv, regions_names.tsv (+ ISO 3166-2
+         from the system iso-codes package: /usr/share/iso-codes/json/iso_3166-2.json),
          and the French columns: nationalities_fr.tsv, occupations_fr.tsv, religions_fr.tsv
 Names  : country names in Arabic/English/French from CLDR (Babel), so they stay
          correct and consistent across platforms.
@@ -10,7 +12,7 @@ Outputs: mobile/lib/shared/reference/reference_data.dart
          preview/index.html (block between REFERENCE-DATA markers)
 Run    : python3 shared/reference/generate.py   (requires `pip install babel`)
 """
-import json, os, re
+import itertools, json, os, re
 from babel import Locale
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -63,6 +65,41 @@ for kind, key, en, ar, fr in rows('ethnicities.tsv'):
         assert eth_groups, key
         ethnicities.append({'key': key, 'group': eth_groups[-1]['key'], 'en': en, 'ar': ar, 'fr': fr})
 assert len({e['key'] for e in ethnicities}) == len(ethnicities), 'duplicate ethnicity key'
+# Occupation categories (display order + names)
+occ_cats = [{'key': k, 'en': en, 'ar': ar, 'fr': fr} for k, en, ar, fr in rows('occupation_categories.tsv')]
+assert {o['category'] for o in occupations} <= {c['key'] for c in occ_cats}, 'occupation without a category'
+cat_order = {c['key']: i for i, c in enumerate(occ_cats)}
+occupations.sort(key=lambda o: (cat_order[o['category']], o['en']))
+
+# Spoken languages: CLDR names, with overrides in languages.tsv
+LA, LE, LF = Locale('ar').languages, Locale('en').languages, Locale('fr').languages
+languages = []
+for r in rows('languages.tsv'):
+    code = r[0]
+    en, ar, fr = (r[1], r[2], r[3]) if len(r) == 4 else (LE[code], LA[code], LF[code])
+    languages.append({'code': code, 'en': en, 'ar': ar, 'fr': fr[:1].upper() + fr[1:]})
+assert len({l['code'] for l in languages}) == len(languages), 'duplicate language'
+
+# First-level regions (ISO 3166-2). Territories that are countries of their own in
+# countries.tsv (Guadeloupe, Puerto Rico, Hong Kong…) are left out of their parent.
+ISO2 = json.load(open('/usr/share/iso-codes/json/iso_3166-2.json', encoding='utf-8'))['3166-2']
+NOT_REGIONS = {'FR-BL', 'FR-MF', 'FR-PF', 'FR-PM', 'FR-WF', 'FR-971', 'FR-972', 'FR-973', 'FR-974', 'FR-976', 'FR-NC', 'FR-TF', 'FR-CP',
+               'US-AS', 'US-GU', 'US-MP', 'US-PR', 'US-UM', 'US-VI', 'NL-AW', 'NL-CW', 'NL-SX', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3',
+               'CN-HK', 'CN-MO', 'CN-TW', 'NO-21', 'NO-22'}
+names = {r[0]: r[1:] for r in rows('regions_names.tsv')}
+iso_codes = {c['iso'] for c in countries}
+clean = lambda n: re.sub(r'\s*\[.*?\]', '', n).strip()
+regions = []
+for x in ISO2:
+    if 'parent' in x or x['code'] in NOT_REGIONS or x['code'][:2] not in iso_codes:
+        continue
+    n = names.get(x['code'])
+    en = n[0] if n else clean(x['name'])
+    ar = n[1] if n else ''
+    fr = (n[2] if n and len(n) > 2 else '') if n else ''
+    regions.append({'code': x['code'], 'country': x['code'][:2], 'en': en, 'ar': ar, 'fr': fr})
+assert set(names) <= {r['code'] for r in regions}, f'unknown region codes: {set(names) - {r["code"] for r in regions}}'
+regions.sort(key=lambda r: (r['country'], r['en']))
 # ISO alpha-3 (App Store territories use it) and the local currency of each country
 import datetime
 from babel.core import get_global
@@ -132,6 +169,40 @@ dart += [f"  EthnicityGroup({q(g['key'])}, {q(g['en'])}, {q(g['ar'])}, {q(g['fr'
 dart += ['];', '', 'const kEthnicities = <Ethnicity>[']
 dart += [f"  Ethnicity({q(e['key'])}, {q(e['group'])}, {q(e['en'])}, {q(e['ar'])}, {q(e['fr'])})," for e in ethnicities]
 dart += ['];', '',
+'class OccupationCategory {',
+'  const OccupationCategory(this.key, this.en, this.ar, this.fr);', '  final String key;', '  final String en;', '  final String ar;', '  final String fr;',
+"  String label(String lang) => pickLang(lang, ar, en, fr);",
+'  List<Occupation> get items => [for (final o in kOccupations) if (o.category == key) o];', '}', '',
+'const kOccupationCategories = <OccupationCategory>[']
+dart += [f"  OccupationCategory({q(c['key'])}, {q(c['en'])}, {q(c['ar'])}, {q(c['fr'])})," for c in occ_cats]
+dart += ['];', '',
+'/// A spoken language (ISO 639 code) with CLDR names.',
+'class SpokenLanguage {',
+'  const SpokenLanguage(this.code, this.en, this.ar, this.fr);', '  final String code;', '  final String en;', '  final String ar;', '  final String fr;',
+"  String label(String lang) => pickLang(lang, ar, en, fr);", '}', '',
+'const kSpokenLanguages = <SpokenLanguage>[']
+dart += [f"  SpokenLanguage({q(x['code'])}, {q(x['en'])}, {q(x['ar'])}, {q(x['fr'])})," for x in languages]
+dart += ['];', '',
+'/// First-level region of a country (ISO 3166-2: emirate, province, state…).',
+'/// Arabic/French names exist where they differ; otherwise the local name is used.',
+'class Region {',
+"  const Region(this.code, this.en, [this.ar = '', this.fr = '']);", '  final String code;', '  final String en;', '  final String ar;', '  final String fr;',
+'  String get country => code.substring(0, 2);',
+"  String label(String lang) => switch (lang) { 'ar' => ar.isEmpty ? en : ar, 'fr' => fr.isEmpty ? en : fr, _ => en };", '}', '',
+'/// Regions by country code.',
+'const kRegions = <String, List<Region>>{']
+import itertools
+for cc, grp in itertools.groupby(regions, key=lambda r: r['country']):
+    items = ', '.join("Region(" + ', '.join([q(r['code']), q(r['en'])] + ([q(r['ar'])] if r['ar'] or r['fr'] else []) + ([q(r['fr'])] if r['fr'] else [])) + ")" for r in grp)
+    dart.append(f"  {q(cc)}: [{items}],")
+dart += ['};', '',
+'final _regionIndex = {for (final l in kRegions.values) for (final r in l) r.code: r};',
+'Region? regionByCode(String? code) => code == null ? null : _regionIndex[code];',
+'List<Region> regionsOf(String? iso) => iso == null ? const [] : kRegions[iso.toUpperCase()] ?? const [];',
+'final _languageIndex = {for (final l in kSpokenLanguages) l.code: l};',
+'SpokenLanguage? languageByCode(String? code) => code == null ? null : _languageIndex[code];',
+'final _occCatIndex = {for (final c in kOccupationCategories) c.key: c};',
+'OccupationCategory? occupationCategoryByKey(String? key) => key == null ? null : _occCatIndex[key];', '',
 'Ethnicity? ethnicityByKey(String? key) => key == null ? null : _ethnicityIndex[key];',
 'final _ethnicityIndex = {for (final e in kEthnicities) e.key: e};', '',
 'Religion? religionByKey(String? key) => key == null ? null : _religionIndex[key];',
@@ -164,6 +235,9 @@ json.dump({'countries': [c['iso'] for c in countries],
            'religions': [r['key'] for r in religions],
            'sects': {r['key']: [x['key'] for x in sects if x['religion'] == r['key']] for r in religions},
            'ethnicities': [e['key'] for e in ethnicities],
+           'languages': [x['code'] for x in languages],
+           'regions': [r['code'] for r in regions],
+           'occupationCategories': {o['key']: o['category'] for o in occupations},
            'alpha3': {a3: a2 for a3, a2 in sorted(ALPHA3.items()) if a2 in {c['iso'] for c in countries}},
            'currency': {c['iso']: currency_of(c['iso']) for c in countries if currency_of(c['iso'])}},
           open(here('backend/src/reference/reference.json'), 'w'), indent=0)
@@ -173,7 +247,10 @@ p = here('preview/index.html'); s = open(p, encoding='utf-8').read()
 block = ('/*REFERENCE-DATA:BEGIN*/const REF=' + json.dumps({'countries': [[c['iso'], c['dial'], flag(c['iso']), c['ar'], c['en'], c['nationality'], c['fr']] for c in countries],
          'nationalities': [[n['iso'], n['en'], n['ar'], n['fr'], n['frF']] for n in nats], 'occupations': [[o['key'], o['category'], o['en'], o['ar'], o['fr']] for o in occupations],
          'religions': [[r['key'], r['en'], r['ar'], [[x['key'], x['en'], x['ar'], x['fr']] for x in sects if x['religion'] == r['key']], r['fr']] for r in religions],
-         'ethnicities': [[g['key'], g['en'], g['ar'], g['fr'], [[e['key'], e['en'], e['ar'], e['fr']] for e in ethnicities if e['group'] == g['key']]] for g in eth_groups]},
+         'ethnicities': [[g['key'], g['en'], g['ar'], g['fr'], [[e['key'], e['en'], e['ar'], e['fr']] for e in ethnicities if e['group'] == g['key']]] for g in eth_groups],
+         'occCats': [[c['key'], c['en'], c['ar'], c['fr']] for c in occ_cats],
+         'languages': [[x['code'], x['en'], x['ar'], x['fr']] for x in languages],
+         'regions': {cc: [[r['code'][3:], r['en']] + ([r['ar']] if r['ar'] or r['fr'] else []) + ([r['fr']] if r['fr'] else []) for r in grp] for cc, grp in itertools.groupby(regions, key=lambda r: r['country'])}},
          ensure_ascii=False, separators=(',', ':')) + ';/*REFERENCE-DATA:END*/')
 if '/*REFERENCE-DATA:BEGIN*/' in s:
     s = re.sub(r'/\*REFERENCE-DATA:BEGIN\*/.*?/\*REFERENCE-DATA:END\*/', lambda _: block, s, flags=re.S)
@@ -188,6 +265,17 @@ open(here('backend/prisma/reference_religions.sql'), 'w', encoding='utf-8').writ
 esql = ['-- GENERATED by shared/reference/generate.py from ethnicities.tsv', 'INSERT INTO ethnicities (key, group_key, name_en, name_ar, sort_order) VALUES']
 esql += [',\n'.join(f"  ({sq(e['key'])}, {sq(e['group'])}, {sq(e['en'])}, {sq(e['ar'])}, {i})" for i, e in enumerate(ethnicities)) + '\nON CONFLICT (key) DO UPDATE SET group_key = EXCLUDED.group_key, name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, sort_order = EXCLUDED.sort_order;']
 open(here('backend/prisma/reference_ethnicities.sql'), 'w', encoding='utf-8').write('\n'.join(esql) + '\n')
+rsql = ['-- GENERATED by shared/reference/generate.py (ISO 3166-2 first-level regions, languages, occupations)',
+        'INSERT INTO regions (code, country_code, name_en, name_ar, name_fr) VALUES']
+rsql += [',\n'.join(f"  ({sq(r['code'])}, {sq(r['country'])}, {sq(r['en'])}, {sq(r['ar'] or r['en'])}, {sq(r['fr'] or r['en'])})" for r in regions) + '\nON CONFLICT (code) DO UPDATE SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, name_fr = EXCLUDED.name_fr;']
+rsql += ['INSERT INTO spoken_languages (code, name_en, name_ar, name_fr, sort_order) VALUES']
+rsql += [',\n'.join(f"  ({sq(x['code'])}, {sq(x['en'])}, {sq(x['ar'])}, {sq(x['fr'])}, {i})" for i, x in enumerate(languages)) + '\nON CONFLICT (code) DO UPDATE SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, name_fr = EXCLUDED.name_fr, sort_order = EXCLUDED.sort_order;']
+rsql += ['INSERT INTO occupation_categories (key, name_en, name_ar, name_fr, sort_order) VALUES']
+rsql += [',\n'.join(f"  ({sq(c['key'])}, {sq(c['en'])}, {sq(c['ar'])}, {sq(c['fr'])}, {i})" for i, c in enumerate(occ_cats)) + '\nON CONFLICT (key) DO UPDATE SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, name_fr = EXCLUDED.name_fr, sort_order = EXCLUDED.sort_order;']
+rsql += ['INSERT INTO occupations (key, category_key, name_en, name_ar, name_fr) VALUES']
+rsql += [',\n'.join(f"  ({sq(o['key'])}, {sq(o['category'])}, {sq(o['en'])}, {sq(o['ar'])}, {sq(o['fr'])})" for o in occupations) + '\nON CONFLICT (key) DO UPDATE SET category_key = EXCLUDED.category_key, name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, name_fr = EXCLUDED.name_fr;']
+open(here('backend/prisma/reference_regions_languages_occupations.sql'), 'w', encoding='utf-8').write('\n'.join(rsql) + '\n')
+print(f'{len(regions)} regions in {len({r["country"] for r in regions})} countries, {len(languages)} languages, {len(occ_cats)} occupation categories')
 print(f'{len(eth_groups)} ethnicity groups, {len(ethnicities)} ethnicities')
 print(f'{len(religions)} religions, {len(sects)} sects')
 print(f'{len(countries)} countries, {len(nats)} nationalities, {len(occupations)} occupations')

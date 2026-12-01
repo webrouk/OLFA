@@ -185,6 +185,7 @@ export class IntegrityService {
       if (dto.decision === 'BANNED') {
         await tx.user.update({ where: { id: uid }, data: { status: 'BANNED' } });
         await tx.userSession.updateMany({ where: { userId: uid, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'banned' } });
+        await tx.biometricCredential.updateMany({ where: { userId: uid, revokedAt: null }, data: { revokedAt: new Date() } });
         await this.banIdentities(tx, uid, id, admin.id, dto.reason);
         await tx.moderationAction.create({ data: { adminId: admin.id, targetUserId: uid, action: 'BAN', targetType: 'counselor', targetId: uid, reason: dto.reason } });
       } else if (dto.decision === 'WARNED') {

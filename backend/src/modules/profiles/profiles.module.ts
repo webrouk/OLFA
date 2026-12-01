@@ -85,6 +85,27 @@ export class ProfilesService {
   }
 
   /** Ethnicity: optional; like religion it needs explicit consent unless "undisclosed"; null clears it. */
+  /** Region must sit in the country; religiosity follows the religion consent. */
+  private structureFields(dto: { regionCode?: string | null; languages?: string[]; religiosity?: string | null; religion?: string; religionConsent?: boolean }, country: string, current?: { religionConsentAt: Date | null; religion: string | null }) {
+    const out: { regionCode?: string | null; languages?: string[]; religiosity?: string | null } = {};
+    if (dto.regionCode !== undefined) {
+      if (dto.regionCode !== null && dto.regionCode.slice(0, 2) !== country) throw new AppError(ErrorCode.VALIDATION, 'The region must be in your country', { field: 'regionCode' });
+      out.regionCode = dto.regionCode;
+    }
+    if (dto.languages !== undefined) out.languages = [...new Set(dto.languages)];
+    if (dto.religiosity !== undefined) {
+      const religion = dto.religion ?? current?.religion ?? null;
+      const consented = !!dto.religionConsent || !!current?.religionConsentAt;
+      if (dto.religiosity && dto.religiosity !== 'prefer_not' && (religion === null || religion === 'undisclosed' || !consented)) {
+        throw new AppError(ErrorCode.VALIDATION, 'Share your religion (with consent) before your religious practice', { field: 'religiosity' });
+      }
+      out.religiosity = dto.religiosity;
+    }
+    // Choosing "prefer not to say" for religion also withdraws the practice level.
+    if (dto.religion === 'undisclosed') out.religiosity = null;
+    return out;
+  }
+
   private ethnicityFields(dto: { ethnicity?: string | null; ethnicityConsent?: boolean }, current?: { ethnicityConsentAt: Date | null }) {
     if (dto.ethnicity === undefined) return {};
     if (dto.ethnicity === null) return { ethnicity: null, ethnicityConsentAt: null };
@@ -125,6 +146,7 @@ export class ProfilesService {
           weightKg: dto.weightKg ?? null,
           ...religion,
           ...this.ethnicityFields(dto),
+          ...this.structureFields(dto, dto.countryCode),
           marriageTimeline: dto.marriageTimeline,
           smoking: dto.smoking,
           willingToRelocate: dto.willingToRelocate,
@@ -149,7 +171,7 @@ export class ProfilesService {
     const reReview = await this.settings.get('profile.reReviewOnNameOrPhotoChange', true);
     const nameChanged = dto.displayName !== undefined && dto.displayName.trim() !== current.displayName;
 
-    const data: Prisma.UserProfileUpdateInput = {
+    const data: Prisma.UserProfileUncheckedUpdateInput = {
       city: dto.city?.trim(),
       countryCode: dto.countryCode,
       nationality: dto.nationality,
@@ -167,6 +189,9 @@ export class ProfilesService {
       bio: dto.bio?.trim(),
       ...this.religionFields(dto, current),
       ...this.ethnicityFields(dto, current),
+      ...this.structureFields(dto, dto.countryCode ?? current.countryCode, current),
+      // Moving to another country drops a region that belonged to the old one.
+      ...(dto.countryCode && dto.countryCode !== current.countryCode && dto.regionCode === undefined && current.regionCode?.slice(0, 2) !== dto.countryCode ? { regionCode: null } : {}),
       // A name change waits for review when the account is already live.
       displayName: nameChanged && !reReview ? dto.displayName!.trim() : undefined,
     };
@@ -350,6 +375,7 @@ export class ProfilesService {
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: userId }, data: { deletionRequestedAt: new Date() } }),
       this.prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'account_deletion' } }),
+      this.prisma.biometricCredential.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
     ]);
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'user.delete_request', entityType: 'user', entityId: userId, reason });
   }

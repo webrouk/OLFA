@@ -25,4 +25,19 @@ abstract interface class AuthRepository {
   Future<AuthResult> verifyOtp(OtpChallenge challenge, String code);
 
   Future<void> logout();
+
+  /// Turns Face ID / fingerprint sign-in on for this device (signed in) and
+  /// keeps the device secret in secure storage.
+  Future<void> enableBiometric();
+
+  /// Turns it off on this device (server + local secret).
+  Future<void> disableBiometric();
+
+  /// Signs in with the stored device secret (after the OS check). Throws
+  /// [UnauthorizedFailure] when the server no longer accepts it — the secret
+  /// is then removed and the SMS code is needed.
+  Future<AuthResult> biometricLogin();
+
+  /// Whether this device holds a biometric sign-in secret.
+  Future<bool> isBiometricEnabled();
 }

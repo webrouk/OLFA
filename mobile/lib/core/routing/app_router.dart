@@ -15,6 +15,7 @@ import '../../features/consultations/presentation/pro_performance_screen.dart';
 import '../../features/discovery/presentation/discover_screen.dart';
 import '../../features/discovery/presentation/search_filters_screen.dart';
 import '../../features/legal/legal_content.dart';
+import '../../features/profile/presentation/profile_sections.dart';
 import '../../features/legal/legal_screens.dart';
 import '../../features/likes/presentation/heart_screen.dart';
 import '../../features/location/presentation/location_screen.dart';
@@ -79,7 +80,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       // A — Authentication & onboarding
       _root(Routes.splash, (_) => const SplashScreen()),
-      _root(Routes.onboarding, (_) => const OnboardingScreen()),
       _root(Routes.language, (_) => const LanguageScreen()),
       _root(Routes.phone, (_) => const PhoneScreen()),
       _root(Routes.signIn, (_) => const PhoneScreen(signIn: true)),
@@ -113,6 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.professionalPolicy, (_) => const LegalScreen.professional()),
       _root(Routes.notifications, (_) => const NotificationsScreen()),
       _root(Routes.editProfile, (_) => const EditProfileScreen()),
+      _root(Routes.editSectionPath, (s) => EditProfileSectionScreen(section: ProfileSection.values.asNameMap()[s.pathParameters['section']] ?? ProfileSection.basics)),
       _root(Routes.plans, (_) => const PlansScreen()),
       _root(Routes.proPlans, (_) => const PlansScreen(professional: true)),
       _root(Routes.partnerPreferences, (_) => const EditPartnerPreferencesScreen()),

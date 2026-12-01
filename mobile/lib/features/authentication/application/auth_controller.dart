@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/security/biometric_gateway.dart';
 import '../../../shared/models/models.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_repository.dart';
@@ -89,6 +90,24 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Face ID / fingerprint: the OS check first, then the device secret.
+  /// Returns false when cancelled or refused (the failure says why).
+  Future<bool> signInWithBiometrics(String reason) async {
+    if (state.busy) return false;
+    if (!await ref.read(biometricGatewayProvider).authenticate(reason)) return false;
+    state = state.copyWith(busy: true, failure: () => null);
+    try {
+      final r = await ref.read(authRepositoryProvider).biometricLogin();
+      ref.read(accountTypeProvider.notifier).set(r.accountType ?? (r.profileComplete ? AccountType.member : null));
+      state = state.copyWith(busy: false, result: r);
+      return true;
+    } on Failure catch (f) {
+      ref.invalidate(biometricStatusProvider);
+      state = state.copyWith(busy: false, failure: () => f);
+      return false;
+    }
+  }
+
   Future<bool> verify(String code) async {
     final c = state.challenge;
     if (state.busy || code.length != 6 || c == null) return false;
@@ -109,3 +128,10 @@ class AuthController extends Notifier<AuthState> {
 }
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// What this device offers (Face ID / fingerprint) and whether quick sign-in is on.
+final biometricStatusProvider = FutureProvider.autoDispose<({BiometricKind kind, bool enabled})>((ref) async {
+  final kind = await ref.watch(biometricGatewayProvider).available();
+  final enabled = kind != BiometricKind.none && await ref.watch(authRepositoryProvider).isBiometricEnabled();
+  return (kind: kind, enabled: enabled);
+});

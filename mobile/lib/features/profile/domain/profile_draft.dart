@@ -35,7 +35,29 @@ class ProfileDraft {
     this.ethnicityConsent = false,
     this.prefReligions = const {},
     this.prefSects = const {},
+    this.regionCode,
+    this.languages = const {},
+    this.religiosity,
+    this.hasChildren,
+    this.wantsChildren,
+    this.smoking,
+    this.willingToRelocate,
   });
+
+  /// Emirate / province / state inside [countryIso] (ISO 3166-2), optional.
+  final String? regionCode;
+
+  /// Spoken languages (ISO 639), up to 8.
+  final Set<String> languages;
+
+  /// Religious practice; needs a shared religion (same consent).
+  final Religiosity? religiosity;
+
+  /// Family & lifestyle (null = not answered).
+  final bool? hasChildren;
+  final bool? wantsChildren;
+  final bool? smoking;
+  final bool? willingToRelocate;
 
   /// Chosen on the step after gender; decides the rest of the sign-up flow.
   final AccountType? accountType;
@@ -90,7 +112,16 @@ class ProfileDraft {
   final bool policyAccepted;
 
   /// Selecting a residence country picks its nationality — unless the user changed it.
-  ProfileDraft withCountry(String iso) => copyWith(countryIso: iso, nationality: nationalityEdited ? nationality : countryOrNull(iso)?.nationality);
+  /// A region of the old country is dropped.
+  ProfileDraft withCountry(String iso) => copyWith(
+        countryIso: iso,
+        nationality: nationalityEdited ? nationality : countryOrNull(iso)?.nationality,
+        regionCode: () => regionCode != null && regionCode!.startsWith('$iso-') ? regionCode : null,
+      );
+
+  /// How much of the profile is filled in, by section (for the edit page).
+  int get filledOptional => [regionCode != null, languages.isNotEmpty, heightCm != null, religiosity != null, ethnicity != null, hasChildren != null, wantsChildren != null, smoking != null, willingToRelocate != null].where((x) => x).length;
+  static const optionalCount = 9;
 
   int get photoCount => photoSlots.where((x) => x).length;
   bool get photosReady => photoCount >= minPhotos && photoRightsConfirmed && policyAccepted;
@@ -131,6 +162,13 @@ class ProfileDraft {
     bool? ethnicityConsent,
     Set<String>? prefReligions,
     Set<String>? prefSects,
+    String? Function()? regionCode,
+    Set<String>? languages,
+    Religiosity? Function()? religiosity,
+    bool? Function()? hasChildren,
+    bool? Function()? wantsChildren,
+    bool? Function()? smoking,
+    bool? Function()? willingToRelocate,
   }) =>
       ProfileDraft(
         gender: gender ?? this.gender,
@@ -165,10 +203,22 @@ class ProfileDraft {
         ethnicityConsent: ethnicityConsent ?? this.ethnicityConsent,
         prefReligions: prefReligions ?? this.prefReligions,
         prefSects: prefSects ?? this.prefSects,
+        regionCode: regionCode != null ? regionCode() : this.regionCode,
+        languages: languages ?? this.languages,
+        religiosity: religiosity != null ? religiosity() : this.religiosity,
+        hasChildren: hasChildren != null ? hasChildren() : this.hasChildren,
+        wantsChildren: wantsChildren != null ? wantsChildren() : this.wantsChildren,
+        smoking: smoking != null ? smoking() : this.smoking,
+        willingToRelocate: willingToRelocate != null ? willingToRelocate() : this.willingToRelocate,
       );
 
-  /// Changing the religion clears a sect that does not belong to it.
-  ProfileDraft withReligion(String? key) => copyWith(religion: () => key, sect: () => sect != null && key != null && sectOf(key, sect) != null ? sect : null);
+  /// Changing the religion clears a sect that does not belong to it; keeping it
+  /// private also withdraws the practice level.
+  ProfileDraft withReligion(String? key) => copyWith(
+        religion: () => key,
+        sect: () => sect != null && key != null && sectOf(key, sect) != null ? sect : null,
+        religiosity: () => key == null || key == 'undisclosed' ? null : religiosity,
+      );
 
   factory ProfileDraft.fromProfile(UserProfile p) => ProfileDraft(
         gender: p.gender,
@@ -195,6 +245,13 @@ class ProfileDraft {
         religionConsent: p.religion != null,
         ethnicity: p.ethnicity,
         ethnicityConsent: p.ethnicity != null,
+        regionCode: p.regionCode,
+        languages: p.languages.toSet(),
+        religiosity: p.religiosity,
+        hasChildren: p.hasChildren,
+        wantsChildren: p.wantsChildren,
+        smoking: p.smoking,
+        willingToRelocate: p.willingToRelocate,
       );
 }
 
@@ -260,6 +317,13 @@ abstract final class ProfileDraftCodec {
         'ethnicityConsent': d.ethnicityConsent,
         'prefReligions': d.prefReligions.toList(),
         'prefSects': d.prefSects.toList(),
+        'regionCode': d.regionCode,
+        'languages': d.languages.toList(),
+        'religiosity': d.religiosity?.name,
+        'hasChildren': d.hasChildren,
+        'wantsChildren': d.wantsChildren,
+        'smoking': d.smoking,
+        'willingToRelocate': d.willingToRelocate,
       };
 
   /// Unknown or damaged data → null (start fresh rather than crash).
@@ -303,6 +367,13 @@ abstract final class ProfileDraftCodec {
         ethnicityConsent: j['ethnicityConsent'] == true,
         prefReligions: list<String>(j['prefReligions']).toSet(),
         prefSects: list<String>(j['prefSects']).toSet(),
+        regionCode: j['regionCode'] as String?,
+        languages: list<String>(j['languages']).toSet(),
+        religiosity: en(Religiosity.values, j['religiosity']),
+        hasChildren: j['hasChildren'] as bool?,
+        wantsChildren: j['wantsChildren'] as bool?,
+        smoking: j['smoking'] as bool?,
+        willingToRelocate: j['willingToRelocate'] as bool?,
       );
     } catch (_) {
       return null;

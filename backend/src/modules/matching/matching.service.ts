@@ -41,6 +41,14 @@ export interface DiscoveryFilters {
   weightMax?: number;
   minCompatibility?: number;
   sort?: 'nearest' | 'best';
+  /** Free for every plan: regions (ISO 3166-2) of the searched country. */
+  regions?: string[];
+  /** Free for every plan: speaks at least one of these languages. */
+  languages?: string[];
+  /** Free for every plan: religiosity levels (only members who shared theirs, with consent). */
+  religiosity?: string[];
+  /** Paid: occupation categories. */
+  occupationCategories?: string[];
 }
 
 /**
@@ -60,6 +68,10 @@ export function searchFilterJson(f: DiscoveryFilters): Record<string, unknown> {
   if (f.occupation) o.occupation = f.occupation;
   if (f.city?.trim()) o.city = f.city.trim();
   list('ethnicities', f.ethnicities);
+  list('regions', f.regions);
+  list('languages', f.languages);
+  list('religiosity', f.religiosity);
+  list('occupationCategories', f.occupationCategories);
   list('religions', f.religions);
   list('sects', f.sects);
   list('interests', f.interests);
@@ -79,6 +91,7 @@ export function usesPaidFilters(f: DiscoveryFilters, basicInterests: Set<string>
     !!f.maritalStatuses?.length ||
     !!f.educations?.length ||
     !!f.occupation ||
+    !!f.occupationCategories?.length ||
     !!f.nationality ||
     f.minCompatibility != null ||
     (f.interests?.length ?? 0) > 1 ||
@@ -232,6 +245,10 @@ export class MatchingService {
     if (!scope.ok) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Searching outside your country requires Plus or Premium', { feature: 'searchOutsideCountry' });
     const countries = scope.countries;
     if (countries && countries.length === 0) return { items: [], weightsVersion: (await this.weights()).version };
+    // Regions narrow the searched country; one outside it can never match.
+    if (f.regions?.length && countries && f.regions.some((r) => !countries.includes(r.slice(0, 2)))) {
+      throw new AppError(ErrorCode.VALIDATION, 'Each region must be in the searched country', { field: 'regions' });
+    }
     const viewerBirth = vp.birthDate;
     const minPhotos = await this.settings.get('profile.minPhotos', 2);
     const cooldownH = await this.settings.get('matching.shownCooldownHours', 24);

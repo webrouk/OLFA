@@ -53,3 +53,11 @@ export class TokensResponse {
   @ApiProperty({ enum: ['PENDING_VERIFICATION', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'RESTRICTED', 'DELETED'] }) accountStatus: string;
   @ApiProperty() profileComplete: boolean;
 }
+
+/** Face ID / fingerprint sign-in on a device that turned it on after an SMS sign-in. */
+export class BiometricLoginDto {
+  @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
+  @ApiProperty({ description: 'Device secret released by the OS after the biometric check' }) @IsString() @Length(20, 200) secret: string;
+  @ApiProperty({ enum: ['ios', 'android'] }) @IsIn(['ios', 'android']) platform: 'ios' | 'android';
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
+}

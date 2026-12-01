@@ -57,6 +57,14 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         // optional; null clears it on edit, and is simply left out when creating
         if (d.ethnicity != null || !create) 'ethnicity': d.ethnicity,
         if (d.ethnicity != null && d.ethnicity != 'undisclosed') 'ethnicityConsent': d.ethnicityConsent,
+        // structure (v0.28): region, languages, practice, family & lifestyle — null clears on edit
+        if (d.regionCode != null || !create) 'regionCode': d.regionCode,
+        'languages': d.languages.toList(),
+        if (d.religiosity != null || !create) 'religiosity': d.religion == 'undisclosed' ? null : d.religiosity?.api,
+        if (d.hasChildren != null) 'hasChildren': d.hasChildren,
+        if (d.wantsChildren != null) 'wantsChildren': d.wantsChildren,
+        if (d.smoking != null) 'smoking': d.smoking,
+        if (d.willingToRelocate != null) 'willingToRelocate': d.willingToRelocate,
         'bio': d.bio.trim(),
         'interests': d.interests.toList(),
         if (create) 'ageConfirmed': true,

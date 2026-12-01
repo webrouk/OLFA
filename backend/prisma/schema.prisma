@@ -371,6 +371,7 @@ model User {
   boostCredits         BoostCredit[]
   boostAccrual         BoostAccrual?
   boosts               Boost[]
+  biometricCredentials BiometricCredential[]
   @@map("users")
 }
 
@@ -409,6 +410,13 @@ model UserProfile {
   longitude         Float?
   locationCountry   String?          @map("location_country") @db.Char(2)
   locationUpdatedAt DateTime?        @map("location_updated_at") @db.Timestamptz
+  /// First-level region (ISO 3166-2, e.g. AE-DU) inside countryCode; optional.
+  regionCode        String?          @map("region_code") @db.VarChar(6)
+  /// Spoken languages (ISO 639 codes from spoken_languages), up to 8.
+  languages         String[]         @default([])
+  /// very_practicing | practicing | moderate | not_practicing | prefer_not — needs the religion consent.
+  religiosity       String?          @db.VarChar(20)
+  region            Region?          @relation(fields: [regionCode], references: [code])
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([gender, countryCode, birthDate], map: "user_profiles_discovery_idx")
@@ -1859,3 +1867,66 @@ model Boost {
   @@map("boosts")
 }
 
+
+// ───────────── Reference data, profile structure, biometric sign-in (migration 20261201180000) ─────────────
+
+model Region {
+  code        String        @id @db.VarChar(6)
+  countryCode String        @map("country_code") @db.Char(2)
+  nameEn      String        @map("name_en") @db.VarChar(120)
+  nameAr      String        @map("name_ar") @db.VarChar(120)
+  nameFr      String        @map("name_fr") @db.VarChar(120)
+  profiles    UserProfile[]
+
+  @@index([countryCode], map: "regions_country_idx")
+  @@map("regions")
+}
+
+model SpokenLanguage {
+  code      String @id @db.VarChar(3)
+  nameEn    String @map("name_en") @db.VarChar(80)
+  nameAr    String @map("name_ar") @db.VarChar(80)
+  nameFr    String @map("name_fr") @db.VarChar(80)
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@map("spoken_languages")
+}
+
+model OccupationCategory {
+  key         String       @id @db.VarChar(30)
+  nameEn      String       @map("name_en") @db.VarChar(80)
+  nameAr      String       @map("name_ar") @db.VarChar(80)
+  nameFr      String       @map("name_fr") @db.VarChar(80)
+  sortOrder   Int          @default(0) @map("sort_order")
+  occupations Occupation[]
+
+  @@map("occupation_categories")
+}
+
+model Occupation {
+  key         String             @id @db.VarChar(60)
+  categoryKey String             @map("category_key") @db.VarChar(30)
+  nameEn      String             @map("name_en") @db.VarChar(100)
+  nameAr      String             @map("name_ar") @db.VarChar(100)
+  nameFr      String             @map("name_fr") @db.VarChar(100)
+  category    OccupationCategory @relation(fields: [categoryKey], references: [key])
+
+  @@index([categoryKey], map: "occupations_category_idx")
+  @@map("occupations")
+}
+
+/// Face ID / fingerprint sign-in on one device: only the SHA-256 of the device
+/// secret is stored; each use rotates it.
+model BiometricCredential {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  deviceId   String    @map("device_id") @db.VarChar(64)
+  secretHash String    @unique @map("secret_hash") @db.Char(64)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "biometric_credentials_user_idx")
+  @@map("biometric_credentials")
+}

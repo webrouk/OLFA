@@ -64,6 +64,15 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     religion: p.religion === 'undisclosed' ? null : p.religion,
     sect: p.religion === 'undisclosed' ? null : p.sect,
     ethnicity: p.ethnicity === 'undisclosed' ? null : p.ethnicity,
+    // region follows the city's visibility; practice level follows the religion's
+    regionCode: p.showLocation ? p.regionCode ?? null : null,
+    languages: p.languages ?? [],
+    religiosity: p.religion === 'undisclosed' || p.religiosity === 'prefer_not' ? null : p.religiosity ?? null,
+    // family and lifestyle answers (null = not answered)
+    hasChildren: p.hasChildren,
+    wantsChildren: p.wantsChildren,
+    smoking: p.smoking,
+    willingToRelocate: p.willingToRelocate,
     marriageTimeline: p.marriageTimeline,
     bio: underReview ? null : p.bio,
     interests: u.interests.map((i) => i.interest.key),
@@ -103,6 +112,8 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
       ...base,
       countryCode: u.profile!.countryCode,
       city: u.profile!.city,
+      regionCode: u.profile!.regionCode ?? null, // the owner always sees their own
+      religiosity: u.profile!.religiosity ?? null,
       birthDate: u.profile!.birthDate.toISOString().slice(0, 10),
       hasChildren: u.profile!.hasChildren,
       wantsChildren: u.profile!.wantsChildren,

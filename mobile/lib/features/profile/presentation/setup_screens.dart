@@ -15,6 +15,7 @@ import '../../../shared/models/models.dart';
 import '../application/profile_controllers.dart';
 import '../data/profile_repository_impl.dart';
 import '../domain/profile_draft.dart';
+import 'profile_sections.dart';
 import '../../verification/domain/selfie_criteria.dart';
 import '../../verification/presentation/selfie_screen.dart' show criterionFix;
 
@@ -108,7 +109,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
   bool _submitted = false;
 
   /// One anchor per field, in screen order, to scroll to the first one that needs attention.
-  final _anchors = {for (final k in const ['name', 'city', 'marital', 'education', 'job', 'religion', 'ethnicity', 'timeline', 'bio', 'interests']) k: GlobalKey()};
+  final _anchors = {for (final s in ProfileSection.values) for (final k in s.fields) k: GlobalKey()};
 
   Widget _at(String key, Widget child) => KeyedSubtree(key: _anchors[key], child: child);
 
@@ -122,32 +123,12 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final d = ref.watch(profileDraftProvider);
-    final ctrl = ref.read(profileDraftProvider.notifier);
-    final lang = langOf(context);
     // answers restored from the device: rebuild the text fields with them
     final restored = ref.watch(draftRestoredProvider);
 
-    final errors = <String, String?>{
-      'name': ProfileValidators.name(d.name),
-      'city': ProfileValidators.required(d.city),
-      'marital': ProfileValidators.required(d.maritalStatus),
-      'education': ProfileValidators.required(d.education),
-      'job': ProfileValidators.required(d.occupation),
-      'timeline': ProfileValidators.required(d.timeline),
-      'bio': ProfileValidators.bio(d.bio),
-      'interests': d.interests.isEmpty ? 'required' : null,
-      'religion': d.religion == null ? 'required' : (!d.religionValid ? 'consent' : null),
-      'ethnicity': d.ethnicityValid ? null : 'consent',
-    };
+    final errors = profileErrors(d);
     String? e(String k) => _submitted ? _err(l, errors[k]) : null;
     final valid = errors.values.every((v) => v == null);
-
-    Widget fieldError(String k) {
-      final msg = e(k);
-      return msg == null
-          ? const SizedBox(height: 18)
-          : Padding(padding: const EdgeInsets.only(top: 6, bottom: 12), child: Text(msg, style: context.type.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w500)));
-    }
 
     return FormPage(
       header: widget.editMode ? null : SetupProgress(step: 3, total: setupTotal(d)),
@@ -167,121 +148,31 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
       children: [
         PageHeading(l.infoTitle, body: l.infoBody),
         if (restored > 0 && !widget.editMode) ...[InfoBanner(icon: Icons.restore_rounded, accent: true, text: l.draftRestored), const SizedBox(height: 16)],
-        _InfoSection(icon: Icons.person_outline_rounded, title: l.infoSectionBasics, sub: l.infoSectionBasicsSub, first: true),
-        _at('name', OlfaTextField(key: ValueKey('name$restored'), label: l.displayName, hint: l.displayNameHint, initialValue: d.name, error: e('name'), autofillHints: const [AutofillHints.givenName], onChanged: (v) => ctrl.update((x) => x.copyWith(name: v)))),
-        CountryField(label: l.countryOfResidence, value: d.countryIso, onChanged: (v) => ctrl.update((x) => v == null ? x : x.withCountry(v))),
-        NationalityField(
-          label: l.nationality,
-          value: d.nationality,
-          female: d.gender == Gender.female,
-          helper: d.nationalityEdited ? null : l.nationalityAutoHint,
-          onChanged: (v) => ctrl.update((x) => x.copyWith(nationality: v, nationalityEdited: true)),
-        ),
-        _at('city', OlfaTextField(key: ValueKey('city$restored'), label: l.city, initialValue: d.city, error: e('city'), onChanged: (v) => ctrl.update((x) => x.copyWith(city: v)))),
-        _InfoSection(icon: Icons.school_outlined, title: l.infoSectionBackground, sub: l.infoSectionBackgroundSub),
-        _at('marital', Text(l.maritalStatus, style: context.type.inputLabel)),
-        const SizedBox(height: 8),
-        ChoiceWrap<MaritalStatus>(options: MaritalStatus.values, label: l.maritalLabel, isSelected: (m) => d.maritalStatus == m, onTap: (m) => ctrl.update((x) => x.copyWith(maritalStatus: m))),
-        fieldError('marital'),
-        _at('education', Text(l.education, style: context.type.inputLabel)),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<Education>(
-          value: d.education,
-          isExpanded: true,
-          hint: Text(l.select),
-          decoration: InputDecoration(errorText: e('education')),
-          items: [for (final x in Education.values) DropdownMenuItem(value: x, child: Text(l.educationLabel(x)))],
-          onChanged: (v) => ctrl.update((x) => x.copyWith(education: v)),
-        ),
-        const SizedBox(height: 18),
-        KeyedSubtree(key: _anchors['job'], child: const SizedBox.shrink()),
-        OccupationField(label: l.occupation, value: d.occupation.isEmpty ? null : d.occupation, error: e('job'), onChanged: (v) => ctrl.update((x) => x.copyWith(occupation: v ?? ''))),
-        _InfoSection(icon: Icons.diversity_3_outlined, title: l.infoSectionFaith, sub: l.infoSectionFaithSub),
-        KeyedSubtree(key: _anchors['religion'], child: const SizedBox.shrink()),
-        ReligionSectFields(
-          religion: d.religion,
-          sect: d.sect,
-          consent: d.religionConsent,
-          error: switch (e('religion')) { null => null, _ when d.religion != null => l.religionConsentRequired, final m => m },
-          onReligion: (v) => ctrl.update((x) => x.withReligion(v)),
-          onSect: (v) => ctrl.update((x) => x.copyWith(sect: () => v)),
-          onConsent: (v) => ctrl.update((x) => x.copyWith(religionConsent: v)),
-        ),
-        KeyedSubtree(key: _anchors['ethnicity'], child: const SizedBox.shrink()),
-        EthnicityField(
-          value: d.ethnicity,
-          consent: d.ethnicityConsent,
-          error: e('ethnicity') == null ? null : l.ethnicityConsentRequired,
-          onChanged: (v) => ctrl.update((x) => x.copyWith(ethnicity: () => v)),
-          onConsent: (v) => ctrl.update((x) => x.copyWith(ethnicityConsent: v)),
-        ),
-        if (widget.editMode)
-          BodyMetricsFields(
-            heightCm: d.heightCm,
-            weightKg: d.weightKg,
-            onHeight: (v) => ctrl.update((x) => x.copyWith(heightCm: () => v)),
-            onWeight: (v) => ctrl.update((x) => x.copyWith(weightKg: () => v)),
-          ),
-        _InfoSection(icon: Icons.favorite_border_rounded, title: l.infoSectionIntentions, sub: l.infoSectionIntentionsSub),
-        _at('timeline', Text(l.marriageTimeline, style: context.type.inputLabel)),
-        const SizedBox(height: 8),
-        ChoiceWrap<MarriageTimeline>(options: MarriageTimeline.values, label: l.timelineLabel, isSelected: (t) => d.timeline == t, onTap: (t) => ctrl.update((x) => x.copyWith(timeline: t))),
-        fieldError('timeline'),
-        KeyedSubtree(key: _anchors['bio'], child: const SizedBox.shrink()),
-        OlfaTextField(key: ValueKey('bio$restored'), label: l.bio, hint: l.bioHint, initialValue: d.bio, maxLines: 4, maxLength: ProfileDraft.bioMax, counter: true, error: e('bio'), onChanged: (v) => ctrl.update((x) => x.copyWith(bio: v))),
-        Row(
-          key: _anchors['interests'],
-          children: [
-            Expanded(child: Text(l.interests, style: context.type.inputLabel)),
-            Text(l.interestsCount(d.interests.length, ProfileDraft.maxInterests), style: context.type.caption),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ChoiceWrap<Interest>(options: kInterests, label: (i) => i.label(lang), isSelected: (i) => d.interests.contains(i.key), onTap: (i) => ctrl.toggleInterest(i.key)),
-        fieldError('interests'),
+        for (final s in ProfileSection.values) ...[
+          InfoSection(icon: s.icon, title: s.title(l), sub: s.sub(l), first: s == ProfileSection.values.first),
+          ProfileSectionFields(section: s, e: e, at: _at, restored: restored),
+        ],
       ],
     );
   }
 }
 
-/// A section of "about you": icon, title and one line on what it is for.
-class _InfoSection extends StatelessWidget {
-  const _InfoSection({required this.icon, required this.title, required this.sub, this.first = false});
-  final IconData icon;
-  final String title;
-  final String sub;
-  final bool first;
+/// Required answers of the member profile (error key per field, null = fine).
+Map<String, String?> profileErrors(ProfileDraft d) => {
+      'name': ProfileValidators.name(d.name),
+      'city': ProfileValidators.required(d.city),
+      'marital': ProfileValidators.required(d.maritalStatus),
+      'education': ProfileValidators.required(d.education),
+      'job': ProfileValidators.required(d.occupation),
+      'timeline': ProfileValidators.required(d.timeline),
+      'bio': ProfileValidators.bio(d.bio),
+      'interests': d.interests.isEmpty ? 'required' : null,
+      'religion': d.religion == null ? 'required' : (!d.religionValid ? 'consent' : null),
+      'ethnicity': d.ethnicityValid ? null : 'consent',
+    };
 
-  @override
-  Widget build(BuildContext context) {
-    final t = context.type;
-    return Padding(
-      padding: EdgeInsets.only(top: first ? 4 : 18, bottom: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!first) const Divider(height: 1, color: OlfaColors.gray),
-        if (!first) const SizedBox(height: 18),
-        Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(12)),
-            child: Icon(icon, size: 20, color: OlfaColors.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
-                Text(sub, style: t.caption),
-              ]),
-            ),
-          ),
-        ]),
-      ]),
-    );
-  }
-}
+/// Error text for a field error key.
+String? profileErrorText(AppLocalizations l, String? key) => _err(l, key);
 
 /// 9 — Partner preferences during sign-up (the fields are shared with the
 /// "Partner preferences" page in My profile).

@@ -54,6 +54,13 @@ abstract final class ApiMappers {
         underReview: j['underReview'] == true,
         online: j['online'] == true, // reciprocal; computed by the server
         activity: ActivityBucket.values.asNameMap()[j['activity']], // server sends 'today' | 'yesterday' | 'week' | 'month' | 'year'
+        regionCode: j['regionCode'] as String?,
+        languages: (j['languages'] as List? ?? const []).whereType<String>().toList(),
+        religiosity: ReligiosityApi.parse(j['religiosity']),
+        hasChildren: j['hasChildren'] as bool?,
+        wantsChildren: j['wantsChildren'] as bool?,
+        smoking: j['smoking'] as bool?,
+        willingToRelocate: j['willingToRelocate'] as bool?,
       );
 
   /// GET /me/entitlements

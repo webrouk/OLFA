@@ -7,7 +7,8 @@ import { AuditService, PrismaService, RateLimiter, SettingsService } from '../..
 import { checkOtp, generateOtp, hashOtp, newRefreshToken, OTP_POLICY, sha256, toE164 } from '../../domain/security';
 import { isValidTimeZone } from '../../domain/quota-period';
 import { restrictionDetails, restrictionOf } from '../../domain/restriction';
-import { RequestOtpDto, VerifyOtpDto } from './auth.dto';
+import { BiometricLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto';
+import { checkBiometric } from '../../domain/biometric';
 import { SMS_PROVIDER, SmsProvider } from './sms.provider';
 import { BansService } from '../integrity/integrity.module';
 import { AppLocaleCode } from '../../domain/locale';
@@ -205,7 +206,59 @@ export class AuthService {
     await this.prisma.userSession.update({ where: { id: sessionId }, data: { fcmToken } });
   }
 
-  private async openSession(userId: string, dto: VerifyOtpDto, meta: { ipHash: string; userAgent?: string }) {
+  // ───────────── Face ID / fingerprint ─────────────
+
+  /** Turns biometric sign-in on for the device of the current session; returns the device secret once. */
+  async biometricEnroll(userId: string, sessionId: string) {
+    const s = await this.prisma.userSession.findUniqueOrThrow({ where: { id: sessionId }, select: { deviceId: true } });
+    const secret = newRefreshToken();
+    await this.prisma.$transaction([
+      this.prisma.biometricCredential.updateMany({ where: { userId, deviceId: s.deviceId, revokedAt: null }, data: { revokedAt: new Date() } }),
+      this.prisma.biometricCredential.create({ data: { userId, deviceId: s.deviceId, secretHash: secret.hash } }),
+    ]);
+    await this.audit.record({ actorType: 'USER', actorId: userId, action: 'auth.biometric_on', entityType: 'user', entityId: userId });
+    return { secret: secret.token, maxIdleDays: await this.settings.get('auth.biometricMaxIdleDays', 90) };
+  }
+
+  async biometricDisable(userId: string, sessionId: string) {
+    const s = await this.prisma.userSession.findUniqueOrThrow({ where: { id: sessionId }, select: { deviceId: true } });
+    await this.prisma.biometricCredential.updateMany({ where: { userId, deviceId: s.deviceId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await this.audit.record({ actorType: 'USER', actorId: userId, action: 'auth.biometric_off', entityType: 'user', entityId: userId });
+  }
+
+  /**
+   * Signs in with the device secret the OS released after Face ID / fingerprint.
+   * The secret is replaced on every use. Anything wrong → 401 with
+   * `biometric: 'invalid'`, and the app falls back to the SMS code.
+   */
+  async biometricLogin(dto: BiometricLoginDto, meta: { ipHash: string; userAgent?: string }) {
+    const invalid = () => new AppError(ErrorCode.UNAUTHORIZED, 'Sign in with the SMS code', { biometric: 'invalid' });
+    const c = await this.prisma.biometricCredential.findUnique({ where: { secretHash: sha256(dto.secret) } });
+    if (!c) throw invalid();
+    const check = checkBiometric(c, dto.deviceId, new Date(), await this.settings.get('auth.biometricMaxIdleDays', 90));
+    if (check !== 'ok') {
+      if (check === 'idle' || check === 'other_device') await this.prisma.biometricCredential.update({ where: { id: c.id }, data: { revokedAt: new Date() } });
+      throw invalid();
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: c.userId } });
+    if (!user || user.deletedAt) throw invalid();
+    await this.bans.assertNotBanned('PHONE', user.phoneE164);
+    const restricted = await this.restrictionError(user);
+    if (restricted) throw restricted;
+    const next = newRefreshToken();
+    // Rotate only if nobody used this secret in the meantime (a copy loses the race).
+    const rotated = await this.prisma.biometricCredential.updateMany({ where: { id: c.id, secretHash: c.secretHash, revokedAt: null }, data: { secretHash: next.hash, lastUsedAt: new Date() } });
+    if (rotated.count !== 1) throw invalid();
+    if (user.deletionRequestedAt) await this.prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: null } });
+    if (user.status === 'SUSPENDED') await this.prisma.user.update({ where: { id: user.id }, data: { status: 'ACTIVE', suspendedUntil: null } });
+    const tokens = await this.openSession(user.id, dto, meta);
+    await this.audit.record({ actorType: 'USER', actorId: user.id, action: 'auth.biometric_login', entityType: 'user', entityId: user.id, ipHash: meta.ipHash });
+    const profile = await this.prisma.userProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
+    const counselor = profile ? null : await this.prisma.counselorProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
+    return { ...tokens, secret: next.token, isNewUser: false, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile || !!counselor };
+  }
+
+  private async openSession(userId: string, dto: { deviceId: string; platform: 'ios' | 'android' | 'web'; appVersion?: string }, meta: { ipHash: string; userAgent?: string }) {
     // One live session per device: signing in again on the same device replaces it.
     await this.prisma.userSession.updateMany({ where: { userId, deviceId: dto.deviceId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'replaced' } });
     const rt = newRefreshToken();

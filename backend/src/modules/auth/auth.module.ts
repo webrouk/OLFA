@@ -3,7 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ENV, Env } from '../../config/env';
 import { AllowPending, AuthUser, CurrentUser, OlfaRequest, Public, RateLimit, Req } from '../../common/http';
-import { OtpChallengeResponse, PushTokenDto, RefreshDto, RequestOtpDto, TokensResponse, VerifyOtpDto } from './auth.dto';
+import { BiometricLoginDto, OtpChallengeResponse, PushTokenDto, RefreshDto, RequestOtpDto, TokensResponse, VerifyOtpDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { LogSmsProvider, SMS_PROVIDER, TwilioSmsProvider } from './sms.provider';
 import { pickLocale } from '../../domain/locale';
@@ -60,6 +60,32 @@ export class AuthController {
   @HttpCode(204)
   async revoke(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     await this.auth.revokeSession(u.id, id);
+  }
+
+  /** Face ID / fingerprint: turn on for this device (after an SMS sign-in), sign in, turn off. */
+  @ApiBearerAuth()
+  @AllowPending()
+  @RateLimit(10, 3600)
+  @Post('biometric')
+  @HttpCode(200)
+  biometricEnroll(@CurrentUser() u: AuthUser) {
+    return this.auth.biometricEnroll(u.id, u.sessionId);
+  }
+
+  @ApiBearerAuth()
+  @AllowPending()
+  @Delete('biometric')
+  @HttpCode(204)
+  async biometricDisable(@CurrentUser() u: AuthUser) {
+    await this.auth.biometricDisable(u.id, u.sessionId);
+  }
+
+  @Public()
+  @RateLimit(20, 600)
+  @Post('biometric/login')
+  @HttpCode(200)
+  biometricLogin(@Body() dto: BiometricLoginDto, @Req() req: OlfaRequest) {
+    return this.auth.biometricLogin(dto, { ipHash: req.ipHash, userAgent: req.headers['user-agent'] });
   }
 
   @ApiBearerAuth()

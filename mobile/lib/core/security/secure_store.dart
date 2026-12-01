@@ -13,6 +13,7 @@ class SecureStore {
   static const _device = 'olfa.device';
   static const _setupDraft = 'olfa.setupDraft';
   static const _returning = 'olfa.returning';
+  static const _biometric = 'olfa.biometric';
 
   Future<String?> readAccessToken() => _s.read(key: _access);
   Future<String?> readRefreshToken() => _s.read(key: _refresh);
@@ -34,6 +35,14 @@ class SecureStore {
     await _s.delete(key: _refresh);
     await _s.delete(key: _setupDraft);
   }
+
+  /// Device secret for Face ID / fingerprint sign-in (read only after the OS
+  /// biometric check; replaced on every use; kept after sign-out so the next
+  /// sign-in can use it, removed when turned off or refused by the server).
+  Future<String?> readBiometricSecret() => _s.read(key: _biometric);
+  Future<void> writeBiometricSecret(String v) => _s.write(key: _biometric, value: v);
+  Future<void> clearBiometricSecret() => _s.delete(key: _biometric);
+  Future<bool> hasBiometricSecret() async => await _s.read(key: _biometric) != null;
 
   /// Unfinished sign-up answers (JSON), encrypted like the tokens.
   Future<String?> readSetupDraft() => _s.read(key: _setupDraft);

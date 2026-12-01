@@ -74,7 +74,7 @@ for i in user_profiles_nationality_idx user_profiles_religion_idx user_profiles_
 
 echo "ethnicity & religion reference"
 check "70 ethnicities seeded" "$(q "SELECT count(*) FROM ethnicities")" "70"
-check "13 religions, 37 sects" "$(q "SELECT (SELECT count(*) FROM religions)||','||(SELECT count(*) FROM sects)")" "13,37"
+check "22 religions, 67 sects" "$(q "SELECT (SELECT count(*) FROM religions)||','||(SELECT count(*) FROM sects)")" "22,67"
 expect_error "ethnicity needs consent" "user_profiles_ethnicity_consent" "UPDATE user_profiles SET ethnicity='arab', ethnicity_consent_at=NULL WHERE user_id='$V'"
 q "UPDATE user_profiles SET ethnicity='undisclosed', ethnicity_consent_at=NULL WHERE user_id='$V'" >/dev/null && ok "undisclosed needs no consent" || bad "undisclosed"
 expect_error "unknown ethnicity refused" "foreign key" "UPDATE user_profiles SET ethnicity='martian', ethnicity_consent_at=now() WHERE user_id='$V'"

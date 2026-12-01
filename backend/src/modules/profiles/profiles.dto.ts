@@ -47,6 +47,9 @@ export class CreateProfileDto {
   @ApiPropertyOptional({ description: 'Explicit consent to store religion (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() religionConsent?: boolean;
   @ApiPropertyOptional({ example: 'arab', description: 'Optional. Key from shared/reference/ethnicities.tsv ("undisclosed" keeps it private; null clears it)' }) @IsOptional() @IsIn(ref.ethnicities) ethnicity?: string | null;
   @ApiPropertyOptional({ description: 'Explicit consent to store ethnicity (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() ethnicityConsent?: boolean;
+  @ApiPropertyOptional({ example: 'AE-DU', description: 'First-level region (ISO 3166-2) of countryCode; null clears it' }) @IsOptional() @IsIn(ref.regions) regionCode?: string | null;
+  @ApiPropertyOptional({ type: [String], example: ['ar', 'en'], description: 'Spoken languages (ISO 639), up to 8' }) @IsOptional() @IsArray() @ArrayUnique() @ArrayMaxSize(8) @IsIn(ref.languages, { each: true }) languages?: string[];
+  @ApiPropertyOptional({ enum: ['very_practicing', 'practicing', 'moderate', 'not_practicing', 'prefer_not'], description: 'Needs the religion consent; null clears it' }) @IsOptional() @IsIn(['very_practicing', 'practicing', 'moderate', 'not_practicing', 'prefer_not']) religiosity?: string | null;
   @ApiProperty() @IsString() @MinLength(20) @MaxLength(500) @Matches(NO_CONTACT, { message: 'contact details are not allowed in bio' }) bio: string;
   @ApiProperty({ type: [String], example: ['reading', 'travel'] })
   @IsArray() @ArrayUnique() @ArrayMaxSize(8) @IsString({ each: true }) interests: string[];

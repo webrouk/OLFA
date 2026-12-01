@@ -16,6 +16,9 @@ import { MatchingService } from './matching.service';
 
 import ref from '../../reference/reference.json';
 
+const RELIGIOSITY = ['very_practicing', 'practicing', 'moderate', 'not_practicing'];
+const OCC_CATS = Object.fromEntries(Object.values(ref.occupationCategories as Record<string, string>).map((c) => [c, true]));
+
 const csv = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',').filter(Boolean) : value);
 
 class DiscoveryQuery {
@@ -36,6 +39,10 @@ class DiscoveryQuery {
   @ApiPropertyOptional({ description: 'comma-separated religion keys (all plans)' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(ref.religions, { each: true }) religions?: string[];
   @ApiPropertyOptional({ description: 'comma-separated "religion.sect" keys; must belong to the chosen religions' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(71, { each: true }) sects?: string[];
   @ApiPropertyOptional({ description: 'comma-separated ethnicity keys (all plans); members who did not share theirs are left out only when this is set' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsIn(ref.ethnicities, { each: true }) ethnicities?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated ISO 3166-2 region codes (all plans); must be in the searched country' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsIn(ref.regions, { each: true }) regions?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated spoken-language codes (all plans): speaks at least one' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(ref.languages, { each: true }) languages?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated religiosity levels (all plans)', enum: RELIGIOSITY, isArray: true }) @IsOptional() @Transform(csv) @IsArray() @IsIn(RELIGIOSITY, { each: true }) religiosity?: string[];
+  @ApiPropertyOptional({ description: 'paid · comma-separated occupation category keys' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(Object.keys(OCC_CATS), { each: true }) occupationCategories?: string[];
   @ApiPropertyOptional({ enum: ['nearest', 'best'], description: 'nearest (default): closest first, then own country' }) @IsOptional() @IsIn(['nearest', 'best']) sort?: 'nearest' | 'best';
   @ApiPropertyOptional({ description: 'paid' }) @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100) minCompatibility?: number;
 }

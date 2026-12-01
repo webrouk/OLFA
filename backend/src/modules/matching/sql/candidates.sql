@@ -11,9 +11,11 @@
 -- recent activity; branch C adds members boosted right now (see
 -- domain/boosts.ts). Per-row checks live in olfa_candidate_ok() (inlined).
 -- The searcher's filters (nationality, religion/sect, ethnicity, marital status,
--- education, occupation, city, height/weight, interests) are applied here,
+-- education, occupation and its category, city, region, spoken languages,
+-- religiosity, height/weight, interests) are applied here,
 -- BEFORE the pool limit, so a narrow filter still finds every matching account
--- (gender-led indexes: user_profiles_{nationality,religion,ethnicity,marital,occupation}_idx).
+-- (gender-led indexes: user_profiles_{nationality,religion,ethnicity,marital,occupation,region,religiosity}_idx;
+-- GIN user_profiles_languages_idx).
 -- New accounts awaiting review are included (flagged by the API, no photos/bio).
 WITH a AS (
   SELECT u.id, u.last_active_at,
@@ -36,6 +38,11 @@ WITH a AS (
     AND ($12::jsonb->>'occupation' IS NULL OR p.occupation = $12::jsonb->>'occupation')
     AND ($12::jsonb->>'city' IS NULL OR lower(btrim(p.city)) = lower(btrim($12::jsonb->>'city')))
     AND ($12::jsonb->'ethnicities' IS NULL OR p.ethnicity = ANY (olfa_jsonb_text_array($12::jsonb->'ethnicities')))
+    AND ($12::jsonb->'regions' IS NULL OR p.region_code = ANY (olfa_jsonb_text_array($12::jsonb->'regions')))
+    AND ($12::jsonb->'languages' IS NULL OR p.languages && olfa_jsonb_text_array($12::jsonb->'languages'))
+    AND ($12::jsonb->'religiosity' IS NULL OR p.religiosity = ANY (olfa_jsonb_text_array($12::jsonb->'religiosity')))
+    AND ($12::jsonb->'occupationCategories' IS NULL OR EXISTS (
+          SELECT 1 FROM occupations o WHERE o.key = p.occupation AND o.category_key = ANY (olfa_jsonb_text_array($12::jsonb->'occupationCategories'))))
     AND ($12::jsonb->'religions' IS NULL OR p.religion = ANY (olfa_jsonb_text_array($12::jsonb->'religions')))
     AND ($12::jsonb->'sects' IS NULL OR olfa_religion_accepted(olfa_jsonb_text_array(COALESCE($12::jsonb->'religions', '[]')),
                                                                 olfa_jsonb_text_array($12::jsonb->'sects'), p.religion, p.sect))
@@ -68,6 +75,11 @@ WITH a AS (
     AND ($12::jsonb->>'occupation' IS NULL OR p.occupation = $12::jsonb->>'occupation')
     AND ($12::jsonb->>'city' IS NULL OR lower(btrim(p.city)) = lower(btrim($12::jsonb->>'city')))
     AND ($12::jsonb->'ethnicities' IS NULL OR p.ethnicity = ANY (olfa_jsonb_text_array($12::jsonb->'ethnicities')))
+    AND ($12::jsonb->'regions' IS NULL OR p.region_code = ANY (olfa_jsonb_text_array($12::jsonb->'regions')))
+    AND ($12::jsonb->'languages' IS NULL OR p.languages && olfa_jsonb_text_array($12::jsonb->'languages'))
+    AND ($12::jsonb->'religiosity' IS NULL OR p.religiosity = ANY (olfa_jsonb_text_array($12::jsonb->'religiosity')))
+    AND ($12::jsonb->'occupationCategories' IS NULL OR EXISTS (
+          SELECT 1 FROM occupations o WHERE o.key = p.occupation AND o.category_key = ANY (olfa_jsonb_text_array($12::jsonb->'occupationCategories'))))
     AND ($12::jsonb->'religions' IS NULL OR p.religion = ANY (olfa_jsonb_text_array($12::jsonb->'religions')))
     AND ($12::jsonb->'sects' IS NULL OR olfa_religion_accepted(olfa_jsonb_text_array(COALESCE($12::jsonb->'religions', '[]')),
                                                                 olfa_jsonb_text_array($12::jsonb->'sects'), p.religion, p.sect))
@@ -105,6 +117,11 @@ WITH a AS (
     AND ($12::jsonb->>'occupation' IS NULL OR p.occupation = $12::jsonb->>'occupation')
     AND ($12::jsonb->>'city' IS NULL OR lower(btrim(p.city)) = lower(btrim($12::jsonb->>'city')))
     AND ($12::jsonb->'ethnicities' IS NULL OR p.ethnicity = ANY (olfa_jsonb_text_array($12::jsonb->'ethnicities')))
+    AND ($12::jsonb->'regions' IS NULL OR p.region_code = ANY (olfa_jsonb_text_array($12::jsonb->'regions')))
+    AND ($12::jsonb->'languages' IS NULL OR p.languages && olfa_jsonb_text_array($12::jsonb->'languages'))
+    AND ($12::jsonb->'religiosity' IS NULL OR p.religiosity = ANY (olfa_jsonb_text_array($12::jsonb->'religiosity')))
+    AND ($12::jsonb->'occupationCategories' IS NULL OR EXISTS (
+          SELECT 1 FROM occupations o WHERE o.key = p.occupation AND o.category_key = ANY (olfa_jsonb_text_array($12::jsonb->'occupationCategories'))))
     AND ($12::jsonb->'religions' IS NULL OR p.religion = ANY (olfa_jsonb_text_array($12::jsonb->'religions')))
     AND ($12::jsonb->'sects' IS NULL OR olfa_religion_accepted(olfa_jsonb_text_array(COALESCE($12::jsonb->'religions', '[]')),
                                                                 olfa_jsonb_text_array($12::jsonb->'sects'), p.religion, p.sect))

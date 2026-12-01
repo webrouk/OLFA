@@ -110,6 +110,20 @@ class ProfilePhoto {
       );
 }
 
+/// How a member describes their religious practice (stored with the religion consent).
+enum Religiosity { veryPracticing, practicing, moderate, notPracticing, preferNot }
+
+extension ReligiosityApi on Religiosity {
+  String get api => switch (this) {
+        Religiosity.veryPracticing => 'very_practicing',
+        Religiosity.practicing => 'practicing',
+        Religiosity.moderate => 'moderate',
+        Religiosity.notPracticing => 'not_practicing',
+        Religiosity.preferNot => 'prefer_not',
+      };
+  static Religiosity? parse(Object? v) => Religiosity.values.where((r) => r.api == v).firstOrNull;
+}
+
 class UserProfile {
   const UserProfile({
     required this.id,
@@ -143,7 +157,29 @@ class UserProfile {
     this.sect,
     this.ethnicity,
     this.managedBy,
+    this.regionCode,
+    this.languages = const [],
+    this.religiosity,
+    this.hasChildren,
+    this.wantsChildren,
+    this.smoking,
+    this.willingToRelocate,
   });
+
+  /// First-level region (ISO 3166-2, e.g. AE-DU); hidden with the city.
+  final String? regionCode;
+
+  /// Spoken languages (ISO 639 codes).
+  final List<String> languages;
+
+  /// Religious practice; null = not shared.
+  final Religiosity? religiosity;
+
+  /// Family and lifestyle (null = not answered).
+  final bool? hasChildren;
+  final bool? wantsChildren;
+  final bool? smoking;
+  final bool? willingToRelocate;
 
   /// Key from shared/reference/ethnicities.tsv; null when not shared.
   final String? ethnicity;
@@ -488,9 +524,25 @@ class DiscoverFilters {
     this.sects = const {},
     this.ethnicities = const {},
     this.sort = DiscoverySort.nearest,
+    this.regions = const {},
+    this.languages = const {},
+    this.religiosity = const {},
+    this.occupationCategories = const {},
   });
 
   final DiscoverySort sort;
+
+  /// Free: regions of the searched country (ISO 3166-2).
+  final Set<String> regions;
+
+  /// Free: speaks at least one of these languages.
+  final Set<String> languages;
+
+  /// Free: religious practice (only members who shared theirs).
+  final Set<Religiosity> religiosity;
+
+  /// Paid: fields of work (occupation categories).
+  final Set<String> occupationCategories;
 
   /// Free for every plan; never part of the compatibility score. Members who
   /// did not share theirs are left out only when this is set.
@@ -535,6 +587,10 @@ class DiscoverFilters {
       religions.isNotEmpty || sects.isNotEmpty,
       ethnicities.isNotEmpty,
       sort != d.sort,
+      regions.isNotEmpty,
+      languages.isNotEmpty,
+      religiosity.isNotEmpty,
+      occupationCategories.isNotEmpty,
     ].where((x) => x).length;
   }
 
@@ -544,6 +600,7 @@ class DiscoverFilters {
       educations.isNotEmpty ||
       profession.isNotEmpty ||
       minCompatibility != null ||
+      occupationCategories.isNotEmpty ||
       interests.length > 1 ||
       interests.any((k) => interestByKey(k)?.basic == false);
 
@@ -565,6 +622,10 @@ class DiscoverFilters {
     Set<String>? sects,
     Set<String>? ethnicities,
     DiscoverySort? sort,
+    Set<String>? regions,
+    Set<String>? languages,
+    Set<Religiosity>? religiosity,
+    Set<String>? occupationCategories,
   }) =>
       DiscoverFilters(
         scope: scope ?? this.scope,
@@ -584,6 +645,11 @@ class DiscoverFilters {
         sects: sects ?? this.sects,
         ethnicities: ethnicities ?? this.ethnicities,
         sort: sort ?? this.sort,
+        // regions belong to one country: a new country drops them
+        regions: regions ?? (countryIso != null && countryIso() != this.countryIso ? const {} : this.regions),
+        languages: languages ?? this.languages,
+        religiosity: religiosity ?? this.religiosity,
+        occupationCategories: occupationCategories ?? this.occupationCategories,
       );
 
   /// Same search: applying unchanged filters must not reload Explore.
@@ -593,12 +659,14 @@ class DiscoverFilters {
       o.scope == scope && o.nationality == nationality && o.ageMin == ageMin && o.ageMax == ageMax && o.countryIso == countryIso &&
       o.city == city && o.profession == profession && o.minCompatibility == minCompatibility && o.height == height && o.weight == weight &&
       o.sort == sort && _sameSet(o.interests, interests) && _sameSet(o.maritalStatuses, maritalStatuses) && _sameSet(o.educations, educations) &&
-      _sameSet(o.religions, religions) && _sameSet(o.sects, sects) && _sameSet(o.ethnicities, ethnicities);
+      _sameSet(o.religions, religions) && _sameSet(o.sects, sects) && _sameSet(o.ethnicities, ethnicities) &&
+      _sameSet(o.regions, regions) && _sameSet(o.languages, languages) && _sameSet(o.religiosity, religiosity) && _sameSet(o.occupationCategories, occupationCategories);
 
   @override
   int get hashCode => Object.hash(scope, nationality, ageMin, ageMax, countryIso, city, profession, minCompatibility, height, weight, sort,
       Object.hashAllUnordered(interests), Object.hashAllUnordered(maritalStatuses), Object.hashAllUnordered(educations),
-      Object.hashAllUnordered(religions), Object.hashAllUnordered(sects), Object.hashAllUnordered(ethnicities));
+      Object.hashAllUnordered(religions), Object.hashAllUnordered(sects), Object.hashAllUnordered(ethnicities),
+      Object.hash(Object.hashAllUnordered(regions), Object.hashAllUnordered(languages), Object.hashAllUnordered(religiosity), Object.hashAllUnordered(occupationCategories)));
 
   static bool _sameSet<T>(Set<T> a, Set<T> b) => a.length == b.length && a.containsAll(b);
 

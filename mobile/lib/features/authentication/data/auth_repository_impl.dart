@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/errors/failure.dart';
 import '../../../core/network/api_errors.dart';
 import '../../../core/security/secure_store.dart';
 import '../../../shared/models/models.dart';
@@ -70,6 +71,51 @@ class ApiAuthRepository implements AuthRepository {
       await _store.clear();
     }
   }
+
+  @override
+  Future<void> enableBiometric() => guard(() async {
+        final r = await _api.dio.post<Map<String, dynamic>>('/auth/biometric');
+        await _store.writeBiometricSecret(r.data!['secret'] as String);
+      });
+
+  @override
+  Future<void> disableBiometric() async {
+    try {
+      await guard(() => _api.dio.delete<void>('/auth/biometric'));
+    } finally {
+      await _store.clearBiometricSecret();
+    }
+  }
+
+  @override
+  Future<bool> isBiometricEnabled() => _store.hasBiometricSecret();
+
+  @override
+  Future<AuthResult> biometricLogin() async {
+    final secret = await _store.readBiometricSecret();
+    if (secret == null) throw const UnauthorizedFailure();
+    try {
+      return await guard(() async {
+        final r = await _api.dio.post<Map<String, dynamic>>(
+          '/auth/biometric/login',
+          data: {'deviceId': await _store.deviceId(), 'secret': secret, 'platform': Platform.isIOS ? 'ios' : 'android'},
+          options: ApiClient.public(),
+        );
+        final d = r.data!;
+        await _store.saveTokens(access: d['accessToken'] as String, refresh: d['refreshToken'] as String);
+        await _store.writeBiometricSecret(d['secret'] as String); // rotated on every use
+        return AuthResult(
+          isNewUser: false,
+          accountStatus: d['accountStatus'] as String,
+          profileComplete: d['profileComplete'] as bool,
+          accountType: AccountType.fromApi(d['accountType'] as String?),
+        );
+      });
+    } on UnauthorizedFailure {
+      await _store.clearBiometricSecret(); // expired, turned off elsewhere, or another device
+      rethrow;
+    }
+  }
 }
 
 class DemoAuthRepository implements AuthRepository {
@@ -90,6 +136,24 @@ class DemoAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  // Demo: the secret lives in memory only, like the rest of the demo account.
+  bool _bio = false;
+
+  @override
+  Future<void> enableBiometric() async => _bio = true;
+
+  @override
+  Future<void> disableBiometric() async => _bio = false;
+
+  @override
+  Future<bool> isBiometricEnabled() async => _bio;
+
+  @override
+  Future<AuthResult> biometricLogin() async {
+    if (!_bio) throw const UnauthorizedFailure();
+    return const AuthResult(isNewUser: false, accountStatus: 'ACTIVE', profileComplete: true, accountType: AccountType.member);
+  }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(

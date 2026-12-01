@@ -35,6 +35,10 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
           if (f.religions.isNotEmpty) 'religions': f.religions.join(','),
           if (f.sects.isNotEmpty) 'sects': f.sects.join(','),
           if (f.ethnicities.isNotEmpty) 'ethnicities': f.ethnicities.join(','),
+          if (f.regions.isNotEmpty) 'regions': f.regions.join(','),
+          if (f.languages.isNotEmpty) 'languages': f.languages.join(','),
+          if (f.religiosity.isNotEmpty) 'religiosity': f.religiosity.map((r) => r.api).join(','),
+          if (f.occupationCategories.isNotEmpty) 'occupationCategories': f.occupationCategories.join(','),
         };
         final r = await _api.dio.get<Map<String, dynamic>>('/discovery', queryParameters: q);
         final list = (r.data!['items'] as List).map((j) => ApiMappers.profile(Map<String, dynamic>.from(j as Map))).toList();

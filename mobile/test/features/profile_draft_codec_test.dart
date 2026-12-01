@@ -56,4 +56,25 @@ void main() {
     expect(const DiscoverFilters(ageMin: 25, city: 'Dubai', interests: {'reading'}).activeCount, 3);
     expect(const DiscoverFilters(height: (160, 180), religions: {'islam'}, sects: {'islam.sunni'}).activeCount, 2);
   });
+
+  test('profile structure survives save/restore; moving country drops the region', () {
+    final d = const ProfileDraft().copyWith(
+      countryIso: 'AE',
+      regionCode: () => 'AE-DU',
+      languages: {'ar', 'en'},
+      religion: () => 'islam',
+      religiosity: () => Religiosity.practicing,
+      hasChildren: () => false,
+      smoking: () => false,
+    );
+    final back = ProfileDraftCodec.decode(ProfileDraftCodec.encode(d))!;
+    expect(back.regionCode, 'AE-DU');
+    expect(back.languages, {'ar', 'en'});
+    expect(back.religiosity, Religiosity.practicing);
+    expect(back.hasChildren, isFalse);
+    expect(back.withCountry('SA').regionCode, isNull);
+    expect(back.withCountry('AE').regionCode, 'AE-DU');
+    // keeping the religion private withdraws the practice level
+    expect(back.withReligion('undisclosed').religiosity, isNull);
+  });
 }

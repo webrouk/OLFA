@@ -214,6 +214,10 @@ class DemoBackend {
             .where((p) => f.weight == null || (p.weightKg != null && p.weightKg! >= f.weight!.$1 && p.weightKg! <= f.weight!.$2))
             .where((p) => religionAccepted(f.religions, f.sects, p.religion, p.sect))
             .where((p) => f.ethnicities.isEmpty || (p.ethnicity != null && f.ethnicities.contains(p.ethnicity)))
+            .where((p) => f.regions.isEmpty || f.regions.contains(p.regionCode))
+            .where((p) => f.languages.isEmpty || p.languages.any(f.languages.contains))
+            .where((p) => f.religiosity.isEmpty || f.religiosity.contains(p.religiosity))
+            .where((p) => f.occupationCategories.isEmpty || f.occupationCategories.contains(occupationByKey(p.occupation)?.category))
             .toList()
           // nearest first (unknown distance last), or best compatibility first
           ..sort((a, b) => f.sort == DiscoverySort.best
@@ -1390,6 +1394,14 @@ class DemoBackend {
       // reciprocal, like the server: hiding your own status hides everyone's from you
       online: privacy.showOnline && (id == 'd1' || id == 'd5'),
       // demo sample: how recently each person was active (hidden when you hide yours)
+      // demo sample structure: region of the city, languages, practice, family & lifestyle
+      regionCode: const {'d1': 'AE-DU', 'd2': 'SA-01', 'd3': 'EG-C', 'd4': 'JO-AM', 'd9': 'KW-KU', 'd5': 'AE-AZ', 'd6': 'SA-02', 'd7': 'QA-DA', 'd8': 'KW-KU', 'me': 'AE-DU'}[id],
+      languages: const {'d1': ['ar', 'en'], 'd2': ['ar', 'en'], 'd3': ['ar', 'en', 'fr'], 'd4': ['ar', 'en'], 'd9': ['ar'], 'd5': ['ar', 'en'], 'd6': ['ar'], 'd7': ['ar', 'en', 'fr'], 'd8': ['ar', 'fa', 'en']}[id] ?? const ['ar'],
+      religiosity: const {'d1': Religiosity.practicing, 'd2': Religiosity.veryPracticing, 'd3': Religiosity.moderate, 'd4': Religiosity.practicing, 'd5': Religiosity.practicing, 'd6': Religiosity.veryPracticing, 'd7': Religiosity.moderate}[id],
+      hasChildren: id == 'd4' || id == 'd7',
+      wantsChildren: id == 'd8' ? null : true,
+      smoking: id == 'd8' ? null : false,
+      willingToRelocate: const {'d1': true, 'd3': true, 'd5': true, 'd7': false}[id],
       activity: !privacy.showOnline ? null : const {'d1': ActivityBucket.today, 'd2': ActivityBucket.yesterday, 'd3': ActivityBucket.week, 'd4': ActivityBucket.today, 'd5': ActivityBucket.today, 'd6': ActivityBucket.month, 'd7': ActivityBucket.week, 'd8': ActivityBucket.year}[id],
     );
   }

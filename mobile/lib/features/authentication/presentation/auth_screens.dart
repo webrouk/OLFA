@@ -12,7 +12,10 @@ import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../profile/application/profile_controllers.dart';
+import '../../../core/security/biometric_gateway.dart';
 import '../application/auth_controller.dart';
+import '../data/auth_repository_impl.dart';
+import '../domain/auth_repository.dart';
 
 /// 4 — Mobile number: sign up (new account) or sign in (existing account).
 /// Both send a one-time SMS code; there is no password.
@@ -72,6 +75,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
       ),
       children: [
         PageHeading(signIn ? l.signInTitle : l.signUpTitle, body: signIn ? l.signInBody : l.signUpBody),
+        if (signIn) const BiometricSignInButton(),
         PhoneInput(
           label: l.mobileNumberLabel,
           pickerTitle: l.chooseCountry,
@@ -120,6 +124,78 @@ class _Points extends StatelessWidget {
   }
 }
 
+/// Where a signed-in member with a complete profile lands.
+void goAfterSignIn(BuildContext context, AuthResult r) {
+  final pro = r.accountType?.isProfessional ?? false;
+  context.go(r.accountStatus == 'ACTIVE' ? (pro ? Routes.counselorDesk : Routes.discover) : Routes.verification);
+}
+
+String biometricName(AppLocalizations l, BiometricKind k) => switch (k) {
+      BiometricKind.face => l.faceId,
+      BiometricKind.fingerprint => l.fingerprint,
+      _ => l.biometrics,
+    };
+
+/// After an SMS sign-in on a device with Face ID / fingerprint: offer quick sign-in once.
+Future<void> offerBiometricSignIn(BuildContext context, WidgetRef ref) async {
+  final st = await ref.read(biometricStatusProvider.future);
+  if (st.kind == BiometricKind.none || st.enabled || !context.mounted) return;
+  final l = AppLocalizations.of(context);
+  final name = biometricName(l, st.kind);
+  final yes = await showConfirmation(context, title: l.bioOfferTitle(name), body: l.bioOfferBody, confirmLabel: l.bioTurnOn(name), icon: st.kind == BiometricKind.face ? Icons.face_retouching_natural_rounded : Icons.fingerprint_rounded);
+  if (!yes || !context.mounted) return;
+  // confirm it is really them before keeping the secret
+  if (!await ref.read(biometricGatewayProvider).authenticate(l.bioReason)) return;
+  try {
+    await ref.read(authRepositoryProvider).enableBiometric();
+    ref.invalidate(biometricStatusProvider);
+    if (context.mounted) showToast(context, l.bioOn(name));
+  } catch (e) {
+    if (context.mounted) showToast(context, failureMessage(context, e));
+  }
+}
+
+/// "Sign in with Face ID" on the sign-in page, when this device has it on.
+class BiometricSignInButton extends ConsumerWidget {
+  const BiometricSignInButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final st = ref.watch(biometricStatusProvider).valueOrNull;
+    if (st == null || !st.enabled) return const SizedBox.shrink();
+    final busy = ref.watch(authControllerProvider.select((s) => s.busy));
+    final name = biometricName(l, st.kind);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SecondaryButton(
+          label: l.signInWith(name),
+          icon: st.kind == BiometricKind.face ? Icons.face_retouching_natural_rounded : Icons.fingerprint_rounded,
+          onPressed: busy
+              ? null
+              : () async {
+                  final ok = await ref.read(authControllerProvider.notifier).signInWithBiometrics(l.bioReason);
+                  if (!context.mounted) return;
+                  final s = ref.read(authControllerProvider);
+                  if (ok && s.result != null) {
+                    goAfterSignIn(context, s.result!);
+                  } else if (s.failure is UnauthorizedFailure) {
+                    showToast(context, l.bioExpired);
+                  }
+                },
+        ),
+        const SizedBox(height: 14),
+        Row(children: [
+          const Expanded(child: Divider(color: OlfaColors.gray)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(l.orUseCode, style: context.type.caption)),
+          const Expanded(child: Divider(color: OlfaColors.gray)),
+        ]),
+      ]),
+    );
+  }
+}
+
 /// 5 — OTP verification
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key});
@@ -152,8 +228,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     // Returning users skip setup; new users continue to age confirmation.
     if (r != null && r.profileComplete) {
       if (ref.read(authControllerProvider).signIn == false) showToast(context, AppLocalizations.of(context).welcomeBackExisting);
-      final pro = r.accountType?.isProfessional ?? false;
-      context.go(r.accountStatus == 'ACTIVE' ? (pro ? Routes.counselorDesk : Routes.discover) : Routes.verification);
+      await offerBiometricSignIn(context, ref);
+      if (mounted) goAfterSignIn(context, r);
     } else {
       // A sign-in with a number that has no account yet becomes a sign-up.
       if (ref.read(authControllerProvider).signIn) showToast(context, AppLocalizations.of(context).signInNewNumber);

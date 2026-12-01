@@ -396,6 +396,7 @@ export class AdminService {
           : { status: 'SUSPENDED', suspendedUntil: until, restrictionReason: dto.reason, restrictedAt: now },
       });
       await tx.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokedReason: `admin_${dto.action}` } });
+      await tx.biometricCredential.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
       await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: `user.${dto.action}`, entityType: 'user', entityId: userId, reason: dto.reason, before, after: { until: until?.toISOString() ?? null } }, tx);
     });
     return { userId, status: dto.action === 'ban' ? 'BANNED' : 'SUSPENDED', until: until?.toISOString() ?? null };
