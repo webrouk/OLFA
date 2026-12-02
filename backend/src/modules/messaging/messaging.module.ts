@@ -198,7 +198,7 @@ export class MessagingService {
         },
         members: { where: { userId }, select: { lastReadAt: true } },
         lastSeq: true,
-        messages: { where: { deletedAt: null }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true } },
+        messages: { where: { deletedAt: null }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true, receipts: { select: { userId: true, deliveredAt: true, readAt: true } } } },
       },
     });
     const byId = new Map(convs.map((c) => [c.id, c]));
@@ -211,7 +211,24 @@ export class MessagingService {
         AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       GROUP BY m.conversation_id`;
     const unreadOf = new Map(unreadRows.map((r) => [r.conversation_id, r.n]));
-    const last = (c: (typeof convs)[number]) => (c.messages[0] ? { ...c.messages[0], mine: c.messages[0].senderId === userId } : null);
+    // My last message's ticks in the list (sent · delivered · read); "read" only
+    // when both people keep read receipts on (the same rule as in the thread).
+    const peerIds = [...new Set(convs.flatMap((c) => (c.match ? [c.match.userAId === userId ? c.match.userB.id : c.match.userA.id] : [])))];
+    const peerPrivacy = new Map((await this.prisma.userPrivacySettings.findMany({ where: { userId: { in: peerIds } } })).map((p) => [p.userId, privacyOf(p)]));
+    const last = (c: (typeof convs)[number]) => {
+      const m = c.messages[0];
+      if (!m) return null;
+      const { receipts, ...rest } = m;
+      const mine = m.senderId === userId;
+      let status: 'SENT' | 'DELIVERED' | 'READ' | null = null;
+      if (mine) {
+        const others = receipts.filter((r) => r.userId !== userId);
+        const peerId = c.match ? (c.match.userAId === userId ? c.match.userB.id : c.match.userA.id) : null;
+        const showRead = peerId ? readReceiptsVisible(viewer, peerPrivacy.get(peerId) ?? privacyOf(null)) : true;
+        status = others.length && others.every((r) => r.readAt) && showRead ? 'READ' : others.length && others.every((r) => r.deliveredAt) ? 'DELIVERED' : 'SENT';
+      }
+      return { ...rest, mine, status };
+    };
     const out = await Promise.all(
       rows.map(async (r) => {
         const base = { id: r.conversation_id, section: r.section, locked: r.locked, expiresAt: r.expires_at, expiringSoon: r.warn, folder: r.folder };

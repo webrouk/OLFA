@@ -428,6 +428,7 @@ class DemoBackend {
       lastMessage: msgs.isEmpty ? null : msgs.last.body,
       lastMessageKind: msgs.isEmpty ? MessageKind.text : msgs.last.kind,
       lastFromMe: msgs.isNotEmpty && msgs.last.fromMe,
+      lastStatus: msgs.isNotEmpty && msgs.last.fromMe ? msgs.last.status : null,
       lastAt: msgs.isEmpty ? m.createdAt : msgs.last.sentAt,
       unread: msgs.where((x) => !x.fromMe && x.status != MessageStatus.read).length,
       expiresAt: exp,
@@ -460,6 +461,7 @@ class DemoBackend {
         lastMessage: msgs.isEmpty ? null : msgs.last.body,
         lastMessageKind: msgs.isEmpty ? MessageKind.text : msgs.last.kind,
         lastFromMe: msgs.isNotEmpty && msgs.last.fromMe,
+        lastStatus: msgs.isNotEmpty && msgs.last.fromMe ? msgs.last.status : null,
         lastAt: msgs.isEmpty ? k.createdAt : msgs.last.sentAt,
         unread: msgs.where((x) => !x.fromMe && x.status != MessageStatus.read).length,
       ));

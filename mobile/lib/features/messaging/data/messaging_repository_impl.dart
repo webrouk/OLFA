@@ -370,6 +370,14 @@ class ConversationIndexController extends AsyncNotifier<ConversationIndex> {
       final list = [...cur.visible]..[i] = updated;
       state = AsyncData(ConversationIndex(visible: list..sort(byLatestActivity), locked: cur.locked, visibleLimit: cur.visibleLimit));
       _scheduleReconcile(const Duration(seconds: 3));
+    } else if (e.readUpTo != null || e.readClientId != null || e.deliveredUpTo != null) {
+      // the other person received / read: my last message's ticks in the list
+      final read = e.readUpTo != null || e.readClientId != null;
+      state = AsyncData(ConversationIndex(
+        visible: [for (final c in cur.visible) c.id == e.conversationId ? c.withLastStatus(read ? MessageStatus.read : MessageStatus.delivered) : c],
+        locked: cur.locked,
+        visibleLimit: cur.visibleLimit,
+      ));
     } else if (e.readByMe) {
       state = AsyncData(ConversationIndex(
         visible: [for (final c in cur.visible) c.id == e.conversationId ? c.withUnread(0) : c],
@@ -393,6 +401,40 @@ class ConversationIndexController extends AsyncNotifier<ConversationIndex> {
 }
 
 final conversationIndexProvider = AsyncNotifierProvider<ConversationIndexController, ConversationIndex>(ConversationIndexController.new);
+
+/// Conversations where the other person is typing right now — the list shows
+/// "typing…" in place of the preview. Each entry clears itself after 8 s if the
+/// "stopped" event is lost, and at once when their message arrives.
+class TypingConversations extends Notifier<Set<String>> {
+  final _timers = <String, Timer>{};
+
+  @override
+  Set<String> build() {
+    final sub = ref.watch(messagingRepositoryProvider).events().listen((e) {
+      if (e.typing != null) {
+        _set(e.conversationId, e.typing!);
+      } else if (e.message != null && !e.message!.fromMe) {
+        _set(e.conversationId, false);
+      }
+    });
+    ref.onDispose(() {
+      sub.cancel();
+      for (final t in _timers.values) {
+        t.cancel();
+      }
+    });
+    return const {};
+  }
+
+  void _set(String id, bool on) {
+    _timers.remove(id)?.cancel();
+    if (on) _timers[id] = Timer(const Duration(seconds: 8), () => _set(id, false));
+    if (on == state.contains(id)) return;
+    state = on ? {...state, id} : ({...state}..remove(id));
+  }
+}
+
+final typingConversationsProvider = NotifierProvider<TypingConversations, Set<String>>(TypingConversations.new);
 
 /// The conversation on screen right now (its new messages are not "unread").
 final openConversationProvider = StateProvider<String?>((_) => null);

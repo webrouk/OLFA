@@ -292,6 +292,7 @@ abstract final class ApiMappers {
       lastMessage: last?['body'] as String?,
       lastMessageKind: switch (last?['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
       lastFromMe: last?['mine'] == true,
+      lastStatus: last?['mine'] == true ? switch (last?['status']) { 'READ' => MessageStatus.read, 'DELIVERED' => MessageStatus.delivered, _ => MessageStatus.sent } : null,
       lastAt: _date(j['lastMessageAt']),
       unread: (j['unread'] as num?)?.toInt() ?? 0,
       expiresAt: _date(j['expiresAt']),

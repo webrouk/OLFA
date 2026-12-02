@@ -38,6 +38,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   bool _showJump = false;
   late final ScreenGuard _guard = ref.read(screenGuardProvider);
+
+  /// How many of their messages were unread when the chat opened: a
+  /// "New messages" line sits above the first of them (until I send).
+  late int _unreadAtOpen = ref.read(conversationIndexProvider).valueOrNull?.visible.where((c) => c.id == widget.conversationId).firstOrNull?.unread ?? 0;
+
+  /// Their messages that arrived while I was scrolled up (shown on the jump button).
+  int _newBelow = 0;
   StreamSubscription<void>? _shots;
 
   @override
@@ -52,6 +59,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       // reverse: true → offset 0 is the newest message.
       final far = _scroll.offset > 400;
       if (far != _showJump) setState(() => _showJump = far);
+      if (_scroll.offset < 40 && _newBelow > 0) setState(() => _newBelow = 0);
       // back at the newest messages: drop pages scrolled through long ago (memory stays flat)
       if (_scroll.offset < 80) ref.read(chatControllerProvider(widget.conversationId).notifier).trimToRecent();
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 200) {
@@ -68,6 +76,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
+  /// Index (newest = 0) of the oldest of their messages that were unread at open.
+  int _firstUnreadIndex(List<ChatMessage> newestFirst) {
+    var seen = 0;
+    for (var i = 0; i < newestFirst.length; i++) {
+      if (newestFirst[i].fromMe) continue;
+      seen++;
+      if (seen == _unreadAtOpen) return i;
+    }
+    return -1;
+  }
+
   void _reply(ChatMessage m) {
     if (m.isPending || m.kind == MessageKind.compat) return;
     HapticFeedback.selectionClick();
@@ -75,6 +94,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _jumpToLatest() {
+    if (_newBelow > 0) setState(() => _newBelow = 0);
     if (!_scroll.hasClients) return;
     _scroll.animateTo(0, duration: motion(context, const Duration(milliseconds: 250)), curve: Curves.easeOut);
   }
@@ -158,6 +178,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final conv = ref.watch(conversationProvider(widget.conversationId)).valueOrNull ??
         ref.watch(conversationIndexProvider.select((v) => v.valueOrNull?.visible.where((c) => c.id == widget.conversationId).firstOrNull));
     final chat = ref.watch(chatControllerProvider(widget.conversationId));
+    ref.listen(chatControllerProvider(widget.conversationId), (prev, next) {
+      final a = prev?.valueOrNull?.messages, b = next.valueOrNull?.messages;
+      if (a == null || b == null || b.length <= a.length || b.isEmpty) return;
+      final last = b.last;
+      if (last.fromMe) {
+        if (_unreadAtOpen > 0) setState(() => _unreadAtOpen = 0); // I answered: the "new" line has served
+      } else if (a.isNotEmpty && last.clientId != a.last.clientId && _showJump) {
+        setState(() => _newBelow++);
+      }
+    });
     final online = ref.watch(connectionProvider);
     final typing = chat.valueOrNull?.peerTyping ?? false;
 
@@ -195,7 +225,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ? l.typing
                                 : conv.isConsultation
                                     ? l.consultationTag
-                                    : ((conv.peer?.online ?? false) ? l.onlineNow : l.matchedRecently),
+                                    : (conv.peer?.online ?? false)
+                                        ? l.onlineNow
+                                        : switch (conv.peer?.activity) {
+                                            ActivityBucket.today => l.activeToday,
+                                            ActivityBucket.yesterday => l.activeYesterday,
+                                            ActivityBucket.week => l.activeThisWeek,
+                                            ActivityBucket.month => l.activeThisMonth,
+                                            ActivityBucket.year => l.activeThisYear,
+                                            null => l.matchedRecently,
+                                          },
                         style: t.caption.copyWith(color: typing ? OlfaColors.primary : null),
                       ),
                     ]),
@@ -252,20 +291,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         }
                         final m = items[idx];
                         final older = idx + 1 < items.length ? items[idx + 1] : null;
+                        final newer = idx > 0 ? items[idx - 1] : null;
                         final newDay = older == null || !DateUtils.isSameDay(older.sentAt, m.sentAt);
+                        // messages from the same person within a few minutes read as one group:
+                        // tight spacing, the tail only on the last bubble
+                        bool together(ChatMessage? a, ChatMessage b) =>
+                            a != null && a.kind != MessageKind.compat && a.fromMe == b.fromMe && DateUtils.isSameDay(a.sentAt, b.sentAt) && a.sentAt.difference(b.sentAt).inMinutes.abs() < 5;
+                        final groupStart = newDay || !together(older, m);
+                        final groupEnd = !together(newer, m) || (newer != null && !DateUtils.isSameDay(newer.sentAt, m.sentAt));
+                        // "New messages" above the first one that was unread when I opened the chat
+                        final unreadLine = _unreadAtOpen > 0 && !m.fromMe && idx == _firstUnreadIndex(items);
                         // the compatibility result: its own card in the middle, not a bubble
                         if (m.kind == MessageKind.compat) {
                           return Column(key: ValueKey(m.clientId), children: [
-                            if (newDay) _SystemPill(text: DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(m.sentAt)),
+                            if (newDay) _SystemPill(text: dayLabel(context, m.sentAt)),
                             if (m.compat != null) CompatResultCard(result: m.compat!),
                           ]);
                         }
                         return Column(
                           key: ValueKey(m.clientId), // stable rows: no re-layout jumps when messages arrive
                           children: [
-                          if (newDay) _SystemPill(text: DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(m.sentAt)),
+                          if (newDay) _SystemPill(text: dayLabel(context, m.sentAt)),
+                          if (unreadLine) const _NewMessagesLine(),
                           _Bubble(
                             message: m,
+                            groupStart: groupStart,
+                            groupEnd: groupEnd,
                             peerName: conv?.title,
                             onReply: (conv?.canWrite ?? false) ? () => _reply(m) : null,
                             onLongPress: () => _messageMenu(m, conv),
@@ -299,7 +350,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   PositionedDirectional(
                     bottom: 12,
                     end: 12,
-                    child: OlfaIconButton(icon: Icons.keyboard_arrow_down_rounded, tooltip: l.jumpToLatest, style: OlfaIconStyle.elevated, circle: true, onPressed: _jumpToLatest),
+                    child: Semantics(
+                      label: _newBelow > 0 ? '${l.jumpToLatest}, ${l.newBelow(_newBelow)}' : null,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        OlfaIconButton(icon: Icons.keyboard_arrow_down_rounded, tooltip: l.jumpToLatest, style: OlfaIconStyle.elevated, circle: true, onPressed: _jumpToLatest),
+                        if (_newBelow > 0) PositionedDirectional(top: -4, end: -4, child: ExcludeSemantics(child: CountBadge(count: _newBelow))),
+                      ]),
+                    ),
                   ),
               ],
             ),
@@ -313,8 +370,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 }
 
 class _Bubble extends StatefulWidget {
-  const _Bubble({required this.message, this.onRetry, this.onLongPress, this.onReply, this.peerName});
+  const _Bubble({required this.message, this.onRetry, this.onLongPress, this.onReply, this.peerName, this.groupStart = true, this.groupEnd = true});
   final ChatMessage message;
+  final bool groupStart, groupEnd;
   final VoidCallback? onRetry;
   final VoidCallback? onLongPress;
 
@@ -362,7 +420,7 @@ class _BubbleState extends State<_Bubble> {
           duration: _dx == 0 ? const Duration(milliseconds: 160) : Duration.zero,
           curve: Curves.easeOut,
           transform: Matrix4.translationValues(_dx, 0, 0),
-          child: _BubbleBody(message: widget.message, onRetry: widget.onRetry, onLongPress: widget.onLongPress, peerName: widget.peerName),
+          child: _BubbleBody(message: widget.message, onRetry: widget.onRetry, onLongPress: widget.onLongPress, peerName: widget.peerName, groupStart: widget.groupStart, groupEnd: widget.groupEnd),
         ),
       ]),
     );
@@ -370,8 +428,9 @@ class _BubbleState extends State<_Bubble> {
 }
 
 class _BubbleBody extends StatelessWidget {
-  const _BubbleBody({required this.message, this.onRetry, this.onLongPress, this.peerName});
+  const _BubbleBody({required this.message, this.onRetry, this.onLongPress, this.peerName, this.groupStart = true, this.groupEnd = true});
   final ChatMessage message;
+  final bool groupStart, groupEnd;
   final VoidCallback? onRetry;
   final VoidCallback? onLongPress;
   final String? peerName;
@@ -384,6 +443,9 @@ class _BubbleBody extends StatelessWidget {
     final fg = me ? OlfaColors.white : OlfaColors.black;
     const r = Radius.circular(20);
     const tail = Radius.circular(6);
+    // a group reads as one block: the sender-side top corner is round only on the
+    // first bubble, the small tail corner sits at the bottom of each one
+    final topSide = groupStart ? r : tail;
     final statusIcon = switch (message.status) {
       MessageStatus.queued => Icons.cloud_off_rounded, // waiting for the connection, sent by itself
       MessageStatus.sending => Icons.schedule_rounded,
@@ -395,11 +457,14 @@ class _BubbleBody extends StatelessWidget {
     return Align(
       alignment: me ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: EdgeInsets.only(top: groupStart ? 6 : 1.5, bottom: groupEnd ? 2 : 0),
         child: Column(
           crossAxisAlignment: me ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            GestureDetector(
+            Semantics(
+              container: true,
+              label: '${me ? l.msgFromYou : (peerName ?? '')}: ${message.body.isEmpty ? switch (message.kind) { MessageKind.voice => l.voiceMessageShort, MessageKind.image => l.photoMessageShort, _ => '' } : message.body}, ${DateFormat.Hm().format(message.sentAt)}',
+              child: GestureDetector(
               onLongPress: onLongPress,
               child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxW),
@@ -407,7 +472,12 @@ class _BubbleBody extends StatelessWidget {
                 padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(4, 4, 4, 6) : const EdgeInsets.fromLTRB(14, 10, 14, 6),
                 decoration: BoxDecoration(
                   color: me ? OlfaColors.primary : OlfaColors.gray,
-                  borderRadius: BorderRadiusDirectional.only(topStart: r, topEnd: r, bottomStart: me ? r : tail, bottomEnd: me ? tail : r),
+                  borderRadius: BorderRadiusDirectional.only(
+                    topStart: me ? r : topSide,
+                    topEnd: me ? topSide : r,
+                    bottomStart: me ? r : tail,
+                    bottomEnd: me ? tail : r,
+                  ),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                   if (message.replyTo != null)
@@ -470,6 +540,7 @@ class _BubbleBody extends StatelessWidget {
               ),
             ),
             ),
+            ),
             if (me && message.status == MessageStatus.queued)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -487,6 +558,35 @@ class _BubbleBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Today · Yesterday · the weekday within the last week · the date.
+String dayLabel(BuildContext context, DateTime d) {
+  final l = AppLocalizations.of(context);
+  final lang = Localizations.localeOf(context).languageCode;
+  final now = DateTime.now();
+  final days = DateUtils.dateOnly(now).difference(DateUtils.dateOnly(d)).inDays;
+  if (days == 0) return l.dayToday;
+  if (days == 1) return l.dayYesterday;
+  if (days < 7) return DateFormat.EEEE(lang).format(d);
+  return d.year == now.year ? DateFormat.MMMMd(lang).format(d) : DateFormat.yMMMd(lang).format(d);
+}
+
+/// "New messages" — where reading starts when the chat opens with unread messages.
+class _NewMessagesLine extends StatelessWidget {
+  const _NewMessagesLine();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          const Expanded(child: Divider(color: OlfaColors.primary, thickness: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(AppLocalizations.of(context).newMessagesDivider, style: context.type.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700)),
+          ),
+          const Expanded(child: Divider(color: OlfaColors.primary, thickness: 1)),
+        ]),
+      );
 }
 
 class _SystemPill extends StatelessWidget {

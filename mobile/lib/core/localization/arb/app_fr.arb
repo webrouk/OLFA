@@ -1472,5 +1472,11 @@
   "rateWord3": "Bien",
   "rateWord4": "Très bien",
   "rateWord5": "Excellent",
-  "proPlanCommission": "Commission de la plateforme de {n} % seulement par séance"
+  "proPlanCommission": "Commission de la plateforme de {n} % seulement par séance",
+  "unreadCount": "{n, plural, =1{1 message non lu} other{{n} messages non lus}}",
+  "newMessagesDivider": "Nouveaux messages",
+  "dayToday": "Aujourd’hui",
+  "dayYesterday": "Hier",
+  "newBelow": "{n, plural, =1{1 nouveau message} other{{n} nouveaux messages}}",
+  "msgFromYou": "Vous"
 }

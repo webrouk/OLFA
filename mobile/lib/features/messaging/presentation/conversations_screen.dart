@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/localization/bidi_text.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/olfa_colors.dart';
@@ -86,13 +88,15 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
               _HeaderShortcut(
                 icon: Icons.inventory_2_outlined,
                 label: l.screenArchive,
-                count: counts?.count(ConversationSection.archive) ?? 0,
+                // only what needs attention: unread archived chats
+                count: counts?.section(ConversationSection.archive).where((c) => c.unread > 0).length ?? 0,
                 onTap: () => context.pushOnce(Routes.archive),
               ),
               _HeaderShortcut(
                 icon: Icons.link_off_rounded,
                 label: l.screenUnmatched,
-                count: counts?.count(ConversationSection.unmatched) ?? 0,
+                // a re-match request waiting for my answer
+                count: counts?.section(ConversationSection.unmatched).where((c) => c.canAnswerRematch).length ?? 0,
                 onTap: () => context.pushOnce(Routes.unmatched),
               ),
             ]),
@@ -426,10 +430,33 @@ class _PlanMeter extends ConsumerWidget {
   }
 }
 
-/// One conversation row; long-press opens archive / restore / unmatch.
+/// One conversation row: who, when, the last message (with my ticks, or
+/// "typing…"), unread count and countdowns. Swipe toward the start to archive
+/// (or restore); long-press for the full menu.
 class ConversationTile extends ConsumerWidget {
   const ConversationTile({super.key, required this.conversation});
   final Conversation conversation;
+
+  Future<bool> _swipe(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
+    final c = conversation;
+    final actions = ref.read(conversationActionsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final archived = c.section == ConversationSection.archive || c.consultState == ConsultChatState.archived;
+    HapticFeedback.mediumImpact();
+    try {
+      await (archived ? actions.restore(c.id) : actions.archive(c.id));
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(archived ? l.restored : l.archived),
+          action: SnackBarAction(label: l.undo, onPressed: () => unawaited((archived ? actions.archive(c.id) : actions.restore(c.id)).catchError((_) {}))),
+        ));
+    } on Failure catch (e) {
+      if (context.mounted) showToast(context, failureMessage(context, e));
+    }
+    return false; // the list reloads from the server; the row is not removed by hand
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -437,83 +464,159 @@ class ConversationTile extends ConsumerWidget {
     final t = context.type;
     final c = conversation;
     final unread = c.unread > 0 && !c.isUnmatched;
+    final typing = !c.isUnmatched && ref.watch(typingConversationsProvider.select((s) => s.contains(c.id)));
     final days = c.expiresAt == null ? null : daysUntil(c.expiresAt!).clamp(0, 99).toInt();
     // ended consultation chats always show their countdown; member chats only near the end
     final showCountdown = days != null && (c.isConsultation || c.expiringSoon);
-    final subtitle = switch (c.section) {
-      ConversationSection.unmatched => switch (c.rematch?.status) {
+    final previewStyle = t.bodySmall.copyWith(color: unread ? OlfaColors.black : OlfaColors.textMuted, fontWeight: unread ? FontWeight.w600 : FontWeight.w400);
+
+    Widget preview() {
+      if (typing) return Text(l.typing, maxLines: 1, style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600));
+      if (c.isUnmatched) {
+        final text = switch (c.rematch?.status) {
           RematchStatus.pending => c.rematch!.byMe ? l.rematchWaiting(c.title) : l.rematchIncoming(c.title),
           RematchStatus.declined => l.rematchDeclined,
           _ => (c.unmatchedByMe ?? false) ? l.unmatchedByYou : l.unmatchedByThem(c.title),
-        },
-      _ => (c.lastFromMe && c.lastMessage != null ? '${l.you}: ' : '') +
-          switch (c.lastMessageKind) {
-            MessageKind.voice => '🎙 ${l.voiceMessageShort}',
-            MessageKind.compat => l.compatResultPreview,
-            MessageKind.image when (c.lastMessage ?? '').isEmpty => '📷 ${l.photoMessageShort}',
-            MessageKind.image => '📷 ${c.lastMessage}',
-            _ => (c.lastMessage ?? '').isEmpty ? (c.isConsultation ? l.consultationChatNote : l.saySalam) : c.lastMessage!,
-          },
-    };
-    return InkWell(
+        };
+        return Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: previewStyle);
+      }
+      final (IconData? icon, String text) = switch (c.lastMessageKind) {
+        MessageKind.voice => (Icons.mic_none_rounded, l.voiceMessageShort),
+        MessageKind.compat => (Icons.join_inner_rounded, l.compatResultPreview),
+        MessageKind.image => (Icons.photo_outlined, (c.lastMessage ?? '').isEmpty ? l.photoMessageShort : c.lastMessage!),
+        _ => (null, (c.lastMessage ?? '').isEmpty ? (c.isConsultation ? l.consultationChatNote : l.saySalam) : c.lastMessage!),
+      };
+      final mine = c.lastFromMe && c.lastAt != null;
+      return Row(children: [
+        if (mine && c.lastStatus != null) ...[MessageTicks(status: c.lastStatus!, size: 16), const SizedBox(width: 3)],
+        if (icon != null) ...[Icon(icon, size: 16, color: previewStyle.color), const SizedBox(width: 3)],
+        Flexible(
+          child: Text(
+            text.replaceAll('\n', ' '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textDirection: firstStrongDirection(text),
+            style: previewStyle,
+          ),
+        ),
+      ]);
+    }
+
+    final row = InkWell(
       onTap: () => context.pushOnce(Routes.chatWith(c.id)),
       onLongPress: () => c.isConsultation ? showConsultChatMenu(context, ref, c) : showConversationMenu(context, ref, c),
-      child: Opacity(
-        opacity: c.isUnmatched ? 0.78 : 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Row(children: [
-            if (c.peer != null)
-              OlfaAvatar(size: 56, url: c.peer!.mainPhoto?.thumbUrl, online: c.peer!.online && !c.isUnmatched)
-            else
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(color: OlfaColors.primaryTint(), shape: BoxShape.circle),
-                child: const Icon(Icons.support_agent_rounded, color: OlfaColors.primary),
-              ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(child: Text(c.title, overflow: TextOverflow.ellipsis, style: t.bodyMedium.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w500))),
-                  if (c.peer != null) ...[const SizedBox(width: 6), VerificationMark(profile: c.peer!, size: 15)],
-                  if (c.isConsultation) ...[const SizedBox(width: 6), OlfaTag(l.consultationTag, style: OlfaTagStyle.accent)],
-                  const Spacer(),
-                  if (c.lastAt != null) Text(shortTime(context, c.lastAt!), style: t.caption),
-                ]),
-                const SizedBox(height: 2),
-                Row(children: [
-                  Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        child: Row(children: [
+          if (c.peer != null)
+            OlfaAvatar(size: 56, url: c.peer!.mainPhoto?.thumbUrl, online: c.peer!.online && !c.isUnmatched)
+          else
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: OlfaColors.primaryTint(), shape: BoxShape.circle),
+              child: const Icon(Icons.support_agent_rounded, color: OlfaColors.primary),
+            ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(
+                  child: Text(
+                    c.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w600, color: c.isUnmatched ? OlfaColors.textMuted : null),
+                  ),
+                ),
+                if (c.peer != null) ...[const SizedBox(width: 6), VerificationMark(profile: c.peer!, size: 15)],
+                if (c.isConsultation) ...[const SizedBox(width: 6), OlfaTag(l.consultationTag, style: OlfaTagStyle.accent)],
+                const Spacer(),
+                if (c.lastAt != null)
+                  Text(
+                    shortTime(context, c.lastAt!),
+                    style: t.caption.copyWith(color: unread ? OlfaColors.primary : null, fontWeight: unread ? FontWeight.w700 : null),
+                  ),
+              ]),
+              const SizedBox(height: 3),
+              Row(children: [
+                Expanded(child: preview()),
+                if (showCountdown) ...[
+                  const SizedBox(width: 8),
+                  OlfaTag(c.isConsultation ? l.consultDaysLeft(days) : l.expiresShort(days), style: c.expiringSoon ? OlfaTagStyle.accent : OlfaTagStyle.neutral, icon: Icons.schedule_rounded),
+                ],
+                if (c.isUnmatched && c.rematch?.status == RematchStatus.pending) ...[
+                  const SizedBox(width: 8),
+                  OlfaTag(l.rematchPendingTag, style: OlfaTagStyle.accent),
+                ],
+                if (unread)
+                  Container(
+                    margin: const EdgeInsetsDirectional.only(start: 8),
+                    constraints: const BoxConstraints(minWidth: 22),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(11)),
                     child: Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall.copyWith(color: unread ? OlfaColors.black : OlfaColors.textMuted, fontWeight: unread ? FontWeight.w500 : FontWeight.w400),
+                      c.unread > 99 ? '99+' : '${c.unread}',
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: OlfaColors.white, fontSize: 11.5, fontWeight: FontWeight.w700, fontFamily: 'Montserrat', height: 1.35),
                     ),
                   ),
-                  if (showCountdown) ...[
-                    const SizedBox(width: 8),
-                    OlfaTag(c.isConsultation ? l.consultDaysLeft(days) : l.expiresShort(days), style: c.expiringSoon ? OlfaTagStyle.accent : OlfaTagStyle.neutral, icon: Icons.schedule_rounded),
-                  ],
-                  if (c.isUnmatched && c.rematch?.status == RematchStatus.pending) ...[
-                    const SizedBox(width: 8),
-                    OlfaTag(l.rematchPendingTag, style: OlfaTagStyle.accent),
-                  ],
-                  if (unread)
-                    Container(
-                      margin: const EdgeInsetsDirectional.only(start: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(10)),
-                      child: Text('${c.unread}', style: const TextStyle(color: OlfaColors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ),
-                ]),
               ]),
-            ),
-          ]),
-        ),
+            ]),
+          ),
+        ]),
       ),
     );
+
+    // one spoken line: name, unread, typing or the last message, time
+    final semantics = Semantics(
+      container: true,
+      button: true,
+      label: [
+        c.title,
+        if (unread) l.unreadCount(c.unread),
+        if (typing) l.typing,
+      ].join(', '),
+      child: row,
+    );
+    final canSwipe = c.section == ConversationSection.inbox || c.section == ConversationSection.archive || c.isConsultation;
+    if (!canSwipe) return semantics;
+    final archived = c.section == ConversationSection.archive || c.consultState == ConsultChatState.archived;
+    return Dismissible(
+      key: ValueKey('swipe-${c.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _swipe(context, ref),
+      background: Container(
+        color: OlfaColors.black,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        alignment: AlignmentDirectional.centerEnd,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(archived ? Icons.unarchive_outlined : Icons.inventory_2_outlined, color: OlfaColors.white),
+          const SizedBox(width: 8),
+          Text(archived ? l.restoreAction : l.archiveAction, style: t.bodySmall.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+      child: semantics,
+    );
+  }
+}
+
+/// Sent ✓ · delivered ✓✓ · read ✓✓ in burgundy — the same marks as in the chat.
+class MessageTicks extends StatelessWidget {
+  const MessageTicks({super.key, required this.status, this.size = 15});
+  final MessageStatus status;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final (icon, color, label) = switch (status) {
+      MessageStatus.read => (Icons.done_all_rounded, OlfaColors.primary, l.msgRead),
+      MessageStatus.delivered => (Icons.done_all_rounded, OlfaColors.textMuted, l.msgDelivered),
+      MessageStatus.sent => (Icons.check_rounded, OlfaColors.textMuted, l.msgSent),
+      MessageStatus.failed => (Icons.error_outline_rounded, OlfaColors.primary, l.notSentRetry),
+      _ => (Icons.schedule_rounded, OlfaColors.textMuted, l.sending),
+    };
+    return Semantics(label: label, child: Icon(icon, size: size, color: color));
   }
 }
 

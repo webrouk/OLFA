@@ -134,8 +134,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       setState(_photos.clear);
       final reply = ref.read(replyTargetProvider(widget.conversationId));
       ref.read(replyTargetProvider(widget.conversationId).notifier).state = null;
-      final err = await _chat.send(text, media: media, replyTo: reply);
+      // the message shows at once (optimistic): scroll to it without waiting for the server
+      final pending = _chat.send(text, media: media, replyTo: reply);
       widget.onSent();
+      final err = await pending;
       if (!mounted || err == null || err is NetworkFailure) return; // offline: queued on the phone, sent by itself
       if (err is QuotaExceededFailure && _input.text.isEmpty) {
         // Nothing was sent: give the draft back so it isn't lost.
@@ -381,7 +383,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 ]),
             },
             if (_input.text.length > 1800 && _voice == _Voice.idle)
-              Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(right: 60, top: 2), child: Text('${_input.text.length}/2000', style: context.type.caption))),
+              Align(alignment: AlignmentDirectional.centerEnd, child: Padding(padding: const EdgeInsetsDirectional.only(end: 60, top: 2), child: Text('${_input.text.length}/2000', textDirection: TextDirection.ltr, style: context.type.caption.copyWith(color: _input.text.length >= 2000 ? OlfaColors.primary : null)))),
           ]),
           ),
         ),

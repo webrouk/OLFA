@@ -1015,7 +1015,7 @@ const EXTRA_F=[['هبة','Heba'],['رنا','Rana'],['دانة','Dana'],['أمل'
 const EXTRA_M=[['فيصل','Faisal'],['سعيد','Saeed'],['ماجد','Majed'],['طارق','Tariq'],['بدر','Badr'],['زياد','Ziad'],['حمد','Hamad'],['نواف','Nawaf'],['راشد','Rashid'],['سامي','Sami']];
 const LASTS=[['هل تفضل السفر أم الاستقرار؟','Do you prefer travel or settling?'],['شكرًا على الحديث اللطيف','Thanks for the lovely chat'],['سعدت بالتعرف عليك','Nice to meet you'],['ما رأيك في العمل بعد الزواج؟','What do you think about work after marriage?'],['أتفق معك تمامًا','I completely agree']];
 function seedConvs(){const people=opp();const ex=S.gender==='M'?EXTRA_F:EXTRA_M;const L=[];
- people.forEach((p,i)=>L.push({id:'c'+p.id,nm:[p.ar,p.en],pid:p.id,v:p.v,online:i<2,last:i===0?['جميل، يسعدني التعرف عليك أكثر 😊','Lovely, happy to know you more 😊']:LASTS[i%5],tm:['9:14','8:02','أمس|Yesterday','الإثنين|Mon'][i]||'—',unread:i===0?2:0,folder:'inbox',state:'active',idle:i===2?11:i,rematch:null}));
+ people.forEach((p,i)=>L.push({id:'c'+p.id,nm:[p.ar,p.en],pid:p.id,v:p.v,online:i<2,last:i===0?['جميل، يسعدني التعرف عليك أكثر 😊','Lovely, happy to know you more 😊']:LASTS[i%5],tm:['9:14','8:02','أمس|Yesterday','الاثنين|Mon'][i]||'—',unread:i===0?2:0,folder:'inbox',state:'active',idle:i===2?11:i,rematch:null}));
  ex.forEach((n,i)=>L.push({id:'x'+i,nm:n,v:i%2===0,online:false,last:LASTS[i%5],tm:(i+2)+'d',unread:0,folder:i===1?'archive':'inbox',state:'active',idle:i===1?24:4+i,rematch:null}));
  L.push({id:'u1',nm:S.gender==='M'?['نورة','Noura']:['عادل','Adel'],v:true,last:['…','…'],tm:'',folder:'inbox',state:'unmatched',ago:3,rematch:null,unmatchedByMe:false});
  L.push({id:'u2',nm:S.gender==='M'?['جنى','Jana']:['وليد','Waleed'],v:false,last:['…','…'],tm:'',folder:'inbox',state:'unmatched',ago:12,rematch:'incoming'});
@@ -1043,13 +1043,13 @@ const convName=c=>AR()?c.nm[0]:c.nm[1];
 const cvm=(c,s=15)=>c.kind==='consult'?vb(s,2,t('licensed')):c.pid?vm(PEOPLE.find(x=>x.id===c.pid),s):(c.v?((c.id.charCodeAt(1)%2)?vb(s,2):vb(s,1,t('vmSelfie'))):'');
 const convRow=(c,{locked=false,section='inbox'}={})=>{
  const left=section==='archive'?30-c.idle:15-c.idle,warn=section==='archive'?c.idle>=23:c.idle>=10;
- const sub=c.state==='unmatched'?`${tf('unmatchedAgo',{d:c.ago})} · ${tf('deletesIn',{d:30-c.ago})}`:(c.lastMe?t('you')+': ':'')+(AR()?c.last[0]:c.last[1]);
+ const sub=c.state==='unmatched'?`${tf('unmatchedAgo',{d:c.ago})} · ${tf('deletesIn',{d:30-c.ago})}`:(c.typing?'':(c.lastMe?tickH(c.seen===false?(c.dlv===false?'sent':'dlv'):'read'):''))+(c.typing?`<span class="ctyp">${t('typingNow')}</span>`:(AR()?c.last[0]:c.last[1]));
  const tm=(c.tm||'').includes('|')?c.tm.split('|')[AR()?0:1]:c.tm;
  const chip=c.state==='unmatched'?(c.rematch==='incoming'?`<span class="tag pf">${t('reqIn')}</span>`:c.rematch==='sent'?`<span class="tag p">${t('reqSent')}</span>`:c.rematch==='used'?`<span class="tag">${t('reqUsed')}</span>`:''):'';
  return `<div class="crow ${locked?'locked':''} ${c.state==='unmatched'?'um':''}" ${locked?'data-act="lockedConv"':`data-act="openConv" data-a="${c.id}"`}>
   <div class="cav">${av(null,54)}${c.online&&!locked?'<span class="online"></span>':''}</div>
-  <div class="cbody"><div class="cl1"><span class="cnm">${locked?'<span class="sk" style="display:inline-block;width:90px;height:12px"></span>':convName(c)}${locked?'':cvm(c,15)}${c.kind==='consult'?`<span class="tag p">${t('consultTag')}</span>`:''}</span><span class="cap ltr">${locked?'':tm}</span></div>
-  <div class="cl2"><span class="clast ${c.unread?'b':''}">${locked?`${I('lock',12)} ${t('lockedConv')}`:sub}</span>${c.unread&&!locked?`<span class="unread">${c.unread}</span>`:''}${chip}</div>
+  <div class="cbody"><div class="cl1"><span class="cnm">${locked?'<span class="sk" style="display:inline-block;width:90px;height:12px"></span>':convName(c)}${locked?'':cvm(c,15)}${c.kind==='consult'?`<span class="tag p">${t('consultTag')}</span>`:''}</span><span class="cap ltr ${c.unread&&!locked?'tu':''}">${locked?'':tm}</span></div>
+  <div class="cl2"><span class="clast ${c.unread?'b':''}" dir="auto">${locked?`${I('lock',12)} ${t('lockedConv')}`:sub}</span>${c.unread&&!locked?`<span class="unread">${c.unread}</span>`:''}${chip}</div>
   ${warn&&!locked&&c.state==='active'&&c.kind!=='consult'?`<div class="cwarn">${I('clock',13)} ${tf('expiresIn',{d:left})}</div>`:''}</div>
   ${!locked&&c.kind!=='consult'&&c.state==='active'?`<button class="ib cmore" data-act="convMenu" data-a="${c.id}" aria-label="more">${I('more',18)}</button>`:''}</div>`};
 const msgCss=`<style>.crow{display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;position:relative}.crow:active{background:var(--g)}
@@ -1071,7 +1071,7 @@ const msgCss=`<style>.crow{display:flex;align-items:center;gap:12px;padding:12px
 document.head.insertAdjacentHTML('beforeend',msgCss);
 /* ── 18. Conversations (redesigned) ── */
 SC.convs=()=>{const all=convs();const act=ordered();const lim=LIMIT();const inbox=act.filter(c=>c.folder==='inbox');const vis=inbox.filter(c=>!isLocked(c)),lk=inbox.filter(isLocked);
- const cons=all.filter(c=>c.kind==='consult');const arch=act.filter(c=>c.folder==='archive').length,um=all.filter(c=>c.state==='unmatched').length;
+ const cons=all.filter(c=>c.kind==='consult');const arch=act.filter(c=>c.folder==='archive'&&c.unread).length,um=all.filter(c=>c.state==='unmatched'&&c.rematch==='incoming').length;
  const used=Math.min(act.length,lim===Infinity?act.length:lim);
  return `<div>${bar(t('convsT'),{back:false})}
  <div class="mhead"><div class="srch"><span>${I('search',19)}</span><input class="inp" placeholder="${t('searchConv')}"></div>
@@ -1860,7 +1860,7 @@ ORDER=GROUPS.flatMap(g=>g[1]);
 const _openConv6=ACT.openConv;
 ACT.openConv=a=>{const c=convs().find(x=>x.id===a);if(c)c.unread=0;S.q='';_openConv6(a)};
 const touchConv=(id,txt,me,unread)=>{const L=convs(),i=L.findIndex(x=>x.id===id);if(i<0)return;const c=L[i];const n=new Date();
- c.last=[txt,txt];c.lastMe=me;c.tm=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');c.idle=0;if(unread)c.unread=(c.unread||0)+1;
+ c.last=[txt,txt];c.lastMe=me;c.seen=me?false:undefined;c.dlv=me?false:undefined;c.typing=false;c.tm=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');c.idle=0;if(unread)c.unread=(c.unread||0)+1;
  if(c.kind!=='consult'){L.splice(i,1);const k=L.findIndex(x=>x.kind!=='consult');L.splice(k<0?L.length:k,0,c)}};
 const _push6=pushMine;
 pushMine=function(v,phone){const id=S.cid||convs()[0].id; // same fallback as SC.chat
@@ -3868,6 +3868,33 @@ if(!document.getElementById('st34')){const st=document.createElement('style');st
 .rvprog{display:flex;gap:4px;margin:14px 0 8px}.rvprog i{flex:1;height:4px;border-radius:2px;background:var(--g)}.rvprog i.on{background:var(--p)}
 .rvq{padding:10px 0;border-bottom:1px solid var(--g)}
 li.ppc{font-weight:700}`;document.head.appendChild(st)}
+}
+
+/* ===== v0.35 — Messages: ticks and "typing…" in the list, attention-only badges, grouped bubbles, a "New messages" line ===== */
+{
+window.tickH=st=>`<span class="ctk ${st}" aria-label="${t(st==='read'?'tkRead':st==='dlv'?'tkDlv':'tkSent')}">${I(st==='sent'?'check':'tick2',15,2.2)}</span>`;
+// demo: my last message to Maryam was read; Layla is typing (it stops by itself)
+try{const L=convs();const m=L.find(c=>c.id==='c2');if(m){m.lastMe=true;m.seen=true}const ly=L.find(c=>c.id==='c4');if(ly){ly.typing=true;setTimeout(()=>{ly.typing=false;if(['convs','archive'].includes(S.screen))render()},9000)}}catch(e){}
+// opening a chat with unread messages: remember where the new ones start
+const _oc35=ACT.openConv;ACT.openConv=a=>{const c=convs().find(x=>x.id===a);S.newFrom=c&&c.unread?c.unread:0;if(c)c.typing=false;_oc35(a)};
+const _sm35=ACT.sendMsg;ACT.sendMsg=(...a)=>{S.newFrom=0;return _sm35(...a)};
+const _ch35=SC.chat;SC.chat=()=>{let h=_ch35();if(!h.includes('id="msgs"'))return h;
+ // the same person within a few minutes reads as one group: tight spacing, rounder corners
+ let prev=null;h=h.replace(/<div class="bub (me|th)([^"]*)" data-act="msgSel" data-a="(\d+)"/g,(m0,who,rest,i)=>{const m=S.chat[+i]||{};const cont=prev&&prev.s===m.s&&m.s!=='sys';prev=m;return `<div class="bub ${who}${rest}${cont?' cont':''}" data-act="msgSel" data-a="${i}"`});
+ // "New messages" above the first one that was unread on opening
+ if(S.newFrom>0){const ids=S.chat.map((m,i)=>[m,i]).filter(([m])=>m.s==='th').map(([,i])=>i);const first=ids[ids.length-S.newFrom];
+  if(first!=null)h=h.replace(new RegExp(`(<div class="bub th[^"]*" data-act="msgSel" data-a="${first}")`),`<div class="newline"><span>${t('newMsgs')}</span></div>$1`)}
+ return h};
+L8({tkRead:['مقروءة','Read','Lu'],tkDlv:['تم التسليم','Delivered','Distribué'],tkSent:['أُرسلت','Sent','Envoyé'],typingNow:['يكتب الآن…','typing…','écrit…'],newMsgs:['رسائل جديدة','New messages','Nouveaux messages']});
+if(!document.getElementById('st35')){const st=document.createElement('style');st.id='st35';st.textContent=`
+.ctk{display:inline-flex;vertical-align:-3px;margin-inline-end:3px;color:var(--k40)}
+.ctk.read{color:var(--p)}
+.ctyp{color:var(--p);font-weight:600}
+.cl1 .cap.tu{color:var(--p);font-weight:700}
+.bub.cont{margin-top:-4px}
+.bub.me.cont{border-start-end-radius:8px}.bub.th.cont{border-start-start-radius:8px}
+.newline{display:flex;align-items:center;gap:10px;margin:6px 0;color:var(--p);font-size:12px;font-weight:700;align-self:stretch}
+.newline::before,.newline::after{content:'';flex:1;height:1px;background:var(--p)}`;document.head.appendChild(st)}
 }
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}

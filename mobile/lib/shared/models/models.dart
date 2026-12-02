@@ -974,6 +974,7 @@ class Conversation {
     this.lastMessage,
     this.lastMessageKind = MessageKind.text,
     this.lastFromMe = false,
+    this.lastStatus,
     this.lastAt,
     this.unread = 0,
     this.expiresAt,
@@ -996,6 +997,10 @@ class Conversation {
 
   /// The last message was sent by me (the row shows "You: …").
   final bool lastFromMe;
+
+  /// Ticks of my last message in the list: sent · delivered · read (null when
+  /// the last message is theirs). "Read" only when both keep receipts on.
+  final MessageStatus? lastStatus;
   final DateTime? lastAt;
   final int unread;
 
@@ -1025,6 +1030,7 @@ class Conversation {
         lastMessage: preview,
         lastMessageKind: kind,
         lastFromMe: fromMe,
+        lastStatus: fromMe ? MessageStatus.sent : null,
         lastAt: at,
         unread: fromMe ? unread : unread + (countUnread ? 1 : 0),
         // a new message in an ended consultation chat restarts its 30 days
@@ -1035,10 +1041,18 @@ class Conversation {
         consultState: consultState,
       );
 
-  Conversation withUnread(int n) => Conversation(
+  Conversation withUnread(int n) => _copy(unread: n);
+
+  /// The other person received / read my last message.
+  Conversation withLastStatus(MessageStatus s) {
+    if (!lastFromMe || lastStatus == MessageStatus.read || (s == MessageStatus.delivered && lastStatus == MessageStatus.delivered)) return this;
+    return _copy(lastStatus: s);
+  }
+
+  Conversation _copy({int? unread, MessageStatus? lastStatus}) => Conversation(
         id: id, peer: peer, counselor: counselor, section: section, lastMessage: lastMessage, lastMessageKind: lastMessageKind,
-        lastFromMe: lastFromMe, lastAt: lastAt, unread: n, expiresAt: expiresAt, expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe,
-        consultState: consultState,
+        lastFromMe: lastFromMe, lastStatus: lastStatus ?? this.lastStatus, lastAt: lastAt, unread: unread ?? this.unread, expiresAt: expiresAt,
+        expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe, consultState: consultState,
       );
 }
 

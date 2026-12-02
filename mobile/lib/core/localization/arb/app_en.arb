@@ -2911,5 +2911,25 @@
         "type": "int"
       }
     }
+  },
+  "unreadCount": "{n, plural, =1{1 unread message} other{{n} unread messages}}",
+  "newMessagesDivider": "New messages",
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "newBelow": "{n, plural, =1{1 new message} other{{n} new messages}}",
+  "msgFromYou": "You",
+  "@unreadCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@newBelow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

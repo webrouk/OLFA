@@ -1472,5 +1472,11 @@
   "rateWord3": "جيد",
   "rateWord4": "جيد جدًا",
   "rateWord5": "ممتاز",
-  "proPlanCommission": "عمولة المنصة {n}٪ فقط من كل جلسة"
+  "proPlanCommission": "عمولة المنصة {n}٪ فقط من كل جلسة",
+  "unreadCount": "{n, plural, =1{رسالة غير مقروءة} =2{رسالتان غير مقروءتين} few{{n} رسائل غير مقروءة} other{{n} رسالة غير مقروءة}}",
+  "newMessagesDivider": "رسائل جديدة",
+  "dayToday": "اليوم",
+  "dayYesterday": "أمس",
+  "newBelow": "{n, plural, =1{رسالة جديدة} =2{رسالتان جديدتان} few{{n} رسائل جديدة} other{{n} رسالة جديدة}}",
+  "msgFromYou": "أنت"
 }
