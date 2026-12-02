@@ -3458,6 +3458,69 @@ if(!document.getElementById('st30')){const st=document.createElement('style');st
 .adch{position:absolute;top:22px;inset-inline-start:14px;z-index:3;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.9);color:var(--k)}
 .adico{width:30px;height:30px;border-radius:10px;background:#fff;color:var(--p);display:grid;place-items:center;flex:none;font:800 16px/1 Tajawal,Montserrat,sans-serif}
 .adcta3{display:block;width:100%;height:44px;border:0;border-radius:14px;background:var(--p);color:#fff;font:700 15px Tajawal,Montserrat,sans-serif;cursor:pointer}`;document.head.appendChild(st)}
+
+/* ═══════════ v0.31 — profile decision buttons float over the profile; Settings in focused sections ═══════════ */
+L8({planFree:['مجانية','Free','Gratuit'],setAccount:['الحساب','Account','Compte'],setAccountSub:['الملف، تفضيلات الشريك، تسجيل الدخول','Profile, partner preferences, sign-in','Profil, préférences, connexion'],
+ setSub:['الاشتراك والمدفوعات','Subscription & payments','Abonnement et paiements'],setPriv:['الخصوصية والأمان','Privacy & safety','Confidentialité et sécurité'],setPrivSub:['الظهور، المحظورون، الأجهزة','Visibility, blocked people, devices','Visibilité, bloqués, appareils'],
+ setNotif:['الإشعارات والأصوات','Notifications & sounds','Notifications et sons'],setNotifOn:['مفعّل {n} من {t}','{n} of {t} on','{n} sur {t} activés'],
+ setHelp:['المساعدة والدعم','Help & support','Aide et assistance'],setHelpSub:['الأسئلة الشائعة وتواصل معنا','FAQ and contact us','FAQ et nous contacter'],
+ setLegal:['السياسات والشروط','Policies & terms','Politiques et conditions'],setLegalSub:['الشروط، الخصوصية، المجتمع، سلامة الأطفال','Terms, privacy, community, child safety','Conditions, confidentialité, communauté, protection de l’enfance'],
+ setSearch:['ابحث في الإعدادات','Search settings','Rechercher dans les réglages'],setNoMatch:['لا يوجد إعداد بهذا الاسم','No setting by that name','Aucun réglage de ce nom'],
+ setActions:['إجراءات الحساب','Account actions','Actions sur le compte'],setView:['عرض ملفي','View my profile','Voir mon profil'],setPlanNow:['خطتك','Your plan','Votre formule'],
+ setNotifNote:['تصلك دائمًا رسائل الأمان والحساب المهمة، حتى مع إيقاف هذه الإشعارات.','Important safety and account messages always reach you, even with these off.','Les messages importants de sécurité et de compte vous parviennent toujours, même désactivés.'],
+ setPrivNote:['لا نعرض رقم هاتفك لأي عضو، ولا نشارك موقعك الدقيق.','Your phone number is never shown to members, and your exact location is never shared.','Votre numéro n’est jamais montré aux membres, et votre position exacte n’est jamais partagée.'],
+ setLangNote:['يتبع التطبيق لغة الجهاز ما لم تختر لغة هنا.','The app follows your phone’s language unless you choose one here.','L’app suit la langue du téléphone sauf si vous en choisissez une ici.'],
+ setEditP:['تعديل الملف','Edit profile','Modifier le profil'],setPartner:['تفضيلات الشريك','Partner preferences','Préférences partenaire'],setPrivacyRow:['ظهور ملفي','Profile visibility','Visibilité du profil'],
+ setBlocked:['المحظورون','Blocked people','Personnes bloquées'],setDevices:['الأجهزة المسجّل دخولها','Signed-in devices','Appareils connectés'],setPlans:['الخطط والترقية','Plans & upgrade','Formules et mise à niveau'],
+ setPays:['سجل المدفوعات','Payment history','Historique des paiements'],setFaq:['الأسئلة الشائعة','FAQ','FAQ'],setContact:['تواصل مع الدعم','Contact support','Contacter l’assistance'],setHowDel:['كيف يُحذف الحساب','How account deletion works','Comment fonctionne la suppression']});
+S.setQ=S.setQ||'';
+const SETSEC=[['account','user','setAccount'],['sub','crown','setSub'],['priv','shield','setPriv'],['notif','bell','setNotif'],['lang','globe','language'],['help','help','setHelp'],['legal','doc','setLegal']];
+// rows that live on the old page (toggles, tones, Face ID, family manager, sign-out…) are reused as they are
+const oldSettingsRows=()=>{const d=new DOMParser().parseFromString(`<div>${_set31()}</div>`,'text/html');const q=sel=>[...d.querySelectorAll(sel)].map(e=>e.outerHTML);
+ const bio=d.querySelector('[data-act="bioToggle"]'),bioRow=bio&&(bio.closest('.row')||bio.parentElement);return {mgr:q('[data-go="mgr"]'),bio:bioRow?[bioRow.outerHTML]:[],notif:[...new Set([...d.querySelectorAll('[data-act^="nset:"],[data-act="snd"]')].map(b=>b.closest('.row')).filter(Boolean))].map(r=>r.outerHTML),
+  tones:q('[data-act="tone"]'),out:q('[data-go="splash"]'),freeze:q('[data-act="sheet"][data-a="freeze"]')}};
+const _set31=SC.settings;
+const setEntries=()=>{const o=oldSettingsRows(),pro=typeof isPro==='function'&&isPro(),plan=S.userPlan==='free'?t('planFree'):S.userPlan==='plus'?'Plus':'Premium';
+ return {account:[row('edit',t('setEditP'),'',{go:'edit'}),...(pro?[]:[row('users',t('setPartner'),'',{go:'prefsEdit'}),...o.mgr]),row('face',t('bioSet'),t('bioSetD'),{right:tg(S.bioOn,'bioToggle')})],
+  sub:[row('crown',t('setPlans'),`${t('setPlanNow')}: ${plan}`,{go:pro?'pplans':'plans',p:true}),row('receipt',t('setPays'),'',{go:'payments'})],
+  priv:[row('eye',t('setPrivacyRow'),'',{go:'privacy'}),row('block',t('setBlocked'),'',{go:'blocked'}),row('phone',t('setDevices'),'',{go:'devices'})],
+  notif:[...o.notif,...o.tones],
+  lang:['ar','en','fr'].map(k=>`<button class="row" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span class="tx"><div class="t1" style="font-family:${k==='ar'?'Tajawal':'Montserrat'},sans-serif">${{ar:'العربية',en:'English',fr:'Français'}[k]}</div>${k===DEVICE_LANG?`<div class="t2">${t('phoneLang')}</div>`:''}</span><span class="radio ${S.lang===k?'on':''}"></span></button>`),
+  help:[row('help',t('setFaq'),'',{go:'faq'}),row('chat',t('setContact'),'',{go:'newticket'})],
+  legal:[row('doc',t('terms'),'',{go:'terms'}),row('shield',t('privPol'),'',{go:'privpol'}),row('group',t('s_community'),'',{go:'community'}),row('child',t('s_childsafe'),'',{go:'childsafe'}),row('info',t('setHowDel'),'',{go:'delacc'})],
+  _actions:[...o.out,...o.freeze]}};
+const setSummary=(k,E)=>({account:t('setAccountSub'),sub:`${t('setPlanNow')}: ${S.userPlan==='free'?t('planFree'):S.userPlan==='plus'?'Plus':'Premium'}`,priv:t('setPrivSub'),
+ notif:tf('setNotifOn',{n:E.notif.filter(h=>/class="tg on"/.test(h)).length,t:E.notif.filter(h=>/class="tg/.test(h)).length}),lang:{ar:'العربية',en:'English',fr:'Français'}[S.lang],help:t('setHelpSub'),legal:t('setLegalSub')}[k]);
+const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').toLowerCase();
+SC.settings=()=>{const E=setEntries(),q=S.setQ.trim().toLowerCase(),me=S.gender==='M'?(AR()?'أحمد':'Ahmed'):(AR()?'سارة':'Sara');
+ const head=`<button class="sethd" data-go="me"><span class="setav">${me.charAt(0)}</span><span style="flex:1;text-align:start"><b style="display:flex;gap:6px;align-items:center">${me} ${vm(ME,18)}</b><span class="cap">${t('setView')}</span></span><span class="setpl ${S.userPlan==='free'?'':'on'}">${S.userPlan==='free'?t('planFree'):S.userPlan==='plus'?'Plus':'Premium'}</span></button>`;
+ const search=`<div class="setsr">${I('search',18)}<input class="inp" data-in="setq" placeholder="${t('setSearch')}" value="${esc(S.setQ)}" aria-label="${t('setSearch')}">${S.setQ?`<button class="ib" data-act="setqClear" aria-label="${t('clearF')}">${I('close',16)}</button>`:''}</div>`;
+ let body;
+ if(q){const groups=SETSEC.map(([k,,ti])=>[ti,E[k].filter(h=>strip(h+' '+t(ti)).includes(q))]).filter(g=>g[1].length);
+  body=groups.length?groups.map(([ti,rs])=>`<div class="sec">${t(ti)}</div><div class="list">${rs.join('')}</div>`).join(''):`<p class="bm mut" style="text-align:center;margin:44px 0">${t('setNoMatch')}</p>`}
+ else{const grp=ks=>`<div class="list" style="margin-top:14px">${ks.map(k=>{const s=SETSEC.find(x=>x[0]===k);return row(s[1],t(s[2]),setSummary(k,E),{act:'setSec',p:k==='sub'}).replace('data-act="setSec"',`data-act="setSec" data-a="${k}"`)}).join('')}</div>`;
+  body=grp(['account','sub','priv'])+grp(['notif','lang'])+grp(['help','legal'])+`<div class="sec">${t('setActions')}</div><div class="list">${E._actions.join('')}</div><p class="cap ltr" style="text-align:center;margin:18px 0 4px">OLFA · 1.0.0 (1)</p>`}
+ return `<div>${bar(t('settings'))}<div class="pad">${head}${search}${body}<div style="height:30px"></div></div></div>`};
+SC.setsec=()=>{const k=S.setSec||'account',E=setEntries(),s=SETSEC.find(x=>x[0]===k);const note={notif:'setNotifNote',priv:'setPrivNote',lang:'setLangNote'}[k];
+ return `<div>${bar(t(s[2]))}<div class="pad"><div class="list" style="margin-top:6px">${E[k].join('')}</div>${note?`<p class="cap" style="margin:12px 4px 0">${t(note)}</p>`:''}<div style="height:30px"></div></div></div>`};
+ACT.setSec=a=>{S.setSec=a;go('setsec')};ACT.setqClear=()=>{S.setQ='';render()};
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.in==='setq'){S.setQ=e.target.value;const p=e.target.selectionStart;render();const i=$('[data-in=setq]');if(i){i.focus();i.setSelectionRange(p,p)}}});
+{const g=GROUPS.find(g=>g[1].includes('settings'))[1];g.splice(g.indexOf('settings')+1,0,'setsec');ORDER=GROUPS.flatMap(g=>g[1])}
+for(const [n,d] of Object.entries({receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',block:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'}))if(!P[n])P[n]=d;
+
+// ── profile: the decision buttons float straight over the profile — no bar behind them ──
+if(!document.getElementById('st31')){const st=document.createElement('style');st.id='st31';st.textContent=`
+.sticky-foot.pdfoot{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none}
+.sticky-foot.pdfoot::before,.sticky-foot.pdfoot::after{display:none!important}
+.pdfoot .pda{pointer-events:auto}
+.pdfoot .pda small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pdfoot .pdact{gap:14px;align-items:center}.pdfoot .pda{width:auto}
+.pdfoot .pdb.md{box-shadow:0 6px 18px rgba(26,26,26,.22),0 0 0 1px rgba(233,233,233,.9)}
+.sethd{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid #E9E9E9;border-radius:20px;background:#fff;font:inherit;color:var(--k);cursor:pointer;margin-top:4px}
+.setav{width:50px;height:50px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font:800 20px Tajawal,Montserrat,sans-serif;flex:none}
+.setpl{font:700 12px/1 Montserrat,Tajawal,sans-serif;padding:6px 10px;border-radius:12px;background:#E9E9E9;color:var(--k)}.setpl.on{background:var(--p);color:#fff}
+.setsr{position:relative;margin-top:14px}.setsr>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:14px;color:#8a8a8a}.setsr .inp{padding-inline-start:42px}
+.setsr .ib{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:6px;width:36px;height:36px}
+.row .lflag{width:38px!important;height:26px!important;border-radius:5px!important;overflow:hidden;flex:none;box-shadow:0 0 0 1px #E1E1E1!important}`;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

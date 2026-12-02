@@ -50,6 +50,7 @@ abstract final class Routes {
   static const devices = '/me/privacy/devices';
   static const blockedUsers = '/me/privacy/blocked';
   static const languageSettings = '/me/settings/language';
+  static const settingsSectionPath = '/me/settings/section/:section';
   static const terms = '/legal/terms';
   static const privacyPolicy = '/legal/privacy';
   static const communityGuidelines = '/legal/community';
@@ -103,5 +104,6 @@ abstract final class Routes {
   static String counselorDetails(String id) => '/consultations/counselor/$id';
   static String bookCounselor(String id) => '/consultations/counselor/$id/book';
   static String profile(String id) => '/discover/profile/$id';
+  static String settingsSection(String section) => '/me/settings/section/$section';
   static String chatWith(String conversationId) => '/messages/$conversationId';
 }

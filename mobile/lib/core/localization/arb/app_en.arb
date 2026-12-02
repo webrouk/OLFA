@@ -2720,5 +2720,36 @@
       }
     }
   },
-  "phoneLanguage": "Phone language"
+  "phoneLanguage": "Phone language",
+  "setAccount": "Account",
+  "setAccountSub": "Profile, partner preferences, sign-in",
+  "setSubscriptionSub": "Plan and payments",
+  "setPrivacySafety": "Privacy & safety",
+  "setPrivacySafetySub": "Visibility, blocked people, devices",
+  "setPrivacySub": "Who sees your profile and photos",
+  "setPrivacyNote": "Your phone number is never shown to members, and your exact location is never shared.",
+  "setNotifSounds": "Notifications & sounds",
+  "setNotifOn": "{n} of {total} on",
+  "setNotifNote": "Important safety and account messages always reach you, even with these off.",
+  "setHelpSupport": "Help & support",
+  "setHelpSub": "FAQ and contact us",
+  "setLegal": "Policies & terms",
+  "setLegalSub": "Terms, privacy, community, child safety",
+  "setSignIn": "Biometric sign-in",
+  "setSearch": "Search settings",
+  "setNoMatch": "No setting by that name",
+  "setAccountActions": "Account actions",
+  "setViewProfile": "View my profile",
+  "deleteHowTitle": "How account deletion works",
+  "@setNotifOn": {
+    "description": "Settings: notification switches on",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

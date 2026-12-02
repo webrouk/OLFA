@@ -126,6 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.devices, (_) => const DevicesScreen()),
       _root(Routes.blockedUsers, (_) => const BlockedUsersScreen()),
       _root(Routes.languageSettings, (_) => const LanguageSettingsScreen()),
+      _root(Routes.settingsSectionPath, (s) => SettingsSectionScreen(section: SettingsSection.values.asNameMap()[s.pathParameters['section']] ?? SettingsSection.account)),
       _root(Routes.terms, (_) => const LegalScreen.terms()),
       _root(Routes.privacyPolicy, (_) => const LegalScreen.privacy()),
       _root(Routes.communityGuidelines, (_) => const LegalScreen(LegalKind.community)),

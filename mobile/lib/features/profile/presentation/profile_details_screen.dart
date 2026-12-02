@@ -288,9 +288,11 @@ class _DetailsState extends ConsumerState<_Details> {
           ),
         );
 
-    return Column(
+    // The decision buttons float over the profile (no bar behind them) and stay
+    // put while it scrolls; the content ends with room so nothing hides under them.
+    return Stack(
       children: [
-        Expanded(
+        Positioned.fill(
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
@@ -417,7 +419,8 @@ class _DetailsState extends ConsumerState<_Details> {
                   ),
                 ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                // room at the end for the floating decision buttons
+                padding: EdgeInsets.fromLTRB(20, 0, 20, actions != null ? 132 + MediaQuery.paddingOf(context).bottom : 28),
                 sliver: SliverList.list(
                   children: [
                     if (!widget.complete) ...const [
@@ -496,9 +499,11 @@ class _DetailsState extends ConsumerState<_Details> {
           ),
         ),
         if (actions != null)
-          DecoratedBox(
-            decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-            child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.only(top: 10, bottom: 8), child: actions)),
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            bottom: 0,
+            child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.only(top: 10, bottom: 12), child: actions)),
           ),
       ],
     );
@@ -506,7 +511,8 @@ class _DetailsState extends ConsumerState<_Details> {
 }
 
 /// Pass · heart · compliment in one centred row, sized by importance
-/// (heart 68, pass and compliment 56) with a short label under each.
+/// (heart 68, pass and compliment 56). It floats over the profile with no bar
+/// behind it; each button carries its own shadow and its name as tooltip.
 class ProfileActionBar extends StatelessWidget {
   const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false});
   final VoidCallback onPass;
@@ -519,18 +525,12 @@ class ProfileActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = context.type;
-    Widget item(Widget button, String label) => SizedBox(
-          width: 92,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(height: 68, child: Center(child: button)),
-            const SizedBox(height: 4),
-            ExcludeSemantics(child: Text(label, style: t.caption.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ]),
-        );
+    // floating straight over the profile: round buttons only (each has its own
+    // shadow); the names are their tooltips and screen-reader labels
+    Widget item(Widget button, String label) => Padding(padding: const EdgeInsets.symmetric(horizontal: 9), child: button);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         item(OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onPass), l.pass),
         item(OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: 68, onPressed: busy ? null : onLike), likeLabel ?? l.like),
