@@ -474,7 +474,7 @@ export class MessagingService {
     return items.map((m) => (m.type === 'COMPAT' ? { ...m, compat: byMsg.get(m.id) ?? null } : m));
   }
 
-  /** Voice notes per conversation: Free 10 · Plus 30 · Premium unlimited (consultation chats unlimited). */
+  /** Voice notes per conversation: Free 15 · Plus 50 · Premium unlimited (consultation chats unlimited). */
   private async consumeVoice(tx: Prisma.TransactionClient, userId: string, conversationId: string, kind: string) {
     if (kind === 'CONSULTATION') return;
     const ent = await this.entitlements.forUser(userId);

@@ -1418,5 +1418,13 @@
   "statViews24h": "Vues en 24 h",
   "statLikesReceived": "J’aime reçus",
   "statMatches": "Affinités",
-  "statShown24h": "Vu dans Explorer"
+  "statShown24h": "Vu dans Explorer",
+  "planComplimentsMonth": "{count} compliments par mois",
+  "planOtherCountries": "Recherche dans d’autres pays et groupes linguistiques",
+  "planChatsKept": "{count} conversations conservées",
+  "planUnlimitedChats": "Conversations illimitées",
+  "planUnlimitedVoice": "Messages vocaux illimités",
+  "planIncognito": "Navigation incognito",
+  "planNoAds": "Sans publicité",
+  "welcomeUntil": "Avantages de bienvenue jusqu’au {date}"
 }

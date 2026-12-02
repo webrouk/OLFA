@@ -2788,5 +2788,37 @@
   "statViews24h": "Views in 24 h",
   "statLikesReceived": "Likes for me",
   "statMatches": "Matches",
-  "statShown24h": "Shown in Explore"
+  "statShown24h": "Shown in Explore",
+  "planComplimentsMonth": "{count} compliments a month",
+  "planOtherCountries": "Search other countries and language groups",
+  "planChatsKept": "{count} conversations kept",
+  "planUnlimitedChats": "Unlimited conversations",
+  "planUnlimitedVoice": "Unlimited voice notes",
+  "planIncognito": "Incognito browsing",
+  "planNoAds": "No ads",
+  "welcomeUntil": "Welcome perks until {date}",
+  "@planComplimentsMonth": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@planChatsKept": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@welcomeUntil": {
+    "description": "Free welcome period",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

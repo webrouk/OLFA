@@ -218,3 +218,26 @@
 - **Consultations**: reminders 24 h and 1 h before the session, to client and counselor, sent once each.
 - **Dashboard**: Sign-in codes (OTP) page — validity, resend wait, wrong tries, per-number and per-network limits, autofill domain (safe ranges, checked on the server), and the last 24 h (sent, verified, locked, expired). Members: filter by country, language group and gender; the member page shows region, nationality, languages, sector, height/weight, completeness and activity & safety (likes in 24 h, matches, boosts, blocks made/received, devices).
 - Settings are the same hub for members and counselors (counselors simply don't see partner preferences or family management).
+
+## v0.33 — The plan ladder
+| | Free | Plus | Premium |
+|---|---|---|---|
+| Likes a day | 25 | 100 | 500 |
+| New chats a day | 3 | 10 | 40 |
+| Compliments a month | 5 | 15 | 40 |
+| Undos a day | 1 | 5 | 50 |
+| Boost | every 48 h | every 24 h | every 8 h |
+| Daily exposure share | 60 | 90 | 150 |
+| Conversations kept | 10 | 30 | unlimited |
+| Voice notes per chat | 15 | 50 | unlimited |
+| Filters | basic (+ height, weight, ethnicity, religions, regions, languages) | advanced | every filter |
+| Other countries / language groups | — | ✓ | ✓ |
+| See who liked you | count only | ✓ | ✓ |
+| See who viewed you | — | — | ✓ |
+| Incognito · priority visibility | — | — | ✓ |
+| Ads | yes | none | none |
+- **Welcome period** (new Free member accounts): for the first 14 days the daily limits rise to 50 likes, 5 new chats, 3 undos and 8 compliments (never below the plan). Dashboard → Subscription management → Features & limits → Welcome period (0 days = off). The app shows "Welcome perks until …" on My activity.
+- Values live in the database (admin-editable); defaults in `backend/src/domain/plan-tiers.ts` (unit-tested: every number climbs Free < Plus < Premium, Premium ≥ 4× Plus likes, Plus ≥ 4× Free).
+- Plan cards and the paywall list the same features (one builder), best-selling first; Premium carries a "Best" tag, Plus "Most popular".
+- **My activity** shows one number per tile: what is left (no "7/10").
+- **Dashboard**: every member feature the app reads is editable (added compliments, conversations kept, voice notes, other countries, incognito); -1 (unlimited) only where the app understands it, checked on the server too. Overview adds plans (Free / Plus / Premium / in welcome) and the last 24 h (likes, matches, messages, boosts, blocks, sign-in codes).

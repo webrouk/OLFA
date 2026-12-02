@@ -297,7 +297,7 @@ final replyTargetProvider = StateProvider.autoDispose.family<MessageQuote?, Stri
 /// A message as a quote (what the reply shows of it).
 MessageQuote quoteOf(ChatMessage m) => MessageQuote(id: m.id, fromMe: m.fromMe, kind: m.kind, body: m.body.length > 160 ? m.body.substring(0, 160) : m.body);
 
-/// Voice notes left in a conversation (Free 10 · Plus 30 · Premium unlimited).
+/// Voice notes left in a conversation (Free 15 · Plus 50 · Premium unlimited).
 final voiceQuotaProvider = FutureProvider.autoDispose.family<({int limit, int? remaining}), String>(
   (ref, id) => ref.watch(messagingRepositoryProvider).voiceQuota(id),
 );

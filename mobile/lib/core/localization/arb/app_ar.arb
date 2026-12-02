@@ -1230,7 +1230,7 @@
   "boostAlreadyActive": "لديك تعزيز يعمل الآن",
   "boostIncognito": "أوقف وضع التخفي لتعزيز ملفك",
   "boostNeedsApproval": "يمكنك التعزيز بعد اعتماد ملفك",
-  "planBoostEvery": "تعزيز ملفك كل {hours} ساعة",
+  "planBoostEvery": "تعزيز ملفك كل {hours, plural, =1{ساعة} =2{ساعتين} few{{hours} ساعات} other{{hours} ساعة}}",
   "durDaysHours": "{days} ي {hours} س",
   "durHoursMinutes": "{hours} س {minutes} د",
   "activeToday": "نشط اليوم",
@@ -1418,5 +1418,13 @@
   "statViews24h": "زيارات 24 ساعة",
   "statLikesReceived": "إعجابات بي",
   "statMatches": "التوافقات",
-  "statShown24h": "ظهور في الاستكشاف"
+  "statShown24h": "ظهور في الاستكشاف",
+  "planComplimentsMonth": "{count} إطراء شهريًا",
+  "planOtherCountries": "البحث في دول أخرى ومجموعات لغوية",
+  "planChatsKept": "{count} محادثة ظاهرة",
+  "planUnlimitedChats": "محادثات بلا حد",
+  "planUnlimitedVoice": "رسائل صوتية بلا حد",
+  "planIncognito": "تصفح مخفي",
+  "planNoAds": "بلا إعلانات",
+  "welcomeUntil": "مزايا ترحيبية حتى {date}"
 }

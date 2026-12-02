@@ -70,6 +70,7 @@ abstract final class ApiMappers {
     int n(Map<String, dynamic> x, String k) => (x[k] as num).toInt();
     return Entitlements(
       plan: fromApiEnum(PlanCode.values, j['plan'], PlanCode.free),
+      welcomeUntil: j['welcomeUntil'] is String ? DateTime.parse(j['welcomeUntil'] as String).toLocal() : null,
       dailyLikes: n(m('likes'), 'limit'),
       likesUsed: n(m('likes'), 'used'),
       dailyMessages: n(m('messages'), 'limit'),
@@ -138,6 +139,12 @@ abstract final class ApiMappers {
         for (final (k, f) in [('ar', 'nameAr'), ('en', 'nameEn'), ('fr', 'nameFr')])
           if ((j[f] as String?)?.trim().isNotEmpty ?? false) k: (j[f] as String).trim(),
       },
+      monthlyCompliments: n('monthly_compliments'),
+      visibleConversations: (e['visible_conversations'] as num?)?.toInt() ?? 0,
+      voiceNotesPerConversation: (e['voice_notes_per_conversation'] as num?)?.toInt() ?? 0,
+      searchOutsideCountry: e['search_outside_country'] == true,
+      incognito: e['incognito'] == true,
+      showAds: e['show_ads'] == true,
       directoryBoost: n('directory_boost').clamp(0, 2),
       featuredBadge: e['featured_badge'] == true,
       profileInsights: e['profile_insights'] == true,

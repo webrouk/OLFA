@@ -9,6 +9,8 @@ type Stats = {
   banned: number;
   suspended: number;
   queues: { profiles: number; selfies: number; reports: number; tickets: number; disputes: number; withdrawals: number; counselors: number };
+  plans: { free: number; plus: number; premium: number; inWelcome: number; welcomeDays: number };
+  last24h: { likes: number; matches: number; messages: number; blocks: number; boosts: number; otp: number };
 };
 
 export function Overview() {
@@ -27,6 +29,22 @@ export function Overview() {
               <Stat label={t('ov.new7')} value={f.num(s.newUsers7d)} />
               <Stat label={t('ov.suspended')} value={f.num(s.suspended)} href="users?status=SUSPENDED" />
               <Stat label={t('ov.banned')} value={f.num(s.banned)} />
+            </div>
+            <h2 className="sub">{t('ov.plans')}</h2>
+            <div className="stats">
+              <Stat label={t('ov.free')} value={f.num(s.plans.free)} href="plans" />
+              <Stat label="Plus" value={f.num(s.plans.plus)} href="plans" />
+              <Stat label="Premium" value={f.num(s.plans.premium)} href="plans" />
+              <Stat label={t('ov.inWelcome', { n: s.plans.welcomeDays })} value={f.num(s.plans.inWelcome)} href="plans" />
+            </div>
+            <h2 className="sub">{t('ov.last24h')}</h2>
+            <div className="stats">
+              <Stat label={t('ov.likes')} value={f.num(s.last24h.likes)} />
+              <Stat label={t('ov.matches')} value={f.num(s.last24h.matches)} />
+              <Stat label={t('ov.messages')} value={f.num(s.last24h.messages)} />
+              <Stat label={t('ov.boosts')} value={f.num(s.last24h.boosts)} />
+              <Stat label={t('ov.blocks')} value={f.num(s.last24h.blocks)} />
+              <Stat label={t('ov.otp')} value={f.num(s.last24h.otp)} href="otp" />
             </div>
             <h2 className="sub">{t('ov.queues')}</h2>
             <div className="stats">

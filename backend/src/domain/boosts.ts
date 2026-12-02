@@ -3,7 +3,7 @@
  *
  * Boost credits
  *   Each plan earns one credit every `intervalHours` (Free 48 h, Plus 24 h,
- *   Premium 12 h — admin-editable plan feature `boost_interval_hours`). Every
+ *   Premium 8 h — admin-editable plan feature `boost_interval_hours`). Every
  *   credit lives `expiryHours` (72 h = 3 days) from the moment it was earned;
  *   unused credits add up until they expire, so at most
  *   ceil(expiry / interval) are ever held (Free 2, Plus 3, Premium 6).

@@ -7,6 +7,7 @@ import { PrismaService, SettingsService } from '../../common/infra';
 import { adsForMember, parseAdsSettings } from '../../domain/ads';
 import { referencePriceFor } from '../../domain/store-prices';
 import { dayWindow, DayWindow, monthWindow } from '../../domain/quota-period';
+import { DEFAULT_WELCOME, parseWelcome, withWelcome } from '../../domain/plan-tiers';
 
 export interface Entitlements {
   plan: PlanCode;
@@ -34,15 +35,29 @@ export interface Entitlements {
   directoryBoost: number;
   featuredBadge: boolean;
   profileInsights: boolean;
+  /** Free accounts in their first days: when the raised welcome limits end (else null). */
+  welcomeUntil: Date | null;
 }
 
 /** Resolves the user's effective plan and its feature values from the DB. */
 @Injectable()
 export class EntitlementsService {
   private planCache = new Map<PlanCode, { values: Record<string, unknown>; at: number }>();
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   async forUser(userId: string): Promise<Entitlements> {
+    const base = await this.planEntitlements(userId);
+    if (base.plan !== 'FREE') return { ...base, welcomeUntil: null };
+    // New Free accounts: a welcome period with higher daily limits (plans.freeWelcome).
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true, accountType: true } });
+    if (!u || u.accountType !== 'MEMBER') return { ...base, welcomeUntil: null };
+    return withWelcome(base, parseWelcome(await this.settings.get('plans.freeWelcome', DEFAULT_WELCOME)), u.createdAt, new Date());
+  }
+
+  private async planEntitlements(userId: string): Promise<Omit<Entitlements, 'welcomeUntil'>> {
     const sub = await this.prisma.userSubscription.findFirst({
       where: { userId, status: { in: ['ACTIVE', 'GRACE_PERIOD', 'CANCELLED'] }, expiresAt: { gt: new Date() } },
       orderBy: { expiresAt: 'desc' },
@@ -171,6 +186,8 @@ export class QuotaService {
     return {
       plan: e.plan,
       planExpiresAt: e.planExpiresAt,
+      // Free welcome period: the raised limits end at this moment (null = none)
+      welcomeUntil: e.welcomeUntil,
       // PENDING_VERIFICATION: discovery is read-only until the profile is approved
       accountStatus: acct.status,
       resetsAt: w.end, // client renders in local time

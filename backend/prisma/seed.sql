@@ -6,12 +6,49 @@ INSERT INTO subscription_plans (code, name_ar, name_en, sort_order) VALUES
 ON CONFLICT (code) DO NOTHING;
 
 WITH v(code, key, value) AS (VALUES
-  ('FREE','daily_likes','10'), ('FREE','daily_messages','1'), ('FREE','daily_undos','0'),
-  ('FREE','advanced_filters','false'), ('FREE','see_who_liked_you','false'), ('FREE','incognito','false'), ('FREE','priority_visibility','false'), ('FREE','search_outside_country','false'), ('FREE','visible_conversations','5'), ('FREE','monthly_compliments','3'), ('FREE','see_profile_viewers','false'), ('FREE','boost_interval_hours','48'), ('FREE','daily_exposure','50'),
-  ('PLUS','daily_likes','100'), ('PLUS','daily_messages','5'), ('PLUS','daily_undos','3'),
-  ('PLUS','advanced_filters','true'), ('PLUS','see_who_liked_you','true'), ('PLUS','incognito','false'), ('PLUS','priority_visibility','false'), ('PLUS','search_outside_country','true'), ('PLUS','visible_conversations','10'), ('PLUS','monthly_compliments','10'), ('PLUS','see_profile_viewers','false'), ('PLUS','boost_interval_hours','24'), ('PLUS','daily_exposure','75'),
-  ('PREMIUM','daily_likes','200'), ('PREMIUM','daily_messages','10'), ('PREMIUM','daily_undos','10'),
-  ('PREMIUM','advanced_filters','true'), ('PREMIUM','see_who_liked_you','true'), ('PREMIUM','incognito','true'), ('PREMIUM','priority_visibility','true'), ('PREMIUM','search_outside_country','true'), ('PREMIUM','visible_conversations','-1'), ('PREMIUM','monthly_compliments','20'), ('PREMIUM','see_profile_viewers','true'), ('PREMIUM','boost_interval_hours','12'), ('PREMIUM','daily_exposure','100')
+  -- the plan ladder (src/domain/plan-tiers.ts)
+  ('FREE','daily_likes','25'),
+  ('FREE','daily_messages','3'),
+  ('FREE','daily_undos','1'),
+  ('FREE','monthly_compliments','5'),
+  ('FREE','visible_conversations','10'),
+  ('FREE','voice_notes_per_conversation','15'),
+  ('FREE','boost_interval_hours','48'),
+  ('FREE','daily_exposure','60'),
+  ('FREE','advanced_filters','false'),
+  ('FREE','search_outside_country','false'),
+  ('FREE','see_who_liked_you','false'),
+  ('FREE','see_profile_viewers','false'),
+  ('FREE','incognito','false'),
+  ('FREE','priority_visibility','false'),
+  ('PLUS','daily_likes','100'),
+  ('PLUS','daily_messages','10'),
+  ('PLUS','daily_undos','5'),
+  ('PLUS','monthly_compliments','15'),
+  ('PLUS','visible_conversations','30'),
+  ('PLUS','voice_notes_per_conversation','50'),
+  ('PLUS','boost_interval_hours','24'),
+  ('PLUS','daily_exposure','90'),
+  ('PLUS','advanced_filters','true'),
+  ('PLUS','search_outside_country','true'),
+  ('PLUS','see_who_liked_you','true'),
+  ('PLUS','see_profile_viewers','false'),
+  ('PLUS','incognito','false'),
+  ('PLUS','priority_visibility','false'),
+  ('PREMIUM','daily_likes','500'),
+  ('PREMIUM','daily_messages','40'),
+  ('PREMIUM','daily_undos','50'),
+  ('PREMIUM','monthly_compliments','40'),
+  ('PREMIUM','visible_conversations','-1'),
+  ('PREMIUM','voice_notes_per_conversation','-1'),
+  ('PREMIUM','boost_interval_hours','8'),
+  ('PREMIUM','daily_exposure','150'),
+  ('PREMIUM','advanced_filters','true'),
+  ('PREMIUM','search_outside_country','true'),
+  ('PREMIUM','see_who_liked_you','true'),
+  ('PREMIUM','see_profile_viewers','true'),
+  ('PREMIUM','incognito','true'),
+  ('PREMIUM','priority_visibility','true')
 )
 INSERT INTO feature_entitlements (plan_id, feature_key, value)
 SELECT p.id, v.key, v.value::jsonb FROM v JOIN subscription_plans p ON p.code = v.code::plan_code
@@ -27,6 +64,7 @@ INSERT INTO interests (key, name_ar, name_en, category, is_basic) VALUES
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO system_settings (key, value, description) VALUES
+  ('plans.freeWelcome', '{"days":14,"daily_likes":50,"daily_messages":5,"daily_undos":3,"monthly_compliments":8}', 'Welcome period for new Free accounts: days and the raised daily limits'),
   ('matching.weights', '{"version":1,"interests":30,"timeline":20,"location":15,"lifestyle":15,"education":10,"preferenceFit":10}', 'Compatibility weights (0–100 each)'),
   ('matching.passResurfaceDays', '30', 'Days before a passed profile may be shown again (0 = never)'),
   ('matching.shownCooldownHours', '24', 'Do not re-show a profile that was shown but not acted on within this window'),

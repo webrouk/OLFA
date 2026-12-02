@@ -15,6 +15,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/money.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/components/subscription_card.dart' show memberPlanFeatures;
 import '../application/entitlements_controller.dart';
 
 /// Why the paywall opened: the limit that was just reached.
@@ -316,18 +317,9 @@ class _Option extends StatelessWidget {
       PaywallReason.likes => l.planLikesPerDay(plan.dailyLikes),
       PaywallReason.messages => l.planStartersPerDay(plan.dailyMessages),
       PaywallReason.undos => l.planUndos(plan.dailyUndos),
-      PaywallReason.compliments => l.planLikesPerDay(plan.dailyLikes),
+      PaywallReason.compliments => l.planComplimentsMonth(plan.monthlyCompliments),
     };
-    final rest = <String>[
-      if (reason != PaywallReason.likes && reason != PaywallReason.compliments) l.planLikesPerDay(plan.dailyLikes),
-      if (reason != PaywallReason.messages) l.planStartersPerDay(plan.dailyMessages),
-      if (plan.seeWhoLikedYou) l.planSeeLikes,
-      if (plan.seeProfileViewers) l.planSeeViewers,
-      if (plan.boostIntervalHours > 0) l.planBoostEvery(plan.boostIntervalHours),
-      if (plan.dailyUndos > 0 && reason != PaywallReason.undos) l.planUndos(plan.dailyUndos),
-      if (plan.advancedFilters) plan.priorityVisibility ? l.planAllFilters : l.planExtraFilters,
-      if (plan.priorityVisibility) l.planPriority,
-    ];
+    final rest = [for (final f in memberPlanFeatures(l, plan)) if (f != lead) f];
     final tagline = plan.taglines[langOf(context)];
     return Semantics(
       selected: selected,

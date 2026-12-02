@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
@@ -29,13 +30,14 @@ class MyStatsCard extends ConsumerWidget {
     final views = ref.watch(profileViewersProvider).valueOrNull;
     final likes = ref.watch(likesReceivedProvider).valueOrNull;
     final matches = ref.watch(matchesProvider).valueOrNull;
-    String of(int? a, int? b) => a == null ? '—' : (b == null ? '$a' : '$a/$b');
+    // one number: what is left (never "7/10")
+    String of(int? left) => left == null ? '—' : '$left';
 
     final tiles = <_Stat>[
-      _Stat(Icons.favorite_rounded, of(ent?.likesLeft, ent?.dailyLikes), l.statLikesLeft, () => context.go(Routes.discover)),
-      _Stat(Icons.chat_bubble_outline_rounded, of(ent?.messagesLeft, ent?.dailyMessages), l.statStartersLeft, () => context.go(Routes.matches)),
-      _Stat(Icons.auto_awesome_rounded, of(ent?.complimentsLeft, ent?.monthlyCompliments), l.statComplimentsLeft, () => context.go(Routes.discover)),
-      _Stat(Icons.bolt_rounded, boost == null ? '—' : (boost.isActive ? l.statBoostLive : of(boost.available, boost.maxHeld)), l.statBoosts, () => showBoostSheet(context), lit: boost?.isActive ?? false),
+      _Stat(Icons.favorite_rounded, of(ent?.likesLeft), l.statLikesLeft, () => context.go(Routes.discover)),
+      _Stat(Icons.chat_bubble_outline_rounded, of(ent?.messagesLeft), l.statStartersLeft, () => context.go(Routes.matches)),
+      _Stat(Icons.auto_awesome_rounded, of(ent?.complimentsLeft), l.statComplimentsLeft, () => context.go(Routes.discover)),
+      _Stat(Icons.bolt_rounded, boost == null ? '—' : (boost.isActive ? l.statBoostLive : of(boost.available)), l.statBoosts, () => showBoostSheet(context), lit: boost?.isActive ?? false),
       _Stat(Icons.visibility_outlined, views == null ? '—' : '${views.count}', l.statViews24h, () => context.go(Routes.likes)),
       _Stat(Icons.favorite_border_rounded, likes == null ? '—' : '${likes.count}', l.statLikesReceived, () => context.go(Routes.likes)),
       _Stat(Icons.people_alt_outlined, matches == null ? '—' : '${matches.length}', l.statMatches, () => context.go(Routes.matches)),
@@ -52,6 +54,14 @@ class MyStatsCard extends ConsumerWidget {
           Expanded(child: Text(l.statTitle, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
           Text(l.statResets, style: t.caption),
         ]),
+        if (ent?.welcomeUntil != null) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            const Icon(Icons.card_giftcard_rounded, size: 16, color: OlfaColors.primary),
+            const SizedBox(width: 6),
+            Expanded(child: Text(l.welcomeUntil(DateFormat.MMMd(Localizations.localeOf(context).languageCode).format(ent!.welcomeUntil!)), style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600))),
+          ]),
+        ],
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, c) {
           // 4 per row on phones, wraps on narrow screens / large text

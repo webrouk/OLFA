@@ -40,8 +40,8 @@ QUERY=$(cat src/modules/matching/sql/candidates.sql)
 pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','MALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,100,25.2,55.27,'{}')"; }
 
 echo "plan values & settings"
-check "credit every 48 / 24 / 12 h" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='boost_interval_hours'")" "FREE=48,PLUS=24,PREMIUM=12"
-check "daily exposure share 50 / 75 / 100" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='daily_exposure'")" "FREE=50,PLUS=75,PREMIUM=100"
+check "credit every 48 / 24 / 8 h" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='boost_interval_hours'")" "FREE=48,PLUS=24,PREMIUM=8"
+check "daily exposure share 60 / 90 / 150" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='daily_exposure'")" "FREE=60,PLUS=90,PREMIUM=150"
 check "credits live 72 h, boost 30 min, 3 per page" "$(q "SELECT string_agg(key||'='||value::text, ',' ORDER BY key) FROM system_settings WHERE key LIKE 'boost.%'")" "boost.durationMinutes=30,boost.expiryHours=72,boost.maxPerPage=3"
 
 echo "credits"

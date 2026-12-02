@@ -8,6 +8,25 @@ import '../../core/widgets/olfa_widgets.dart';
 import '../models/models.dart';
 import 'labels.dart';
 
+/// What a member plan gives, best-selling lines first (the same list on plan
+/// cards and in the paywall): daily use, then reach, then visibility & privacy.
+List<String> memberPlanFeatures(AppLocalizations l, PlanInfo plan) => [
+      l.planLikesPerDay(plan.dailyLikes),
+      l.planStartersPerDay(plan.dailyMessages),
+      if (plan.monthlyCompliments > 0) l.planComplimentsMonth(plan.monthlyCompliments),
+      if (plan.dailyUndos > 0) l.planUndos(plan.dailyUndos),
+      if (plan.boostIntervalHours > 0) l.planBoostEvery(plan.boostIntervalHours),
+      plan.code == PlanCode.free ? l.planBasicFilters : (plan.code == PlanCode.plus ? l.planExtraFilters : l.planAllFilters),
+      if (plan.searchOutsideCountry) l.planOtherCountries,
+      if (plan.seeWhoLikedYou) l.planSeeLikes,
+      if (plan.seeProfileViewers) l.planSeeViewers,
+      if (plan.visibleConversations < 0) l.planUnlimitedChats else if (plan.visibleConversations > 0) l.planChatsKept(plan.visibleConversations),
+      if (plan.voiceNotesPerConversation < 0) l.planUnlimitedVoice,
+      if (plan.incognito) l.planIncognito,
+      if (plan.priorityVisibility) l.planPriority,
+      if (plan.code != PlanCode.free && !plan.showAds) l.planNoAds,
+    ];
+
 class SubscriptionCard extends StatelessWidget {
   const SubscriptionCard({super.key, required this.plan, required this.selected, required this.current, required this.onTap, this.highlight = false, this.professional = false});
   final PlanInfo plan;
@@ -31,16 +50,7 @@ class SubscriptionCard extends StatelessWidget {
             if (plan.profileInsights) l.proPlanInsights,
             if (plan.code == PlanCode.free) l.proPlanCore,
           ]
-        : <String>[
-      l.planLikesPerDay(plan.dailyLikes),
-      l.planStartersPerDay(plan.dailyMessages),
-      plan.code == PlanCode.free ? l.planBasicFilters : (plan.code == PlanCode.plus ? l.planExtraFilters : l.planAllFilters),
-      if (plan.seeWhoLikedYou) l.planSeeLikes,
-      if (plan.seeProfileViewers) l.planSeeViewers,
-      if (plan.boostIntervalHours > 0) l.planBoostEvery(plan.boostIntervalHours),
-      if (plan.dailyUndos > 0) l.planUndos(plan.dailyUndos),
-      if (plan.priorityVisibility) l.planPriority,
-    ];
+        : memberPlanFeatures(l, plan);
     return Semantics(
       selected: selected,
       button: true,

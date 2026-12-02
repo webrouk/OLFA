@@ -49,17 +49,25 @@ type Summary = { byStatus: Record<string, number>; renewingIn7Days: number; endi
 const DURATIONS = [7, 30, 60, 90, 180, 365];
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'EGP', 'MAD', 'USD', 'EUR', 'GBP'];
 const STATUSES = ['ACTIVE', 'GRACE_PERIOD', 'BILLING_RETRY', 'ON_HOLD', 'PAUSED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'REVOKED', 'PENDING'];
+// every member feature the app reads (quotas.module Entitlements) — nothing the app uses is missing here
 const MEMBER_KEYS: [string, 'number' | 'boolean'][] = [
   ['daily_likes', 'number'],
   ['daily_messages', 'number'],
   ['daily_undos', 'number'],
-  ['advanced_filters', 'boolean'],
-  ['see_who_liked_you', 'boolean'],
-  ['see_profile_viewers', 'boolean'],
+  ['monthly_compliments', 'number'],
+  ['visible_conversations', 'number'],
+  ['voice_notes_per_conversation', 'number'],
   ['boost_interval_hours', 'number'],
   ['daily_exposure', 'number'],
+  ['advanced_filters', 'boolean'],
+  ['search_outside_country', 'boolean'],
+  ['see_who_liked_you', 'boolean'],
+  ['see_profile_viewers', 'boolean'],
+  ['incognito', 'boolean'],
   ['priority_visibility', 'boolean'],
 ];
+/** -1 (unlimited) is accepted only where the app understands it. */
+const UNLIMITED_OK = new Set(['visible_conversations', 'voice_notes_per_conversation']);
 const PRO_KEYS: [string, 'number' | 'boolean'][] = [
   ['directory_boost', 'number'],
   ['featured_badge', 'boolean'],
@@ -361,7 +369,7 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
   const badNum = (k: string) => {
     const n = v[k] as number;
     if (k === 'directory_boost') return !Number.isInteger(n) || n < 0 || n > 2;
-    return !Number.isInteger(n) || n < -1 || n > 10000;
+    return !Number.isInteger(n) || n < (UNLIMITED_OK.has(k) ? -1 : 0) || n > 10000;
   };
   const invalid = keys.some(([k, ty]) => ty === 'number' && badNum(k));
   return (
@@ -385,8 +393,8 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
             </select>
           </Field>
         ) : (
-          <Field key={k} label={t(('plans.k.' + k) as Key)} hint={badNum(k) ? t('plans.numBad') : t('plans.numHint')}>
-            <input type="number" min={-1} max={10000} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
+          <Field key={k} label={t(('plans.k.' + k) as Key)} hint={badNum(k) ? t(UNLIMITED_OK.has(k) ? 'plans.numBad' : 'plans.numBad0') : UNLIMITED_OK.has(k) ? t('plans.numHint') : undefined}>
+            <input type="number" min={UNLIMITED_OK.has(k) ? -1 : 0} max={10000} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
           </Field>
         ),
       )}
@@ -402,6 +410,52 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
           </Btn>
         </div>
       )}
+    </div>
+  );
+}
+
+// ───────────── welcome period for new Free accounts ─────────────
+
+type Welcome = { days: number; daily_likes: number; daily_messages: number; daily_undos: number; monthly_compliments: number };
+const WELCOME_MAX: Record<keyof Welcome, number> = { days: 90, daily_likes: 1000, daily_messages: 200, daily_undos: 200, monthly_compliments: 500 };
+
+function FreeWelcome() {
+  const { t } = useT();
+  const load = useLoad(() => GET<Welcome>('plans/free-welcome'));
+  const act = useAction();
+  const [w, setW] = useState<Welcome | null>(null);
+  useEffect(() => {
+    if (load.data) setW(load.data);
+  }, [load.data]);
+  const bad = (k: keyof Welcome) => !w || !Number.isInteger(w[k]) || w[k] < 0 || w[k] > WELCOME_MAX[k];
+  const keys = Object.keys(WELCOME_MAX) as (keyof Welcome)[];
+  return (
+    <div className="panel">
+      <h2>{t('plans.welcome')}</h2>
+      <p className="muted small">{t('plans.welcomeIntro')}</p>
+      <View load={load}>
+        {() =>
+          w && (
+            <>
+              <div className="row wrap">
+                {keys.map((k) => (
+                  <React.Fragment key={k}>
+                    <Field label={t(k === 'days' ? 'plans.welcomeDays' : (('plans.k.' + k) as Key))} hint={t('ads.range', { a: 0, b: WELCOME_MAX[k] })}>
+                      <input type="number" min={0} max={WELCOME_MAX[k]} value={w[k]} onChange={(e) => setW({ ...w, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={bad(k)} />
+                    </Field>
+                  </React.Fragment>
+                ))}
+              </div>
+              <p className="muted small">{w.days === 0 ? t('plans.welcomeOff') : t('plans.welcomeOn', { n: w.days })}</p>
+              <div className="row end">
+                <Btn disabled={act.busy || keys.some(bad)} onClick={async () => { if (await act.run(() => PUT('plans/free-welcome', w), t('saved'))) load.reload(); }}>
+                  {t('save')}
+                </Btn>
+              </div>
+            </>
+          )
+        }
+      </View>
     </div>
   );
 }
@@ -576,6 +630,7 @@ export function PlansPage() {
               <div className={tab === 'plans' ? 'stack' : 'grid-3'}>
                 {group(plans, false).map((p) => (tab === 'plans' ? <PlanDetails key={p.code} plan={p} onSaved={load.reload} /> : <Features key={p.code} plan={p} keys={MEMBER_KEYS} pro={false} onSaved={load.reload} />))}
               </div>
+              {tab === 'features' && <FreeWelcome />}
               <h2>{t('plans.counselors')}</h2>
               <p className="muted small">{t('plans.counselorsIntro')}</p>
               <div className={tab === 'plans' ? 'stack' : 'grid-3'}>

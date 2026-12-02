@@ -30,9 +30,10 @@ class DemoBackend {
   int undosUsed = 0;
 
   final Map<PlanCode, PlanInfo> plans = const {
-    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 50),
-    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, boostIntervalHours: 24, dailyExposure: 75, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
-    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 12, dailyExposure: 100, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
+    // the plan ladder (backend/src/domain/plan-tiers.ts)
+    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 25, dailyMessages: 3, dailyUndos: 1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: 10, voiceNotesPerConversation: 15, showAds: true),
+    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 10, dailyUndos: 5, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, boostIntervalHours: 24, dailyExposure: 90, monthlyCompliments: 15, visibleConversations: 30, voiceNotesPerConversation: 50, searchOutsideCountry: true, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
+    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 500, dailyMessages: 40, dailyUndos: 50, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 8, dailyExposure: 150, monthlyCompliments: 40, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
     PlanCode.proPlus: PlanInfo(code: PlanCode.proPlus, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.plus.monthly', directoryBoost: 1, profileInsights: true, referencePriceMinor: 9900, currency: 'AED', highlight: true),
     PlanCode.proPremium: PlanInfo(code: PlanCode.proPremium, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.premium.monthly', directoryBoost: 2, featuredBadge: true, profileInsights: true, referencePriceMinor: 19900, currency: 'AED'),
   };
@@ -101,14 +102,17 @@ class DemoBackend {
   // ───────────── entitlements & plans ─────────────
   Entitlements entitlementsNow() {
     final p = plans[plan]!;
+    // demo member: a new Free account in its welcome period (server: plans.freeWelcome)
+    final welcome = plan == PlanCode.free && !accountType.isProfessional;
     return Entitlements(
       // a counselor account shows its counselor plan
       plan: accountType.isProfessional ? proPlan : plan,
-      dailyLikes: p.dailyLikes,
+      welcomeUntil: welcome ? DateTime.now().add(const Duration(days: 12)) : null,
+      dailyLikes: welcome ? 50 : p.dailyLikes,
       likesUsed: likesUsed,
-      dailyMessages: p.dailyMessages,
+      dailyMessages: welcome ? 5 : p.dailyMessages,
       messagesUsed: messagesUsed,
-      dailyUndos: p.dailyUndos,
+      dailyUndos: welcome ? 3 : p.dailyUndos,
       undosUsed: undosUsed,
       advancedFilters: p.advancedFilters,
       seeWhoLikedYou: p.seeWhoLikedYou,
@@ -317,7 +321,7 @@ class DemoBackend {
 
   /// Returns the created match, or null when the like is not mutual.
   int complimentsUsed = 0;
-  int get monthlyCompliments => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 3, PlanCode.plus => 10, PlanCode.premium => 20 };
+  int get monthlyCompliments => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 5, PlanCode.plus => 15, PlanCode.premium => 40 };
 
   Future<MatchItem?> like(String id, {String? compliment}) => _call(() {
         if (_liked.contains(id)) throw const AlreadyActedFailure();
@@ -403,7 +407,7 @@ class DemoBackend {
   // ───────────── conversations (same rules as olfa_conversation_list) ─────────────
   static const inboxDays = 15, inboxWarnAfter = 10, archiveDays = 30, archiveWarnBefore = 7, unmatchedDays = 30;
 
-  int get visibleLimit => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 5, PlanCode.plus => 10, PlanCode.premium => -1 };
+  int get visibleLimit => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 10, PlanCode.plus => 30, PlanCode.premium => -1 };
 
   Conversation _row(MatchItem m, _DemoConv st) {
     final msgs = _messages[m.conversationId] ?? const <ChatMessage>[];
@@ -702,7 +706,7 @@ class DemoBackend {
       }, ms: 250);
 
   ({int limit, int? remaining}) _voiceLeft(String convId) {
-    final limit = switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 10, PlanCode.plus => 30, PlanCode.premium => -1 };
+    final limit = switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 15, PlanCode.plus => 50, PlanCode.premium => -1 };
     if (limit < 0 || convId.startsWith('k-')) return (limit: -1, remaining: null);
     final used = (_messages[convId] ?? const <ChatMessage>[]).where((m) => m.fromMe && m.kind == MessageKind.voice).length;
     return (limit: limit, remaining: (limit - used).clamp(0, limit).toInt());

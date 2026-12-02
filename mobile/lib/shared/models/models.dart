@@ -285,11 +285,15 @@ class Entitlements {
     this.complimentsResetAt,
     this.accountActive = true,
     this.ads = DiscoveryAds.off,
+    this.welcomeUntil,
   });
 
   /// Native ads between Discovery cards. Off on every paid plan (the server
   /// decides; the app also never shows ads unless [plan] is Free).
   final DiscoveryAds ads;
+
+  /// Free accounts in their first days: the raised welcome limits end then (null = none).
+  final DateTime? welcomeUntil;
 
   /// Compliments (a message sent with a like) per calendar month: Free 3, Plus 10, Premium 20.
   final int monthlyCompliments;
@@ -421,8 +425,23 @@ class PlanInfo {
     this.highlight = false,
     this.taglines = const {},
     this.names = const {},
+    this.monthlyCompliments = 0,
+    this.visibleConversations = 0,
+    this.voiceNotesPerConversation = 0,
+    this.searchOutsideCountry = false,
+    this.incognito = false,
+    this.showAds = false,
   });
   final PlanCode code;
+
+  /// Compliments a month; conversations kept visible and voice notes per chat
+  /// (-1 = unlimited); search in other countries; incognito; ads (Free only).
+  final int monthlyCompliments;
+  final int visibleConversations;
+  final int voiceNotesPerConversation;
+  final bool searchOutsideCountry;
+  final bool incognito;
+  final bool showAds;
 
   /// Billing period of the plan's store product (dashboard-managed).
   final int durationDays;

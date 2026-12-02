@@ -3,6 +3,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { PlanCode, Prisma } from '@prisma/client';
 import { OTP_SETTINGS, otpCombinationProblem, otpSettingProblem } from '../../domain/otp-settings';
+import { DEFAULT_WELCOME, parseWelcome, UNLIMITED_OK, welcomeProblems } from '../../domain/plan-tiers';
 import * as argon2 from 'argon2';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
@@ -81,6 +82,10 @@ const FEATURE_KEYS: Record<string, 'number' | 'boolean'> = {
   see_profile_viewers: 'boolean',
   boost_interval_hours: 'number',
   daily_exposure: 'number',
+  monthly_compliments: 'number',
+  visible_conversations: 'number', // -1 = unlimited
+  voice_notes_per_conversation: 'number', // -1 = unlimited
+  search_outside_country: 'boolean',
   incognito: 'boolean',
   priority_visibility: 'boolean',
   show_ads: 'boolean', // Free plan only — refused for paid plans here and by a DB trigger
@@ -222,7 +227,31 @@ export class AdminService {
       n(this.prisma.user.count({ where: { status: 'BANNED' } })),
       n(this.prisma.user.count({ where: { status: 'SUSPENDED' } })),
     ]);
-    return { users, activeLast7Days: active, newUsers7d, banned, suspended, queues: { profiles: pendingProfiles, selfies: pendingSelfies, reports, tickets, disputes, withdrawals, counselors } };
+    // plans (paying members by plan; the rest of the members are Free) and the welcome period
+    const now = new Date();
+    const welcome = await this.freeWelcome();
+    const since = new Date(now.getTime() - day);
+    const [subs, members, inWelcome, likes24, matches24, messages24, blocks24, boosts24, otp24] = await Promise.all([
+      this.prisma.$queryRaw<{ code: string; n: number }[]>`
+        SELECT p.code::text AS code, count(DISTINCT s.user_id)::int AS n FROM user_subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
+        WHERE s.status IN ('ACTIVE','GRACE_PERIOD','CANCELLED') AND s.expires_at > now() GROUP BY p.code`,
+      this.prisma.user.count({ where: { deletedAt: null, accountType: 'MEMBER' } }),
+      welcome.days > 0 ? this.prisma.user.count({ where: { deletedAt: null, accountType: 'MEMBER', createdAt: { gt: new Date(now.getTime() - welcome.days * day) } } }) : Promise.resolve(0),
+      this.prisma.like.count({ where: { createdAt: { gt: since } } }),
+      this.prisma.match.count({ where: { createdAt: { gt: since } } }),
+      this.prisma.message.count({ where: { createdAt: { gt: since } } }),
+      this.prisma.blockedUser.count({ where: { createdAt: { gt: since } } }),
+      this.prisma.boost.count({ where: { startsAt: { gt: since } } }),
+      this.prisma.otpChallenge.count({ where: { createdAt: { gt: since } } }),
+    ]);
+    const paid = Object.fromEntries(subs.map((r) => [r.code, r.n]));
+    const plus = paid.PLUS ?? 0, premium = paid.PREMIUM ?? 0;
+    return {
+      users, activeLast7Days: active, newUsers7d, banned, suspended,
+      queues: { profiles: pendingProfiles, selfies: pendingSelfies, reports, tickets, disputes, withdrawals, counselors },
+      plans: { free: Math.max(0, members - plus - premium), plus, premium, inWelcome, welcomeDays: welcome.days },
+      last24h: { likes: likes24, matches: matches24, messages: messages24, blocks: blocks24, boosts: boosts24, otp: otp24 },
+    };
   }
 
   /** User search (name, phone or id); phone numbers are masked except the last 4 digits. */
@@ -366,7 +395,8 @@ export class AdminService {
     if (iv !== undefined && (typeof iv !== 'number' || !Number.isInteger(iv) || iv < 0 || iv > 720)) throw new AppError(ErrorCode.VALIDATION, 'Boost interval is 0 (none) to 720 hours', { field: 'boost_interval_hours' });
     for (const [k, v] of Object.entries(dto.values)) {
       const t = FEATURE_KEYS[k];
-      if (!t || typeof v !== t || (t === 'number' && (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 10000))) {
+      const min = UNLIMITED_OK.has(k) ? -1 : 0; // -1 = unlimited only where the app understands it
+      if (!t || typeof v !== t || (t === 'number' && (!Number.isInteger(v) || (v as number) < min || (v as number) > 10000))) {
         throw new AppError(ErrorCode.VALIDATION, `Invalid value for ${k}`);
       }
     }
@@ -380,6 +410,22 @@ export class AdminService {
     this.entitlements.invalidate();
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'plan.entitlements', entityType: 'subscription_plan', entityId: code, before, after: dto.values });
     return this.plans();
+  }
+
+  /** Welcome period for new Free accounts (days + raised daily limits). */
+  async freeWelcome() {
+    return parseWelcome(await this.settings.get('plans.freeWelcome', DEFAULT_WELCOME));
+  }
+
+  async setFreeWelcome(raw: Record<string, unknown>, admin: AuthAdmin) {
+    const bad = welcomeProblems(raw);
+    if (bad.length) throw new AppError(ErrorCode.VALIDATION, bad.join('; '));
+    const before = await this.freeWelcome();
+    const next = parseWelcome(raw);
+    await this.settings.set('plans.freeWelcome', next as unknown as Prisma.InputJsonValue, admin.id);
+    this.entitlements.invalidate();
+    await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'plan.free_welcome', entityType: 'system_setting', entityId: 'plans.freeWelcome', before, after: next });
+    return next;
   }
 
   /** Discovery ads: settings, the Free-plan switch and what a Free member gets right now. */
@@ -737,6 +783,16 @@ export class AdminController {
   @ApiBearerAuth() @RequirePermissions('settings.manage') @Get('settings')
   settings() {
     return this.admin.listSettings();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Get('plans/free-welcome')
+  freeWelcome() {
+    return this.admin.freeWelcome();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('plans.manage') @Put('plans/free-welcome')
+  setFreeWelcome(@Body() body: Record<string, unknown>, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.setFreeWelcome(body ?? {}, a);
   }
 
   @ApiBearerAuth() @RequirePermissions('settings.manage') @Get('otp')
