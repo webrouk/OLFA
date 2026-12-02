@@ -714,6 +714,7 @@ const D = {
   'team.secretDone': ['تم', 'Done', 'Terminé'],
   'team.permission': ['الصلاحية', 'Permission', 'Droit'],
   'team.members': ['{n} عضو', '{n} members', '{n} membres'],
+  'audit.security': ['محاولات التلاعب', 'Tampering attempts', 'Tentatives de manipulation'],
   'audit.action': ['الإجراء', 'Action', 'Action'],
   'audit.actionHint': ['يبدأ بـ… مثل admin. أو report.', 'Starts with… e.g. admin. or report.', 'Commence par… ex. admin. ou report.'],
   'audit.entity': ['العنصر', 'Item', 'Élément'],

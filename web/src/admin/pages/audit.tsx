@@ -31,6 +31,10 @@ export function AuditPage() {
         <Field label={t('audit.action')} hint={t('audit.actionHint')}>
           <input value={action} onChange={(e) => setAction(e.target.value.trim())} dir="ltr" placeholder="admin." />
         </Field>
+        {/* tampering attempts: refused tokens, another person's id, unknown fields, rate limits, wrong codes */}
+        <Btn kind={action === 'security.' ? 'primary' : 'ghost'} onClick={() => setAction(action === 'security.' ? '' : 'security.')}>
+          {t('audit.security')}
+        </Btn>
         <Field label={t('audit.entity')}>
           <input value={entityId} onChange={(e) => setEntityId(e.target.value.trim())} dir="ltr" />
         </Field>

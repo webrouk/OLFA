@@ -3539,7 +3539,7 @@ L8({reply:['رد','Reply','Répondre'],msgInfo:['معلومات الرسالة',
  otpTtl:['صلاحية الرمز (ث)','Code valid (s)','Validité (s)'],otpCool:['الانتظار قبل إعادة الإرسال (ث)','Wait before resend (s)','Attente avant renvoi (s)'],otpTries:['المحاولات قبل القفل','Tries before lock','Essais avant blocage'],
  otpPhone:['رموز لكل رقم / 10 د','Codes per number / 10 min','Codes par numéro / 10 min'],otpIp:['رموز لكل شبكة / ساعة','Codes per network / hour','Codes par réseau / heure'],otpDom:['نطاق الإدخال التلقائي','Autofill domain','Domaine de saisie auto'],
  otp24:['آخر 24 ساعة','Last 24 hours','Dernières 24 h'],otpSent:['أُرسلت','Sent','Envoyés'],otpOk:['تم التحقق','Verified','Vérifiés'],otpLock:['مقفلة','Locked','Bloqués'],otpExp:['انتهت','Expired','Expirés'],
- otpSec:['تُحفظ الرموز مشفّرة (HMAC) ولا تظهر لأي مشرف.','Codes are stored only as HMAC hashes, never shown to admins.','Codes stockés en empreinte HMAC, jamais affichés.'],otpCombo:['يجب أن يكون الانتظار أقصر من الصلاحية.','The wait must be shorter than the validity.','L’attente doit être plus courte que la validité.']});
+ otpSec:['تُحفظ الرموز مشفّرة (HMAC) ولا تظهر لأي مشرف. الرمز 6 أرقام عشوائية، صالح 3 دقائق افتراضيًا (5 كحد أقصى)، 5 محاولات كحد أقصى، ويُستخدم مرة واحدة فقط، وطلب رمز جديد يُبطل السابق.','Codes are stored only as HMAC hashes, never shown to admins. 6 random digits, valid 3 minutes by default (5 at most), 5 attempts at most, single use; a new code cancels the previous one.','Codes stockés en empreinte HMAC, jamais affichés. 6 chiffres aléatoires, valides 3 min par défaut (5 max), 5 essais max, usage unique ; un nouveau code annule le précédent.'],otpCombo:['يجب أن يكون الانتظار أقصر من الصلاحية.','The wait must be shorter than the validity.','L’attente doit être plus courte que la validité.']});
 if(!P.reply)P.reply='<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v6"/>';
 
 // ── chat ──
@@ -3584,14 +3584,14 @@ let statsCard=()=>{const q=quota(),b=(boostAccrue(),S.boost),likesMe=opp().filte
 const _me32=SC.me;SC.me=()=>{const h=_me32();if(typeof isPro==='function'&&isPro())return h;const k='<div class="list" style="padding:16px">';const i=h.indexOf(k);return i<0?h:h.slice(0,i)+statsCard()+h.slice(i)};
 
 // ── dashboard: sign-in codes ──
-S.otp=S.otp||{ttl:300,cool:45,tries:5,phone:3,ip:10,dom:'olfa.app'};
+S.otp=S.otp||{ttl:180,cool:45,tries:5,phone:3,ip:10,dom:'olfa.app'};
 ASEC.splice(ASEC.findIndex(a=>a[0]==='ads')+1,0,['otp','lock']);
 AS.otp=()=>{const o=S.otp,num=(k,lab,lo,hi)=>`<div class="fld" style="flex:1;min-width:150px"><label class="lbl">${t(lab)}</label><input class="inp ltr" type="number" min="${lo}" max="${hi}" value="${o[k]}" data-otpn="${k}"><small class="cap ltr">${lo}–${hi}</small></div>`;
- return `<p class="cap" style="margin-bottom:14px">${t('otpIntro')}</p><div class="cols"><div class="pnl"><h3>${t('a_otp')}</h3><div style="display:flex;flex-wrap:wrap;gap:10px">${num('ttl','otpTtl',60,900)}${num('cool','otpCool',15,300)}${num('tries','otpTries',3,10)}${num('phone','otpPhone',1,10)}${num('ip','otpIp',3,100)}</div>
+ return `<p class="cap" style="margin-bottom:14px">${t('otpIntro')}</p><div class="cols"><div class="pnl"><h3>${t('a_otp')}</h3><div style="display:flex;flex-wrap:wrap;gap:10px">${num('ttl','otpTtl',60,300)}${num('cool','otpCool',15,300)}${num('tries','otpTries',3,5)}${num('phone','otpPhone',1,10)}${num('ip','otpIp',3,100)}</div>
  <div class="fld"><label class="lbl">${t('otpDom')}</label><input class="inp ltr" value="${esc(o.dom)}" data-otpd="1"><small class="cap ltr">… 246810 …  @${esc(o.dom)} #246810</small></div><button class="btn sm" data-act="otpSave">${t('save')}</button></div>
  <div class="pnl"><h3>${t('otp24')}</h3><div class="list">${[['otpSent','1,284'],['otpOk','1,146 · 89%'],['otpLock','23'],['otpExp','115']].map(([k,v])=>`<div class="row"><span class="tx"><div class="t1">${t(k)}</div></span><b class="ltr">${v}</b></div>`).join('')}</div><p class="cap" style="margin-top:10px">${t('otpSec')}</p></div></div>`};
 ACT.otpSave=()=>{const o={...S.otp};document.querySelectorAll('[data-otpn]').forEach(i=>{o[i.dataset.otpn]=Math.trunc(+i.value)});const d=$('[data-otpd]');if(d)o.dom=d.value.trim().toLowerCase();
- const lim={ttl:[60,900],cool:[15,300],tries:[3,10],phone:[1,10],ip:[3,100]};if(Object.entries(lim).some(([k,[a,b]])=>!(o[k]>=a&&o[k]<=b))||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(o.dom))return flash(t('err')||'✕');
+ const lim={ttl:[60,300],cool:[15,300],tries:[3,5],phone:[1,10],ip:[3,100]};if(Object.entries(lim).some(([k,[a,b]])=>!(o[k]>=a&&o[k]<=b))||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(o.dom))return flash(t('err')||'✕');
  if(o.cool>=o.ttl)return flash(t('otpCombo'));S.otp=o;render();flash(t('saved'))};
 
 if(!document.getElementById('st32')){const st=document.createElement('style');st.id='st32';st.textContent=`

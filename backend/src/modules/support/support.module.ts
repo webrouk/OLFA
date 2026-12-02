@@ -77,7 +77,7 @@ export class SupportService {
   async appeal(authorization: string | undefined, dto: AppealDto) {
     let userId: string;
     try {
-      const p = await this.jwt.verifyAsync<{ sub: string; typ: string }>((authorization ?? '').replace(/^Bearer\s+/i, ''), { secret: this.env.JWT_ACCESS_SECRET });
+      const p = await this.jwt.verifyAsync<{ sub: string; typ: string }>((authorization ?? '').replace(/^Bearer\s+/i, ''), { secret: this.env.JWT_ACCESS_SECRET, algorithms: ['HS256'] });
       if (p.typ !== 'appeal') throw new Error('typ');
       userId = p.sub;
     } catch {

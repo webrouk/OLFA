@@ -6,9 +6,9 @@ import { OTP_POLICY } from './security';
  * the door to brute force or lock everyone out.
  */
 export const OTP_SETTINGS = {
-  'otp.ttlSeconds': { min: 60, max: 900, fallback: OTP_POLICY.ttlSeconds },
+  'otp.ttlSeconds': { min: 60, max: 300, fallback: OTP_POLICY.ttlSeconds },
   'otp.resendCooldownSeconds': { min: 15, max: 300, fallback: OTP_POLICY.resendCooldownSeconds },
-  'otp.maxVerifyAttempts': { min: 3, max: 10, fallback: OTP_POLICY.maxVerifyAttempts },
+  'otp.maxVerifyAttempts': { min: 3, max: 5, fallback: OTP_POLICY.maxVerifyAttempts },
   'otp.perPhoneMaxRequests': { min: 1, max: 10, fallback: OTP_POLICY.perPhoneMaxRequests },
   'otp.perPhoneWindowSeconds': { min: 300, max: 86_400, fallback: OTP_POLICY.perPhoneWindowSeconds },
   'otp.perIpMaxRequests': { min: 3, max: 100, fallback: OTP_POLICY.perIpMaxRequests },

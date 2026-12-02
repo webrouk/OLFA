@@ -5,8 +5,8 @@ import { isSmsDomain, otpCombinationProblem, otpSettingProblem } from '../../src
 describe('admin OTP settings (v0.32)', () => {
   test('numbers inside the safe ranges pass, others are refused', () => {
     assert.equal(otpSettingProblem('otp.ttlSeconds', 300), null);
-    assert.match(otpSettingProblem('otp.ttlSeconds', 30) ?? '', /between 60 and 900/);
-    assert.match(otpSettingProblem('otp.maxVerifyAttempts', 50) ?? '', /between 3 and 10/);
+    assert.match(otpSettingProblem('otp.ttlSeconds', 30) ?? '', /between 60 and 300/);
+    assert.match(otpSettingProblem('otp.maxVerifyAttempts', 50) ?? '', /between 3 and 5/);
     assert.match(otpSettingProblem('otp.perPhoneMaxRequests', 2.5) ?? '', /whole number/);
     assert.match(otpSettingProblem('otp.perIpMaxRequests', '10') ?? '', /whole number/);
   });

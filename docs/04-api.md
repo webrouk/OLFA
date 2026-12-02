@@ -366,3 +366,10 @@ Credentials are revoked on account deletion, admin restriction and integrity ban
 - Discovery never returns an account that the team has not verified (status `ACTIVE` + `PROFILE_REVIEW` + approved photos).
 - Plan feature `commission_percent` (FREE and PRO_* plans, 0–30; DB trigger P0077): `PUT /admin/plans/:code/entitlements {values:{commission_percent}}`. `GET /v1/subscriptions/plans` returns it for counselor plans; `GET /v1/wallet` `commissionPercent` is the counselor's current plan value. The consultation fee is fixed when it is paid (`olfa_counselor_commission`).
 
+
+### v0.36 — security
+- OTP: 6 digits, valid 180 s by default (admin range 60–300), at most 5 attempts (admin range 3–5), single use; a new code closes earlier ones; 15 wrong guesses per number and 30 per IP per hour across codes → `429 RATE_LIMITED`.
+- `POST /auth/refresh`: atomic rotation; a replayed or raced token revokes the family (`401`); a deleted account → `401`, banned / suspended → `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED`.
+- `POST /auth/logout`: revokes the device's whole token family.
+- JWTs are verified with HS256 only. Chat sockets re-check the session every 30 s and disconnect when it is revoked.
+- Tampering signals are written to the audit log as `security.*` (see docs/SECURITY.md).

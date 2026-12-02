@@ -604,6 +604,9 @@ export class MessagingService {
   }
 }
 
+/** Socket payloads are not run through the HTTP pipes: ids are checked here. */
+const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 /**
  * Socket.IO gateway (namespace /chat). Auth: { auth: { token } } on connect.
  * Rooms: user:<id>. Horizontal scaling via the Redis adapter (main.ts).
@@ -647,10 +650,11 @@ export class ChatGateway implements OnGatewayConnection {
   async handleConnection(socket: Socket) {
     try {
       const token = (socket.handshake.auth?.token as string) ?? '';
-      const p = await this.jwt.verifyAsync<{ sub: string; sid: string; typ: string }>(token, { secret: this.env.JWT_ACCESS_SECRET });
+      const p = await this.jwt.verifyAsync<{ sub: string; sid: string; typ: string }>(token, { secret: this.env.JWT_ACCESS_SECRET, algorithms: ['HS256'] });
       const s = await this.prisma.userSession.findUnique({ where: { id: p.sid }, select: { revokedAt: true, user: { select: { status: true, accountType: true } } } });
       if (p.typ !== 'access' || !s || s.revokedAt || !['ACTIVE', 'RESTRICTED'].includes(s.user.status)) throw new Error('unauthorized');
       socket.data.user = { id: p.sub, sessionId: p.sid, status: s.user.status, accountType: s.user.accountType } satisfies AuthUser;
+      socket.data.checkedAt = Date.now();
       await socket.join(`user:${p.sub}`);
     } catch {
       socket.emit('error', { code: ErrorCode.UNAUTHORIZED });
@@ -664,10 +668,35 @@ export class ChatGateway implements OnGatewayConnection {
     return u;
   }
 
+  /**
+   * The session behind an open socket is re-checked at most every 30 s: after a
+   * sign-out, a revoked device or a ban the socket is closed and nothing more is
+   * sent or received on it (the connection itself is not trusted forever).
+   */
+  private async live(socket: Socket): Promise<AuthUser> {
+    const u = this.user(socket);
+    const at = (socket.data.checkedAt as number | undefined) ?? 0;
+    if (Date.now() - at < 30_000) return u;
+    const s = await this.prisma.userSession.findUnique({ where: { id: u.sessionId }, select: { revokedAt: true, user: { select: { status: true, deletedAt: true } } } });
+    if (!s || s.revokedAt || s.user.deletedAt || !['ACTIVE', 'RESTRICTED'].includes(s.user.status)) {
+      socket.emit('error', { code: ErrorCode.UNAUTHORIZED });
+      socket.disconnect(true);
+      throw new AppError(ErrorCode.UNAUTHORIZED);
+    }
+    socket.data.checkedAt = Date.now();
+    return u;
+  }
+
   @SubscribeMessage('message:send')
   async send(@ConnectedSocket() socket: Socket, @MessageBody() payload: { conversationId: string } & SendMessageDto) {
-    const u = this.user(socket);
+    let u: AuthUser;
     try {
+      u = await this.live(socket);
+    } catch {
+      return { ok: false, error: { code: ErrorCode.UNAUTHORIZED } };
+    }
+    try {
+      if (!isUuid(payload?.conversationId)) throw new AppError(ErrorCode.VALIDATION, 'conversationId');
       await this.limiter.hit(`ws:send:${u.id}`, 60, 60);
       const dto = Object.assign(new SendMessageDto(), { clientMessageId: payload?.clientMessageId, body: payload?.body, attachmentIds: payload?.attachmentIds, replyToId: payload?.replyToId });
       await validateOrReject(dto);
@@ -682,8 +711,9 @@ export class ChatGateway implements OnGatewayConnection {
 
   @SubscribeMessage('typing')
   async typing(@ConnectedSocket() socket: Socket, @MessageBody() payload: { conversationId: string; on: boolean }) {
-    const u = this.user(socket);
     try {
+      const u = await this.live(socket);
+      if (!isUuid(payload?.conversationId)) return;
       await this.limiter.hit(`ws:typing:${u.id}`, 120, 60);
       // Only where a message could actually be sent (not unmatched / closed chats).
       const { peerId } = await this.messaging.assertCanChat(u.id, payload.conversationId, { forWrite: true });
@@ -696,13 +726,16 @@ export class ChatGateway implements OnGatewayConnection {
   /** The app acknowledges messages it received over the socket. */
   @SubscribeMessage('delivered')
   async delivered(@ConnectedSocket() socket: Socket, @MessageBody() payload: { conversationId: string; upToSeq: number }) {
-    if (typeof payload?.conversationId !== 'string' || !Number.isInteger(payload?.upToSeq) || payload.upToSeq < 1) return;
-    await this.messaging.markDelivered(this.user(socket).id, payload.conversationId, payload.upToSeq).catch(() => undefined);
+    if (!isUuid(payload?.conversationId) || !Number.isInteger(payload?.upToSeq) || payload.upToSeq < 1) return;
+    const u = await this.live(socket).catch(() => null);
+    if (u) await this.messaging.markDelivered(u.id, payload.conversationId, payload.upToSeq).catch(() => undefined);
   }
 
   @SubscribeMessage('read')
   async read(@ConnectedSocket() socket: Socket, @MessageBody() payload: { conversationId: string }) {
-    await this.messaging.markRead(this.user(socket).id, payload.conversationId).catch(() => undefined);
+    if (!isUuid(payload?.conversationId)) return;
+    const u = await this.live(socket).catch(() => null);
+    if (u) await this.messaging.markRead(u.id, payload.conversationId).catch(() => undefined);
   }
 }
 

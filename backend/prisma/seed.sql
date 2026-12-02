@@ -72,7 +72,7 @@ INSERT INTO system_settings (key, value, description) VALUES
   ('profile.minPhotos', '2', 'Minimum approved photos for discovery'),
   ('profile.minAge', '18', 'Minimum age'),
   ('profile.reReviewOnNameOrPhotoChange', 'true', 'Send the profile back to review on name/photo change'),
-  ('otp.ttlSeconds', '300', 'OTP validity'),
+  ('otp.ttlSeconds', '180', 'OTP validity (3 minutes; at most 300)'),
   ('otp.resendCooldownSeconds', '45', 'Minimum gap between OTP requests for one phone'),
   ('otp.maxVerifyAttempts', '5', 'Wrong attempts before the challenge locks'),
   ('chat.continuationDailyLimit', '200', 'Max messages per user per conversation per day (anti-spam)'),

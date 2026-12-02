@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AuditService, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
-import { checkOtp, generateOtp, hashOtp, newRefreshToken, OTP_POLICY, sha256, toE164 } from '../../domain/security';
+import { checkOtp, generateOtp, hashOtp, newRefreshToken, OTP_POLICY, safeEqualHex, sha256, toE164 } from '../../domain/security';
 import { isValidTimeZone } from '../../domain/quota-period';
 import { restrictionDetails, restrictionOf } from '../../domain/restriction';
 import { BiometricLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto';
@@ -55,6 +55,8 @@ export class AuthService {
     }
 
     const code = generateOtp();
+    // only the newest code works: any earlier open code for this number is closed
+    await this.prisma.otpChallenge.updateMany({ where: { phoneE164: phone, consumedAt: null }, data: { consumedAt: new Date() } });
     const challenge = await this.prisma.otpChallenge.create({
       data: {
         phoneE164: phone,
@@ -81,24 +83,30 @@ export class AuthService {
   async verifyOtp(dto: VerifyOtpDto, meta: { ipHash: string; userAgent?: string; locale?: AppLocaleCode }) {
     const c = await this.prisma.otpChallenge.findUnique({ where: { id: dto.challengeId } });
     if (!c || c.deviceId !== dto.deviceId) throw new AppError(ErrorCode.OTP_INVALID);
+    // A guess budget per number and per IP across codes (new codes do not reset it).
+    await this.limiter.hit(`otp:verify:phone:${c.phoneE164}`, 15, 3600);
+    await this.limiter.hit(`otp:verify:ip:${meta.ipHash}`, 30, 3600);
 
-    const result = checkOtp(
+    const now0 = new Date();
+    const pre = checkOtp(
       { codeHash: c.codeHash, attempts: c.attempts, maxAttempts: c.maxAttempts, expiresAt: c.expiresAt, consumedAt: c.consumedAt },
-      hashOtp(this.env.OTP_HMAC_SECRET, c.phoneE164, dto.code),
-      new Date(),
+      c.codeHash, // state only: expiry / lock / used
+      now0,
     );
-    if (result !== 'ok') {
-      if (result === 'mismatch') {
-        // Atomic increment; the challenge locks itself once attempts reach the max.
-        const updated = await this.prisma.otpChallenge.update({ where: { id: c.id }, data: { attempts: { increment: 1 } } });
-        throw new AppError(updated.attempts >= updated.maxAttempts ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID, undefined, {
-          attemptsLeft: Math.max(0, updated.maxAttempts - updated.attempts),
-        });
-      }
-      throw new AppError(result === 'expired' ? ErrorCode.OTP_EXPIRED : result === 'locked' ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID);
+    if (pre !== 'ok') throw new AppError(pre === 'expired' ? ErrorCode.OTP_EXPIRED : pre === 'locked' ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID);
+    // Reserve the attempt atomically BEFORE comparing: parallel guesses can never
+    // exceed the maximum (each one needs its own slot).
+    const slot = await this.prisma.otpChallenge.updateMany({
+      where: { id: c.id, consumedAt: null, expiresAt: { gt: now0 }, attempts: { lt: c.maxAttempts } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (slot.count !== 1) throw new AppError(ErrorCode.OTP_LOCKED, undefined, { attemptsLeft: 0 });
+    if (!safeEqualHex(c.codeHash, hashOtp(this.env.OTP_HMAC_SECRET, c.phoneE164, dto.code))) {
+      const used = c.attempts + 1;
+      throw new AppError(used >= c.maxAttempts ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID, undefined, { attemptsLeft: Math.max(0, c.maxAttempts - used) });
     }
 
-    // Consume exactly once even under concurrent verifies.
+    // Consume exactly once even under concurrent verifies (a code is never reused).
     const consumed = await this.prisma.otpChallenge.updateMany({ where: { id: c.id, consumedAt: null }, data: { consumedAt: new Date() } });
     if (consumed.count !== 1) throw new AppError(ErrorCode.OTP_INVALID);
 
@@ -160,11 +168,19 @@ export class AuthService {
       throw new AppError(ErrorCode.UNAUTHORIZED);
     }
     if (s.expiresAt < new Date()) throw new AppError(ErrorCode.UNAUTHORIZED);
+    // the account itself must still be allowed in (deleted / banned / suspended)
+    const owner = await this.prisma.user.findUnique({ where: { id: s.userId }, select: { id: true, status: true, deletedAt: true, suspendedUntil: true, restrictionReason: true, restrictedAt: true } });
+    if (!owner || owner.deletedAt) throw new AppError(ErrorCode.UNAUTHORIZED);
+    const blocked = await this.restrictionError(owner);
+    if (blocked) throw blocked;
 
     const next = newRefreshToken();
-    const [, created] = await this.prisma.$transaction([
-      this.prisma.userSession.update({ where: { id: s.id }, data: { revokedAt: new Date(), revokedReason: 'rotated' } }),
-      this.prisma.userSession.create({
+    // Rotate atomically: of two requests with the same token only one wins; the
+    // other is treated as a replay and closes the whole family.
+    const created = await this.prisma.$transaction(async (tx) => {
+      const won = await tx.userSession.updateMany({ where: { id: s.id, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'rotated' } });
+      if (won.count !== 1) return null;
+      return tx.userSession.create({
         data: {
           userId: s.userId,
           familyId: s.familyId,
@@ -177,8 +193,13 @@ export class AuthService {
           userAgent: s.userAgent,
           expiresAt: new Date(Date.now() + this.env.REFRESH_TTL_DAYS * 86_400_000),
         },
-      }),
-    ]);
+      });
+    });
+    if (!created) {
+      await this.prisma.userSession.updateMany({ where: { familyId: s.familyId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'token_reuse' } });
+      await this.audit.record({ actorType: 'SYSTEM', action: 'session.reuse_detected', entityType: 'user', entityId: s.userId });
+      throw new AppError(ErrorCode.UNAUTHORIZED);
+    }
     return { accessToken: await this.signAccess(s.userId, created.id), accessTokenExpiresIn: this.env.JWT_ACCESS_TTL_SECONDS, refreshToken: next.token };
   }
 
@@ -193,8 +214,12 @@ export class AuthService {
     return new AppError(r.kind === 'banned' ? ErrorCode.ACCOUNT_BANNED : ErrorCode.ACCOUNT_SUSPENDED, undefined, { ...restrictionDetails(r), appealToken });
   }
 
+  /** Signing out closes this device's session and its whole refresh-token family. */
   async logout(sessionId: string) {
-    await this.prisma.userSession.update({ where: { id: sessionId }, data: { revokedAt: new Date(), revokedReason: 'logout' } });
+    const s = await this.prisma.userSession.findUnique({ where: { id: sessionId }, select: { familyId: true, userId: true } });
+    if (!s) return;
+    await this.prisma.userSession.updateMany({ where: { familyId: s.familyId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'logout' } });
+    await this.audit.record({ actorType: 'USER', actorId: s.userId, action: 'auth.logout', entityType: 'user', entityId: s.userId });
   }
 
   async listSessions(userId: string, currentSessionId: string) {

@@ -11,6 +11,7 @@ import {
   Injectable,
   Logger,
   NestMiddleware,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -21,7 +22,7 @@ import { ENV, Env } from '../config/env';
 import { restrictionDetails, restrictionOf } from '../domain/restriction';
 import { hashIp } from '../domain/security';
 import { AppError, ErrorCode, fromPgError } from './errors';
-import { PrismaService, RateLimiter } from './infra';
+import { PrismaService, RateLimiter, SecurityMonitor } from './infra';
 
 // ───────────── request context ─────────────
 
@@ -79,6 +80,7 @@ export class RequestContextMiddleware implements NestMiddleware {
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly log = new Logger('Error');
+  constructor(@Optional() private readonly security?: SecurityMonitor) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
@@ -99,6 +101,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else {
       err = fromPgError(exception) ?? new AppError(ErrorCode.INTERNAL, 'Internal error');
       if (err.code === ErrorCode.INTERNAL) this.log.error(`[${req?.requestId}] ${(exception as Error)?.stack ?? exception}`);
+    }
+    if (req && this.security) {
+      void this.security.observe({
+        code: err.code,
+        method: req.method,
+        route: req.route?.path ?? req.path,
+        userId: req.user?.id,
+        ipHash: req.ipHash,
+        requestId: req.requestId,
+        tampering: err.code === ErrorCode.VALIDATION && /should not exist/.test(err.message),
+      });
     }
     res.status(err.status).json({
       error: {
@@ -204,7 +217,7 @@ export class AuthGuard implements CanActivate {
   private async authenticateUser(req: OlfaRequest, allowPending: boolean) {
     let payload: { sub: string; sid: string; typ: string };
     try {
-      payload = await this.jwt.verifyAsync(this.bearer(req), { secret: this.env.JWT_ACCESS_SECRET });
+      payload = await this.jwt.verifyAsync(this.bearer(req), { secret: this.env.JWT_ACCESS_SECRET, algorithms: ['HS256'] });
     } catch {
       throw new AppError(ErrorCode.UNAUTHORIZED);
     }
@@ -244,7 +257,7 @@ export class AuthGuard implements CanActivate {
   private async authenticateAdmin(req: OlfaRequest, required: string[], mfaSetup = false) {
     let payload: { sub: string; typ: string; mfa?: boolean };
     try {
-      payload = await this.jwt.verifyAsync(this.bearer(req), { secret: this.env.ADMIN_JWT_SECRET });
+      payload = await this.jwt.verifyAsync(this.bearer(req), { secret: this.env.ADMIN_JWT_SECRET, algorithms: ['HS256'] });
     } catch {
       throw new AppError(ErrorCode.UNAUTHORIZED);
     }

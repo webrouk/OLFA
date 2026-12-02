@@ -205,7 +205,7 @@ export class WalletService {
   }
 
   async removeMethod(userId: string, id: string) {
-    const open = await this.prisma.withdrawal.count({ where: { payoutMethodId: id, status: { in: ['REQUESTED', 'PROCESSING'] } } });
+    const open = await this.prisma.withdrawal.count({ where: { payoutMethodId: id, counselorId: userId, status: { in: ['REQUESTED', 'PROCESSING'] } } });
     if (open) throw new AppError(ErrorCode.INVALID_STATE, 'A withdrawal to this account is in progress');
     const r = await this.prisma.payoutMethod.updateMany({ where: { id, counselorId: userId, deletedAt: null }, data: { deletedAt: new Date(), isDefault: false } });
     if (!r.count) throw new AppError(ErrorCode.NOT_FOUND);
