@@ -88,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // B — Profile setup
       _root(Routes.gender, (_) => const GenderScreen()),
       _root(Routes.accountType, (_) => const AccountTypeScreen()),
+      _root(Routes.accountFor, (_) => const AccountForScreen()),
       _root(Routes.professionalInfo, (_) => const CounselorApplyScreen(setupMode: true)),
       _root(Routes.profileInfo, (_) => const ProfileInfoScreen()),
       _root(Routes.preferences, (_) => const PreferencesScreen()),

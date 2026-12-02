@@ -57,20 +57,24 @@ class FormPage extends StatelessWidget {
 }
 
 class PageHeading extends StatelessWidget {
-  const PageHeading(this.title, {super.key, this.body});
+  const PageHeading(this.title, {super.key, this.body, this.center = false});
   final String title;
   final String? body;
+
+  /// Centred (short pages such as the code entry).
+  final bool center;
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
+    final align = center ? TextAlign.center : TextAlign.start;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          Text(title, style: t.h1),
-          if (body != null) ...[const SizedBox(height: 8), Text(body!, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted))],
+          Text(title, style: t.h1, textAlign: align),
+          if (body != null) ...[const SizedBox(height: 8), Text(body!, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted), textAlign: align)],
         ],
       ),
     );
@@ -155,6 +159,7 @@ class OlfaListTile extends StatelessWidget {
     this.accent = false,
     this.danger = false,
     this.showChevron = true,
+    this.leading,
   });
   final IconData icon;
   final String title;
@@ -164,6 +169,9 @@ class OlfaListTile extends StatelessWidget {
   final bool accent;
   final bool danger;
   final bool showChevron;
+
+  /// Replaces the icon tile (e.g. a language flag).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -177,12 +185,13 @@ class OlfaListTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: hl ? OlfaColors.primaryTint() : OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
-                child: Icon(icon, size: 20, color: hl ? OlfaColors.primary : OlfaColors.black),
-              ),
+              leading ??
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: hl ? OlfaColors.primaryTint() : OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
+                    child: Icon(icon, size: 20, color: hl ? OlfaColors.primary : OlfaColors.black),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

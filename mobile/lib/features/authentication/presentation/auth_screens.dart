@@ -12,7 +12,9 @@ import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../profile/application/profile_controllers.dart';
+import '../../../core/network/api_client.dart' show useApi;
 import '../../../core/security/biometric_gateway.dart';
+import '../../../core/security/sms_code_gateway.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_repository.dart';
@@ -206,6 +208,11 @@ class OtpScreen extends ConsumerStatefulWidget {
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   String _code = '';
   Timer? _tick;
+  final _codeCtrl = TextEditingController();
+
+  /// Waiting for the SMS to fill the code in · filled in automatically.
+  bool _listening = true;
+  bool _autoFilled = false;
 
   @override
   void initState() {
@@ -213,11 +220,31 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+    _listen();
+  }
+
+  /// The code from the SMS goes straight into the boxes and is checked.
+  Future<void> _listen() async {
+    setState(() {
+      _listening = true;
+      _autoFilled = false;
+    });
+    final code = await ref.read(smsCodeGatewayProvider).listen();
+    if (!mounted) return;
+    setState(() => _listening = false);
+    if (code == null || _code.length == 6) return;
+    _codeCtrl.text = code;
+    setState(() {
+      _code = code;
+      _autoFilled = true;
+    });
+    _verify();
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
@@ -255,27 +282,68 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ],
       ),
       children: [
-        PageHeading(s.signIn ? l.otpSignInTitle : l.otpTitle, body: l.otpBody(s.masked)),
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            margin: const EdgeInsets.only(bottom: 18),
+            decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(20)),
+            child: const Icon(Icons.sms_outlined, color: OlfaColors.primary, size: 30),
+          ),
+        ),
+        PageHeading(s.signIn ? l.otpSignInTitle : l.otpTitle, body: l.otpBody(s.masked), center: true),
         OtpInput(
+          controller: _codeCtrl,
           enabled: !locked,
           hasError: s.failure is InvalidOtpFailure,
           onChanged: (v) {
-            setState(() => _code = v);
+            setState(() {
+              _code = v;
+              _autoFilled = false;
+            });
             if (v.length == 6) _verify();
           },
         ),
-        if (s.failure != null) ...[
-          const SizedBox(height: 12),
-          Center(child: Text(locked ? l.otpLocked : failureMessage(context, s.failure!), style: context.type.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w500), textAlign: TextAlign.center)),
-        ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
+        // where the code is coming from: filled automatically, or waiting for it
+        Center(
+          child: AnimatedSwitcher(
+            duration: motion(context, const Duration(milliseconds: 200)),
+            child: s.failure != null
+                ? Text(locked ? l.otpLocked : failureMessage(context, s.failure!), key: const ValueKey('err'), style: context.type.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w500), textAlign: TextAlign.center)
+                : _autoFilled
+                    ? Row(key: const ValueKey('auto'), mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.check_circle_rounded, size: 18, color: OlfaColors.primary),
+                        const SizedBox(width: 6),
+                        Text(l.otpAutoFilled, style: context.type.bodySmall.copyWith(fontWeight: FontWeight.w600)),
+                      ])
+                    : _listening && _code.isEmpty
+                        ? Row(key: const ValueKey('wait'), mainAxisSize: MainAxisSize.min, children: [
+                            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.primary)),
+                            const SizedBox(width: 8),
+                            Text(l.otpWaiting, style: context.type.caption),
+                          ])
+                        : const SizedBox(height: 18, key: ValueKey('none')),
+          ),
+        ),
+        const SizedBox(height: 22),
         Center(
           child: canResend
-              ? TextButton(onPressed: () => ref.read(authControllerProvider.notifier).requestOtp(), child: Text(l.resend))
+              ? TextButton.icon(
+                  onPressed: () async {
+                    final ok = await ref.read(authControllerProvider.notifier).requestOtp();
+                    if (ok && mounted) {
+                      _codeCtrl.clear();
+                      setState(() => _code = '');
+                      _listen();
+                    }
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(l.resend),
+                )
               : Text(l.resendIn(mmss), style: context.type.caption),
         ),
-        const SizedBox(height: 20),
-        InfoBanner(text: l.otpDemoHint),
+        if (!useApi) ...[const SizedBox(height: 20), InfoBanner(text: l.otpDemoHint)],
       ],
     );
   }

@@ -18,6 +18,7 @@ import '../../authentication/data/auth_repository_impl.dart';
 import '../../authentication/presentation/auth_screens.dart' show biometricName;
 import '../data/settings_repository.dart';
 import '../../../shared/components/labels.dart';
+import '../../../shared/components/language_flag.dart';
 
 /// Notification preferences kept locally for the UI phase (synced in Phase 3).
 class NotificationPrefs extends Notifier<({bool matches, bool likes})> {
@@ -325,6 +326,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
     final choice = ref.read(localeProvider.notifier).choice;
     Widget opt(LanguageChoice c, String title, String? sub) => OlfaListTile(
           icon: c == LanguageChoice.system ? Icons.phone_iphone_rounded : Icons.translate_rounded,
+          leading: c == LanguageChoice.system ? null : SizedBox(width: 38, child: Center(child: LanguageFlag(c.name, width: 34))),
           title: title,
           subtitle: sub,
           showChevron: false,
@@ -337,7 +339,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
         TileGroup(children: [
           opt(LanguageChoice.system, l.languageSystem, l.languageSystemSub),
           for (final c in const [LanguageChoice.ar, LanguageChoice.en, LanguageChoice.fr])
-            opt(c, '${kLanguageFlags[c.name]}  ${kNativeLanguageNames[c.name]}', languageNameIn(langOf(context), c.name)),
+            opt(c, kNativeLanguageNames[c.name]!, languageNameIn(langOf(context), c.name)),
         ]),
         const SizedBox(height: 12),
         Text(l.languageNote, style: context.type.caption),

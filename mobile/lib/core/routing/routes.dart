@@ -12,6 +12,7 @@ abstract final class Routes {
 
   // 2. Profile setup (5)
   static const gender = '/setup/gender';
+  static const accountFor = '/setup/account-for';
   static const accountType = '/setup/account-type'; // member · psychologist · family counselor
   static const professionalInfo = '/setup/professional'; // "about you" for professionals
   static const profileInfo = '/setup/info';
@@ -88,7 +89,7 @@ abstract final class Routes {
   /// the server refuses them too).
   static bool memberOnly(String loc) =>
       loc.startsWith('/discover') || loc.startsWith('/likes') || loc.startsWith('/matches') || loc == myProfile || loc == conversations ||
-      loc.startsWith(editProfile) || loc == partnerPreferences || loc == accountManagement || loc == plans || loc == preferences || loc == profileInfo || loc == archive || loc == unmatched ||
+      loc.startsWith(editProfile) || loc == partnerPreferences || loc == accountManagement || loc == plans || loc == preferences || loc == profileInfo || loc == accountFor || loc == archive || loc == unmatched ||
       // a counselor may open their own public card (counselorDetails), never booking or the list
       (loc.startsWith('/consultations') && !RegExp(r'^/consultations/counselor/[^/]+$').hasMatch(loc));
 

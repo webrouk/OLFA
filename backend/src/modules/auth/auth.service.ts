@@ -64,7 +64,9 @@ export class AuthService {
       en: `Your OLFA code is ${code}. Do not share it.`,
       fr: `Votre code OLFA est ${code}. Ne le partagez avec personne.`,
     }[locale];
-    await this.sms.send(phone, body);
+    // Last line = domain-bound one-time code (iOS offers it only to OLFA; Android's
+    // SMS User Consent API reads the 6 digits from any line).
+    await this.sms.send(phone, `${body}\n\n@olfa.app #${code}`);
     return { challengeId: challenge.id, expiresInSeconds: ttl, resendAfterSeconds: cooldown };
   }
 

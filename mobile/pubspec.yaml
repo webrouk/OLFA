@@ -21,6 +21,7 @@ dependencies:
   dio: ^5.8.0
   flutter_secure_storage: ^9.2.4
   local_auth: ^2.3.0 # Face ID / fingerprint quick sign-in (OS prompt only; nothing biometric leaves the device)
+  smart_auth: ^1.1.1 # Android SMS User Consent API: the code fills in after one tap, no SMS permission
   cached_network_image: ^3.4.1
   web_socket_channel: ^3.0.2
   freezed_annotation: ^2.4.4
@@ -62,6 +63,7 @@ flutter:
   generate: true
   assets:
     - assets/brand/
+    - assets/flags/
     - assets/sounds/
   # Font files are fetched by scripts/fetch_fonts.sh (SIL OFL, from google/fonts).
   fonts:

@@ -12,6 +12,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/security/secure_store.dart';
 import '../../../shared/components/labels.dart';
+import '../../../shared/components/language_flag.dart';
 
 /// 1 — Splash
 /// Where a returning user lands, from the server's view of the account.
@@ -112,15 +113,7 @@ class LanguageScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     // the flag is decoration: the language name says it
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: OlfaColors.white, shape: BoxShape.circle, border: Border.all(color: OlfaColors.gray, width: 1.5)),
-                        child: Text(kLanguageFlags[code]!, style: const TextStyle(fontSize: 26, height: 1.15)),
-                      ),
-                    ),
+                    LanguageFlag(code, width: 42),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

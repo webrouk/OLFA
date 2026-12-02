@@ -14,6 +14,7 @@ import '../../settings/presentation/report_sheet.dart';
 import '../../../shared/models/models.dart';
 import '../../discovery/application/discover_controller.dart';
 import '../../discovery/domain/swipe_use_cases.dart';
+import '../../discovery/presentation/discover_screen.dart' show showComplimentSheet;
 import '../application/profile_controllers.dart';
 import '../../discovery/data/discovery_repository_impl.dart';
 import '../../matching/data/matching_repository_impl.dart';
@@ -123,33 +124,50 @@ class _DetailsState extends ConsumerState<_Details> {
     }
   }
 
-  /// The right actions for where the member came from.
+  /// Like with a compliment, from inside the profile (same sheet as Explore).
+  Future<void> _complimentHere() async {
+    final text = await showComplimentSheet(context, ref, widget.profile);
+    if (text == null || !mounted) return;
+    final ctrl = ref.read(discoverControllerProvider.notifier);
+    if (ref.read(discoverControllerProvider).valueOrNull?.current?.id == widget.profile.id) await ctrl.swipe(SwipeKind.like, compliment: text);
+    if (mounted) context.pop();
+  }
+
+  /// The right actions for where the member came from. Explore keeps its
+  /// vertical column on the card; inside the profile the same actions sit in one
+  /// centred row: pass · heart · compliment (the heart largest, in the middle).
   Widget? _actions(AppLocalizations l) {
     if (widget.own) return null;
     final id = widget.profile.id;
     if (ref.watch(discoverControllerProvider.select((s) => s.valueOrNull?.current?.id)) == id) {
-      return Row(children: [
-        Expanded(child: SecondaryButton(label: l.pass, icon: Icons.close_rounded, onPressed: () => _act(SwipeKind.pass))),
-        const SizedBox(width: 12),
-        Expanded(child: PrimaryButton(label: l.like, icon: Icons.favorite_rounded, onPressed: () => _act(SwipeKind.like))),
-      ]);
+      final left = ref.watch(entitlementsProvider.select((v) => v.valueOrNull?.complimentsLeft));
+      return ProfileActionBar(
+        onPass: () => _act(SwipeKind.pass),
+        onLike: () => _act(SwipeKind.like),
+        onCompliment: _complimentHere,
+        complimentsLeft: left,
+      );
     }
     final match = ref.watch(matchesProvider.select((v) => v.valueOrNull?.where((m) => m.peer.id == id).firstOrNull));
     if (match != null) {
-      return PrimaryButton(
-        label: match.conversationId != null ? l.openChat : l.startConversation,
-        icon: Icons.chat_bubble_outline_rounded,
-        loading: _busy,
-        onPressed: () => _chat(match),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: PrimaryButton(
+          label: match.conversationId != null ? l.openChat : l.startConversation,
+          icon: Icons.chat_bubble_outline_rounded,
+          loading: _busy,
+          onPressed: () => _chat(match),
+        ),
       );
     }
     final likedMe = ref.watch(likesReceivedProvider.select((v) => v.valueOrNull == null ? false : [...v.valueOrNull!.items, ...v.valueOrNull!.compliments].any((x) => x.profile.id == id)));
     if (likedMe) {
-      return Row(children: [
-        Expanded(child: SecondaryButton(label: l.pass, icon: Icons.close_rounded, onPressed: _busy ? null : () => _answerLike(like: false))),
-        const SizedBox(width: 12),
-        Expanded(child: PrimaryButton(label: l.likeBack, icon: Icons.favorite_rounded, loading: _busy, onPressed: () => _answerLike(like: true))),
-      ]);
+      return ProfileActionBar(
+        busy: _busy,
+        likeLabel: l.likeBack,
+        onPass: () => _answerLike(like: false),
+        onLike: () => _answerLike(like: true),
+      );
     }
     return null;
   }
@@ -480,7 +498,49 @@ class _DetailsState extends ConsumerState<_Details> {
         if (actions != null)
           DecoratedBox(
             decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-            child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12), child: actions)),
+            child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.only(top: 10, bottom: 8), child: actions)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Pass · heart · compliment in one centred row, sized by importance
+/// (heart 68, pass and compliment 56) with a short label under each.
+class ProfileActionBar extends StatelessWidget {
+  const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false});
+  final VoidCallback onPass;
+  final VoidCallback onLike;
+  final VoidCallback? onCompliment;
+  final int? complimentsLeft;
+  final String? likeLabel;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    Widget item(Widget button, String label) => SizedBox(
+          width: 92,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(height: 68, child: Center(child: button)),
+            const SizedBox(height: 4),
+            ExcludeSemantics(child: Text(label, style: t.caption.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ]),
+        );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        item(OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onPass), l.pass),
+        item(OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: 68, onPressed: busy ? null : onLike), likeLabel ?? l.like),
+        if (onCompliment != null)
+          item(
+            Stack(clipBehavior: Clip.none, children: [
+              OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onCompliment),
+              if (complimentsLeft != null) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
+            ]),
+            l.compliment,
           ),
       ],
     );

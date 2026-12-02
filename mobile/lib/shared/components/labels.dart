@@ -40,8 +40,10 @@ String langOf(BuildContext context) => Localizations.localeOf(context).languageC
 /// Android do) and its name in the current UI language.
 const kNativeLanguageNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français'};
 
-/// Flag shown next to each language (Arabic: the UAE, OLFA's home market).
-const kLanguageFlags = {'ar': '🇦🇪', 'en': '🇬🇧', 'fr': '🇫🇷'};
+/// Flag artwork for each language (vector, not emoji, so it looks the same on
+/// every device): Arabic — the League of Arab States (the language of 22
+/// countries, not one of them); English — the United Kingdom; French — France.
+const kLanguageFlagAssets = {'ar': 'assets/flags/arab_league.svg', 'en': 'assets/flags/gb.svg', 'fr': 'assets/flags/fr.svg'};
 String languageNameIn(String uiLang, String code) => switch (uiLang) {
       'ar' => const {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية'}[code]!,
       'fr' => const {'ar': 'Arabe', 'en': 'Anglais', 'fr': 'Français'}[code]!,

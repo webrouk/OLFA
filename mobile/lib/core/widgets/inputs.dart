@@ -191,8 +191,11 @@ class PhoneInput extends StatelessWidget {
 /// Six-box OTP input backed by a single hidden field (supports SMS autofill
 /// and paste). Always LTR.
 class OtpInput extends StatefulWidget {
-  const OtpInput({super.key, required this.onChanged, this.hasError = false, this.enabled = true, this.length = 6});
+  const OtpInput({super.key, required this.onChanged, this.hasError = false, this.enabled = true, this.length = 6, this.controller});
   final ValueChanged<String> onChanged;
+
+  /// Lets the page fill the code in (SMS autofill); owned by the page.
+  final TextEditingController? controller;
   final bool hasError;
   final bool enabled;
   final int length;
@@ -202,18 +205,24 @@ class OtpInput extends StatefulWidget {
 }
 
 class _OtpInputState extends State<OtpInput> {
-  final _c = TextEditingController();
+  late final TextEditingController _c = widget.controller ?? TextEditingController();
   final _f = FocusNode();
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    _f.addListener(() => setState(() {}));
+    _f.addListener(_changed);
+    _c.addListener(_changed); // filled in from outside (SMS) → the boxes update
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _c.removeListener(_changed);
+    if (widget.controller == null) _c.dispose();
     _f.dispose();
     super.dispose();
   }

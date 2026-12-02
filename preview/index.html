@@ -3302,6 +3302,90 @@ if(!document.getElementById('st28')){const st=document.createElement('style');st
 .secn{display:flex;flex-direction:column;align-items:center;gap:2px}
 .bioscan{width:96px;height:96px;margin:0 auto;border-radius:28px;display:grid;place-items:center;color:var(--p);background:rgba(139,13,43,.08);animation:bioP 1s ease-in-out infinite}
 @keyframes bioP{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){.bioscan{animation:none}}`;document.head.appendChild(st)}
+
+/* ═══════════ v0.29 — profile actions in one centred row; vector language flags (Arabic:
+   League of Arab States); the code fills itself in; a short animated boost sheet;
+   "who is this account for?" on its own page ═══════════ */
+L8({compliment:['إطراء','Compliment','Compliment'],
+ otpAuto:['تم إدخال الرمز تلقائيًا','Code filled in automatically','Code saisi automatiquement'],
+ otpWait:['بانتظار الرسالة… سيُدخل الرمز تلقائيًا','Waiting for the text… the code will fill in by itself','En attente du SMS… le code se saisira tout seul'],
+ bReadyT:['عزّز ظهورك','Boost your profile','Boostez votre profil'],bEmptyT:['لا تعزيزات حاليًا','No boosts right now','Aucun boost pour l’instant'],bLiveT:['ملفك في المقدمة','You’re at the front','Vous êtes en tête'],
+ bReadyL:['ملفك أولًا في الاستكشاف لمدة {m} دقيقة.','First in Explore for {m} minutes.','En tête d’Explorer pendant {m} minutes.'],
+ bLiveL:['متبقٍ {t} · ظهر {n} مرة','{t} left · shown {n} times','{t} restant · vu {n} fois'],bNextL:['التعزيز التالي بعد {t}','Next boost in {t}','Prochain boost dans {t}'],
+ bGo:['عزّز الآن','Boost now','Booster'],bRunS:['التعزيز يعمل','Boost running','Boost en cours'],bMoreS:['تعزيزات أكثر مع {p}','More boosts with {p}','Plus de boosts avec {p}'],
+ forBody:['اختر من سيستخدم الحساب. إن كان أحد أفراد العائلة يديره عن صاحبه، نطلب بياناته هنا.','Choose who will use the account. If a family member runs it for its owner, we ask for their details here.','Choisissez qui utilisera le compte. Si un membre de la famille le gère, nous demandons ses informations ici.']});
+
+// ── vector flags (not emoji): Arabic = League of Arab States, English = UK, French = France ──
+const FLAG29={
+ ar:`<svg viewBox="0 0 60 40" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="40" fill="#006C35"/><g fill="none" stroke="#fff" stroke-linecap="round"><circle cx="30" cy="20" r="11.2" stroke-width="1.4" stroke-dasharray="2.2 1.3"/><path d="M21.6 25.2c-1.9-2.4-2.6-5.6-1.8-8.6M38.4 25.2c1.9-2.4 2.6-5.6 1.8-8.6" stroke-width="1.6"/><path d="M20.4 22.4l-1.9.6M20.1 19.2l-1.9-.2M20.7 16.2l-1.6-.9M39.6 22.4l1.9.6M39.9 19.2l1.9-.2M39.3 16.2l1.6-.9" stroke-width="1.3"/></g><path d="M24.2 18.6a5.8 5.8 0 0 0 11.6 0a6.6 6.6 0 0 1-11.6 0z" fill="#fff"/><path d="M25.4 14.8h9.2M26.6 12.9h6.8" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+ en:`<svg viewBox="0 0 60 30" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="uks"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="ukt"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#uks)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ukt)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></g></svg>`,
+ fr:`<svg viewBox="0 0 3 2" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="2" fill="#000091"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#E1000F"/></svg>`};
+const flag29=(k,w=40)=>`<span class="lflag" style="width:${w}px;height:${Math.round(w*2/3)}px">${FLAG29[k]}</span>`;
+Object.assign(FLAG_SVG,FLAG29); // the language page and Settings use FLAG_SVG
+
+// ── the code fills itself in (as from the SMS), then is checked ──
+const _otp29=SC.otp;SC.otp=()=>{let h=_otp29();
+ h=h.replace(/<div class="h1">/,`<div class="otpic">${I('chat',28)}</div><div class="h1" style="text-align:center">`).replace('<p class="bm mut" style="margin:8px 0 30px">','<p class="bm mut" style="margin:8px 0 30px;text-align:center">');
+ const st=S.otpAuto==='done'?`<div class="otpst on">${I('check',16,2.6)} ${t('otpAuto')}</div>`:S.otpAuto==='wait'?`<div class="otpst"><i class="spin"></i> ${t('otpWait')}</div>`:'';
+ return h.replace(/(<div class="otp[^"]*" id="otp">[\s\S]*?<\/div>)/,`$1${S.otpErr?'':st}`)};
+const _go29=go;go=function(s,...r){const x=_go29(s,...r);if(s==='otp')otpAutofill();return x};
+let _otpT=null;function otpAutofill(){clearTimeout(_otpT);S.otpAuto='wait';setTimeout(render,0);
+ _otpT=setTimeout(()=>{if(S.screen!=='otp')return;const code='246810';const ins=[...document.querySelectorAll('#dev [data-otp]')];if(!ins.length)return;
+  let i=0;const step=()=>{if(S.screen!=='otp')return;if(i<6){ins[i].value=code[i];ins[i].classList.add('fill');i++;setTimeout(step,90)}else{S.otpAuto='done';const b=$('#otpBtn');if(b)b.disabled=false;const stEl=document.querySelector('#dev .otpst');if(stEl){stEl.className='otpst on';stEl.innerHTML=`${I('check',16,2.6)} ${t('otpAuto')}`}setTimeout(()=>{if(S.screen==='otp')ACT.verifyOtp()},650)}};step()},1500)}
+
+// ── profile: pass · heart · compliment in one centred row (Explore keeps its column) ──
+const _det29=SC.details;SC.details=()=>{const p=byId(S.detail)||opp()[0];const h=_det29();
+ const bar=`<div class="pdact" role="group" aria-label="${t('like')}"><button class="pda" data-act="detailAct" data-a="pass"><span class="pdb md">${I('close',24,2.4)}</span><small>${t('pass')}</small></button>
+  <button class="pda" data-act="detailAct" data-a="like"><span class="pdb lg">${I('heartf',30)}</span><small>${t('like')}</small></button>
+  <button class="pda" data-act="detCompl" data-a="${p.id}"><span class="pdb md">${I('compl',24)}<i class="pdbad ltr">${Math.max(0,COMPL_LIM()-S.complUsed)}</i></span><small>${t('compliment')}</small></button></div>`;
+ return h.replace(/<div class="sticky-foot"[\s\S]*?<\/div>(\s*<\/div>\s*)$/,`<div class="sticky-foot pdfoot">${bar}</div>$1`)};
+ACT.detCompl=a=>{S.complTo=+a;S.complFromDet=true;S.sheet='compl';render()};
+const _sc29=ACT.sendCompl;ACT.sendCompl=()=>{if(!S.complFromDet)return _sc29();S.complFromDet=false;if(S.complUsed>=COMPL_LIM()){S.sheet=null;go('plans');return}S.complUsed++;S.sheet=null;toast(t('complSent'));ACT.detailAct('like')};
+
+// ── boost: short sheet — animated bolt, title, one line, dots, one button ──
+SHEETS.boost=()=>{boostAccrue();const b=S.boost,now=Date.now(),n=b.credits.length,mx=boostHeldMax(),act=b.active;
+ const shownNow=act?Math.floor((now-act.start)/2e4):0,left=act?act.end-now:0,prog=act?Math.max(0,left/(act.end-act.start)):0,C=2*Math.PI*50;
+ const title=act?t('bLiveT'):n?t('bReadyT'):t('bEmptyT');
+ const line=act?tf('bLiveL',{t:`<span data-cd="${act.end}">${durTxt(left)}</span>`,n:shownNow}):n?tf('bReadyL',{m:BOOST.min}):tf('bNextL',{t:`<span data-cd="${b.next}">${durTxt(b.next-now)}</span>`});
+ return `<div class="bst"><div class="bem ${act?'live':''}">${act?`<svg class="bring" viewBox="0 0 112 112"><circle cx="56" cy="56" r="50" fill="none" stroke="#E9E9E9" stroke-width="4"/><circle cx="56" cy="56" r="50" fill="none" stroke="#8B0D2B" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C*prog} ${C}" transform="rotate(-90 56 56)"/></svg>`:'<i class="r1"></i><i class="r2"></i>'}<span class="bcore">${I('bolt',44)}</span></div>
+ <div class="h2" style="margin-top:16px">${title}</div><p class="bm mut" style="margin:6px 0 14px" aria-live="${act?'polite':'off'}">${line}</p>
+ <div class="bdots" aria-label="${n} / ${mx}">${Array.from({length:mx},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
+ <button class="btn" style="margin-top:20px" data-act="boostGo" ${act||!n?'disabled':''}>${I('bolt',18)} ${act?t('bRunS'):t('bGo')}</button>
+ ${S.userPlan!=='premium'?`<button class="btn ghost" style="margin-top:4px;color:var(--p)" data-go="plans">${tf('bMoreS',{p:S.userPlan==='free'?'Plus':'Premium'})}</button>`:''}</div>`};
+
+// ── account type: only the types here; members choose "for me / for a family member" next ──
+const _acc29=SC.acctype;SC.acctype=()=>{const h=_acc29();return h.replace(/<div class="pad" style="padding-top:0"><div class="h3" style="margin:6px 0 10px">[\s\S]*?(?=<div class="grow"><\/div><div class="foot">)/,'').replace('data-act="acctNext" disabled','data-act="acctNext"')};
+const _an29=ACT.acctNext;ACT.acctNext=()=>{const p=S.acctPick||S.acct;if(p==='member'&&S.screen==='acctype'){S.mgr.for=S.mgr.for||null;go('accfor');return}_an29()};
+SC.accfor=()=>{const w=(k,ic,ti,d)=>`<button class="forw ${S.mgr.for===k?'on':''}" data-act="mgrFor" data-a="${k}"><span style="color:${S.mgr.for===k?'var(--p)':'var(--k)'}">${I(ic,22)}</span><span style="flex:1"><b style="display:block">${t(ti)}</b><span class="cap">${t(d)}</span></span><span class="radio ${S.mgr.for===k?'on':''}"></span></button>`;
+ const ok=S.mgr.for==='me'||(S.mgr.for==='other'&&mgrValid());
+ return `<div class="full">${bar('')}<div class="pad"><div class="h1">${t('forT')}</div><p class="bm mut" style="margin:8px 0 22px">${t('forBody')}</p>${w('me','user','forMe','forMeD')}${w('other','fam','forOther','forOtherD')}${S.mgr.for==='other'?`<div class="mgrin">${mgrForm()}</div>`:''}</div>
+ <div class="grow"></div><div class="foot"><button class="btn" data-act="accforNext" ${ok?'':'disabled'}>${t('cont')}</button></div></div>`};
+ACT.accforNext=()=>{if(S.mgr.for==='other'){if(!mgrValid())return;S.myMgr={...S.mgr}}_an29()};
+{const g=GROUPS.find(g=>g[1].includes('acctype'))[1];g.splice(g.indexOf('acctype')+1,0,'accfor');ORDER=GROUPS.flatMap(g=>g[1])}
+
+if(!document.getElementById('st29')){const st=document.createElement('style');st.id='st29';st.textContent=`
+.lflag{width:44px!important;height:30px!important;border-radius:6px!important;box-shadow:0 0 0 1px #E1E1E1!important}.lflag svg{display:block;width:100%;height:100%}
+.otpic{width:64px;height:64px;border-radius:20px;background:rgba(139,13,43,.08);color:var(--p);display:grid;place-items:center;margin:0 auto 18px}
+.otpst{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:13px;color:var(--k60,#6b6b6b)}.otpst.on{color:var(--k);font-weight:600}.otpst.on svg{color:var(--p)}
+.otpst .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(139,13,43,.25);border-top-color:var(--p);animation:sp29 .8s linear infinite}
+@keyframes sp29{to{transform:rotate(360deg)}}.otp input.fill{animation:pop29 .25s ease}@keyframes pop29{50%{transform:scale(1.08)}}
+.pdfoot{padding:10px 12px calc(var(--sab) + 8px)!important;display:block!important}
+.pdact{display:flex;justify-content:center;align-items:flex-end;gap:6px}
+.pda{width:92px;border:0;background:none;font:inherit;color:var(--k);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.pda small{font-size:12px;font-weight:600}
+.pdb{position:relative;display:grid;place-items:center;border-radius:50%;background:var(--w);color:var(--k);box-shadow:0 4px 14px rgba(26,26,26,.12),0 0 0 1px #E9E9E9}
+.pdb.md{width:56px;height:56px}.pdb.lg{width:68px;height:68px;background:var(--p);color:var(--w);box-shadow:0 6px 18px rgba(139,13,43,.35)}
+.pda:active .pdb{transform:scale(.94)}.pdbad{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--p);color:var(--w);font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;border:2px solid var(--w)}
+.bst{text-align:center;padding:4px 4px 2px}
+.bem{position:relative;width:132px;height:132px;margin:0 auto;display:grid;place-items:center}
+.bcore{position:relative;width:84px;height:84px;border-radius:50%;background:var(--p);color:var(--w);display:grid;place-items:center;animation:bb29 1.8s ease-in-out infinite;z-index:1}
+.bem.live .bcore{animation:none}
+.bem i{position:absolute;inset:24px;border-radius:50%;border:2px solid var(--p);opacity:0;animation:br29 1.8s ease-out infinite}.bem i.r2{animation-delay:.9s}
+.bring{position:absolute;width:112px;height:112px}
+@keyframes bb29{50%{transform:scale(1.06)}}@keyframes br29{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.6);opacity:0}}
+.bdots{display:flex;justify-content:center;gap:6px}.bdots i{width:8px;height:8px;border-radius:4px;background:#E9E9E9;transition:width .25s}.bdots i.on{width:22px;background:var(--p)}
+.mgrin{margin-top:18px;animation:fd29 .22s ease}@keyframes fd29{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.bcore,.bem i,.otpst .spin,.otp input.fill,.mgrin{animation:none}.bem i{display:none}}`;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>
