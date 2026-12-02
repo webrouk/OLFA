@@ -10,11 +10,16 @@ import '../../../shared/services/demo_backend.dart';
 /// (≈1 km) on the device and again on the server; they are never shown to
 /// anyone — other people only see a rounded distance.
 class DetectedLocation {
-  const DetectedLocation({required this.latitude, required this.longitude, this.countryIso, this.city});
+  const DetectedLocation({required this.latitude, required this.longitude, this.countryIso, this.city, this.mocked = false});
   final double latitude;
   final double longitude;
   final String? countryIso;
   final String? city;
+
+  /// The OS reported a mock / simulated position (sent as is; the server refuses it).
+  final bool mocked;
+
+  DetectedLocation withMocked(bool m) => DetectedLocation(latitude: latitude, longitude: longitude, countryIso: countryIso, city: city, mocked: m);
 }
 
 enum LocationOutcome { granted, denied, deniedForever, serviceOff }
@@ -46,7 +51,9 @@ class DeviceLocationService implements LocationService {
     final pos = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)),
     );
-    return (LocationOutcome.granted, await describe(pos.latitude, pos.longitude));
+    // the OS says whether the position comes from a mock / simulation app; the server refuses those
+    final d = await describe(pos.latitude, pos.longitude);
+    return (LocationOutcome.granted, d.withMocked(pos.isMocked));
   }
 
   @override
@@ -69,6 +76,7 @@ class DeviceLocationService implements LocationService {
         'latitude': roundCoord(loc.latitude),
         'longitude': roundCoord(loc.longitude),
         if (loc.countryIso != null) 'countryCode': loc.countryIso,
+        if (loc.mocked) 'mocked': true,
       }));
 }
 

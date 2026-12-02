@@ -373,3 +373,11 @@ Credentials are revoked on account deletion, admin restriction and integrity ban
 - `POST /auth/logout`: revokes the device's whole token family.
 - JWTs are verified with HS256 only. Chat sockets re-check the session every 30 s and disconnect when it is revoked.
 - Tampering signals are written to the audit log as `security.*` (see docs/SECURITY.md).
+
+### v0.37 — anti-abuse
+- `POST /auth/otp/verify` accepts `deviceFp` (64 hex = SHA-256 of the device fingerprint). New errors: `DEVICE_LIMIT` (403, creating an account on a device past the limit), `UNDER_REVIEW` (403, like or compliment while on hold), `SPAM_SUSPECTED` (429, same text to many chats), `LOCATION_REJECTED` (422, `details.reason`: `mocked` · `null_island` · `impossible_travel`).
+- `PUT /me/location` accepts `mocked` (bool). The device country is kept only when the network country (`CF-IPCountry`), the phone country or the country on file agrees.
+- `distanceKm` on profiles is now a step (2, 5, 10, 15 … 500).
+- Admin: `GET /admin/users/:id/violations`, `POST /admin/users/:id/hold {on, reason}`. `POST /admin/reports/:id/resolve` returns `suspended`. Reports list the reported member's hold, report count and violation count. Banning a member also blocks the member's identities.
+- Settings: `antiabuse.maxAccountsPerDevice`, `antiabuse.deviceWindowDays`, `safety.autoHoldReporters`, `safety.strikesToSuspend`, `chat.accountDailyLimit`, `chat.duplicateFanout`. Env: `MESSAGE_ENC_KEYS` (required in production), `DEVICE_HMAC_SECRET`.
+

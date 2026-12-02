@@ -199,16 +199,19 @@ export class IntegrityService {
   }
 
   /** Phone, every device that signed in, licence and payout accounts → re-registration block. */
-  private async banIdentities(tx: Prisma.TransactionClient, userId: string, caseId: string | null, adminId: string, reason: string) {
+  async banIdentities(tx: Prisma.TransactionClient, userId: string, caseId: string | null, adminId: string, reason: string) {
     const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { phoneE164: true } });
     const devices = await tx.userSession.findMany({ where: { userId }, select: { deviceId: true }, distinct: ['deviceId'] });
     const cp = await tx.counselorProfile.findUnique({ where: { userId }, select: { licenseCountry: true, licenseNumber: true } });
     const payouts = await tx.payoutMethod.findMany({ where: { counselorId: userId }, select: { fingerprint: true } });
+    // devices that survive reinstalling the app (already HMACs)
+    const hardware = await tx.$queryRaw<{ value_hash: string }[]>`SELECT DISTINCT value_hash FROM device_links WHERE user_id = ${userId}::uuid AND kind = 'HARDWARE'`;
     const rows: { kind: BanIdentityKind; valueHash: string }[] = [
       { kind: 'PHONE', valueHash: this.bans.hash('PHONE', u.phoneE164) },
       ...devices.filter((d) => d.deviceId).map((d) => ({ kind: 'DEVICE' as const, valueHash: this.bans.hash('DEVICE', d.deviceId) })),
       ...(cp ? [{ kind: 'LICENSE' as const, valueHash: this.bans.hash('LICENSE', this.bans.licenseValue(cp.licenseCountry, cp.licenseNumber)) }] : []),
       ...payouts.map((p) => ({ kind: 'PAYOUT' as const, valueHash: p.fingerprint })),
+      ...hardware.map((h) => ({ kind: 'DEVICE' as const, valueHash: h.value_hash })),
     ];
     for (const r of rows) {
       const live = await tx.bannedIdentity.findFirst({ where: { kind: r.kind, valueHash: r.valueHash, liftedAt: null }, select: { id: true } });

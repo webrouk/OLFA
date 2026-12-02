@@ -7,7 +7,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, validateOrReject } from 'class-validator';
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { containsPhoneNumber } from '../../domain/phone-detect';
 import { foldForSearch, foldedLikePattern } from '../../domain/text-fold';
 import { IntegrityService } from '../integrity/integrity.module';
@@ -18,7 +18,7 @@ import type { Server, Socket } from 'socket.io';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AuthUser, CurrentUser, RateLimit } from '../../common/http';
-import { PrismaService, RateLimiter, SettingsService } from '../../common/infra';
+import { MessageCipher, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 import { NotificationsService } from '../notifications/notifications.module';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
@@ -80,7 +80,9 @@ class PageQuery {
 /** What a reply shows of the quoted message: who, what kind, and a short excerpt. */
 const replySelect = { id: true, senderId: true, type: true, body: true, deletedAt: true } as const;
 type ReplyRow = { id: string; senderId: string; type: string; body: string; deletedAt: Date | null } | null;
-export const quoteOf = (r: ReplyRow) => (r ? { id: r.id, senderId: r.senderId, type: r.type, body: r.deletedAt ? '' : r.body.slice(0, 160), deleted: !!r.deletedAt } : null);
+/** The quoted message under a reply (opened with the same conversation key; 160 characters). */
+export const quoteOf = (r: ReplyRow, conversationId: string, cipher: MessageCipher) =>
+  r ? { id: r.id, senderId: r.senderId, type: r.type, body: r.deletedAt ? '' : cipher.open(conversationId, r.senderId, r.body).slice(0, 160), deleted: !!r.deletedAt } : null;
 
 const attachmentSelect = {
   id: true,
@@ -110,6 +112,8 @@ export class MessagingService {
     @InjectQueue(MEDIA_QUEUE) private readonly mediaQueue: Queue,
     @Inject(ENV) private readonly env: Env,
     private readonly integrity: IntegrityService,
+    private readonly cipher: MessageCipher,
+    private readonly limiter: RateLimiter,
   ) {}
 
   /**
@@ -227,7 +231,7 @@ export class MessagingService {
         const showRead = peerId ? readReceiptsVisible(viewer, peerPrivacy.get(peerId) ?? privacyOf(null)) : true;
         status = others.length && others.every((r) => r.readAt) && showRead ? 'READ' : others.length && others.every((r) => r.deliveredAt) ? 'DELIVERED' : 'SENT';
       }
-      return { ...rest, mine, status };
+      return { ...rest, body: this.cipher.open(c.id, m.senderId, m.body), mine, status };
     };
     const out = await Promise.all(
       rows.map(async (r) => {
@@ -358,7 +362,8 @@ export class MessagingService {
     const out = await Promise.all(
       ordered.map(async (m) => ({
         ...m,
-        replyTo: quoteOf(m.replyTo),
+        body: this.cipher.open(conversationId, m.senderId, m.body),
+        replyTo: quoteOf(m.replyTo, conversationId, this.cipher),
         seq: Number(m.seq),
         attachments: await this.signAttachments(m.attachments),
         receipts: showRead ? m.receipts : m.receipts.map((r) => ({ ...r, readAt: null })),
@@ -424,6 +429,7 @@ export class MessagingService {
       if (!quoted) throw new AppError(ErrorCode.VALIDATION, 'The quoted message is not in this conversation', { field: 'replyToId' });
     }
     const containsPhone = containsPhoneNumber(body);
+    await this.antiSpam(userId, conversationId, body, kind);
     const policy = await this.settings.get<string>('chat.messagesConsumeCredit', 'start_only');
     const contLimit = await this.settings.get('chat.continuationDailyLimit', 200);
 
@@ -438,7 +444,8 @@ export class MessagingService {
           await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'message', id: conversationId }, tx);
         }
         if (type === 'VOICE') await this.consumeVoice(tx, userId, conversationId, kind);
-        const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId, body, type, containsPhone, replyToId: dto.replyToId ?? null } });
+        // sealed at rest with this conversation's key (checks above ran on the plain text)
+        const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId, body: this.cipher.seal(conversationId, userId, body), type, containsPhone, replyToId: dto.replyToId ?? null } });
         for (const [i, a] of atts.entries()) {
           await tx.messageAttachment.update({ where: { id: a.id }, data: { messageId: m.id, position: i } });
         }
@@ -462,7 +469,7 @@ export class MessagingService {
       where: { id: msg.id },
       select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
-    const out = { ...full, replyTo: quoteOf(full.replyTo), seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
+    const out = { ...full, body, replyTo: quoteOf(full.replyTo, conversationId, this.cipher), seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
     // Counselor sharing off-platform contact details in a consultation chat → integrity signal.
     if (kind === 'CONSULTATION' && consultationId && body) {
       await this.integrity.fromCounselorMessage(userId, consultationId, body).catch(() => undefined);
@@ -472,13 +479,36 @@ export class MessagingService {
     return out;
   }
 
+  /**
+   * Per-account limits on top of the per-chat ones:
+   *  - at most chat.accountDailyLimit messages a day across all chats;
+   *  - the same text (folded) to chat.duplicateFanout different chats within
+   *    10 minutes is refused as spam and recorded as a violation signal.
+   * Consultation chats count toward the daily cap but not the copy check.
+   */
+  private async antiSpam(userId: string, conversationId: string, body: string, kind: string) {
+    const daily = await this.settings.get('chat.accountDailyLimit', 1000);
+    await this.limiter.hit(`msg:day:${userId}`, daily, 86_400);
+    const folded = foldForSearch(body).replace(/\s+/g, ' ').trim();
+    if (kind !== 'MATCH' || folded.length < 12) return; // short greetings are naturally the same
+    const fanout = await this.settings.get('chat.duplicateFanout', 5);
+    const n = await this.limiter.distinct(`dup:${userId}:${createHash('sha256').update(folded).digest('hex').slice(0, 32)}`, conversationId, 600);
+    if (n > fanout) {
+      if (n === fanout + 1) {
+        await this.prisma.userViolation.create({ data: { userId, kind: 'SPAM', severity: 0, source: 'AUTO', details: { chats: n, windowMin: 10 } } }).catch(() => undefined);
+      }
+      throw new AppError(ErrorCode.SPAM_SUSPECTED);
+    }
+  }
+
   /** A message as the app receives it (same shape for a first send and an idempotent retry). */
   async messageOut(id: string) {
     const m = await this.prisma.message.findUniqueOrThrow({
       where: { id },
-      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
+      select: { id: true, conversationId: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
-    const [withCard] = await this.attachCompat([{ ...m, replyTo: quoteOf(m.replyTo), seq: Number(m.seq), attachments: await this.signAttachments(m.attachments) }]);
+    const { conversationId, ...rest } = m;
+    const [withCard] = await this.attachCompat([{ ...rest, body: this.cipher.open(conversationId, m.senderId, m.body), replyTo: quoteOf(m.replyTo, conversationId, this.cipher), seq: Number(m.seq), attachments: await this.signAttachments(m.attachments) }]);
     return withCard;
   }
 
@@ -557,7 +587,7 @@ export class MessagingService {
     const rows = await this.listRows(userId);
     const allowed = rows.filter((r) => !r.locked).map((r) => r.conversation_id);
     if (allowed.length === 0) return { conversations: [], messages: [] };
-    const [byName, byText] = await Promise.all([
+    const [byName, recent] = await Promise.all([
       this.prisma.$queryRaw<{ conversation_id: string }[]>`
         SELECT DISTINCT cm.conversation_id
         FROM conversation_members cm
@@ -568,18 +598,24 @@ export class MessagingService {
         WHERE cm.conversation_id = ANY(${allowed}::uuid[]) AND cm.user_id <> ${userId}::uuid
           AND (olfa_fold(p.display_name) LIKE ${like} OR olfa_fold(cp.display_name) LIKE ${like})
         LIMIT 20`,
-      this.prisma.$queryRaw<{ id: string; conversation_id: string; body: string; created_at: Date; sender_id: string }[]>`
-        SELECT m.id, m.conversation_id, m.body, m.created_at, m.sender_id
-        FROM messages m
-        WHERE m.conversation_id = ANY(${allowed}::uuid[]) AND m.deleted_at IS NULL AND m.type IN ('TEXT', 'IMAGE') AND m.body <> ''
-          AND olfa_fold(m.body) LIKE ${like}
-        ORDER BY m.created_at DESC
-        LIMIT 30`,
+      // Message bodies are sealed at rest, so the database cannot search them:
+      // the newest 3,000 text/photo messages of the user's own open chats are
+      // opened here and matched with the same Arabic-aware folding.
+      this.prisma.message.findMany({
+        where: { conversationId: { in: allowed }, deletedAt: null, type: { in: ['TEXT', 'IMAGE'] }, NOT: { body: '' } },
+        orderBy: { createdAt: 'desc' },
+        take: 3000,
+        select: { id: true, conversationId: true, body: true, createdAt: true, senderId: true },
+      }),
     ]);
-    return {
-      conversations: byName.map((r) => r.conversation_id),
-      messages: byText.map((m) => ({ id: m.id, conversationId: m.conversation_id, body: m.body, createdAt: m.created_at, fromMe: m.sender_id === userId })),
-    };
+    const needle = foldForSearch(q.trim());
+    const byText: { id: string; conversationId: string; body: string; createdAt: Date; fromMe: boolean }[] = [];
+    for (const m of recent) {
+      if (byText.length >= 30) break;
+      const text = this.cipher.open(m.conversationId, m.senderId, m.body);
+      if (needle && foldForSearch(text).includes(needle)) byText.push({ id: m.id, conversationId: m.conversationId, body: text, createdAt: m.createdAt, fromMe: m.senderId === userId });
+    }
+    return { conversations: byName.map((r) => r.conversation_id), messages: byText };
   }
 
   async markRead(userId: string, conversationId: string) {

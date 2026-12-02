@@ -1,17 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Module, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Injectable, Module, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AllowPending, AuthUser, CurrentUser, MembersOnly, Public, RateLimit } from '../../common/http';
-import { AuditService, PrismaService, SettingsService } from '../../common/infra';
+import { AuditService, MessageCipher, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
 import { ageOn, profileCompleteness } from '../../domain/security';
 import { profileInclude, toOwnProfile, toPublicProfile } from './profile.mapper';
 import { AccountTypeDto, CreateProfileDto, DeleteAccountDto, FreezeDto, LocaleDto, ManagerDto, PreferencesDto, PrivacyDto, UpdateProfileDto, LocationDto } from './profiles.dto';
 import { privacyOf } from '../../domain/privacy';
 import { EntitlementsService } from '../quotas/quotas.module';
 import { defaultNationality, isEthnicity, isQualifiedSect, isSectOf } from '../../domain/reference';
-import { roundCoord } from '../../domain/proximity';
+import { locationProblem, roundCoord, trustedCountry } from '../../domain/proximity';
 
 @Injectable()
 export class ProfilesService {
@@ -21,6 +21,8 @@ export class ProfilesService {
     private readonly audit: AuditService,
     private readonly entitlements: EntitlementsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly cipher: MessageCipher,
+    private readonly limiter: RateLimiter,
   ) {}
 
   async me(userId: string) {
@@ -251,20 +253,46 @@ export class ProfilesService {
   }
 
   /** Public profile for another user — never exposes private fields. */
-  /** Stores an approximate location (2 decimals ≈ 1 km) for "nearest first". */
-  async setLocation(userId: string, dto: LocationDto) {
+  /**
+   * Stores an approximate location (2 decimals ≈ 1 km) for "nearest first".
+   * The server decides what it believes: mock positions and impossible jumps
+   * are refused (and recorded), the device's country is kept only when an
+   * independent signal agrees, and distances are computed here, never by the app.
+   */
+  async setLocation(userId: string, dto: LocationDto, meta: { ipCountry?: string | null } = {}) {
     const lat = roundCoord(dto.latitude), lng = roundCoord(dto.longitude);
-    const acct = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { accountType: true } });
-    if (acct.accountType === 'PSYCHOLOGIST' || acct.accountType === 'FAMILY_COUNSELOR') {
+    const acct = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { accountType: true, phoneCountry: true } });
+    const pro = acct.accountType === 'PSYCHOLOGIST' || acct.accountType === 'FAMILY_COUNSELOR';
+    const prev = pro
+      ? await this.prisma.counselorProfile.findUnique({ where: { userId }, select: { latitude: true, longitude: true, countryCode: true } })
+      : await this.prisma.userProfile.findUnique({ where: { userId }, select: { latitude: true, longitude: true, locationCountry: true, locationUpdatedAt: true } });
+    const prevAt = prev && 'locationUpdatedAt' in prev ? prev.locationUpdatedAt : null;
+    const problem = locationProblem(
+      { lat: dto.latitude, lng: dto.longitude, mocked: dto.mocked },
+      prev ? { lat: prev.latitude == null ? null : Number(prev.latitude), lng: prev.longitude == null ? null : Number(prev.longitude), at: prevAt } : null,
+      new Date(),
+    );
+    if (problem) {
+      // a signal for moderators (once a day per kind), and the old position stays
+      const key = `locsig:${userId}:${problem}`;
+      if ((await this.limiter.count(key, 86_400)) === 1) {
+        await this.prisma.userViolation.create({ data: { userId, kind: 'LOCATION_SPOOF', severity: 0, source: 'AUTO', details: { problem } } });
+      }
+      await this.audit.record({ actorType: 'USER', actorId: userId, action: 'security.location_rejected', entityType: 'user', entityId: userId, after: { problem } });
+      throw new AppError(ErrorCode.LOCATION_REJECTED, problem, { reason: problem });
+    }
+    const previousCountry = prev ? ('countryCode' in prev ? prev.countryCode : prev.locationCountry) : null;
+    const country = trustedCountry(dto.countryCode, { ip: meta.ipCountry, phone: acct.phoneCountry, previous: previousCountry });
+    if (pro) {
       // professionals: used to show counselors near the client and their country
-      await this.prisma.counselorProfile.update({ where: { userId }, data: { latitude: lat, longitude: lng, countryCode: dto.countryCode ?? undefined } });
-      return { locationCountry: dto.countryCode ?? null };
+      await this.prisma.counselorProfile.update({ where: { userId }, data: { latitude: lat, longitude: lng, countryCode: country ?? undefined } });
+      return { locationCountry: country ?? previousCountry ?? null };
     }
     await this.prisma.userProfile.update({
       where: { userId },
-      data: { latitude: lat, longitude: lng, locationCountry: dto.countryCode ?? undefined, locationUpdatedAt: new Date() },
+      data: { latitude: lat, longitude: lng, locationCountry: country ?? undefined, locationUpdatedAt: new Date() },
     });
-    return { locationCountry: dto.countryCode ?? null };
+    return { locationCountry: country ?? previousCountry ?? null };
   }
 
   async privacy(userId: string) {
@@ -316,7 +344,8 @@ export class ProfilesService {
       this.me(userId),
       this.prisma.like.findMany({ where: { fromUserId: userId }, select: { toUserId: true, createdAt: true, compliment: true } }),
       this.prisma.match.findMany({ where: { OR: [{ userAId: userId }, { userBId: userId }] }, select: { id: true, status: true, createdAt: true, endedAt: true } }),
-      this.prisma.message.findMany({ where: { senderId: userId, deletedAt: null }, select: { conversationId: true, body: true, createdAt: true }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.message.findMany({ where: { senderId: userId, deletedAt: null }, select: { conversationId: true, body: true, createdAt: true }, orderBy: { createdAt: 'asc' } })
+        .then((rows) => rows.map((m) => ({ ...m, body: this.cipher.open(m.conversationId, userId, m.body) }))), // opened for the owner only
       this.prisma.payment.findMany({ where: { userId }, select: { provider: true, amountMinor: true, currency: true, status: true, createdAt: true } }),
       this.prisma.consultation.findMany({ where: { clientId: userId }, select: { id: true, service: true, language: true, durationMinutes: true, status: true, createdAt: true } }),
     ]);
@@ -476,8 +505,9 @@ export class ProfilesController {
   }
 
   @AllowPending() @RateLimit(60, 3600) @Put('me/location') @HttpCode(200)
-  location(@CurrentUser() u: AuthUser, @Body() dto: LocationDto) {
-    return this.profiles.setLocation(u.id, dto);
+  location(@CurrentUser() u: AuthUser, @Body() dto: LocationDto, @Headers('cf-ipcountry') ipCountry?: string) {
+    // the network's country from the CDN edge (Cloudflare), when the API runs behind it
+    return this.profiles.setLocation(u.id, dto, { ipCountry: ipCountry && /^[A-Z]{2}$/.test(ipCountry) ? ipCountry : null });
   }
 
   @MembersOnly() @RateLimit(300, 3600) @Get('profiles/:id')

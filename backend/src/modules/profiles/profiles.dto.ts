@@ -88,7 +88,8 @@ export class AccountTypeDto {
 export class LocationDto {
   @ApiProperty() @Type(() => Number) @IsLatitude() latitude: number;
   @ApiProperty() @Type(() => Number) @IsLongitude() longitude: number;
-  @ApiPropertyOptional({ description: 'Country detected on the device (reverse geocoding)' }) @IsOptional() @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'Country detected on the device (reverse geocoding) — kept only when another signal agrees' }) @IsOptional() @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'The OS reports a mock / simulated position (Android isMock, iOS isSimulatedBySoftware)' }) @IsOptional() @IsBoolean() mocked?: boolean;
 }
 
 /** Privacy settings (all optional — send only what changes). */

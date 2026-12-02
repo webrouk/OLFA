@@ -312,6 +312,9 @@ model User {
   termsAcceptedAt     DateTime?     @map("terms_accepted_at") @db.Timestamptz
   lastActiveAt        DateTime?     @map("last_active_at") @db.Timestamptz
   deletionRequestedAt DateTime?     @map("deletion_requested_at") @db.Timestamptz
+  /// Put on hold for review after several reports (or one "underage" report): hidden from Explore, no likes.
+  moderationHoldAt     DateTime?     @map("moderation_hold_at") @db.Timestamptz
+  moderationHoldReason String?       @map("moderation_hold_reason") @db.VarChar(60)
   frozenAt            DateTime?     @map("frozen_at") @db.Timestamptz
   /// SUSPENDED with a date = temporary; BANNED = permanent (shown on the closed-account screen).
   suspendedUntil      DateTime?     @map("suspended_until") @db.Timestamptz
@@ -355,6 +358,8 @@ model User {
   moderationActions    ModerationAction[]
   reportsFiled         Report[]             @relation("Reporter")
   reportsAgainst       Report[]             @relation("Reported")
+  violations           UserViolation[]
+  deviceLinks          DeviceLink[]
   blocksMade           BlockedUser[]        @relation("Blocker")
   blocksReceived       BlockedUser[]        @relation("Blocked")
   tickets              SupportTicket[]
@@ -654,7 +659,8 @@ model Message {
   /// Position in the conversation, assigned by the database (strict order, no gaps).
   seq             BigInt           @default(dbgenerated("0"))
   type            MessageType      @default(TEXT)
-  body            String           @default("") @db.VarChar(2000)
+  /// Sealed at rest (AES-256-GCM, a key per conversation): "e<v>.<iv>.<tag>.<ct>".
+  body            String           @default("")
   flagged         Boolean          @default(false)
   containsPhone   Boolean          @default(false) @map("contains_phone")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
@@ -1945,4 +1951,39 @@ model ConsultationReminder {
 
   @@id([consultationId, kind])
   @@map("consultation_reminders")
+}
+
+/// A device an account was created on or signed in from. Only HMACs of the
+/// install id and of the reinstall-proof hardware id are kept.
+model DeviceLink {
+  id          BigInt   @id @default(autoincrement())
+  userId      String   @map("user_id") @db.Uuid
+  kind        String   @db.VarChar(10)
+  valueHash   String   @map("value_hash") @db.Char(64)
+  platform    String?  @db.VarChar(10)
+  registered  Boolean  @default(false)
+  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, valueHash, userId])
+  @@index([userId], map: "device_links_user_idx")
+  @@map("device_links")
+}
+
+/// Upheld reports, automatic holds and abuse signals (moderation history).
+model UserViolation {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id") @db.Uuid
+  kind      String   @db.VarChar(40)
+  severity  Int      @db.SmallInt
+  source    String   @db.VarChar(10)
+  reportId  String?  @map("report_id") @db.Uuid
+  details   Json     @default("{}")
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "user_violations_user_idx")
+  @@map("user_violations")
 }

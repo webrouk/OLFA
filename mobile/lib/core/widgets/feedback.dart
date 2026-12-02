@@ -160,6 +160,10 @@ String failureMessage(BuildContext context, Object error) {
         'review_required' => l.errReviewRequired,
         'store_verification_failed' => l.errStoreVerification,
         'selfie_required' => l.selfieStatusMissing,
+        'device_limit' => l.errDeviceLimit,
+        'location_rejected' => l.errLocationRejected,
+        'spam_suspected' => l.errSpamSuspected,
+        'under_review' => l.errUnderReview,
         _ => l.errorGeneric,
       },
   };

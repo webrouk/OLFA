@@ -3,6 +3,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
 import { ENV, Env, loadEnv } from '../config/env';
 import { AppError, ErrorCode } from './errors';
+import { isSealed, MasterKeys, openBody, parseMasterKeys, sealBody } from '../domain/message-crypto';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -37,6 +38,13 @@ export class RateLimiter {
       throw new AppError(ErrorCode.RATE_LIMITED, 'Too many requests', { retryAfter: Math.max(ttl, 1) });
     }
     return { remaining: limit - count, retryAfter: ttl };
+  }
+
+  /** Distinct members seen under a key within the window (e.g. chats that got the same text). */
+  async distinct(key: string, member: string, windowSeconds: number): Promise<number> {
+    const k = `ds:${key}`;
+    const r = await this.redis.multi().sadd(k, member).expire(k, windowSeconds, 'NX').scard(k).exec();
+    return Number(r?.[2]?.[1] ?? 0);
   }
 
   /** Counts without refusing (monitoring). */
@@ -111,6 +119,32 @@ export class AuditService {
 }
 
 /**
+ * Seals / opens chat message bodies at rest (see domain/message-crypto.ts).
+ * Without MESSAGE_ENC_KEYS (development only — production refuses to start)
+ * bodies are stored as written.
+ */
+@Injectable()
+export class MessageCipher {
+  private readonly k: { keys: MasterKeys; current: string } | null;
+  private readonly log = new Logger('MessageCipher');
+  constructor(@Inject(ENV) env: Env) {
+    this.k = parseMasterKeys(env.MESSAGE_ENC_KEYS);
+    if (!this.k) this.log.warn('MESSAGE_ENC_KEYS not set: chat messages are stored unencrypted (development only)');
+  }
+  seal(conversationId: string, senderId: string, plain: string): string {
+    return this.k ? sealBody(this.k.keys, this.k.current, conversationId, senderId, plain) : plain;
+  }
+  /** '' when a body cannot be opened (never the sealed text). */
+  open(conversationId: string, senderId: string, stored: string): string {
+    if (!stored) return '';
+    if (!this.k) return isSealed(stored) ? '' : stored;
+    const out = openBody(this.k.keys, conversationId, senderId, stored);
+    if (out === null) this.log.error(`message body could not be opened (conversation ${conversationId})`);
+    return out ?? '';
+  }
+}
+
+/**
  * Watches for request tampering: refused tokens, wrong account type, another
  * person's id (404 on an owned resource), unknown fields, rate limits, wrong
  * sign-in codes. Every event is logged (no bodies, phones or tokens); the first
@@ -167,9 +201,10 @@ export class SecurityMonitor {
     },
     RateLimiter,
     SecurityMonitor,
+    MessageCipher,
     SettingsService,
     AuditService,
   ],
-  exports: [ENV, PrismaService, REDIS, RateLimiter, SettingsService, AuditService, SecurityMonitor],
+  exports: [ENV, PrismaService, REDIS, RateLimiter, SettingsService, AuditService, SecurityMonitor, MessageCipher],
 })
 export class InfraModule {}

@@ -12,7 +12,14 @@ type Report = {
   targetType: string;
   createdAt: string;
   resolution: string | null;
-  reportedUser: { id: string; status: string; profile: { displayName: string } | null } | null;
+  reportedUser: {
+    id: string;
+    status: string;
+    moderationHoldAt: string | null;
+    moderationHoldReason: string | null;
+    profile: { displayName: string } | null;
+    _count?: { violations: number; reportsAgainst: number };
+  } | null;
   reporter: { id: string; profile: { displayName: string } | null } | null;
 };
 
@@ -53,6 +60,14 @@ export function Reports() {
                   {r.reportedUser ? <a href={'#/users/' + r.reportedUser.id}>{r.reportedUser.profile?.displayName ?? r.reportedUser.id.slice(0, 8)}</a> : '—'} · {t('rep.by')}:{' '}
                   {r.reporter ? <a href={'#/users/' + r.reporter.id}>{r.reporter.profile?.displayName ?? r.reporter.id.slice(0, 8)}</a> : '—'}
                 </p>
+                {r.reportedUser && (
+                  <p className="row small">
+                    {r.reportedUser.moderationHoldAt && <Badge tone="wine">{t('rep.onHold')} · {t(('rep.hold_' + (r.reportedUser.moderationHoldReason ?? 'moderator')) as Key)}</Badge>}
+                    <span className="muted">
+                      {t('rep.reportsAgainst')}: {r.reportedUser._count?.reportsAgainst ?? 0} · {t('rep.violations')}: {r.reportedUser._count?.violations ?? 0}
+                    </span>
+                  </p>
+                )}
                 {r.details && <blockquote>{r.details}</blockquote>}
                 {r.resolution && (
                   <p className="muted">

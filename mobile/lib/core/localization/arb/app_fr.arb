@@ -1478,5 +1478,9 @@
   "dayToday": "Aujourd’hui",
   "dayYesterday": "Hier",
   "newBelow": "{n, plural, =1{1 nouveau message} other{{n} nouveaux messages}}",
-  "msgFromYou": "Vous"
+  "msgFromYou": "Vous",
+  "errDeviceLimit": "Impossible de créer un nouveau compte sur cet appareil : la limite est atteinte. Connectez-vous avec votre numéro existant ou contactez le support.",
+  "errLocationRejected": "Cette position n’a pas pu être acceptée. Désactivez toute application qui modifie la position et réessayez.",
+  "errSpamSuspected": "Vous avez envoyé le même message à plusieurs personnes en peu de temps. Écrivez un message personnel à chacun.",
+  "errUnderReview": "Votre compte est examiné par notre équipe sécurité après des signalements. Vos conversations continuent ; les likes et compliments reviennent après l’examen."
 }

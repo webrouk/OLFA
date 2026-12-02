@@ -14,8 +14,11 @@ describe('proximity', () => {
     assert.ok(Math.abs(haversineKm(25.2, 55.27, 24.45, 54.38) - 122.6) < 1);
   });
   test('public distance is coarse and hidden when the candidate hides location', () => {
-    assert.equal(publicDistanceKm(0.2, true), 1);
-    assert.equal(publicDistanceKm(12.4, true), 12);
+    assert.equal(publicDistanceKm(0.2, true), 2);
+    assert.equal(publicDistanceKm(3.1, true), 5);
+    assert.equal(publicDistanceKm(12.4, true), 15);
+    assert.equal(publicDistanceKm(73, true), 80);
+    assert.equal(publicDistanceKm(260, true), 300);
     assert.equal(publicDistanceKm(12.4, false), null);
     assert.equal(publicDistanceKm(800, true), null);
   });

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AuditService, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
@@ -114,7 +115,12 @@ export class AuthService {
     await this.bans.assertNotBanned('PHONE', c.phoneE164);
     // A device that belonged to a banned account cannot open a NEW account.
     const known = await this.prisma.user.findFirst({ where: { phoneE164: c.phoneE164, deletedAt: null }, select: { id: true } });
-    if (!known) await this.bans.assertNotBanned('DEVICE', dto.deviceId);
+    const installHash = this.deviceHash('INSTALL', dto.deviceId);
+    const hardwareHash = dto.deviceFp ? this.deviceHash('HARDWARE', dto.deviceFp) : null;
+    if (!known) {
+      await this.bans.assertNotBanned('DEVICE', dto.deviceId);
+      if (hardwareHash) await this.bans.assertNotBanned('DEVICE', hardwareHash, true);
+    }
     const country = await this.countryForDial(c.phoneE164);
     const { user, isNew } = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.user.findFirst({ where: { phoneE164: c.phoneE164, deletedAt: null } });
@@ -135,8 +141,12 @@ export class AuthService {
           timezone: dto.timezone && isValidTimeZone(dto.timezone) ? dto.timezone : 'UTC',
         },
       });
+      // the device that creates an account is recorded; the database refuses a device
+      // past antiabuse.maxAccountsPerDevice (P0096 → DEVICE_LIMIT, the sign-up rolls back)
+      await this.linkDevice(tx, created.id, installHash, hardwareHash, dto.platform, true);
       return { user: created, isNew: true };
     });
+    if (!isNew) await this.linkDevice(this.prisma, user.id, installHash, hardwareHash, dto.platform, false);
 
     const restricted = await this.restrictionError(user);
     if (restricted) throw restricted;
@@ -146,6 +156,22 @@ export class AuthService {
     const profile = await this.prisma.userProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
     const counselor = profile ? null : await this.prisma.counselorProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
     return { ...tokens, isNewUser: isNew, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile || !!counselor };
+  }
+
+  /** HMAC of a device identifier (the raw id is never stored). */
+  private deviceHash(kind: 'INSTALL' | 'HARDWARE', value: string): string {
+    const secret = this.env.DEVICE_HMAC_SECRET ?? this.env.IDENTITY_HMAC_SECRET ?? `device:${this.env.OTP_HMAC_SECRET}`;
+    return createHmac('sha256', secret).update(`${kind}:${value.trim()}`).digest('hex');
+  }
+
+  private async linkDevice(db: Prisma.TransactionClient | PrismaService, userId: string, install: string, hardware: string | null, platform: string, registered: boolean) {
+    for (const [kind, valueHash] of [['INSTALL', install], ['HARDWARE', hardware]] as const) {
+      if (!valueHash) continue;
+      await db.$executeRaw`
+        INSERT INTO device_links (user_id, kind, value_hash, platform, registered)
+        VALUES (${userId}::uuid, ${kind}, ${valueHash}, ${platform}, ${registered})
+        ON CONFLICT (kind, value_hash, user_id) DO UPDATE SET last_seen_at = now()`;
+    }
   }
 
   /** Refresh-token rotation with reuse detection (a replayed token revokes the family). */

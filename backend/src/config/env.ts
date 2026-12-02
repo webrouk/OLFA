@@ -1,3 +1,4 @@
+import { parseMasterKeys } from '../domain/message-crypto';
 import { z } from 'zod';
 
 /** All configuration comes from the environment and is validated at boot. */
@@ -45,6 +46,11 @@ const schema = z.object({
   IDENTITY_HMAC_SECRET: z.string().min(32).optional(),
   // Counselor payout details are sealed with AES-256-GCM: base64 of 32 random bytes.
   PAYOUT_ENC_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be base64 of 32 bytes').optional(),
+  // Chat messages are sealed at rest (AES-256-GCM, a key per conversation derived from these):
+  // "1:<base64 of 32 bytes>" — add "2:<…>" to rotate; the highest version seals, all versions open.
+  MESSAGE_ENC_KEYS: z.string().optional(),
+  // Device fingerprints are stored only as HMACs with this secret (defaults to IDENTITY_HMAC_SECRET).
+  DEVICE_HMAC_SECRET: z.string().min(32).optional(),
 
   // App Store (subscriptions). The root certificate is Apple Root CA - G3,
   // downloaded from https://www.apple.com/certificateauthority/ (DER or PEM file).
@@ -83,6 +89,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER === 'test') {
     throw new Error('PAYMENT_PROVIDER=test is not allowed in production');
   }
+  if (env.NODE_ENV === 'production' && !env.MESSAGE_ENC_KEYS) {
+    throw new Error('MESSAGE_ENC_KEYS is required in production (chat messages are encrypted at rest)');
+  }
+  if (env.MESSAGE_ENC_KEYS) parseMasterKeys(env.MESSAGE_ENC_KEYS); // throws on a malformed key
   if (env.PAYMENT_PROVIDER === 'stripe' && (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET)) {
     throw new Error('STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required when PAYMENT_PROVIDER=stripe');
   }

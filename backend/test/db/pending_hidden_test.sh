@@ -39,6 +39,9 @@ check "a rejected account is not shown" "$(q "SELECT olfa_candidate_ok('$M','$G'
 q "INSERT INTO user_verifications (user_id, type) VALUES ('$G','PROFILE_REVIEW')" >/dev/null
 q "UPDATE users SET status='ACTIVE' WHERE id='$G'" >/dev/null
 check "after the team approves, she is shown" "$(q "SELECT olfa_candidate_ok('$M','$G',2,24)")" "t"
+q "UPDATE users SET moderation_hold_at = now() WHERE id='$G'" >/dev/null
+check "an account on hold after reports is not shown" "$(q "SELECT olfa_candidate_ok('$M','$G',2,24)")" "f"
+q "UPDATE users SET moderation_hold_at = NULL WHERE id='$G'" >/dev/null
 q "UPDATE users SET status='SUSPENDED' WHERE id='$G'" >/dev/null
 check "a suspended account is not shown" "$(q "SELECT olfa_candidate_ok('$M','$G',2,24)")" "f"
 

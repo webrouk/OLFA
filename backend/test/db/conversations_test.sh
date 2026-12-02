@@ -129,7 +129,7 @@ q "DELETE FROM messages WHERE id='$M'" >/dev/null
 check "deleted media is queued for storage clean-up" "$(q "SELECT count(*) FROM storage_garbage WHERE storage_key LIKE 'chat/$C3/%'")" "3"
 q "INSERT INTO messages (conversation_id, sender_id, client_message_id, body) VALUES ('$C3','$ME',gen_random_uuid(),'نلتقي في المكتبة العامة')" >/dev/null
 q "INSERT INTO messages (conversation_id, sender_id, client_message_id, body, type) VALUES ('$C3','$PE',gen_random_uuid(),'صورة من رحلة الإسكندرية','IMAGE')" >/dev/null
-check "message search has a folded trigram index" "$(q "SELECT count(*) FROM pg_indexes WHERE indexname='messages_body_fold_trgm_idx' AND indexdef LIKE '%olfa_fold%gin_trgm_ops%'")" "1"
+check "message bodies are sealed, so no plain-text index exists on them" "$(q "SELECT count(*) FROM pg_indexes WHERE indexname='messages_body_fold_trgm_idx'")" "0"
 check "message search finds Arabic text" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE '%المكتبه%'")" "1"
 check "…whatever the hamza / taa marbuta spelling (العامه, الاسكندريه)" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE ANY(ARRAY['%العامه%','%الاسكندريه%'])")" "2"
 check "…including photo captions" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE '%رحله%'")" "1"

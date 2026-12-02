@@ -134,3 +134,19 @@ cached only in the app's private storage.
 - iOS: `NSFaceIDUsageDescription` in Info.plist and in each `*.lproj/InfoPlist.strings` (see above).
 - The app reads the device secret only after the system prompt succeeds (`biometricOnly: true`, no
   device-passcode fallback). The first sign-in on any device is always by SMS code.
+
+## Accounts per device (DeviceIdentity)
+
+The server allows a limited number of accounts to be **created** per device
+(dashboard setting `antiabuse.maxAccountsPerDevice`, default 2), using a
+fingerprint that survives reinstalling the app, not the IP address.
+
+- Android: copy `android/kotlin/DeviceIdentity.kt` and add to `MainActivity.configureFlutterEngine`:
+  `DeviceIdentity.register(flutterEngine, this)` (ANDROID_ID + make + model).
+- iOS: add `ios/Runner/DeviceIdentity.swift` and in `AppDelegate`:
+  `if let c = window?.rootViewController as? FlutterViewController { DeviceIdentity.shared.register(with: c) }`
+  (a Keychain id kept on this device only + model).
+- The app sends only `SHA-256` of that material (`deviceFp`); the server stores an HMAC of it.
+  Without the native part the app still works and the install id alone is used.
+- For stronger checks, add Play Integrity (Android) and App Attest (iOS) later: they need keys from the
+  Google Play Console and Apple Developer account.

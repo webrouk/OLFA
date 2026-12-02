@@ -25,6 +25,12 @@ export class VerifyOtpDto {
   @ApiProperty() @IsString() challengeId: string;
   @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/) code: string;
   @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
+  /**
+   * SHA-256 (hex) of a device identifier that survives reinstalling the app
+   * (Android ANDROID_ID / iOS Keychain id) with model and OS family. The server
+   * keeps only an HMAC of it and uses it to limit accounts per device.
+   */
+  @ApiPropertyOptional() @IsOptional() @Matches(/^[0-9a-f]{64}$/) deviceFp?: string;
   @ApiProperty({ enum: ['ios', 'android', 'web'] }) @IsIn(['ios', 'android', 'web']) platform: 'ios' | 'android' | 'web';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
   @ApiPropertyOptional({ enum: ['ar', 'en', 'fr'] }) @IsOptional() @IsIn(['ar', 'en', 'fr']) locale?: 'ar' | 'en' | 'fr';

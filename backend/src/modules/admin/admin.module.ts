@@ -18,6 +18,7 @@ import { checkTeamChange, isRoleKey, passwordProblem, permissionsOf, ROLE_KEYS, 
 import { adsForMember, ADS_LIMITS, AdContentRating, invalidAdsFields, parseAdsSettings } from '../../domain/ads';
 import { EntitlementsService } from '../quotas/quotas.module';
 import ref from '../../reference/reference.json';
+import { IntegrityModule, IntegrityService } from '../integrity/integrity.module';
 
 class AdminLoginDto {
   @ApiProperty() @IsEmail() email: string;
@@ -47,6 +48,11 @@ class ReportsQuery {
 class ResolveReportDto {
   @ApiProperty({ enum: ['ACTION_TAKEN', 'DISMISSED'] }) @IsIn(['ACTION_TAKEN', 'DISMISSED']) status!: 'ACTION_TAKEN' | 'DISMISSED';
   @ApiProperty() @IsString() @Length(3, 300) resolution!: string;
+}
+
+class HoldDto {
+  @ApiProperty() @IsBoolean() on!: boolean;
+  @ApiProperty() @IsString() @Length(3, 300) reason!: string;
 }
 
 class RestrictDto {
@@ -148,6 +154,7 @@ export class AdminService {
     private readonly entitlements: EntitlementsService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
+    private readonly integrity: IntegrityService,
   ) {}
 
   async login(dto: AdminLoginDto, ipHash: string) {
@@ -345,21 +352,54 @@ export class AdminService {
       take: 100,
       select: {
         id: true, reason: true, details: true, status: true, priority: true, targetType: true, createdAt: true, resolution: true,
-        reportedUser: { select: { id: true, status: true, profile: { select: { displayName: true } } } },
+        reportedUser: { select: { id: true, status: true, moderationHoldAt: true, moderationHoldReason: true, profile: { select: { displayName: true } }, _count: { select: { violations: true, reportsAgainst: true } } } },
         reporter: { select: { id: true, profile: { select: { displayName: true } } } },
       },
     });
+  }
+
+  /** Every recorded violation and signal for one account (moderation history). */
+  violations(userId: string) {
+    return this.prisma.userViolation.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 });
+  }
+
+  /** A moderator lifts or places a review hold by hand. */
+  async setHold(userId: string, on: boolean, reason: string, a: AuthAdmin) {
+    await this.prisma.user.update({ where: { id: userId }, data: on ? { moderationHoldAt: new Date(), moderationHoldReason: 'moderator' } : { moderationHoldAt: null, moderationHoldReason: null } });
+    await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: on ? 'user.hold' : 'user.hold_lifted', entityType: 'user', entityId: userId, reason });
+    return { userId, hold: on };
   }
 
   async resolveReport(id: string, dto: ResolveReportDto, a: AuthAdmin) {
     const r = await this.prisma.report.findUnique({ where: { id }, select: { status: true } });
     if (!r) throw new AppError(ErrorCode.NOT_FOUND);
     if (r.status === 'ACTION_TAKEN' || r.status === 'DISMISSED') throw new AppError(ErrorCode.CONFLICT, 'Already resolved');
+    const full = await this.prisma.report.findUniqueOrThrow({ where: { id }, select: { reportedUserId: true, reason: true } });
+    const strikesToSuspend = await this.settings.get('safety.strikesToSuspend', 3);
+    let suspended = false;
     await this.prisma.$transaction(async (tx) => {
       await tx.report.update({ where: { id }, data: { status: dto.status, resolution: dto.resolution, handledBy: a.id, resolvedAt: new Date() } });
+      const uid = full.reportedUserId;
+      if (dto.status === 'ACTION_TAKEN') {
+        // an upheld report is a violation (weighted by reason); enough of them suspend the account for 7 days
+        await tx.userViolation.create({ data: { userId: uid, kind: 'REPORT_UPHELD', severity: violationWeight(full.reason), source: 'REPORT', reportId: id, createdBy: a.id, details: { reason: full.reason } } });
+        const since = new Date(Date.now() - 180 * 86_400_000);
+        const agg = await tx.userViolation.aggregate({ where: { userId: uid, createdAt: { gt: since } }, _sum: { severity: true } });
+        const u = await tx.user.findUniqueOrThrow({ where: { id: uid }, select: { status: true } });
+        if ((agg._sum.severity ?? 0) >= strikesToSuspend && (u.status === 'ACTIVE' || u.status === 'RESTRICTED')) {
+          const until = new Date(Date.now() + 7 * 86_400_000);
+          await tx.user.update({ where: { id: uid }, data: { status: 'SUSPENDED', suspendedUntil: until, restrictionReason: 'violations', restrictedAt: new Date() } });
+          await tx.userSession.updateMany({ where: { userId: uid, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'admin_suspend' } });
+          await this.audit.record({ actorType: 'SYSTEM', action: 'user.auto_suspend', entityType: 'user', entityId: uid, after: { strikes: agg._sum.severity, until: until.toISOString() } }, tx);
+          suspended = true;
+        }
+      }
+      // the review is over once no report about this person is still open: lift the hold
+      const open = await tx.report.count({ where: { reportedUserId: uid, status: { in: ['OPEN', 'IN_REVIEW'] } } });
+      if (open === 0) await tx.user.updateMany({ where: { id: uid, moderationHoldAt: { not: null } }, data: { moderationHoldAt: null, moderationHoldReason: null } });
       await this.audit.record({ actorType: 'ADMIN', actorId: a.id, action: 'report.resolve', entityType: 'report', entityId: id, reason: dto.resolution, after: { status: dto.status } }, tx);
     });
-    return { id, status: dto.status };
+    return { id, status: dto.status, suspended };
   }
 
   /** FAQ with all three languages, for editing. */
@@ -481,6 +521,8 @@ export class AdminService {
       });
       await tx.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokedReason: `admin_${dto.action}` } });
       await tx.biometricCredential.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
+      // a ban also closes the door to new accounts: phone, devices (install + hardware), licence, payout accounts
+      if (dto.action === 'ban') await this.integrity.banIdentities(tx, userId, null, admin.id, dto.reason);
       await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: `user.${dto.action}`, entityType: 'user', entityId: userId, reason: dto.reason, before, after: { until: until?.toISOString() ?? null } }, tx);
     });
     return { userId, status: dto.action === 'ban' ? 'BANNED' : 'SUSPENDED', until: until?.toISOString() ?? null };
@@ -492,6 +534,7 @@ export class AdminService {
     if (before.status !== 'BANNED' && before.status !== 'SUSPENDED') throw new AppError(ErrorCode.INVALID_STATE);
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: userId }, data: { status: 'ACTIVE', suspendedUntil: null, restrictionReason: null, restrictedAt: null } });
+      if (before.status === 'BANNED') await tx.bannedIdentity.updateMany({ where: { userId, liftedAt: null }, data: { liftedAt: new Date(), liftedBy: admin.id } });
       await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'user.unrestrict', entityType: 'user', entityId: userId, reason: dto.reason, before }, tx);
     });
     return { userId, status: 'ACTIVE' };
@@ -778,6 +821,16 @@ export class AdminController {
     return this.admin.resolveReport(id, dto, a);
   }
 
+  @ApiBearerAuth() @RequirePermissions('reports.manage') @Get('users/:id/violations')
+  violations(@Param('id', ParseUUIDPipe) id: string) {
+    return this.admin.violations(id);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('reports.manage') @Post('users/:id/hold') @HttpCode(200)
+  hold(@Param('id', ParseUUIDPipe) id: string, @Body() dto: HoldDto, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.setHold(id, dto.on, dto.reason, a);
+  }
+
   @ApiBearerAuth() @RequirePermissions('support.manage') @Get('support/faq')
   faq() {
     return this.admin.faqAll();
@@ -860,5 +913,10 @@ export class AdminController {
   }
 }
 
-@Module({ imports: [JwtModule.register({})], controllers: [AdminController], providers: [AdminService] })
+@Module({ imports: [JwtModule.register({}), IntegrityModule], controllers: [AdminController], providers: [AdminService] })
 export class AdminModule {}
+
+/** Strike weight of an upheld report. */
+export function violationWeight(reason: string): number {
+  return reason === 'UNDERAGE' || reason === 'HARASSMENT' || reason === 'SPAM_SCAM' ? 3 : reason === 'INAPPROPRIATE_PHOTO' || reason === 'FAKE_PROFILE' ? 2 : 1;
+}

@@ -37,6 +37,10 @@ export enum ErrorCode {
   INSUFFICIENT_BALANCE = 'INSUFFICIENT_BALANCE',
   REVIEW_REQUIRED = 'REVIEW_REQUIRED',
   STORE_VERIFICATION_FAILED = 'STORE_VERIFICATION_FAILED',
+  DEVICE_LIMIT = 'DEVICE_LIMIT',
+  LOCATION_REJECTED = 'LOCATION_REJECTED',
+  SPAM_SUSPECTED = 'SPAM_SUSPECTED',
+  UNDER_REVIEW = 'UNDER_REVIEW',
   INTERNAL = 'INTERNAL',
 }
 
@@ -76,6 +80,10 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   INSUFFICIENT_BALANCE: HttpStatus.UNPROCESSABLE_ENTITY,
   REVIEW_REQUIRED: HttpStatus.CONFLICT,
   STORE_VERIFICATION_FAILED: HttpStatus.UNPROCESSABLE_ENTITY,
+  DEVICE_LIMIT: HttpStatus.FORBIDDEN,
+  LOCATION_REJECTED: HttpStatus.UNPROCESSABLE_ENTITY,
+  SPAM_SUSPECTED: HttpStatus.TOO_MANY_REQUESTS,
+  UNDER_REVIEW: HttpStatus.FORBIDDEN,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
@@ -159,6 +167,12 @@ export function fromPgError(e: unknown): AppError | null {
     case 'P0078':
       return new AppError(ErrorCode.VALIDATION, 'store products: none on the free plan, and an id never changes');
     // escrow / scheduling / support (migration 20261124160000)
+    case 'P0096': // device_links: accounts per device (migration 20261202190000)
+      return new AppError(ErrorCode.DEVICE_LIMIT);
+    case 'P0097': // likes while on moderation hold
+      return new AppError(ErrorCode.UNDER_REVIEW);
+    case 'P0095': // sign-in codes / sessions move one way
+      return new AppError(ErrorCode.UNAUTHORIZED);
     case '23P01': // exclusion constraint: the counselor is already booked at that time
       return new AppError(ErrorCode.SLOT_TAKEN);
     case 'P0021':

@@ -2931,5 +2931,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "errDeviceLimit": "A new account can’t be created on this device: it has reached the allowed number of accounts. Sign in with your existing number, or contact support.",
+  "errLocationRejected": "This location couldn’t be accepted. Turn off any app that changes your location and try again.",
+  "errSpamSuspected": "You sent the same message to several people in a short time. Write each person their own message.",
+  "errUnderReview": "Your account is being reviewed by our safety team after reports. You can continue your current chats; likes and compliments return after the review."
 }

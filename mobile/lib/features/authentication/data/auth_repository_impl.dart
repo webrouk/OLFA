@@ -11,6 +11,7 @@ import '../../../core/security/secure_store.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/services/demo_backend.dart';
 import '../domain/auth_repository.dart';
+import '../../../core/security/device_identity.dart';
 
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this._api, this._store);
@@ -40,6 +41,7 @@ class ApiAuthRepository implements AuthRepository {
             'challengeId': challenge.id,
             'code': code,
             'deviceId': await _store.deviceId(),
+            'deviceFp': await const DeviceIdentity().fingerprint(), // hashed; limits accounts per device
             'platform': kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android'),
             'timezone': await _timezone(), // IANA, e.g. Asia/Dubai — quotas reset at local midnight
           }..removeWhere((_, v) => v == null),
