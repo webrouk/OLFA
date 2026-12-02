@@ -68,7 +68,7 @@ and anything unknown falls back to English.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/discovery?limit&ageMin&ageMax&countryCode&city&interests` | **Paid filters** `maritalStatuses, educations, occupation, minCompatibility`, multiple/non-basic interests → `402` on Free. Returns ranked public profiles with `compatibility`; each is recorded as shown (not repeated within the cooldown). |
+| GET | `/discovery?limit&ageMin&ageMax&countryCode&countryCodes&countryGroups&city&interests` | **Paid filters** `maritalStatuses, educations, occupation, minCompatibility`, multiple/non-basic interests → `402` on Free. **Countries (v0.30):** `countryCodes` (up to 60, ISO 3166-1 from countries.tsv) and `countryGroups` (`ar`, `en`, `fr` — Arabic-, English-, French-speaking countries from `country_language_groups.tsv`, expanded by the server) need Plus/Premium: any country other than the member's own → `402 searchOutsideCountry`; they narrow saved preferences, never widen them. Free filters for every plan: height/weight ranges, ethnicities, several religions/sects, regions (one searched country), languages, practice. Returns ranked public profiles with `compatibility`; each is recorded as shown (not repeated within the cooldown). |
 | POST | `/likes` `{userId}` | account → mutual preferences → quota (atomic) → duplicate → save → mutual check → match (same transaction, per-pair lock) → notify both. `{matched, matchId, likesRemaining}` |
 | POST | `/passes` `{userId}` | resurfaces after `matching.passResurfaceDays`. |
 | POST | `/undo` `{userId}` | plan-limited (`daily_undos`); cannot undo a match. |

@@ -79,6 +79,40 @@ No App Tracking Transparency prompt is shown: ads are non-personalized unless th
 admin turns personalization on (and even then iOS gets no IDFA without ATT).
 Minimum versions follow google_mobile_ads (iOS 13+, Android minSdk 23 at the time of writing).
 
+### Ads look like a profile card (native ad factory `olfaProfileCard`)
+
+The app asks AdMob for the custom layout `olfaProfileCard` (not Google's template),
+so the sponsored card in Explore has the profile card's exact frame: media
+full-bleed, the "Ad" capsule where "Active today" sits, icon + headline where the
+name is, the advertiser/body line, and the burgundy call-to-action, with text kept
+clear of the action column (which shows "Remove ads" and "Continue").
+
+- Android: copy `android/kotlin/OlfaProfileCardAdFactory.kt` into the app package
+  (change `package app.olfa` if yours differs) and register it in `MainActivity`:
+
+```kotlin
+class MainActivity : FlutterFragmentActivity() {
+  override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+    super.configureFlutterEngine(flutterEngine)
+    GoogleMobileAdsPlugin.registerNativeAdFactory(flutterEngine, "olfaProfileCard", OlfaProfileCardAdFactory(this))
+  }
+  override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+    GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "olfaProfileCard")
+    super.cleanUpFlutterEngine(flutterEngine)
+  }
+}
+```
+
+- iOS: add `ios/Runner/OlfaProfileCardAdFactory.swift` to the Runner target and register it in
+  `AppDelegate.application(_:didFinishLaunchingWithOptions:)` after `GeneratedPluginRegistrant.register(with: self)`:
+
+```swift
+FLTGoogleMobileAdsPlugin.registerNativeAdFactory(self, factoryId: "olfaProfileCard", nativeAdFactory: OlfaProfileCardAdFactory())
+```
+
+Both files use the bundled Tajawal / Montserrat fonts when the platform can see them
+(on Android put `tajawal.ttf` / `montserrat.ttf` in `res/font/` or the system font is used).
+
 ## Face ID / fingerprint (local_auth)
 
 - Android: `MainActivity` must extend `FlutterFragmentActivity` (not `FlutterActivity`), and the

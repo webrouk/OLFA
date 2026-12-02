@@ -25,7 +25,7 @@ check "the seven emirates, in Arabic" "$(q "SELECT string_agg(name_ar, '،' ORDE
 check "Saudi regions (13) and Egyptian governorates (27)" "$(q "SELECT count(*) FILTER (WHERE country_code='SA')||'/'||count(*) FILTER (WHERE country_code='EG') FROM regions")" "13/27"
 check "territories that are countries are not regions of another" "$(q "SELECT count(*) FROM regions WHERE code IN ('US-PR','FR-971','CN-HK')")" "0"
 check "22 religions, 67 sects" "$(q "SELECT (SELECT count(*) FROM religions)||'/'||(SELECT count(*) FROM sects)")" "22/67"
-check "every occupation has a category (26)" "$(q "SELECT count(DISTINCT category_key)||'/'||count(*) FROM occupations")" "26/294"
+check "every occupation has a category (27)" "$(q "SELECT count(DISTINCT category_key)||'/'||count(*) FROM occupations")" "27/517"
 check "79 spoken languages" "$(q "SELECT count(*) FROM spoken_languages")" "79"
 
 U=10000000-0000-0000-0000-000000000001

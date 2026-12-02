@@ -1360,5 +1360,14 @@
   "boostLiveLine": "متبقٍ {time} · ظهر {shown} مرة",
   "boostNowShort": "عزّز الآن",
   "boostRunningShort": "التعزيز يعمل",
-  "boostMoreShort": "تعزيزات أكثر مع {plan}"
+  "boostMoreShort": "تعزيزات أكثر مع {plan}",
+  "scopeChosenCountries": "دول أختارها",
+  "chooseCountries": "اختر دولة أو أكثر",
+  "nCountries": "{n, plural, =1{دولة واحدة} =2{دولتان} few{{n} دول} other{{n} دولة}}",
+  "countriesToSearch": "الدول",
+  "countryGroupsHint": "اختر مجموعة كاملة حسب اللغة، أو دولًا بعينها.",
+  "searchCountry": "ابحث عن دولة",
+  "inChosenGroup": "ضمن المجموعة المختارة",
+  "searchInNCountries": "ابحث في {n, plural, =1{دولة واحدة} =2{دولتين} few{{n} دول} other{{n} دولة}}",
+  "phoneLanguage": "لغة الجهاز"
 }

@@ -2695,5 +2695,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scopeChosenCountries": "Countries I choose",
+  "chooseCountries": "Choose one or more countries",
+  "nCountries": "{n, plural, =1{1 country} other{{n} countries}}",
+  "countriesToSearch": "Countries",
+  "countryGroupsHint": "Pick a whole language group, or individual countries.",
+  "searchCountry": "Search for a country",
+  "inChosenGroup": "In the chosen group",
+  "searchInNCountries": "Search in {n, plural, =1{1 country} other{{n} countries}}",
+  "@nCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@searchInNCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneLanguage": "Phone language"
 }

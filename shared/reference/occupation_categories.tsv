@@ -2,11 +2,12 @@
 health	Health & medicine	الصحة والطب	Santé et médecine
 tech	Technology	التقنية	Technologie
 engineering	Engineering & architecture	الهندسة والعمارة	Ingénierie et architecture
+industry	Industry & manufacturing	الصناعة والتصنيع	Industrie et fabrication
 energy	Energy, oil & gas	الطاقة والنفط والغاز	Énergie, pétrole et gaz
 finance	Finance & banking	المال والمصارف	Finance et banque
 business	Business & management	الأعمال والإدارة	Affaires et management
 realestate	Real estate & construction	العقارات والتشييد	Immobilier et construction
-law	Law	القانون	Droit
+law	Law & judiciary	القانون والقضاء	Droit et justice
 government	Government & public service	الحكومة والخدمة العامة	Administration et service public
 security	Security & armed forces	الأمن والقوات المسلحة	Sécurité et forces armées
 education	Education & research	التعليم والبحث	Éducation et recherche
@@ -18,7 +19,7 @@ aviation	Aviation	الطيران	Aviation
 maritime	Maritime	البحرية والملاحة	Maritime
 transport	Transport & logistics	النقل والخدمات اللوجستية	Transport et logistique
 hospitality	Hospitality & tourism	الضيافة والسياحة	Hôtellerie et tourisme
-retail	Retail & trade	التجزئة والتجارة	Commerce et distribution
+retail	Commerce & trade	التجارة والبيع	Commerce et négoce
 beauty	Beauty & personal care	التجميل والعناية الشخصية	Beauté et soins
 trades	Skilled trades	الحِرف والمهن الفنية	Métiers techniques
 agriculture	Agriculture & food	الزراعة والغذاء	Agriculture et alimentation

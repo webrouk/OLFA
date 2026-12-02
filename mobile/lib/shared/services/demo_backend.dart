@@ -195,7 +195,15 @@ class DemoBackend {
         }
         // Same rule as the server: outside the current country needs Plus/Premium.
         final home = locationCountry ?? _me().countryIso;
-        if (f.countryIso != null && f.countryIso != home && plan == PlanCode.free) {
+        // chosen countries / language groups (otherCountry scope), expanded like the server does
+        final chosen = f.scope == DiscoveryScope.otherCountry
+            ? <String>{
+                ...f.countries,
+                for (final g in kCountryGroups)
+                  if (f.countryGroups.contains(g.key)) ...g.countries,
+              }
+            : <String>{};
+        if (plan == PlanCode.free && ((f.countryIso != null && f.countryIso != home) || chosen.any((c) => c != home))) {
           throw const EntitlementRequiredFailure('searchOutsideCountry');
         }
         final onlyHome = f.countryIso == null && plan == PlanCode.free;
@@ -207,6 +215,7 @@ class DemoBackend {
             .where((p) => !_liked.contains(p.id) && !_passed.contains(p.id) && !_blocked.contains(p.id))
             .where((p) => p.age >= f.ageMin && p.age <= f.ageMax)
             .where((p) => f.countryIso == null || p.countryIso == f.countryIso)
+            .where((p) => chosen.isEmpty || chosen.contains(p.countryIso))
             .where((p) => f.maritalStatuses.isEmpty || f.maritalStatuses.contains(p.maritalStatus))
             .where((p) => f.educations.isEmpty || f.educations.contains(p.education))
             .where((p) => f.minCompatibility == null || p.compatibility >= f.minCompatibility!)

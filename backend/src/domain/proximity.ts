@@ -34,6 +34,8 @@ export interface ScopeInput {
   homeCountry: string;
   /** Explicit filter from the request, if any. */
   requestedCountry?: string | null;
+  /** Several countries at once (chosen one by one, or a language group expanded). */
+  requestedCountries?: readonly string[];
   /** Saved partner preferences. */
   prefSameCountryOnly: boolean;
   prefCountries: string[];
@@ -50,15 +52,17 @@ export type Scope = { ok: true; countries: string[] | null } | { ok: false; reas
  */
 export function discoveryScope(i: ScopeInput): Scope {
   const home = i.homeCountry.toUpperCase();
-  const req = i.requestedCountry?.toUpperCase() ?? null;
+  const asked = [...new Set([...(i.requestedCountry ? [i.requestedCountry] : []), ...(i.requestedCountries ?? [])].map((c) => c.toUpperCase()))];
   if (!i.canSearchOutside) {
-    if (req && req !== home) return { ok: false, reason: 'outside_country_requires_plan' };
+    // Free: only the viewer's own country; asking for any other is refused, never widened or narrowed silently.
+    if (asked.some((c) => c !== home)) return { ok: false, reason: 'outside_country_requires_plan' };
     return { ok: true, countries: [home] };
   }
   let countries: string[] | null = null;
   if (i.prefSameCountryOnly) countries = [home];
   else if (i.prefCountries.length) countries = i.prefCountries.map((c) => c.toUpperCase());
-  if (req) countries = countries ? countries.filter((c) => c === req) : [req];
+  // A search narrows the saved preferences; it never widens them.
+  if (asked.length) countries = countries ? countries.filter((c) => asked.includes(c)) : asked;
   return { ok: true, countries };
 }
 

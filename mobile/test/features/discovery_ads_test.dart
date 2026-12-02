@@ -28,7 +28,7 @@ class FakeGateway implements NativeAdGateway {
   @override
   Future<bool> prepare(DiscoveryAds config) async => true;
   @override
-  Future<LoadedNativeAd?> load(DiscoveryAds config) async {
+  Future<LoadedNativeAd?> load(DiscoveryAds config, {String language = 'en'}) async {
     loads++;
     if (gate != null) await gate!.future;
     if (!fill) return null;

@@ -732,3 +732,179 @@ class OccupationCategoryFilter extends StatelessWidget {
     );
   }
 }
+
+
+// ───────────── v0.30: several countries / language groups (Plus · Premium) ─────────────
+
+/// The chosen search area: whole language groups (Arabic-, English-,
+/// French-speaking) plus single countries. The server expands the groups.
+class CountrySelection {
+  const CountrySelection({this.groups = const {}, this.countries = const {}});
+  final Set<String> groups;
+  final Set<String> countries;
+  bool get isEmpty => groups.isEmpty && countries.isEmpty;
+
+  /// Every country the search covers (groups expanded).
+  Set<String> get covered => {
+        for (final g in kCountryGroups)
+          if (groups.contains(g.key)) ...g.countries,
+        ...countries,
+      };
+
+  /// Regions only make sense for exactly one country.
+  String? get single => groups.isEmpty && countries.length == 1 ? countries.first : null;
+}
+
+String countrySelectionSummary(BuildContext context, CountrySelection s) {
+  final l = AppLocalizations.of(context);
+  final lang = langOf(context);
+  final names = [
+    for (final g in kCountryGroups)
+      if (s.groups.contains(g.key)) g.label(lang),
+    for (final c in s.countries) countryByIso(c).label(lang),
+  ];
+  if (names.isEmpty) return l.chooseCountries;
+  final n = s.covered.length;
+  return names.length <= 2 ? '${names.join(listSeparator(lang))} · ${l.nCountries(n)}' : l.nCountries(n);
+}
+
+/// Search in one or several countries, or a whole language group.
+class CountriesFilter extends StatelessWidget {
+  const CountriesFilter({super.key, required this.value, required this.onChanged});
+  final CountrySelection value;
+  final ValueChanged<CountrySelection> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return _PickerField(
+      label: l.countriesToSearch,
+      text: value.isEmpty ? null : countrySelectionSummary(context, value),
+      leading: value.single == null ? null : countryByIso(value.single!).flag,
+      onTap: () async {
+        final v = await showModalBottomSheet<CountrySelection>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => _CountriesSheet(initial: value),
+        );
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+}
+
+class _CountriesSheet extends StatefulWidget {
+  const _CountriesSheet({required this.initial});
+  final CountrySelection initial;
+  @override
+  State<_CountriesSheet> createState() => _CountriesSheetState();
+}
+
+class _CountriesSheetState extends State<_CountriesSheet> {
+  static const _maxCountries = 60; // the API's limit for single countries
+  String _q = '';
+  late final Set<String> _groups = {...widget.initial.groups};
+  late final Set<String> _countries = {...widget.initial.countries};
+
+  Set<String> get _inGroups => {
+        for (final g in kCountryGroups)
+          if (_groups.contains(g.key)) ...g.countries,
+      };
+
+  void _toggleGroup(String key) => setState(() {
+        if (!_groups.remove(key)) {
+          _groups.add(key);
+          // countries now covered by the group need not be listed one by one
+          _countries.removeAll(kCountryGroups.firstWhere((g) => g.key == key).countries);
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lang = langOf(context);
+    final inGroups = _inGroups;
+    final q = _fold(_q.trim());
+    final all = [...kCountries]..sort((a, b) => a.label(lang).compareTo(b.label(lang)));
+    // chosen first, then the rest; search matches Arabic, English and French names
+    final list = [
+      for (final c in all)
+        if (q.isEmpty || _fold(c.label(lang)).contains(q) || _fold(c.en).contains(q) || _fold(c.ar).contains(q) || c.iso.toLowerCase() == q) c,
+    ]..sort((a, b) {
+        final sa = _countries.contains(a.iso) || inGroups.contains(a.iso), sb = _countries.contains(b.iso) || inGroups.contains(b.iso);
+        return sa == sb ? 0 : (sa ? -1 : 1);
+      });
+    final total = {...inGroups, ..._countries}.length;
+    return FractionallySizedBox(
+      heightFactor: 0.92,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(l.countriesToSearch, style: context.type.h3)),
+              if (total > 0)
+                TextButton(
+                    onPressed: () => setState(() {
+                          _groups.clear();
+                          _countries.clear();
+                        }),
+                    child: Text(l.clear)),
+            ]),
+            const SizedBox(height: 4),
+            Text(l.countryGroupsHint, style: context.type.caption),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final g in kCountryGroups)
+                FilterChip(
+                  selected: _groups.contains(g.key),
+                  showCheckmark: true,
+                  checkmarkColor: OlfaColors.white,
+                  selectedColor: OlfaColors.primary,
+                  labelStyle: context.type.bodySmall.copyWith(fontWeight: FontWeight.w700, color: _groups.contains(g.key) ? OlfaColors.white : OlfaColors.black),
+                  label: Text('${g.label(lang)} · ${g.countries.length}'),
+                  onSelected: (_) => _toggleGroup(g.key),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            TextField(onChanged: (v) => setState(() => _q = v), decoration: InputDecoration(hintText: l.searchCountry, prefixIcon: const Icon(Icons.search_rounded))),
+          ]),
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? Center(child: Text(l.noResults, style: context.type.bodyMedium.copyWith(color: OlfaColors.textMuted)))
+              : ListView.builder(
+                  itemCount: list.length,
+                  itemBuilder: (context, i) {
+                    final c = list[i];
+                    final viaGroup = inGroups.contains(c.iso);
+                    final on = viaGroup || _countries.contains(c.iso);
+                    final full = !on && _countries.length >= _maxCountries;
+                    return CheckboxListTile(
+                      value: on,
+                      activeColor: OlfaColors.primary,
+                      controlAffinity: ListTileControlAffinity.trailing,
+                      secondary: Text(c.flag, style: const TextStyle(fontSize: 22)),
+                      title: Text(c.label(lang), style: context.type.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+                      subtitle: viaGroup ? Text(l.inChosenGroup, style: context.type.caption) : null,
+                      // a country inside a chosen group is already searched
+                      onChanged: viaGroup || full ? null : (_) => setState(() => on ? _countries.remove(c.iso) : _countries.add(c.iso)),
+                    );
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: PrimaryButton(
+              label: total == 0 ? l.chooseCountries : l.searchInNCountries(total),
+              onPressed: total == 0 ? null : () => Navigator.of(context).pop(CountrySelection(groups: {..._groups}, countries: {..._countries})),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}

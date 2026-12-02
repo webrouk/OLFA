@@ -528,9 +528,25 @@ class DiscoverFilters {
     this.languages = const {},
     this.religiosity = const {},
     this.occupationCategories = const {},
+    this.countries = const {},
+    this.countryGroups = const {},
   });
 
   final DiscoverySort sort;
+
+  /// Plus / Premium, with [DiscoveryScope.otherCountry]: single countries
+  /// (ISO 3166-1) and whole language groups ('ar' | 'en' | 'fr', expanded by
+  /// the server). Both empty = no country chosen yet.
+  final Set<String> countries;
+  final Set<String> countryGroups;
+
+  /// The one country whose regions can be searched: my country, or the only
+  /// country chosen outside it. Null when several are searched.
+  String? get regionCountry => switch (scope) {
+        DiscoveryScope.nearby => null,
+        DiscoveryScope.myCountry => countryIso,
+        DiscoveryScope.otherCountry => countryGroups.isEmpty && countries.length == 1 ? countries.first : null,
+      };
 
   /// Free: regions of the searched country (ISO 3166-2).
   final Set<String> regions;
@@ -575,6 +591,7 @@ class DiscoverFilters {
     return [
       ageMin != d.ageMin || ageMax != d.ageMax,
       scope != d.scope,
+      scope == DiscoveryScope.otherCountry && (countries.isNotEmpty || countryGroups.isNotEmpty),
       nationality != null,
       city.trim().isNotEmpty,
       interests.isNotEmpty,
@@ -626,8 +643,12 @@ class DiscoverFilters {
     Set<String>? languages,
     Set<Religiosity>? religiosity,
     Set<String>? occupationCategories,
+    Set<String>? countries,
+    Set<String>? countryGroups,
   }) =>
       DiscoverFilters(
+        countries: countries ?? this.countries,
+        countryGroups: countryGroups ?? this.countryGroups,
         scope: scope ?? this.scope,
         nationality: nationality != null ? nationality() : this.nationality,
         ageMin: ageMin ?? this.ageMin,
@@ -646,7 +667,10 @@ class DiscoverFilters {
         ethnicities: ethnicities ?? this.ethnicities,
         sort: sort ?? this.sort,
         // regions belong to one country: a new country drops them
-        regions: regions ?? (countryIso != null && countryIso() != this.countryIso ? const {} : this.regions),
+        regions: regions ??
+            ((countryIso != null && countryIso() != this.countryIso) || (countries != null && !_sameSet(countries, this.countries)) || (countryGroups != null && countryGroups.isNotEmpty)
+                ? const {}
+                : this.regions),
         languages: languages ?? this.languages,
         religiosity: religiosity ?? this.religiosity,
         occupationCategories: occupationCategories ?? this.occupationCategories,
@@ -660,13 +684,15 @@ class DiscoverFilters {
       o.city == city && o.profession == profession && o.minCompatibility == minCompatibility && o.height == height && o.weight == weight &&
       o.sort == sort && _sameSet(o.interests, interests) && _sameSet(o.maritalStatuses, maritalStatuses) && _sameSet(o.educations, educations) &&
       _sameSet(o.religions, religions) && _sameSet(o.sects, sects) && _sameSet(o.ethnicities, ethnicities) &&
-      _sameSet(o.regions, regions) && _sameSet(o.languages, languages) && _sameSet(o.religiosity, religiosity) && _sameSet(o.occupationCategories, occupationCategories);
+      _sameSet(o.regions, regions) && _sameSet(o.languages, languages) && _sameSet(o.religiosity, religiosity) && _sameSet(o.occupationCategories, occupationCategories) &&
+      _sameSet(o.countries, countries) && _sameSet(o.countryGroups, countryGroups);
 
   @override
   int get hashCode => Object.hash(scope, nationality, ageMin, ageMax, countryIso, city, profession, minCompatibility, height, weight, sort,
       Object.hashAllUnordered(interests), Object.hashAllUnordered(maritalStatuses), Object.hashAllUnordered(educations),
       Object.hashAllUnordered(religions), Object.hashAllUnordered(sects), Object.hashAllUnordered(ethnicities),
-      Object.hash(Object.hashAllUnordered(regions), Object.hashAllUnordered(languages), Object.hashAllUnordered(religiosity), Object.hashAllUnordered(occupationCategories)));
+      Object.hash(Object.hashAllUnordered(regions), Object.hashAllUnordered(languages), Object.hashAllUnordered(religiosity), Object.hashAllUnordered(occupationCategories),
+          Object.hashAllUnordered(countries), Object.hashAllUnordered(countryGroups)));
 
   static bool _sameSet<T>(Set<T> a, Set<T> b) => a.length == b.length && a.containsAll(b);
 
@@ -674,6 +700,8 @@ class DiscoverFilters {
         'ageMin': ageMin,
         'ageMax': ageMax,
         if (countryIso != null) 'country': countryIso,
+        if (countries.isNotEmpty) 'countries': countries.join(','),
+        if (countryGroups.isNotEmpty) 'countryGroups': countryGroups.join(','),
         if (city.isNotEmpty) 'city': city,
         if (interests.isNotEmpty) 'interests': interests.join(','),
         if (maritalStatuses.isNotEmpty) 'marital': maritalStatuses.map((e) => e.name).join(','),

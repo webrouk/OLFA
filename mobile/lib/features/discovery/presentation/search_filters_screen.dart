@@ -57,10 +57,10 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
     const d = DiscoverFilters();
     final f = _f.copyWith(city: _city.text.trim());
     // the country the regions belong to: my country, or the one chosen outside it
-    final regionCountry = _f.scope == DiscoveryScope.nearby ? null : _f.countryIso;
+    final regionCountry = _f.regionCountry;
 
     // active filters per section (the badge on each header)
-    final nPlace = [f.scope != d.scope, f.countryIso != null && f.scope == DiscoveryScope.otherCountry, f.regions.isNotEmpty, f.city.isNotEmpty].where((x) => x).length;
+    final nPlace = [f.scope != d.scope, f.scope == DiscoveryScope.otherCountry && (f.countries.isNotEmpty || f.countryGroups.isNotEmpty), f.regions.isNotEmpty, f.city.isNotEmpty].where((x) => x).length;
     final nBasics = [f.ageMin != d.ageMin || f.ageMax != d.ageMax, f.height != null, f.weight != null].where((x) => x).length;
     final nFaith = [f.religions.isNotEmpty || f.sects.isNotEmpty, f.religiosity.isNotEmpty, f.ethnicities.isNotEmpty, f.nationality != null].where((x) => x).length;
     final nWork = [f.educations.isNotEmpty, f.occupationCategories.isNotEmpty, f.profession.isNotEmpty, f.languages.isNotEmpty].where((x) => x).length;
@@ -106,7 +106,7 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
           active: nPlace,
           initiallyOpen: true,
           onClear: () => setState(() {
-            _f = _f.copyWith(scope: d.scope, countryIso: () => null, regions: const {});
+            _f = _f.copyWith(scope: d.scope, countryIso: () => null, countries: const {}, countryGroups: const {}, regions: const {});
             _city.clear();
           }),
           children: [
@@ -117,7 +117,7 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
               label: (s) => switch (s) {
                 DiscoveryScope.nearby => l.scopeNearby,
                 DiscoveryScope.myCountry => home == null ? l.scopeMyCountry : '${l.scopeMyCountry} · ${countryByIso(home).label(lang)}',
-                DiscoveryScope.otherCountry => outside ? l.scopeOtherCountry : '${l.scopeOtherCountry} · Plus',
+                DiscoveryScope.otherCountry => outside ? l.scopeChosenCountries : '${l.scopeChosenCountries} · Plus',
               },
               isSelected: (s) => _f.scope == s,
               onTap: (s) {
@@ -125,18 +125,18 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
                 set(_f.copyWith(
                   scope: s,
                   regions: s == DiscoveryScope.nearby ? const {} : null, // nearby crosses borders: no regions
-                  countryIso: () => switch (s) {
-                    DiscoveryScope.nearby => null,
-                    DiscoveryScope.myCountry => home,
-                    DiscoveryScope.otherCountry => _f.countryIso != home ? _f.countryIso : null,
-                  },
+                  countryIso: () => s == DiscoveryScope.myCountry ? home : null,
                 ));
               },
             ),
             const SizedBox(height: 6),
             Text(outside ? l.scopeNoteOutside : l.scopeNoteFree, style: context.type.caption),
             const SizedBox(height: 14),
-            if (_f.scope == DiscoveryScope.otherCountry) CountryField(label: l.country, value: _f.countryIso, onChanged: (v) => set(_f.copyWith(countryIso: () => v))),
+            if (_f.scope == DiscoveryScope.otherCountry)
+              CountriesFilter(
+                value: CountrySelection(groups: _f.countryGroups, countries: _f.countries),
+                onChanged: (v) => set(_f.copyWith(countries: v.countries, countryGroups: v.groups)),
+              ),
             if (regionCountry != null) RegionFilter(country: regionCountry, selected: _f.regions, onChanged: (v) => set(_f.copyWith(regions: v))),
             OlfaTextField(label: l.cityOrArea, hint: l.allCities, controller: _city, onChanged: (_) => setState(() {})),
           ],

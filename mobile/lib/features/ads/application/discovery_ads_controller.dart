@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/locale_provider.dart';
 import '../../../shared/models/models.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
 import '../data/native_ad_gateway.dart';
@@ -95,7 +96,7 @@ class DiscoveryAdsController extends Notifier<DiscoveryAdsState> {
     state = s.copyWith(loading: true);
     final gen = _generation;
     final config = _config;
-    unawaited(ref.read(nativeAdGatewayProvider).load(config).then((ad) {
+    unawaited(ref.read(nativeAdGatewayProvider).load(config, language: ref.read(localeProvider).languageCode).then((ad) {
       if (gen != _generation) {
         ad?.dispose(); // settings changed (e.g. upgraded) while loading
         return;

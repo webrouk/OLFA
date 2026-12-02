@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Module, Pa
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { EducationLevel, MaritalStatus } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsISO31661Alpha2, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, IsIn } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, IsIn } from 'class-validator';
 import { monthWindow } from '../../domain/quota-period';
 import { privacyOf } from '../../domain/privacy';
 import { ENV, Env } from '../../config/env';
@@ -20,12 +20,18 @@ const RELIGIOSITY = ['very_practicing', 'practicing', 'moderate', 'not_practicin
 const OCC_CATS = Object.fromEntries(Object.values(ref.occupationCategories as Record<string, string>).map((c) => [c, true]));
 
 const csv = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',').filter(Boolean) : value);
+const upperCsv = (x: { value: unknown }) => {
+  const v = csv(x);
+  return Array.isArray(v) ? v.map((c) => (typeof c === 'string' ? c.toUpperCase() : c)) : v;
+};
 
 class DiscoveryQuery {
   @ApiPropertyOptional({ default: 10, maximum: 20 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) limit = 10;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMin?: number;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMax?: number;
-  @ApiPropertyOptional() @IsOptional() @IsISO31661Alpha2() countryCode?: string;
+  @ApiPropertyOptional({ description: 'ISO 3166-1 alpha-2 (countries.tsv; includes XK)' }) @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value)) @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'Plus/Premium · comma-separated ISO 3166-1 codes (up to 60)' }) @IsOptional() @Transform((x) => upperCsv(x)) @IsArray() @ArrayMaxSize(60) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
+  @ApiPropertyOptional({ description: 'Plus/Premium · ar | en | fr: Arabic-, English- or French-speaking countries', enum: Object.keys(ref.countryGroups), isArray: true }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(3) @IsIn(Object.keys(ref.countryGroups), { each: true }) countryGroups?: string[];
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) city?: string;
   @ApiPropertyOptional({ description: 'comma-separated; free plans: one basic interest' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) interests?: string[];
   @ApiPropertyOptional({ enum: MaritalStatus, isArray: true, description: 'paid' }) @IsOptional() @Transform(csv) @IsArray() @IsEnum(MaritalStatus, { each: true }) maritalStatuses?: MaritalStatus[];

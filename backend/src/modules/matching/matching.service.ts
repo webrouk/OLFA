@@ -10,6 +10,7 @@ import { compatibility, DEFAULT_WEIGHTS, Member, mutuallyCompatible, parseWeight
 import { dayWindow } from '../../domain/quota-period';
 import { ageOn } from '../../domain/security';
 import { isQualifiedSect } from '../../domain/reference';
+import ref from '../../reference/reference.json';
 import { discoveryScope, publicDistanceKm, sortNearest } from '../../domain/proximity';
 import { privacyOf } from '../../domain/privacy';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
@@ -22,6 +23,10 @@ export interface DiscoveryFilters {
   ageMin?: number;
   ageMax?: number;
   countryCode?: string;
+  /** Plus/Premium: several countries at once (each ISO 3166-1 alpha-2). */
+  countryCodes?: string[];
+  /** Plus/Premium: Arabic-, English- or French-speaking countries (shared/reference/country_language_groups.tsv). */
+  countryGroups?: string[];
   city?: string;
   interests?: string[];
   // paid
@@ -238,6 +243,7 @@ export class MatchingService {
     const scope = discoveryScope({
       homeCountry,
       requestedCountry: f.countryCode,
+      requestedCountries: [...(f.countryCodes ?? []), ...(f.countryGroups ?? []).flatMap((g) => (ref.countryGroups as Record<string, string[]>)[g] ?? [])],
       prefSameCountryOnly: viewer.prefs.sameCountryOnly,
       prefCountries: viewer.prefs.countryCodes,
       canSearchOutside: ent.searchOutsideCountry,

@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import '../../../core/theme/olfa_colors.dart';
+import '../../../core/theme/olfa_spacing.dart';
 import '../../../shared/models/models.dart';
 
 /// One loaded native ad, owned by the Discovery ads controller (not by a
@@ -25,13 +25,21 @@ abstract interface class NativeAdGateway {
   /// ads switched on, so paid members never start the ad SDK at all.
   Future<bool> prepare(DiscoveryAds config);
 
-  /// Loads one native ad; null when there is no fill or an error.
-  Future<LoadedNativeAd?> load(DiscoveryAds config);
+  /// Loads one native ad; null when there is no fill or an error. [language]
+  /// ('ar' | 'en' | 'fr') sets the ad card's own "Ad" label and reading side.
+  Future<LoadedNativeAd?> load(DiscoveryAds config, {String language = 'en'});
 }
 
 final nativeAdGatewayProvider = Provider<NativeAdGateway>((ref) => AdMobNativeAdGateway());
 
-/// Google AdMob native ads, styled with OLFA's colours via the native template.
+/// The native ad factory registered by the app (platform_assets/android|ios:
+/// OlfaProfileCardAdFactory). It lays the ad out exactly like a profile card:
+/// the ad's media full-bleed, the "Ad" capsule where "Active today" sits, the
+/// headline where the name is, the advertiser/body line under it and the
+/// call-to-action in burgundy — leaving room for the action column.
+const kProfileCardAdFactoryId = 'olfaProfileCard';
+
+/// Google AdMob native ads in OLFA's profile-card layout (custom native factory).
 /// Nothing about the member (age, gender, religion, location, interests) is
 /// passed to the ad request.
 class AdMobNativeAdGateway implements NativeAdGateway {
@@ -76,7 +84,7 @@ class AdMobNativeAdGateway implements NativeAdGateway {
       };
 
   @override
-  Future<LoadedNativeAd?> load(DiscoveryAds config) async {
+  Future<LoadedNativeAd?> load(DiscoveryAds config, {String language = 'en'}) async {
     final unit = _unitId(config);
     if (unit.isEmpty || !await prepare(config)) return null;
     final done = Completer<LoadedNativeAd?>();
@@ -84,15 +92,14 @@ class AdMobNativeAdGateway implements NativeAdGateway {
       adUnitId: unit,
       request: AdRequest(nonPersonalizedAds: !config.personalized),
       nativeAdOptions: NativeAdOptions(adChoicesPlacement: AdChoicesPlacement.topRightCorner, mediaAspectRatio: MediaAspectRatio.portrait),
-      nativeTemplateStyle: NativeTemplateStyle(
-        templateType: TemplateType.medium,
-        mainBackgroundColor: OlfaColors.white,
-        cornerRadius: 18,
-        callToActionTextStyle: NativeTemplateTextStyle(textColor: OlfaColors.white, backgroundColor: OlfaColors.primary, style: NativeTemplateFontStyle.bold, size: 16),
-        primaryTextStyle: NativeTemplateTextStyle(textColor: OlfaColors.black, style: NativeTemplateFontStyle.bold, size: 17),
-        secondaryTextStyle: NativeTemplateTextStyle(textColor: OlfaColors.black, style: NativeTemplateFontStyle.normal, size: 14),
-        tertiaryTextStyle: NativeTemplateTextStyle(textColor: OlfaColors.black, style: NativeTemplateFontStyle.normal, size: 13),
-      ),
+      factoryId: kProfileCardAdFactoryId,
+      customOptions: <String, Object>{
+        'lang': language,
+        'rtl': language == 'ar',
+        // the profile card's geometry, so the ad lines up with it
+        'cornerRadius': OlfaRadius.profileCard,
+        'actionsInset': 70,
+      },
       listener: NativeAdListener(
         onAdLoaded: (ad) {
           if (!done.isCompleted) done.complete(_AdMobAd(ad as NativeAd));

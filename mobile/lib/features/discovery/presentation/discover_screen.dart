@@ -235,19 +235,29 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                       );
                     }
                     if (adOnScreen) {
-                      // The ad card has no swipe: its touches belong to the ad only.
+                      // Same frame, padding and action column as a profile card. The ad card
+                      // has no swipe: its touches belong to the ad only; the column offers
+                      // "Remove ads" and "Continue" in place of pass / like.
                       return Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
                         child: Stack(
                           children: [
                             Positioned.fill(
                               child: IgnorePointer(
                                 child: ExcludeSemantics(
-                                  child: Transform.scale(scale: 0.95, child: ProfileCard(key: ValueKey('next-${cur.id}'), profile: cur)),
+                                  child: Transform.scale(scale: 0.95, child: ProfileCard(key: ValueKey('next-${cur.id}'), profile: cur, actionsInset: _kActionsInset)),
                                 ),
                               ),
                             ),
-                            Positioned.fill(child: DiscoveryAdCard(key: ObjectKey(ads.ad), ad: ads.ad!)),
+                            Positioned.fill(child: DiscoveryAdCard(key: ObjectKey(ads.ad), ad: ads.ad!, actionsInset: _kActionsInset)),
+                            PositionedDirectional(
+                              start: 12,
+                              bottom: 16,
+                              child: _AdActionColumn(
+                                onRemoveAds: () => context.push(Routes.plans),
+                                onContinue: () => ref.read(discoveryAdsProvider.notifier).dismiss(),
+                              ),
+                            ),
                           ],
                         ),
                       );
@@ -325,26 +335,32 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                   },
                 ),
               ),
-              if (adOnScreen)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14, bottom: 6),
-                  child: SizedBox(
-                    height: 64,
-                    child: Center(
-                      child: PrimaryButton(
-                        label: l.adContinue,
-                        icon: Icons.arrow_forward_rounded,
-                        expand: false,
-                        onPressed: () => ref.read(discoveryAdsProvider.notifier).dismiss(),
-                      ),
-                    ),
-                  ),
-                )
               SizedBox(height: OlfaSize.navBarClearance(context)),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The ad's column, in the same place and sizes as [_ActionColumn]:
+/// "Remove ads" (small) and "Continue" (large, filled, nearest the thumb).
+class _AdActionColumn extends StatelessWidget {
+  const _AdActionColumn({required this.onRemoveAds, required this.onContinue});
+  final VoidCallback onRemoveAds;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OlfaIconButton(icon: Icons.workspace_premium_outlined, tooltip: l.adRemove, style: OlfaIconStyle.elevated, circle: true, size: 48, onPressed: onRemoveAds),
+        const SizedBox(height: 12),
+        OlfaIconButton(icon: Icons.arrow_forward_rounded, tooltip: l.adContinue, style: OlfaIconStyle.filled, circle: true, size: 62, onPressed: onContinue),
+      ],
     );
   }
 }

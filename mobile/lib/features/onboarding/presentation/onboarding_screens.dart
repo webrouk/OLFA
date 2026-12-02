@@ -94,6 +94,7 @@ class LanguageScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final current = ref.watch(localeProvider).languageCode;
+    final device = resolveDeviceLocale().languageCode;
 
     Widget option(String code, String name, String sub) {
       final on = current == code;
@@ -152,8 +153,10 @@ class LanguageScreen extends ConsumerWidget {
       children: [
         const Padding(padding: EdgeInsets.only(bottom: 22), child: OlfaLogo(size: 56)),
         PageHeading(l.languageTitle, body: l.languageBody),
-        // Pre-selected from the phone's language (English if it isn't one of these).
-        for (final code in const ['ar', 'en', 'fr']) option(code, kNativeLanguageNames[code]!, languageNameIn(current, code)),
+        // Opens in the phone's language (English if it isn't one of these): that
+        // language is pre-selected, listed first and marked "phone language".
+        for (final code in [device, ...const ['ar', 'en', 'fr'].where((c) => c != device)])
+          option(code, kNativeLanguageNames[code]!, code == device ? '${languageNameIn(current, code)} · ${l.phoneLanguage}' : languageNameIn(current, code)),
       ],
     );
   }

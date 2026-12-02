@@ -1360,5 +1360,14 @@
   "boostLiveLine": "{time} restant · vu {shown} fois",
   "boostNowShort": "Booster",
   "boostRunningShort": "Boost en cours",
-  "boostMoreShort": "Plus de boosts avec {plan}"
+  "boostMoreShort": "Plus de boosts avec {plan}",
+  "scopeChosenCountries": "Pays choisis",
+  "chooseCountries": "Choisissez un ou plusieurs pays",
+  "nCountries": "{n, plural, =1{1 pays} other{{n} pays}}",
+  "countriesToSearch": "Pays",
+  "countryGroupsHint": "Choisissez un groupe linguistique entier, ou des pays précis.",
+  "searchCountry": "Rechercher un pays",
+  "inChosenGroup": "Dans le groupe choisi",
+  "searchInNCountries": "Rechercher dans {n, plural, =1{1 pays} other{{n} pays}}",
+  "phoneLanguage": "Langue du téléphone"
 }
