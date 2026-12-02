@@ -180,7 +180,7 @@ class ApiMessagingRepository implements MessagingRepository {
   }
 
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media}) => guard(() async {
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => guard(() async {
         final ids = <String>[];
         if (media != null) {
           // 1) ask for a private upload slot per file  2) upload straight to storage  3) send with the ids
@@ -210,6 +210,7 @@ class ApiMessagingRepository implements MessagingRepository {
           'clientMessageId': clientId,
           if (body.trim().isNotEmpty) 'body': body,
           if (ids.isNotEmpty) 'attachmentIds': ids,
+          if (replyToId != null) 'replyToId': replyToId,
         });
         final j = Map<String, dynamic>.from(r.data!)..putIfAbsent('receipts', () => const []);
         return ApiMappers.message(j, conversationId, await _me());
@@ -300,7 +301,7 @@ class DemoMessagingRepository implements MessagingRepository {
   @override
   void markDelivered(String conversationId, int upToSeq) {} // preview data has no positions
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media}) => _b.send(conversationId, clientId, body, media: media);
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => _b.send(conversationId, clientId, body, media: media, replyToId: replyToId);
   @override
   Future<void> markRead(String conversationId) => _b.markRead(conversationId);
   @override

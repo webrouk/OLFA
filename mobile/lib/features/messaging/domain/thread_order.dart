@@ -59,12 +59,17 @@ int _compare(ChatMessage a, ChatMessage b) {
 int lastSeqOf(List<ChatMessage> messages) => messages.fold(0, (n, m) => (m.seq ?? 0) > n ? m.seq! : n);
 
 /// "Delivered / read up to N" applied to my messages.
-List<ChatMessage> applyPeerPositions(List<ChatMessage> messages, {int? deliveredUpTo, int? readUpTo}) => [
-      for (final m in messages)
-        if (m.fromMe && m.seq != null && readUpTo != null && m.seq! <= readUpTo && m.status != MessageStatus.read)
-          m.copyWith(status: MessageStatus.read)
-        else if (m.fromMe && m.seq != null && deliveredUpTo != null && m.seq! <= deliveredUpTo && m.status == MessageStatus.sent)
-          m.copyWith(status: MessageStatus.delivered)
-        else
-          m,
-    ];
+/// A message that turns read / delivered while the chat is open gets that moment
+/// as its time ([now]); times already known from the server are kept.
+List<ChatMessage> applyPeerPositions(List<ChatMessage> messages, {int? deliveredUpTo, int? readUpTo, DateTime? now}) {
+  final at = now ?? DateTime.now();
+  return [
+    for (final m in messages)
+      if (m.fromMe && m.seq != null && readUpTo != null && m.seq! <= readUpTo && m.status != MessageStatus.read)
+        m.copyWith(status: MessageStatus.read, readAt: m.readAt ?? at, deliveredAt: m.deliveredAt ?? at)
+      else if (m.fromMe && m.seq != null && deliveredUpTo != null && m.seq! <= deliveredUpTo && m.status == MessageStatus.sent)
+        m.copyWith(status: MessageStatus.delivered, deliveredAt: m.deliveredAt ?? at)
+      else
+        m,
+  ];
+}

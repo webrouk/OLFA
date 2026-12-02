@@ -663,6 +663,10 @@ model Message {
   sender          User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
   receipts        MessageReceipt[]
   attachments     MessageAttachment[]
+  /// The message this one replies to (same conversation, checked by a trigger).
+  replyToId       String?          @map("reply_to_id") @db.Uuid
+  replyTo         Message?         @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         Message[]        @relation("MessageReply")
 
   @@unique([conversationId, senderId, clientMessageId])
   @@unique([conversationId, seq], map: "messages_conversation_seq_key")
@@ -1250,6 +1254,7 @@ model Consultation {
   walletEntries   WalletEntry[]
   integritySignals CounselorIntegritySignal[]
 
+  reminders       ConsultationReminder[]
   @@index([clientId, createdAt(sort: Desc)], map: "consultations_client_idx")
   @@index([counselorId, status, createdAt(sort: Desc)], map: "consultations_counselor_idx")
   @@map("consultations")
@@ -1929,4 +1934,15 @@ model BiometricCredential {
 
   @@index([userId], map: "biometric_credentials_user_idx")
   @@map("biometric_credentials")
+}
+
+/// One reminder per consultation and kind ('24h' | '1h'), so the hourly sweep never repeats it.
+model ConsultationReminder {
+  consultationId String       @map("consultation_id") @db.Uuid
+  kind           String       @db.VarChar(8)
+  sentAt         DateTime     @default(now()) @map("sent_at") @db.Timestamptz
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@id([consultationId, kind])
+  @@map("consultation_reminders")
 }

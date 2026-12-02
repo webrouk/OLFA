@@ -764,6 +764,26 @@ class ChatAttachment {
   final List<int> waveform; // 0–100 peaks for the voice bubble
 }
 
+/// The message a reply quotes: who wrote it, its kind and a short excerpt
+/// (empty when the quoted message was deleted).
+class MessageQuote {
+  const MessageQuote({required this.id, required this.fromMe, required this.kind, required this.body, this.deleted = false});
+  final String id;
+  final bool fromMe;
+  final MessageKind kind;
+  final String body;
+  final bool deleted;
+
+  Map<String, Object?> toJson() => {'id': id, 'fromMe': fromMe, 'kind': kind.name, 'body': body, 'deleted': deleted};
+  static MessageQuote fromJson(Map<String, dynamic> j) => MessageQuote(
+        id: j['id'] as String,
+        fromMe: j['fromMe'] == true,
+        kind: MessageKind.values.asNameMap()[j['kind']] ?? MessageKind.text,
+        body: j['body'] as String? ?? '',
+        deleted: j['deleted'] == true,
+      );
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -778,7 +798,18 @@ class ChatMessage {
     this.containsPhone = false,
     this.seq,
     this.compat,
+    this.replyTo,
+    this.deliveredAt,
+    this.readAt,
   });
+
+  /// The message this one answers (shown quoted above it).
+  final MessageQuote? replyTo;
+
+  /// My messages: when the other person's phone received it and when they read it
+  /// (read only when both keep read receipts on). Shown in "Message info".
+  final DateTime? deliveredAt;
+  final DateTime? readAt;
 
   /// The result card when [kind] is [MessageKind.compat].
   final CompatResult? compat;
@@ -801,7 +832,7 @@ class ChatMessage {
 
   bool get isPending => status == MessageStatus.queued || status == MessageStatus.sending || status == MessageStatus.failed;
 
-  ChatMessage copyWith({String? id, MessageStatus? status, List<ChatAttachment>? attachments, int? seq}) => ChatMessage(
+  ChatMessage copyWith({String? id, MessageStatus? status, List<ChatAttachment>? attachments, int? seq, DateTime? deliveredAt, DateTime? readAt}) => ChatMessage(
         id: id ?? this.id,
         clientId: clientId,
         conversationId: conversationId,
@@ -814,6 +845,9 @@ class ChatMessage {
         containsPhone: containsPhone,
         seq: seq ?? this.seq,
         compat: compat,
+        replyTo: replyTo,
+        deliveredAt: deliveredAt ?? this.deliveredAt,
+        readAt: readAt ?? this.readAt,
       );
 }
 

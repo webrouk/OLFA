@@ -3521,6 +3521,101 @@ if(!document.getElementById('st31')){const st=document.createElement('style');st
 .setsr{position:relative;margin-top:14px}.setsr>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:14px;color:#8a8a8a}.setsr .inp{padding-inline-start:42px}
 .setsr .ib{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:6px;width:36px;height:36px}
 .row .lflag{width:38px!important;height:26px!important;border-radius:5px!important;overflow:hidden;flex:none;box-shadow:0 0 0 1px #E1E1E1!important}`;document.head.appendChild(st)}
+
+/* ═══════════ v0.32 — replies, read time and lit ticks, a safe-chat welcome, no screenshots or saving
+   in chats, a composer that follows the writing direction; "My activity" on the profile; sign-in
+   codes (OTP) in the dashboard ═══════════ */
+L8({reply:['رد','Reply','Répondre'],msgInfo:['معلومات الرسالة','Message info','Infos du message'],you:['أنت','You','Vous'],
+ msgSentAt:['أُرسلت','Sent','Envoyé'],msgDelAt:['وصلت','Delivered','Distribué'],msgReadAt:['قُرئت','Read','Lu'],notYet:['ليس بعد','Not yet','Pas encore'],
+ seenAt:['تمت القراءة {t}','Seen {t}','Vu à {t}'],rrNote:['يظهر وقت القراءة فقط إذا أبقى كلاكما إيصالات القراءة مفعّلة.','The read time shows only when you both keep read receipts on.','L’heure de lecture s’affiche seulement si vous gardez tous deux les confirmations.'],
+ secT:['محادثتك آمنة','Your chat is safe','Votre conversation est protégée'],
+ secB:['تحدّث براحة: الرسائل تُرسل مشفّرة، ورقم هاتفك لا يظهر، ويمكنك الإبلاغ أو الحظر في أي وقت.','Talk with peace of mind: messages are sent encrypted, your phone number stays hidden, and you can report or block at any time.','Échangez sereinement : les messages sont envoyés chiffrés, votre numéro reste masqué, et vous pouvez signaler ou bloquer à tout moment.'],
+ secEnc:['إرسال مشفّر','Sent encrypted','Envoi chiffré'],secPh:['الرقم مخفي','Number hidden','Numéro masqué'],secShot:['بلا لقطات شاشة','No screenshots','Pas de captures'],
+ photoQ:['صورة','Photo','Photo'],voiceQ:['رسالة صوتية','Voice message','Message vocal'],
+ stT:['نشاطي','My activity','Mon activité'],stRen:['يتجدد يوميًا','Renews daily','Renouvelé chaque jour'],stLikes:['إعجابات اليوم','Likes today','J’aime du jour'],stStart:['بدء محادثات','Chat starters','Débuts de conversation'],
+ stCompl:['إطراءات الشهر','Compliments this month','Compliments du mois'],stBoost:['التعزيزات','Boosts','Boosts'],stLive:['يعمل','Live','Actif'],stViews:['زيارات 24 ساعة','Views in 24 h','Vues en 24 h'],
+ stLikesMe:['إعجابات بي','Likes for me','J’aime reçus'],stMatches:['التوافقات','Matches','Affinités'],stShown:['ظهور في الاستكشاف','Shown in Explore','Vu dans Explorer'],
+ a_otp:['رموز التحقق (OTP)','Sign-in codes (OTP)','Codes de connexion (OTP)'],otpIntro:['تحكّم في رموز الدخول المرسلة برسالة نصية: الصلاحية، والمحاولات، وحدود الطلب، وسطر الإدخال التلقائي.','Control SMS sign-in codes: validity, tries, request limits and the autofill line.','Réglez les codes SMS : validité, essais, limites et ligne de saisie automatique.'],
+ otpTtl:['صلاحية الرمز (ث)','Code valid (s)','Validité (s)'],otpCool:['الانتظار قبل إعادة الإرسال (ث)','Wait before resend (s)','Attente avant renvoi (s)'],otpTries:['المحاولات قبل القفل','Tries before lock','Essais avant blocage'],
+ otpPhone:['رموز لكل رقم / 10 د','Codes per number / 10 min','Codes par numéro / 10 min'],otpIp:['رموز لكل شبكة / ساعة','Codes per network / hour','Codes par réseau / heure'],otpDom:['نطاق الإدخال التلقائي','Autofill domain','Domaine de saisie auto'],
+ otp24:['آخر 24 ساعة','Last 24 hours','Dernières 24 h'],otpSent:['أُرسلت','Sent','Envoyés'],otpOk:['تم التحقق','Verified','Vérifiés'],otpLock:['مقفلة','Locked','Bloqués'],otpExp:['انتهت','Expired','Expirés'],
+ otpSec:['تُحفظ الرموز مشفّرة (HMAC) ولا تظهر لأي مشرف.','Codes are stored only as HMAC hashes, never shown to admins.','Codes stockés en empreinte HMAC, jamais affichés.'],otpCombo:['يجب أن يكون الانتظار أقصر من الصلاحية.','The wait must be shorter than the validity.','L’attente doit être plus courte que la validité.']});
+if(!P.reply)P.reply='<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v6"/>';
+
+// ── chat ──
+const SAFE_SHIELD=`<svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true"><path d="M32 3 56 12c0 25-9 41-24 49C17 53 8 37 8 12z" fill="#8B0D2B"/><circle cx="24.5" cy="27" r="2.4" fill="#fff"/><circle cx="39.5" cy="27" r="2.4" fill="#fff"/><path d="M22.5 35.5c2.6 3.6 5.8 5.4 9.5 5.4s6.9-1.8 9.5-5.4" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+const secureIntro=()=>`<div class="secin" role="note" aria-label="${t('secT')}">${SAFE_SHIELD}<b>${t('secT')}</b><p>${t('secB')}</p><div class="secch"><span>${I('lock',13,2.2)} ${t('secEnc')}</span><span>${I('phone',13,2.2)} ${t('secPh')}</span><span>${I('eye',13,2.2)} ${t('secShot')}</span></div></div>`;
+const quoteHtml=(i,inBubble,mine)=>{const q=S.chat[i];if(!q)return '';const what=q.k==='img'?`${I('image',13)} ${t('photoQ')}`:q.k==='voice'?`${I('mic',13)} ${t('voiceQ')}`:esc(pick(q.x,q.xe||q.x)||'');
+ const who=q.s==='me'?t('you'):(AR()?opp()[0].ar:opp()[0].en);return `<div class="rq ${inBubble?(mine?'inme':'inth'):''}"><b>${who}</b><span dir="auto">${what}</span></div>`};
+const _chat32=SC.chat;SC.chat=()=>{for(const m of S.chat)if(m.s==='me'&&m.r&&!m.rt)m.rt=nowTm();let h=_chat32();if(!h.includes('id="msgs"'))return h;
+ h=h.replace('<div class="msgs" id="msgs">','<div class="msgs" id="msgs">'+secureIntro());
+ let lastRead=-1;S.chat.forEach((m,i)=>{if(m.s==='me'&&m.r)lastRead=i});
+ h=h.replace(/<div class="bub (me|th)" data-act="msgSel" data-a="(\d+)"([^>]*)>/g,(m0,who,i,rest)=>{const m=S.chat[+i]||{};const rd=who==='me'?(m.r?' rd':' nr'):'';const ls=+i===lastRead?` lastseen" data-seen="${tf('seenAt',{t:m.rt||m.tm})}`:'';
+  return `<div class="bub ${who}${rd}${ls}" data-act="msgSel" data-a="${i}"${rest}>${m.rp!=null?quoteHtml(m.rp,true,who==='me'):''}`});
+ if(S.msgSel!=null)h=h.replace(/<div class="msgmenu" style="([^"]*)">/,(m0,st)=>`<div class="msgmenu" style="${st}"><button data-act="replyMsg">${I('reply',14)} ${t('reply')}</button>${(S.chat[S.msgSel]||{}).s==='me'?`<button data-act="msgInfo">${I('info',14)} ${t('msgInfo')}</button>`:''}`);
+ if(S.replyTo!=null)h=h.replace(/<form class="composer/,`<div class="rstrip">${I('reply',18)}${quoteHtml(S.replyTo,false)}<button class="ib" data-act="replyCancel" aria-label="${t('cancel')}">${I('close',16)}</button></div><form class="composer`);
+ h=h.replace(/<input id="msgIn"([^>]*)>/,(m0,a)=>`<textarea id="msgIn" rows="1" dir="auto"${a.replace(/\sdir="[^"]*"/,'').replace('autocomplete="off"','autocomplete="off" enterkeyhint="send" spellcheck="true"')}></textarea>`);
+ return h};
+ACT.replyMsg=()=>{S.replyTo=S.msgSel;S.msgSel=null;render();setTimeout(()=>{const i=$('#msgIn');if(i)i.focus()},30)};
+ACT.replyCancel=()=>{S.replyTo=null;render()};
+ACT.msgInfo=()=>{S.infoMsg=S.msgSel;S.msgSel=null;S.sheet='msgInfo';render()};
+SHEETS.msgInfo=()=>{const m=S.chat[S.infoMsg]||{};const r=(ic,l,v,lit)=>`<div class="row"><span class="ico ${lit?'p':''}">${I(ic,18)}</span><span class="tx"><div class="t1">${t(l)}</div></span><span class="cap ltr">${v||t('notYet')}</span></div>`;
+ return `<div class="h3" style="margin-bottom:12px">${t('msgInfo')}</div><div class="list">${r('check','msgSentAt',m.tm)}${r('checks','msgDelAt',m.tm)}${r('eye','msgReadAt',m.r?(m.rt||m.tm):'',!!m.r)}</div><p class="cap" style="margin:10px 2px 0">${t('rrNote')}</p>`};
+if(!P.checks)P.checks='<path d="m2 12 5 5L17 7"/><path d="m11 16 1 1L22 7"/>';
+{const _sm=ACT.sendMsg;ACT.sendMsg=()=>{const rp=S.replyTo,n=S.chat.length;_sm();if(rp!=null&&S.chat.length>n){S.chat[n].rp=rp;S.replyTo=null;render()}}}
+// Enter sends on a keyboard; Shift+Enter is a new line; the field grows up to 6 lines
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='msgIn'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ACT.sendMsg()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='msgIn'){const x=e.target;x.style.height='auto';x.style.height=Math.min(x.scrollHeight,6*24+20)+'px'}});
+// swipe a bubble toward the middle to answer it
+{let sw=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#msgs .bub');sw=b?{b,x:e.clientX,y:e.clientY,i:+b.dataset.a}:null});
+ document.addEventListener('pointermove',e=>{if(!sw)return;const dx=(e.clientX-sw.x)*(AR()?-1:1);if(Math.abs(e.clientY-sw.y)>30){sw.b.style.transform='';sw=null;return}if(dx>0)sw.b.style.transform=`translateX(${(AR()?-1:1)*Math.min(dx,70)}px)`});
+ document.addEventListener('pointerup',e=>{if(!sw)return;const dx=(e.clientX-sw.x)*(AR()?-1:1);sw.b.style.transform='';if(dx>55){S.replyTo=sw.i;S.msgSel=null;render()}sw=null})}
+// chat media: no saving, no dragging out, no long-press menu
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#msgs'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#msgs'))e.preventDefault()});
+
+// ── My activity on the profile ──
+const statsCard=()=>{const q=quota(),b=(boostAccrue(),S.boost),likesMe=opp().filter(p=>p.likesYou).length,m=convs().filter(c=>c.kind!=='consult'&&c.state!=='unmatched').length;
+ const tile=(ic,v,l,act,lit)=>`<button class="stt ${lit?'on':''}" ${act} aria-label="${l}: ${v}">${I(ic,18)}<b class="ltr">${v}</b><small>${l}</small></button>`;
+ return `<section class="stc"><div class="sth">${I('chart',18)}<b>${t('stT')}</b><span class="cap">${t('stRen')}</span></div><div class="stg">
+ ${tile('heart',`${Math.max(0,q.l-S.likesUsed)}/${q.l}`,t('stLikes'),'data-go="discover"')}${tile('chat',`${Math.max(0,q.m-(S.startsUsed||0))}/${q.m}`,t('stStart'),'data-go="matches"')}
+ ${tile('compl',`${Math.max(0,COMPL_LIM()-S.complUsed)}/${COMPL_LIM()}`,t('stCompl'),'data-go="discover"')}${tile('bolt',b.active?t('stLive'):`${b.credits.length}/${boostHeldMax()}`,t('stBoost'),'data-act="sheet" data-a="boost"',!!b.active)}
+ ${tile('eye',String(Math.min(9,opp().length)),t('stViews'),'data-go="likes"')}${tile('heart',String(likesMe),t('stLikesMe'),'data-go="likes"')}${tile('users',String(m),t('stMatches'),'data-go="matches"')}${tile('chart',String(b.shown24||12),t('stShown'),'data-act="sheet" data-a="boost"')}</div></section>`};
+const _me32=SC.me;SC.me=()=>{const h=_me32();if(typeof isPro==='function'&&isPro())return h;const k='<div class="list" style="padding:16px">';const i=h.indexOf(k);return i<0?h:h.slice(0,i)+statsCard()+h.slice(i)};
+
+// ── dashboard: sign-in codes ──
+S.otp=S.otp||{ttl:300,cool:45,tries:5,phone:3,ip:10,dom:'olfa.app'};
+ASEC.splice(ASEC.findIndex(a=>a[0]==='ads')+1,0,['otp','lock']);
+AS.otp=()=>{const o=S.otp,num=(k,lab,lo,hi)=>`<div class="fld" style="flex:1;min-width:150px"><label class="lbl">${t(lab)}</label><input class="inp ltr" type="number" min="${lo}" max="${hi}" value="${o[k]}" data-otpn="${k}"><small class="cap ltr">${lo}–${hi}</small></div>`;
+ return `<p class="cap" style="margin-bottom:14px">${t('otpIntro')}</p><div class="cols"><div class="pnl"><h3>${t('a_otp')}</h3><div style="display:flex;flex-wrap:wrap;gap:10px">${num('ttl','otpTtl',60,900)}${num('cool','otpCool',15,300)}${num('tries','otpTries',3,10)}${num('phone','otpPhone',1,10)}${num('ip','otpIp',3,100)}</div>
+ <div class="fld"><label class="lbl">${t('otpDom')}</label><input class="inp ltr" value="${esc(o.dom)}" data-otpd="1"><small class="cap ltr">… 246810 …  @${esc(o.dom)} #246810</small></div><button class="btn sm" data-act="otpSave">${t('save')}</button></div>
+ <div class="pnl"><h3>${t('otp24')}</h3><div class="list">${[['otpSent','1,284'],['otpOk','1,146 · 89%'],['otpLock','23'],['otpExp','115']].map(([k,v])=>`<div class="row"><span class="tx"><div class="t1">${t(k)}</div></span><b class="ltr">${v}</b></div>`).join('')}</div><p class="cap" style="margin-top:10px">${t('otpSec')}</p></div></div>`};
+ACT.otpSave=()=>{const o={...S.otp};document.querySelectorAll('[data-otpn]').forEach(i=>{o[i.dataset.otpn]=Math.trunc(+i.value)});const d=$('[data-otpd]');if(d)o.dom=d.value.trim().toLowerCase();
+ const lim={ttl:[60,900],cool:[15,300],tries:[3,10],phone:[1,10],ip:[3,100]};if(Object.entries(lim).some(([k,[a,b]])=>!(o[k]>=a&&o[k]<=b))||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(o.dom))return flash(t('err')||'✕');
+ if(o.cool>=o.ttl)return flash(t('otpCombo'));S.otp=o;render();flash(t('saved'))};
+
+if(!document.getElementById('st32')){const st=document.createElement('style');st.id='st32';st.textContent=`
+.secin{margin:10px 14px 6px;padding:16px 14px 12px;border:1px solid #E9E9E9;border-radius:20px;background:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.secin b{font-size:15px}.secin p{margin:0;font-size:12.5px;color:#6b6b6b;line-height:1.6}
+.secch{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.secch span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--p);background:rgba(139,13,43,.08);border-radius:12px;padding:5px 9px}
+.rq{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:12px;border-inline-start:3px solid var(--p);background:#fff;margin-bottom:6px;font-size:12.5px;text-align:start}
+.rq b{font-size:11.5px;color:var(--p)}.rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+.rq.inme{background:rgba(255,255,255,.16);border-color:#fff}.rq.inme b{color:#fff}
+.rstrip{display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 6px 6px 12px;border-radius:14px;background:#E9E9E9;color:var(--p)}.rstrip .rq{flex:1;margin:0;background:transparent;border:0;padding:0;color:var(--k)}
+.bub.me.nr .mt svg{opacity:.55}.bub.me.rd .mt svg{opacity:1;color:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.75));animation:lit32 .35s ease}
+@keyframes lit32{from{transform:scale(.6);opacity:.3}}
+.bub.lastseen{position:relative;margin-bottom:22px!important}.bub.lastseen::after{content:attr(data-seen);position:absolute;bottom:-19px;inset-inline-end:4px;font-size:11px;font-weight:600;color:var(--p);white-space:nowrap}
+#msgs .bub{transition:transform .15s ease;touch-action:pan-y}
+#msgs img,#msgs .pi,#msgs .pgrid{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+textarea#msgIn{flex:1;min-width:0;min-height:46px;height:46px;max-height:164px;border-radius:23px;border:0;background:var(--g);padding:12px 16px;font:inherit;font-size:15px;line-height:1.45;outline:none;resize:none;overflow-y:auto;box-sizing:border-box}textarea#msgIn:focus{box-shadow:0 0 0 1.5px var(--p)}.cmp2{align-items:flex-end}
+textarea#msgIn:dir(rtl),textarea#msgIn[dir=auto]{unicode-bidi:plaintext}
+.stc{margin:14px 0;padding:14px;border:1px solid #E9E9E9;border-radius:18px;background:#fff}
+.sth{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--p)}.sth b{flex:1;color:var(--k);font-size:15px}
+.stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:0;border-radius:14px;background:#F3F3F3;color:var(--p);font:inherit;cursor:pointer}
+.stt b{font:800 15px Montserrat,sans-serif;color:var(--k)}.stt small{font-size:10.5px;line-height:1.25;color:#555;text-align:center}
+.stt.on{background:var(--p);color:#fff}.stt.on b,.stt.on small{color:#fff}
+@media (prefers-reduced-motion:reduce){.bub.me.rd .mt svg{animation:none}#msgs .bub{transition:none}}`;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

@@ -12,7 +12,22 @@ type UserDetail = Row & {
   restrictionReason: string | null;
   restrictedAt: string | null;
   deletionRequestedAt: string | null;
-  profile: (Row['profile'] & { birthDate: string; maritalStatus: string | null; occupation: string | null; bio: string | null }) | null;
+  profile:
+    | (Row['profile'] & {
+        birthDate: string;
+        maritalStatus: string | null;
+        occupation: string | null;
+        bio: string | null;
+        regionCode: string | null;
+        languages: string[];
+        nationality: string | null;
+        heightCm: number | null;
+        weightKg: number | null;
+        completeness: number;
+      })
+    | null;
+  occupationCategory: string | null;
+  activity: { likesToday: number; boostsHeld: number; boostActiveUntil: string | null; blocksMade: number; blockedBy: number; devices: number; matches: number };
   verifications: { type: string; verifiedAt: string }[];
   reportsAgainst: number;
   reportsMade: number;
@@ -35,8 +50,10 @@ export function Users() {
   const f = useFmt();
   const init = queryOf();
   const [q, setQ] = useState(init.q ?? '');
-  const [applied, setApplied] = useState({ q: init.q ?? '', status: init.status ?? '', accountType: init.accountType ?? '', page: 1 });
-  const load = useLoad(() => GET<List>('users', applied), [applied.q, applied.status, applied.accountType, applied.page]);
+  const [applied, setApplied] = useState({ q: init.q ?? '', status: init.status ?? '', accountType: init.accountType ?? '', country: init.country ?? '', countryGroup: init.countryGroup ?? '', gender: init.gender ?? '', page: 1 });
+  // empty filters are not sent (the API validates each one)
+  const params = Object.fromEntries(Object.entries(applied).filter(([, v]) => v !== '')) as Record<string, string | number>;
+  const load = useLoad(() => GET<List>('users', params), [applied.q, applied.status, applied.accountType, applied.country, applied.countryGroup, applied.gender, applied.page]);
   return (
     <Page title={t('nav.users')}>
       <form
@@ -63,6 +80,35 @@ export function Users() {
             </option>
           ))}
         </select>
+        <select value={applied.gender} onChange={(e) => setApplied((a) => ({ ...a, gender: e.target.value, page: 1 }))} aria-label={t('u.gender')}>
+          <option value="">{t('u.allGenders')}</option>
+          {['MALE', 'FEMALE'].map((g) => (
+            <option key={g} value={g}>
+              {t(('g.' + g) as Key)}
+            </option>
+          ))}
+        </select>
+        <select value={applied.countryGroup} onChange={(e) => setApplied((a) => ({ ...a, countryGroup: e.target.value, country: '', page: 1 }))} aria-label={t('u.countryGroup')}>
+          <option value="">{t('u.allCountries')}</option>
+          {['ar', 'en', 'fr'].map((g) => (
+            <option key={g} value={g}>
+              {t(('cg.' + g) as Key)}
+            </option>
+          ))}
+        </select>
+        <input
+          className="short"
+          dir="ltr"
+          placeholder={t('u.countryCode')}
+          aria-label={t('u.countryCode')}
+          value={applied.country}
+          maxLength={2}
+          onChange={(e) => {
+            const c = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+            if (c.length === 0 || c.length === 2) setApplied((a) => ({ ...a, country: c, countryGroup: '', page: 1 }));
+            else e.target.value = c;
+          }}
+        />
         <Btn type="submit">{t('search')}</Btn>
       </form>
       <View load={load} empty={(d) => d.items.length === 0}>
@@ -141,8 +187,21 @@ export function UserDetailPage({ id }: { id: string }) {
                 <dd>{f.day(u.profile?.birthDate)}</dd>
                 <dt>{t('col.place')}</dt>
                 <dd>{[u.profile?.city, u.profile?.countryCode].filter(Boolean).join(' · ') || '—'}</dd>
+                <dt>{t('u.region')}</dt>
+                <dd dir="ltr">{u.profile?.regionCode || '—'}</dd>
+                <dt>{t('u.nationality')}</dt>
+                <dd dir="ltr">{u.profile?.nationality || '—'}</dd>
+                <dt>{t('u.languages')}</dt>
+                <dd dir="ltr">{u.profile?.languages?.length ? u.profile.languages.join(', ') : '—'}</dd>
                 <dt>{t('u.occupation')}</dt>
-                <dd>{u.profile?.occupation || '—'}</dd>
+                <dd>
+                  {u.profile?.occupation || '—'}
+                  {u.occupationCategory && <span className="muted"> · {u.occupationCategory}</span>}
+                </dd>
+                <dt>{t('u.body')}</dt>
+                <dd dir="ltr">{[u.profile?.heightCm && u.profile.heightCm + ' cm', u.profile?.weightKg && u.profile.weightKg + ' kg'].filter(Boolean).join(' · ') || '—'}</dd>
+                <dt>{t('u.completeness')}</dt>
+                <dd>{u.profile ? u.profile.completeness + '%' : '—'}</dd>
                 <dt>{t('u.joined')}</dt>
                 <dd>{f.date(u.createdAt)}</dd>
                 <dt>{t('u.lastActive')}</dt>
@@ -163,6 +222,22 @@ export function UserDetailPage({ id }: { id: string }) {
                 )}
               </dl>
               {u.profile?.bio && <p className="bio">{u.profile.bio}</p>}
+              <h3>{t('u.activity')}</h3>
+              <dl className="kv">
+                <dt>{t('u.likesToday')}</dt>
+                <dd>{u.activity.likesToday}</dd>
+                <dt>{t('u.matches')}</dt>
+                <dd>{u.activity.matches}</dd>
+                <dt>{t('u.boosts')}</dt>
+                <dd>
+                  {u.activity.boostsHeld}
+                  {u.activity.boostActiveUntil && <Badge tone="wine">{t('u.boostLive', { d: f.date(u.activity.boostActiveUntil) })}</Badge>}
+                </dd>
+                <dt>{t('u.blocks')}</dt>
+                <dd>{t('u.blocksVal', { a: u.activity.blocksMade, b: u.activity.blockedBy })}</dd>
+                <dt>{t('u.devices')}</dt>
+                <dd>{u.activity.devices}</dd>
+              </dl>
               <p className="muted small">{t('u.privacyNote')}</p>
               {u.accountManager && (
                 <>

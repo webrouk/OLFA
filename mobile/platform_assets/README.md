@@ -113,6 +113,20 @@ FLTGoogleMobileAdsPlugin.registerNativeAdFactory(self, factoryId: "olfaProfileCa
 Both files use the bundled Tajawal / Montserrat fonts when the platform can see them
 (on Android put `tajawal.ttf` / `montserrat.ttf` in `res/font/` or the system font is used).
 
+## Chats: no screenshots (ScreenGuard)
+
+While a conversation is open the app asks the native side to protect the screen
+(channel `olfa/screen_guard`). Photos in chats have no save or share option and are
+cached only in the app's private storage.
+
+- Android: copy `android/kotlin/ScreenGuard.kt` (package as in your app) and add to
+  `MainActivity.configureFlutterEngine`: `ScreenGuard.register(flutterEngine, this)`.
+  Screenshots and screen recordings of an open chat come out black.
+- iOS: add `ios/Runner/ScreenGuard.swift` and in `AppDelegate` after the plugins are
+  registered: `if let c = window?.rootViewController as? FlutterViewController { ScreenGuard.shared.register(with: c) }`.
+  iOS cannot block screenshots: the chat is covered while the screen is recorded or
+  mirrored, and after a screenshot the app reminds the person that chats are private.
+
 ## Face ID / fingerprint (local_auth)
 
 - Android: `MainActivity` must extend `FlutterFragmentActivity` (not `FlutterActivity`), and the

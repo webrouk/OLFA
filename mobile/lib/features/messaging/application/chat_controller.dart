@@ -249,7 +249,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   /// Offline → the bubble shows "waiting for network" and goes out by itself.
   /// Returns the failure (e.g. voice-note quota) so the screen can explain it;
   /// a [NetworkFailure] only means "queued".
-  Future<Failure?> send(String body, {String? retryClientId, OutgoingMedia? media}) async {
+  Future<Failure?> send(String body, {String? retryClientId, OutgoingMedia? media, MessageQuote? replyTo}) async {
     if (retryClientId != null) {
       final s = state.valueOrNull;
       if (s != null) _set([for (final m in s.messages) m.clientId == retryClientId ? m.copyWith(status: MessageStatus.sending) : m]);
@@ -267,6 +267,8 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
       createdAt: DateTime.now(),
       photos: media == null || media.isVoice ? const [] : [for (final f in media.files) (path: f.path, width: f.width, height: f.height)],
       voice: media?.voice == null ? null : (path: media!.voice!.path, durationMs: media.voice!.durationMs, waveform: media.voice!.waveform),
+      // only a message the server already has can be quoted
+      replyTo: replyTo != null && !replyTo.id.startsWith('local-') ? replyTo : null,
     );
     _set(mergeThread(s.messages, [entry.toBubble(status: ref.read(connectionProvider) ? MessageStatus.sending : MessageStatus.queued)]));
     // Leaving the chat mid-send must not drop the result: the outbox keeps it either way.
@@ -288,6 +290,12 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
 }
 
 final chatControllerProvider = AsyncNotifierProvider.autoDispose.family<ChatController, ChatState, String>(ChatController.new);
+
+/// The message being answered in a conversation (the composer shows it quoted).
+final replyTargetProvider = StateProvider.autoDispose.family<MessageQuote?, String>((ref, id) => null);
+
+/// A message as a quote (what the reply shows of it).
+MessageQuote quoteOf(ChatMessage m) => MessageQuote(id: m.id, fromMe: m.fromMe, kind: m.kind, body: m.body.length > 160 ? m.body.substring(0, 160) : m.body);
 
 /// Voice notes left in a conversation (Free 10 · Plus 30 · Premium unlimited).
 final voiceQuotaProvider = FutureProvider.autoDispose.family<({int limit, int? remaining}), String>(

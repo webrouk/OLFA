@@ -159,7 +159,9 @@ abstract final class ApiMappers {
     final receipts = (j['receipts'] as List? ?? const []).cast<Map>();
     final read = receipts.any((r) => r['readAt'] != null);
     final delivered = receipts.any((r) => r['deliveredAt'] != null);
+    DateTime? at(String k) => receipts.map((r) => r[k]).whereType<String>().map((x) => DateTime.parse(x).toLocal()).fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
     final mine = j['senderId'] == myId;
+    final rq = j['replyTo'] is Map ? Map<String, dynamic>.from(j['replyTo'] as Map) : null;
     return ChatMessage(
       id: j['id'] as String,
       clientId: j['clientMessageId'] as String,
@@ -172,6 +174,17 @@ abstract final class ApiMappers {
       compat: j['compat'] is Map ? compatResult(Map<String, dynamic>.from(j['compat'] as Map)) : null,
       containsPhone: j['containsPhone'] == true,
       seq: (j['seq'] as num?)?.toInt(),
+      deliveredAt: mine ? at('deliveredAt') : null,
+      readAt: mine ? at('readAt') : null,
+      replyTo: rq == null
+          ? null
+          : MessageQuote(
+              id: rq['id'] as String,
+              fromMe: rq['senderId'] == myId,
+              kind: switch (rq['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+              body: rq['body'] as String? ?? '',
+              deleted: rq['deleted'] == true,
+            ),
       attachments: (j['attachments'] as List? ?? const [])
           .map((x) => Map<String, dynamic>.from(x as Map))
           .map((a) => ChatAttachment(

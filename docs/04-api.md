@@ -355,3 +355,9 @@ and the existing `hasChildren`, `wantsChildren`, `smoking`, `willingToRelocate`.
 | POST | `/auth/biometric/login {deviceId, secret, platform, appVersion?}` | Public. Returns tokens + a new `secret` (rotated every use). 401 `{biometric: 'invalid'}` when revoked, another device, idle > `auth.biometricMaxIdleDays` (90) — the app then uses the SMS code |
 
 Credentials are revoked on account deletion, admin restriction and integrity bans. The first sign-in on any device is always by SMS code.
+
+### v0.32
+- `POST /conversations/:id/messages` (and socket `message:send`) take `replyToId` (a message of the same conversation); every message carries `replyTo: { id, senderId, type, body (≤160), deleted } | null`.
+- `GET/PUT /admin/otp` (settings.manage): OTP settings with safe ranges and last-24 h stats; `PUT` body `{ values: { "otp.ttlSeconds": 300, … } }`. Out-of-range values are refused, also through `PUT /admin/settings/:key`.
+- `GET /admin/users` adds `country`, `countryGroup` (ar|en|fr), `gender`; `GET /admin/users/:id` adds region, languages, nationality, height/weight, completeness, `occupationCategory` and `activity`.
+

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'my_stats_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,6 +68,9 @@ class MyProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 8),
+              // My activity: what is left today and how the profile is doing
+              const MyStatsCard(),
+              const SizedBox(height: 12),
               // Completeness: tapping it opens the editor on what is missing.
               InkWell(
                 borderRadius: OlfaRadius.all(OlfaRadius.card),

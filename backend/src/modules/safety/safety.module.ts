@@ -25,13 +25,18 @@ const PRIORITY: Partial<Record<ReportReason, number>> = { UNDERAGE: 100, HARASSM
 export class SafetyService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
-  /** Blocking hides both users from each other everywhere and closes their match. */
+  /**
+   * Blocking hides both users from each other everywhere — Explore, likes, viewers,
+   * profiles, chats — and closes their match for good, an unmatched chat too
+   * (the database trigger olfa_block_cascade also declines a pending re-match,
+   * whatever path created the block).
+   */
   async block(userId: string, targetId: string) {
     if (userId === targetId) throw new AppError(ErrorCode.VALIDATION);
     const [a, b] = [userId, targetId].sort();
     await this.prisma.$transaction([
       this.prisma.blockedUser.upsert({ where: { blockerId_blockedId: { blockerId: userId, blockedId: targetId } }, create: { blockerId: userId, blockedId: targetId }, update: {} }),
-      this.prisma.match.updateMany({ where: { userAId: a, userBId: b, status: 'ACTIVE' }, data: { status: 'BLOCKED', endedAt: new Date(), endedBy: userId } }),
+      this.prisma.match.updateMany({ where: { userAId: a, userBId: b, status: { in: ['ACTIVE', 'UNMATCHED'] } }, data: { status: 'BLOCKED', endedAt: new Date(), endedBy: userId } }),
     ]);
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'user.block', entityType: 'user', entityId: targetId });
   }

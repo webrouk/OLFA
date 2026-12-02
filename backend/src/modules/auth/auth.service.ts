@@ -37,10 +37,16 @@ export class AuthService {
     const ttl = await this.settings.get('otp.ttlSeconds', OTP_POLICY.ttlSeconds);
     const maxAttempts = await this.settings.get('otp.maxVerifyAttempts', OTP_POLICY.maxVerifyAttempts);
 
-    // Abuse prevention: per phone, per IP and per device windows (Redis, atomic).
-    await this.limiter.hit(`otp:phone:${phone}`, OTP_POLICY.perPhoneMaxRequests, OTP_POLICY.perPhoneWindowSeconds);
-    await this.limiter.hit(`otp:ip:${ipHash}`, OTP_POLICY.perIpMaxRequests, OTP_POLICY.perIpWindowSeconds);
-    await this.limiter.hit(`otp:device:${dto.deviceId}`, OTP_POLICY.perIpMaxRequests, OTP_POLICY.perIpWindowSeconds);
+    // Abuse prevention: per phone, per IP and per device windows (Redis, atomic); admin-tunable.
+    const [perPhone, perPhoneWin, perIp, perIpWin] = await Promise.all([
+      this.settings.get('otp.perPhoneMaxRequests', OTP_POLICY.perPhoneMaxRequests),
+      this.settings.get('otp.perPhoneWindowSeconds', OTP_POLICY.perPhoneWindowSeconds),
+      this.settings.get('otp.perIpMaxRequests', OTP_POLICY.perIpMaxRequests),
+      this.settings.get('otp.perIpWindowSeconds', OTP_POLICY.perIpWindowSeconds),
+    ]);
+    await this.limiter.hit(`otp:phone:${phone}`, perPhone, perPhoneWin);
+    await this.limiter.hit(`otp:ip:${ipHash}`, perIp, perIpWin);
+    await this.limiter.hit(`otp:device:${dto.deviceId}`, perIp, perIpWin);
 
     const last = await this.prisma.otpChallenge.findFirst({ where: { phoneE164: phone }, orderBy: { createdAt: 'desc' } });
     if (last) {
@@ -66,7 +72,8 @@ export class AuthService {
     }[locale];
     // Last line = domain-bound one-time code (iOS offers it only to OLFA; Android's
     // SMS User Consent API reads the 6 digits from any line).
-    await this.sms.send(phone, `${body}\n\n@olfa.app #${code}`);
+    const domain = await this.settings.get<string>('otp.smsDomain', 'olfa.app');
+    await this.sms.send(phone, `${body}\n\n@${domain} #${code}`);
     return { challengeId: challenge.id, expiresInSeconds: ttl, resendAfterSeconds: cooldown };
   }
 

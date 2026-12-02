@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/localization/bidi_text.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/olfa_colors.dart';
@@ -131,7 +132,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       final media = photos.isEmpty ? null : OutgoingMedia.photos(photos);
       _input.clear();
       setState(_photos.clear);
-      final err = await _chat.send(text, media: media);
+      final reply = ref.read(replyTargetProvider(widget.conversationId));
+      ref.read(replyTargetProvider(widget.conversationId).notifier).state = null;
+      final err = await _chat.send(text, media: media, replyTo: reply);
       widget.onSent();
       if (!mounted || err == null || err is NetworkFailure) return; // offline: queued on the phone, sent by itself
       if (err is QuotaExceededFailure && _input.text.isEmpty) {
@@ -309,6 +312,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     // included), attachments on the left: the row is laid out left-to-right
     // while the field itself keeps the reading direction.
     final reading = Directionality.of(context);
+    // the field follows what is typed (Arabic → right-to-left, Latin → left-to-right), like WhatsApp
+    final typed = firstStrongDirection(_input.text) ?? reading;
+    final reply = ref.watch(replyTargetProvider(widget.conversationId));
     return DecoratedBox(
       decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
       child: SafeArea(
@@ -318,6 +324,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           child: Directionality(
            textDirection: TextDirection.ltr,
            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (reply != null && _voice == _Voice.idle)
+              Directionality(
+                textDirection: reading,
+                child: ReplyStrip(quote: reply, peerName: widget.peerName, onClose: () => ref.read(replyTargetProvider(widget.conversationId).notifier).state = null),
+              ),
             if (_photos.isNotEmpty || _preparing) _PhotoTray(photos: _photos, preparing: _preparing, onRemove: (i) => setState(() => _photos.removeAt(i))),
             switch (_voice) {
               _Voice.review => _VoiceReview(clip: _clip!, onDelete: _cancelVoice, onSend: _finishVoice),
@@ -332,14 +343,22 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                             OlfaIconButton(icon: Icons.add_photo_alternate_outlined, tooltip: l.addPhotos, size: 44, onPressed: _preparing ? null : _pickSource),
                             Expanded(
                               child: Directionality(
-                               textDirection: reading,
+                               textDirection: typed,
                                child: TextField(
                                 controller: _input,
+                                autofocus: reply != null,
                                 minLines: 1,
-                                maxLines: 5,
+                                maxLines: 6,
                                 maxLength: 2000,
+                                keyboardType: TextInputType.multiline,
                                 textCapitalization: TextCapitalization.sentences,
                                 textInputAction: TextInputAction.newline,
+                                enableSuggestions: true,
+                                autocorrect: true,
+                                // Tajawal for Arabic, Montserrat for Latin (theme), roomy line height for long messages
+                                style: context.type.bodyMedium.copyWith(height: 1.45, fontFamily: typed == TextDirection.rtl ? 'Tajawal' : 'Montserrat'),
+                                textAlign: TextAlign.start,
+                                scrollPhysics: const BouncingScrollPhysics(),
                                 decoration: InputDecoration(
                                   hintText: _photos.isEmpty ? l.messageHint : l.addCaption,
                                   counterText: '',
@@ -734,5 +753,61 @@ class PhoneSafetyNote extends StatelessWidget {
         Flexible(child: Text(mine ? l.phoneSentNote : l.phoneReceivedNote, style: context.type.caption.copyWith(color: OlfaColors.black))),
       ]),
     );
+  }
+}
+
+/// The message being answered, above the field: a burgundy edge, who wrote it
+/// and a line of it; × cancels the reply.
+class ReplyStrip extends StatelessWidget {
+  const ReplyStrip({super.key, required this.quote, required this.onClose, this.peerName});
+  final MessageQuote quote;
+  final VoidCallback onClose;
+  final String? peerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: OlfaColors.gray,
+        borderRadius: OlfaRadius.all(14),
+        border: const BorderDirectional(start: BorderSide(color: OlfaColors.primary, width: 4)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.reply_rounded, size: 18, color: OlfaColors.primary),
+        const SizedBox(width: 8),
+        Expanded(child: QuoteText(quote: quote, peerName: peerName)),
+        IconButton(tooltip: l.cancelReply, icon: const Icon(Icons.close_rounded, size: 18), onPressed: onClose, visualDensity: VisualDensity.compact),
+      ]),
+    );
+  }
+}
+
+/// Who wrote the quoted message and what it says (or what it was).
+class QuoteText extends StatelessWidget {
+  const QuoteText({super.key, required this.quote, this.peerName, this.onBubble = false, this.mine = false});
+  final MessageQuote quote;
+  final String? peerName;
+  final bool onBubble;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final fg = onBubble && mine ? OlfaColors.white : OlfaColors.black;
+    final what = quote.deleted
+        ? l.quoteDeleted
+        : switch (quote.kind) {
+            MessageKind.image => quote.body.isEmpty ? '📷 ${l.photo}' : '📷 ${quote.body}',
+            MessageKind.voice => '🎤 ${l.voiceMessage}',
+            _ => quote.body,
+          };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(quote.fromMe ? l.you : (peerName ?? ''), style: t.caption.copyWith(fontWeight: FontWeight.w700, color: onBubble && mine ? OlfaColors.white : OlfaColors.primary)),
+      Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: firstStrongDirection(what), style: t.bodySmall.copyWith(color: fg.withValues(alpha: 0.85), fontStyle: quote.deleted ? FontStyle.italic : null)),
+    ]);
   }
 }

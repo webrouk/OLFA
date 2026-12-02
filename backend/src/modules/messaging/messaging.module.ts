@@ -34,6 +34,8 @@ export class SendMessageDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) body?: string;
   @ApiPropertyOptional({ description: 'Up to 3 photos, or one voice note, from POST :id/attachments', type: [String] })
   @IsOptional() @IsArray() @ArrayMaxSize(3) @ArrayUnique() @IsUUID('all', { each: true }) attachmentIds?: string[];
+  /** Reply to one message of this conversation (quoted above the new one). */
+  @ApiPropertyOptional({ description: 'id of a message in the same conversation' }) @IsOptional() @IsUUID() replyToId?: string;
 }
 
 /** Ask for an upload slot: photos ≤ 3 per message (compressed on the device), voice ≤ 60 s. */
@@ -75,6 +77,11 @@ class PageQuery {
 }
 
 /** In-process bus between REST/services and the WebSocket gateway. */
+/** What a reply shows of the quoted message: who, what kind, and a short excerpt. */
+const replySelect = { id: true, senderId: true, type: true, body: true, deletedAt: true } as const;
+type ReplyRow = { id: string; senderId: string; type: string; body: string; deletedAt: Date | null } | null;
+export const quoteOf = (r: ReplyRow) => (r ? { id: r.id, senderId: r.senderId, type: r.type, body: r.deletedAt ? '' : r.body.slice(0, 160), deleted: !!r.deletedAt } : null);
+
 const attachmentSelect = {
   id: true,
   kind: true,
@@ -314,7 +321,7 @@ export class MessagingService {
       orderBy: { seq: after ? 'asc' : 'desc' },
       take: limit + 1,
       select: {
-        id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true,
+        id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect },
         receipts: { select: { userId: true, deliveredAt: true, readAt: true } },
         attachments: { orderBy: { position: 'asc' }, select: attachmentSelect },
       },
@@ -334,6 +341,7 @@ export class MessagingService {
     const out = await Promise.all(
       ordered.map(async (m) => ({
         ...m,
+        replyTo: quoteOf(m.replyTo),
         seq: Number(m.seq),
         attachments: await this.signAttachments(m.attachments),
         receipts: showRead ? m.receipts : m.receipts.map((r) => ({ ...r, readAt: null })),
@@ -394,6 +402,10 @@ export class MessagingService {
     if (type === 'VOICE' && atts.length > 1) throw new AppError(ErrorCode.VALIDATION, 'One voice note per message');
     // The upload must really be there (and within the signed size) before it is attached.
     for (const a of atts) await this.storage.head(a.storageKey).catch(() => { throw new AppError(ErrorCode.VALIDATION, 'Upload not finished'); });
+    if (dto.replyToId) {
+      const quoted = await this.prisma.message.findFirst({ where: { id: dto.replyToId, conversationId, deletedAt: null }, select: { id: true } });
+      if (!quoted) throw new AppError(ErrorCode.VALIDATION, 'The quoted message is not in this conversation', { field: 'replyToId' });
+    }
     const containsPhone = containsPhoneNumber(body);
     const policy = await this.settings.get<string>('chat.messagesConsumeCredit', 'start_only');
     const contLimit = await this.settings.get('chat.continuationDailyLimit', 200);
@@ -409,7 +421,7 @@ export class MessagingService {
           await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'message', id: conversationId }, tx);
         }
         if (type === 'VOICE') await this.consumeVoice(tx, userId, conversationId, kind);
-        const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId, body, type, containsPhone } });
+        const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId, body, type, containsPhone, replyToId: dto.replyToId ?? null } });
         for (const [i, a] of atts.entries()) {
           await tx.messageAttachment.update({ where: { id: a.id }, data: { messageId: m.id, position: i } });
         }
@@ -431,9 +443,9 @@ export class MessagingService {
     for (const a of atts.filter((x) => x.kind === 'IMAGE')) await this.mediaQueue.add('chat-image', { attachmentId: a.id }, { attempts: 3, backoff: { type: 'exponential', delay: 2000 } });
     const full = await this.prisma.message.findUniqueOrThrow({
       where: { id: msg.id },
-      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
+      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
-    const out = { ...full, seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
+    const out = { ...full, replyTo: quoteOf(full.replyTo), seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
     // Counselor sharing off-platform contact details in a consultation chat → integrity signal.
     if (kind === 'CONSULTATION' && consultationId && body) {
       await this.integrity.fromCounselorMessage(userId, consultationId, body).catch(() => undefined);
@@ -447,9 +459,9 @@ export class MessagingService {
   async messageOut(id: string) {
     const m = await this.prisma.message.findUniqueOrThrow({
       where: { id },
-      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
+      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
-    const [withCard] = await this.attachCompat([{ ...m, seq: Number(m.seq), attachments: await this.signAttachments(m.attachments) }]);
+    const [withCard] = await this.attachCompat([{ ...m, replyTo: quoteOf(m.replyTo), seq: Number(m.seq), attachments: await this.signAttachments(m.attachments) }]);
     return withCard;
   }
 
@@ -640,7 +652,7 @@ export class ChatGateway implements OnGatewayConnection {
     const u = this.user(socket);
     try {
       await this.limiter.hit(`ws:send:${u.id}`, 60, 60);
-      const dto = Object.assign(new SendMessageDto(), { clientMessageId: payload?.clientMessageId, body: payload?.body, attachmentIds: payload?.attachmentIds });
+      const dto = Object.assign(new SendMessageDto(), { clientMessageId: payload?.clientMessageId, body: payload?.body, attachmentIds: payload?.attachmentIds, replyToId: payload?.replyToId });
       await validateOrReject(dto);
       const msg = await this.messaging.send(u.id, payload.conversationId, dto);
       return { ok: true, message: msg };

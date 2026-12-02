@@ -6,6 +6,7 @@ import { Login, NotConnected, PasswordChange, TotpSetup } from './pages/auth';
 import { AuditPage } from './pages/audit';
 import { TeamPage } from './pages/team';
 import { AdsPage } from './pages/ads';
+import { OtpPage } from './pages/otp';
 import { PlansPage } from './pages/plans';
 import { CompatPage } from './pages/compat';
 import { Counselors, Integrity } from './pages/counselors';
@@ -88,6 +89,9 @@ function App() {
       break;
     case 'ads':
       page = <AdsPage />;
+      break;
+    case 'otp':
+      page = <OtpPage />;
       break;
     case 'settings':
       page = <Settings />;

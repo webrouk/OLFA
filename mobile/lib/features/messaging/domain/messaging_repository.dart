@@ -13,7 +13,8 @@ abstract interface class MessagingRepository {
   void markDelivered(String conversationId, int upToSeq);
 
   /// Idempotent on [clientId]: retrying never duplicates a message.
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media});
+  /// [replyToId] quotes a message of the same conversation.
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId});
 
   /// Marks the conversation read up to now (opening it, or a message arriving
   /// while it is open). Best-effort: never throws.

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/bidi_text.dart';
+import '../../../core/security/screen_guard.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/olfa_colors.dart';
@@ -34,10 +37,17 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   bool _showJump = false;
+  late final ScreenGuard _guard = ref.read(screenGuardProvider);
+  StreamSubscription<void>? _shots;
 
   @override
   void initState() {
     super.initState();
+    // conversations stay out of screenshots and recordings (Android: blocked; iOS: covered while recording)
+    unawaited(_guard.protect(true));
+    _shots = _guard.screenshots.listen((_) {
+      if (mounted) showToast(context, AppLocalizations.of(context).screenshotNote);
+    });
     _scroll.addListener(() {
       // reverse: true → offset 0 is the newest message.
       final far = _scroll.offset > 400;
@@ -52,8 +62,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    unawaited(_shots?.cancel());
+    unawaited(_guard.protect(false));
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _reply(ChatMessage m) {
+    if (m.isPending || m.kind == MessageKind.compat) return;
+    HapticFeedback.selectionClick();
+    ref.read(replyTargetProvider(widget.conversationId).notifier).state = quoteOf(m);
   }
 
   void _jumpToLatest() {
@@ -71,6 +89,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: TileGroup(children: [
+            if (!m.isPending && m.kind != MessageKind.compat && (conv?.canWrite ?? false))
+              OlfaListTile(
+                icon: Icons.reply_rounded,
+                title: l.reply,
+                showChevron: false,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _reply(m);
+                },
+              ),
+            if (m.fromMe && !m.isPending)
+              OlfaListTile(
+                icon: Icons.info_outline_rounded,
+                title: l.messageInfo,
+                showChevron: false,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  showMessageInfo(context, m);
+                },
+              ),
             if (m.body.isNotEmpty)
               OlfaListTile(
                 icon: Icons.copy_rounded,
@@ -191,6 +229,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(chatControllerProvider(widget.conversationId))),
                   data: (s) {
                     final items = s.messages.reversed.toList();
+                    // "Seen 9:41" goes under my newest message the other person has read
+                    final lastSeen = items.where((m) => m.fromMe && m.status == MessageStatus.read).firstOrNull;
                     return ListView.builder(
                       controller: _scroll,
                       reverse: true,
@@ -203,7 +243,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         if (idx == items.length) {
                           return s.loadingMore
                               ? const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.primary))))
-                              : (s.hasMore ? const SizedBox(height: 24) : _SystemPill(text: (conv?.isConsultation ?? false) ? l.consultationChatNote : l.matchedSayHello));
+                              : (s.hasMore
+                                  ? const SizedBox(height: 24)
+                                  : Column(children: [
+                                      const SecureChatIntro(),
+                                      _SystemPill(text: (conv?.isConsultation ?? false) ? l.consultationChatNote : l.matchedSayHello),
+                                    ]));
                         }
                         final m = items[idx];
                         final older = idx + 1 < items.length ? items[idx + 1] : null;
@@ -221,6 +266,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (newDay) _SystemPill(text: DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(m.sentAt)),
                           _Bubble(
                             message: m,
+                            peerName: conv?.title,
+                            onReply: (conv?.canWrite ?? false) ? () => _reply(m) : null,
                             onLongPress: () => _messageMenu(m, conv),
                             onRetry: m.status == MessageStatus.failed
                                 ? () => ref.read(chatControllerProvider(widget.conversationId).notifier).send(m.body, retryClientId: m.clientId)
@@ -228,10 +275,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                           if (m.containsPhone)
                             Align(alignment: m.fromMe ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart, child: PhoneSafetyNote(mine: m.fromMe)),
+                          if (identical(m, lastSeen))
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 6, bottom: 2),
+                                child: Text(
+                                  m.readAt == null ? l.seen : l.seenAt(DateFormat.Hm().format(m.readAt!)),
+                                  style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
                         ]);
                       },
                     );
                   },
+                ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _guard.captured,
+                  builder: (context, rec, _) => rec ? const Positioned.fill(child: _CaptureCover()) : const SizedBox.shrink(),
                 ),
                 if (_showJump)
                   PositionedDirectional(
@@ -250,11 +312,69 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, this.onRetry, this.onLongPress});
+class _Bubble extends StatefulWidget {
+  const _Bubble({required this.message, this.onRetry, this.onLongPress, this.onReply, this.peerName});
   final ChatMessage message;
   final VoidCallback? onRetry;
   final VoidCallback? onLongPress;
+
+  /// Swipe the bubble toward the middle to answer it (like WhatsApp).
+  final VoidCallback? onReply;
+  final String? peerName;
+
+  @override
+  State<_Bubble> createState() => _BubbleState();
+}
+
+class _BubbleState extends State<_Bubble> {
+  double _dx = 0;
+  static const _trigger = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final canSwipe = widget.onReply != null && !widget.message.isPending;
+    // a reading-direction swipe toward the inside of the screen: start → end
+    final sign = rtl ? -1.0 : 1.0;
+    final progress = (_dx.abs() / _trigger).clamp(0.0, 1.0).toDouble();
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: !canSwipe
+          ? null
+          : (d) => setState(() => _dx = ((_dx + d.delta.dx) * sign).clamp(0.0, _trigger * 1.3).toDouble() * sign),
+      onHorizontalDragEnd: !canSwipe
+          ? null
+          : (_) {
+              if (progress >= 1) widget.onReply!();
+              setState(() => _dx = 0);
+            },
+      onHorizontalDragCancel: () => setState(() => _dx = 0),
+      child: Stack(alignment: AlignmentDirectional.centerStart, children: [
+        if (progress > 0)
+          PositionedDirectional(
+            start: 4,
+            child: Opacity(
+              opacity: progress,
+              child: Transform.scale(scale: 0.6 + 0.4 * progress, child: const Icon(Icons.reply_rounded, color: OlfaColors.primary)),
+            ),
+          ),
+        AnimatedContainer(
+          duration: _dx == 0 ? const Duration(milliseconds: 160) : Duration.zero,
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(_dx, 0, 0),
+          child: _BubbleBody(message: widget.message, onRetry: widget.onRetry, onLongPress: widget.onLongPress, peerName: widget.peerName),
+        ),
+      ]),
+    );
+  }
+}
+
+class _BubbleBody extends StatelessWidget {
+  const _BubbleBody({required this.message, this.onRetry, this.onLongPress, this.peerName});
+  final ChatMessage message;
+  final VoidCallback? onRetry;
+  final VoidCallback? onLongPress;
+  final String? peerName;
 
   @override
   Widget build(BuildContext context) {
@@ -290,12 +410,32 @@ class _Bubble extends StatelessWidget {
                   borderRadius: BorderRadiusDirectional.only(topStart: r, topEnd: r, bottomStart: me ? r : tail, bottomEnd: me ? tail : r),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                  if (message.replyTo != null)
+                    Container(
+                      margin: EdgeInsets.only(bottom: 6, top: message.kind == MessageKind.image ? 4 : 0),
+                      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
+                      decoration: BoxDecoration(
+                        color: me ? OlfaColors.white.withValues(alpha: 0.16) : OlfaColors.white,
+                        borderRadius: OlfaRadius.all(12),
+                        border: BorderDirectional(start: BorderSide(color: me ? OlfaColors.white : OlfaColors.primary, width: 3)),
+                      ),
+                      child: QuoteText(quote: message.replyTo!, peerName: peerName, onBubble: true, mine: me),
+                    ),
                   if (message.kind == MessageKind.image && message.attachments.isNotEmpty) PhotoGrid(items: message.attachments, maxWidth: maxW - 8),
                   if (message.kind == MessageKind.voice && message.attachments.isNotEmpty) VoiceBubble(attachment: message.attachments.first, mine: me),
                   if (message.body.isNotEmpty)
                     Padding(
                       padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : EdgeInsets.zero,
-                      child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: Text(isolateNumbers(message.body), style: context.type.bodyMedium.copyWith(color: fg))),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: 1,
+                        // each message reads in its own direction (an Arabic line stays right-to-left in an English app)
+                        child: Text(
+                          isolateNumbers(message.body),
+                          textDirection: firstStrongDirection(message.body),
+                          style: context.type.bodyMedium.copyWith(color: fg, height: 1.45, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Tajawal' : null),
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 2),
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -311,7 +451,18 @@ class _Bubble extends StatelessWidget {
                           MessageStatus.read => l.msgRead,
                           MessageStatus.failed => l.notSentRetry,
                         },
-                        child: Icon(statusIcon, size: 14, color: message.status == MessageStatus.read ? OlfaColors.white : fg.withValues(alpha: 0.7)),
+                        // sent ✓ · delivered ✓✓ (dim) · read ✓✓ lit — the change animates so it is noticed
+                        child: AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+                          transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: c)),
+                          child: Icon(
+                            statusIcon,
+                            key: ValueKey(message.status),
+                            size: message.status == MessageStatus.read ? 16 : 14,
+                            color: message.status == MessageStatus.read ? OlfaColors.white : fg.withValues(alpha: 0.55),
+                            shadows: message.status == MessageStatus.read ? const [Shadow(color: Color(0x66FFFFFF), blurRadius: 6)] : null,
+                          ),
+                        ),
                       ),
                     ],
                   ]),
@@ -527,4 +678,117 @@ class _UnmatchedPanelState extends ConsumerState<_UnmatchedPanel> {
       ),
     );
   }
+}
+
+/// The opening of every conversation: a friendly shield with a smile, saying the
+/// chat is protected (sent encrypted, phone number hidden, no screenshots, report
+/// and block at any time).
+class SecureChatIntro extends StatelessWidget {
+  const SecureChatIntro({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    return Semantics(
+      container: true,
+      label: '${l.secureChatTitle}. ${l.secureChatBody}',
+      child: ExcludeSemantics(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          decoration: BoxDecoration(color: OlfaColors.white, borderRadius: OlfaRadius.all(20), border: Border.all(color: OlfaColors.gray)),
+          child: Column(children: [
+            const SizedBox(width: 64, height: 64, child: CustomPaint(painter: _SmileShieldPainter())),
+            const SizedBox(height: 10),
+            Text(l.secureChatTitle, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            Text(l.secureChatBody, style: t.caption, textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+              for (final (ic, txt) in [(Icons.lock_outline_rounded, l.secureEncrypted), (Icons.phone_disabled_outlined, l.securePhoneHidden), (Icons.no_photography_outlined, l.secureNoScreenshots)])
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(ic, size: 14, color: OlfaColors.primary), const SizedBox(width: 4), Text(txt, style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600))]),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A burgundy shield with a calm smile (vector, no asset).
+class _SmileShieldPainter extends CustomPainter {
+  const _SmileShieldPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final shield = Path()
+      ..moveTo(w * .5, h * .04)
+      ..lineTo(w * .88, h * .18)
+      ..cubicTo(w * .88, h * .58, w * .74, h * .82, w * .5, h * .96)
+      ..cubicTo(w * .26, h * .82, w * .12, h * .58, w * .12, h * .18)
+      ..close();
+    canvas.drawPath(shield, Paint()..color = OlfaColors.primary);
+    final ink = Paint()
+      ..color = OlfaColors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .055
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(Offset(w * .38, h * .42), w * .035, Paint()..color = OlfaColors.white);
+    canvas.drawCircle(Offset(w * .62, h * .42), w * .035, Paint()..color = OlfaColors.white);
+    canvas.drawArc(Rect.fromCenter(center: Offset(w * .5, h * .5), width: w * .38, height: h * .3), .35, 2.44, false, ink);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Covers the thread while the screen is recorded or mirrored (iOS).
+class _CaptureCover extends StatelessWidget {
+  const _CaptureCover();
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ColoredBox(
+      color: OlfaColors.white,
+      child: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.visibility_off_outlined, size: 40, color: OlfaColors.primary),
+          const SizedBox(height: 10),
+          Text(l.recordingHidden, style: context.type.bodyMedium, textAlign: TextAlign.center),
+        ]),
+      ),
+    );
+  }
+}
+
+/// "Message info": when it was sent, delivered and read (read only when both keep receipts on).
+Future<void> showMessageInfo(BuildContext context, ChatMessage m) {
+  final l = AppLocalizations.of(context);
+  final lang = Localizations.localeOf(context).languageCode;
+  String when(DateTime? d) => d == null ? l.notYet : DateFormat.MMMd(lang).add_Hm().format(d);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.messageInfo, style: sheet.type.h3),
+          const SizedBox(height: 12),
+          TileGroup(children: [
+            OlfaListTile(icon: Icons.check_rounded, title: l.msgSentAt, trailing: Text(when(m.sentAt), style: sheet.type.caption), showChevron: false),
+            OlfaListTile(icon: Icons.done_all_rounded, title: l.msgDeliveredAt, trailing: Text(when(m.deliveredAt ?? (m.status == MessageStatus.read ? m.readAt : null)), style: sheet.type.caption), showChevron: false),
+            OlfaListTile(icon: Icons.visibility_outlined, title: l.msgReadAt, accent: m.readAt != null, trailing: Text(when(m.readAt), style: sheet.type.caption), showChevron: false),
+          ]),
+          const SizedBox(height: 10),
+          Text(l.readReceiptsNote, style: sheet.type.caption),
+        ]),
+      ),
+    ),
+  );
 }

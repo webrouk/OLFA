@@ -44,6 +44,7 @@ export const NAV: { path: string; key: Key; perm?: string }[] = [
   { path: 'compat', key: 'nav.compat', perm: 'settings.manage' },
   { path: 'plans', key: 'nav.plans', perm: 'plans.manage' },
   { path: 'ads', key: 'nav.ads', perm: 'settings.manage' },
+  { path: 'otp', key: 'nav.otp', perm: 'settings.manage' },
   { path: 'settings', key: 'nav.settings', perm: 'settings.manage' },
   { path: 'team', key: 'nav.team', perm: 'admins.manage' },
   { path: 'audit', key: 'nav.audit', perm: 'audit.read' },

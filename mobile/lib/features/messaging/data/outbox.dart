@@ -24,7 +24,11 @@ class OutboxEntry {
     this.photos = const [],
     this.voice,
     this.failedCode,
+    this.replyTo,
   });
+
+  /// The message this one answers (kept with it while it waits).
+  final MessageQuote? replyTo;
 
   /// Idempotency key: however many times it is sent, the server stores it once.
   final String clientId;
@@ -46,6 +50,7 @@ class OutboxEntry {
         photos: photos ?? this.photos,
         voice: voice ?? this.voice,
         failedCode: clearFailure ? null : (failedCode ?? this.failedCode),
+        replyTo: replyTo,
       );
 
   Map<String, Object?> toJson() => {
@@ -56,6 +61,7 @@ class OutboxEntry {
         'photos': [for (final p in photos) {'path': p.path, 'width': p.width, 'height': p.height}],
         if (voice != null) 'voice': {'path': voice!.path, 'durationMs': voice!.durationMs, 'waveform': voice!.waveform},
         if (failedCode != null) 'failedCode': failedCode,
+        if (replyTo != null) 'replyTo': replyTo!.toJson(),
       };
 
   static OutboxEntry fromJson(Map<String, dynamic> j) {
@@ -71,6 +77,7 @@ class OutboxEntry {
       ],
       voice: v == null ? null : (path: v['path'] as String, durationMs: (v['durationMs'] as num).toInt(), waveform: [for (final x in (v['waveform'] as List? ?? const [])) (x as num).toInt()]),
       failedCode: j['failedCode'] as String?,
+      replyTo: j['replyTo'] is Map ? MessageQuote.fromJson(Map<String, dynamic>.from(j['replyTo'] as Map)) : null,
     );
   }
 
@@ -86,6 +93,7 @@ class OutboxEntry {
         sentAt: createdAt,
         status: status,
         kind: kind,
+        replyTo: replyTo,
         attachments: voice != null
             ? [ChatAttachment(kind: MessageKind.voice, localPath: voice!.path, durationMs: voice!.durationMs, waveform: voice!.waveform)]
             : [for (final p in photos) ChatAttachment(kind: MessageKind.image, localPath: p.path, width: p.width, height: p.height)],
@@ -255,7 +263,7 @@ class Outbox {
       final e = _entries.where((x) => x.conversationId == conversationId && x.failedCode == null).firstOrNull;
       if (e == null) return;
       try {
-        final saved = await _repo().send(conversationId, e.clientId, e.body, media: await _media(e));
+        final saved = await _repo().send(conversationId, e.clientId, e.body, media: await _media(e), replyToId: e.replyTo?.id);
         _entries.removeWhere((x) => x.clientId == e.clientId);
         await _save();
         await _deleteFiles(e);

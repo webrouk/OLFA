@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Injectable, Module, Param, Par
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { PlanCode, Prisma } from '@prisma/client';
+import { OTP_SETTINGS, otpCombinationProblem, otpSettingProblem } from '../../domain/otp-settings';
 import * as argon2 from 'argon2';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
@@ -15,6 +16,7 @@ import { parseWeights } from '../../domain/matching';
 import { checkTeamChange, isRoleKey, passwordProblem, permissionsOf, ROLE_KEYS, temporaryPassword } from '../../domain/rbac';
 import { adsForMember, ADS_LIMITS, AdContentRating, invalidAdsFields, parseAdsSettings } from '../../domain/ads';
 import { EntitlementsService } from '../quotas/quotas.module';
+import ref from '../../reference/reference.json';
 
 class AdminLoginDto {
   @ApiProperty() @IsEmail() email: string;
@@ -31,6 +33,9 @@ class UsersQuery {
   @ApiPropertyOptional({ description: 'name, phone or user id' }) @IsOptional() @IsString() @Length(1, 80) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['PENDING_VERIFICATION', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'RESTRICTED', 'BANNED', 'DELETED']) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['MEMBER', 'PSYCHOLOGIST', 'FAMILY_COUNSELOR']) accountType?: string;
+  @ApiPropertyOptional({ description: 'ISO 3166-1 country of residence' }) @IsOptional() @IsIn(ref.countries) country?: string;
+  @ApiPropertyOptional({ description: 'ar | en | fr — Arabic-, English- or French-speaking countries' }) @IsOptional() @IsIn(Object.keys(ref.countryGroups)) countryGroup?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['MALE', 'FEMALE']) gender?: string;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
 }
 
@@ -227,6 +232,15 @@ export class AdminService {
     const where: Prisma.UserWhereInput = {
       ...(q.status ? { status: q.status as Prisma.UserWhereInput['status'] } : { deletedAt: null }),
       ...(q.accountType ? { accountType: q.accountType as Prisma.UserWhereInput['accountType'] } : {}),
+      // place and gender (the same country groups members search with)
+      ...(q.country || q.countryGroup || q.gender
+        ? {
+            profile: {
+              ...(q.country ? { countryCode: q.country } : q.countryGroup ? { countryCode: { in: (ref.countryGroups as Record<string, string[]>)[q.countryGroup] ?? [] } } : {}),
+              ...(q.gender ? { gender: q.gender as 'MALE' | 'FEMALE' } : {}),
+            },
+          }
+        : {}),
       ...(term
         ? {
             OR: [
@@ -256,13 +270,25 @@ export class AdminService {
       select: {
         id: true, phoneE164: true, phoneCountry: true, status: true, accountType: true, locale: true, createdAt: true, lastActiveAt: true, frozenAt: true,
         suspendedUntil: true, restrictionReason: true, restrictedAt: true, deletionRequestedAt: true,
-        profile: { select: { displayName: true, gender: true, birthDate: true, countryCode: true, city: true, maritalStatus: true, occupation: true, bio: true } },
+        profile: { select: { displayName: true, gender: true, birthDate: true, countryCode: true, city: true, maritalStatus: true, occupation: true, bio: true, regionCode: true, languages: true, nationality: true, heightCm: true, weightKg: true, completeness: true } },
         verifications: { where: { revokedAt: null }, select: { type: true, verifiedAt: true } },
         // managed on someone's behalf: manager name and relation (admins see the name; the public sees the relation only)
         accountManager: { select: { managerName: true, relation: true, phoneHolder: true, ownerConsentAt: true, createdAt: true, revokedAt: true, revokedBy: true } },
       },
     });
     if (!u) throw new AppError(ErrorCode.NOT_FOUND);
+    // activity and safety at a glance (counts only — never messages or who liked whom)
+    const now = new Date();
+    const [likesToday, boostsHeld, boostActive, blocksMade, blockedBy, devices, matches] = await Promise.all([
+      this.prisma.like.count({ where: { fromUserId: id, createdAt: { gt: new Date(now.getTime() - 86_400_000) } } }),
+      this.prisma.boostCredit.count({ where: { userId: id, usedAt: null, expiresAt: { gt: now } } }),
+      this.prisma.boost.findFirst({ where: { userId: id, startsAt: { lte: now }, endsAt: { gt: now } }, select: { endsAt: true } }),
+      this.prisma.blockedUser.count({ where: { blockerId: id } }),
+      this.prisma.blockedUser.count({ where: { blockedId: id } }),
+      this.prisma.userSession.count({ where: { userId: id, revokedAt: null, expiresAt: { gt: now } } }),
+      this.prisma.match.count({ where: { status: 'ACTIVE', OR: [{ userAId: id }, { userBId: id }] } }),
+    ]);
+    const occCategory = u.profile?.occupation ? ((ref.occupationCategories as Record<string, string>)[u.profile.occupation] ?? null) : null;
     const [reportsAgainst, reportsMade, openTickets, history] = await Promise.all([
       this.prisma.report.count({ where: { reportedUserId: id } }),
       this.prisma.report.count({ where: { reporterId: id } }),
@@ -270,7 +296,16 @@ export class AdminService {
       this.prisma.auditLog.findMany({ where: { entityType: 'user', entityId: id }, orderBy: { createdAt: 'desc' }, take: 20, select: { action: true, actorType: true, reason: true, createdAt: true } }),
     ]);
     const { phoneE164, ...rest } = u;
-    return { ...rest, phone: maskPhone(phoneE164), reportsAgainst, reportsMade, openTickets, history };
+    return {
+      ...rest,
+      phone: maskPhone(phoneE164),
+      reportsAgainst,
+      reportsMade,
+      openTickets,
+      history,
+      occupationCategory: occCategory,
+      activity: { likesToday, boostsHeld, boostActiveUntil: boostActive?.endsAt ?? null, blocksMade, blockedBy, devices, matches },
+    };
   }
 
   reports(q: ReportsQuery) {
@@ -417,8 +452,42 @@ export class AdminService {
     const known = await this.prisma.systemSetting.findUnique({ where: { key } });
     if (!known) throw new AppError(ErrorCode.NOT_FOUND, 'Unknown setting');
     if (typeof value !== typeof known.value) throw new AppError(ErrorCode.VALIDATION, 'Type must match the current value');
+    const bad = otpSettingProblem(key, value);
+    if (bad) throw new AppError(ErrorCode.VALIDATION, `${key} ${bad}`, { field: key });
     await this.settings.set(key, value, admin.id);
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'settings.update', entityType: 'system_setting', entityId: key, before: known.value, after: value });
+  }
+
+  // ───────────── sign-in codes (OTP) ─────────────
+
+  /** OTP settings with their safe ranges, and how codes behaved in the last 24 hours. */
+  async otp() {
+    const values: Record<string, unknown> = {};
+    for (const [k, r] of Object.entries(OTP_SETTINGS)) values[k] = await this.settings.get(k, r.fallback);
+    values['otp.smsDomain'] = await this.settings.get('otp.smsDomain', 'olfa.app');
+    const since = new Date(Date.now() - 86_400_000);
+    const [sent, verified, locked, expired] = await Promise.all([
+      this.prisma.otpChallenge.count({ where: { createdAt: { gt: since } } }),
+      this.prisma.otpChallenge.count({ where: { createdAt: { gt: since }, consumedAt: { not: null } } }),
+      this.prisma.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM otp_challenges WHERE created_at > ${since} AND attempts >= max_attempts AND consumed_at IS NULL`.then((r) => r[0]?.n ?? 0),
+      this.prisma.otpChallenge.count({ where: { createdAt: { gt: since }, consumedAt: null, expiresAt: { lt: new Date() } } }),
+    ]);
+    return { values, ranges: OTP_SETTINGS, last24h: { sent, verified, locked, expired, successRate: sent ? Math.round((verified / sent) * 100) : null } };
+  }
+
+  async setOtp(values: Record<string, unknown>, admin: AuthAdmin) {
+    const keys = Object.keys(values);
+    const allowed = new Set([...Object.keys(OTP_SETTINGS), 'otp.smsDomain']);
+    const unknown = keys.filter((k) => !allowed.has(k));
+    if (unknown.length) throw new AppError(ErrorCode.VALIDATION, `Unknown: ${unknown.join(', ')}`);
+    const problems = keys.map((k) => [k, otpSettingProblem(k, values[k])] as const).filter(([, p]) => p);
+    if (problems.length) throw new AppError(ErrorCode.VALIDATION, problems.map(([k, p]) => `${k} ${p}`).join('; '), { fields: problems.map(([k]) => k) });
+    const before = (await this.otp()).values;
+    const combined = otpCombinationProblem({ ...before, ...values });
+    if (combined) throw new AppError(ErrorCode.VALIDATION, combined, { fields: ['otp.ttlSeconds', 'otp.resendCooldownSeconds'] });
+    for (const k of keys) await this.settings.set(k, values[k] as Prisma.InputJsonValue, admin.id);
+    await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'settings.otp', entityType: 'system_setting', entityId: 'otp', before, after: values });
+    return this.otp();
   }
 
   // ───────────── team: admins, roles and permissions ─────────────
@@ -668,6 +737,17 @@ export class AdminController {
   @ApiBearerAuth() @RequirePermissions('settings.manage') @Get('settings')
   settings() {
     return this.admin.listSettings();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('settings.manage') @Get('otp')
+  otp() {
+    return this.admin.otp();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('settings.manage') @Put('otp')
+  setOtp(@Body() body: { values: Record<string, unknown> }, @CurrentAdmin() a: AuthAdmin) {
+    if (!body || typeof body.values !== 'object' || body.values === null || Array.isArray(body.values)) throw new AppError(ErrorCode.VALIDATION, 'values must be an object');
+    return this.admin.setOtp(body.values, a);
   }
 
   @ApiBearerAuth() @RequirePermissions('settings.manage') @Put('settings/:key') @HttpCode(204)

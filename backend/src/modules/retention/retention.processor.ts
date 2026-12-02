@@ -2,7 +2,7 @@ import { SubStatus, sweepStatus } from '../../domain/subscription-admin';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { PrismaService } from '../../common/infra';
+import { PrismaService, SettingsService } from '../../common/infra';
 import { NotificationsService } from '../notifications/notifications.module';
 import { StorageService } from '../media/storage.service';
 import { StorePricesService } from '../subscriptions/store-prices.service';
@@ -30,6 +30,7 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     private readonly storage: StorageService,
     private readonly storePrices: StorePricesService,
     @InjectQueue(RETENTION_QUEUE) private readonly queue: Queue,
+    private readonly settings: SettingsService,
   ) {
     super();
   }
@@ -100,6 +101,32 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
       select: { id: true, clientId: true },
     });
     for (const r of remind) await this.notifications.push(r.clientId, 'push.review_reminder', { consultationId: r.id }).catch((e: unknown) => this.log.warn(`push failed: ${String(e)}`));
+    // Session reminders, 24 h and 1 h before, to both sides; each one once (consultation_reminders).
+    let reminders = 0;
+    if (await this.settings.get('consultations.reminders', true)) {
+      for (const [kind, hours] of [['24h', 24], ['1h', 1]] as const) {
+        const due = await this.prisma.consultation.findMany({
+          where: {
+            status: { in: ['PAID', 'CONFIRMED'] },
+            scheduledAt: { gt: new Date(), lte: new Date(Date.now() + hours * 3_600_000) },
+            reminders: { none: { kind } },
+            // a session booked less than the lead time ahead gets only the closer reminder
+            ...(kind === '24h' ? { createdAt: { lt: new Date(Date.now() - 3_600_000) } } : {}),
+          },
+          select: { id: true, clientId: true, counselorId: true, scheduledAt: true },
+          take: 500,
+        });
+        for (const c of due) {
+          // record first: a crash after this can only skip a reminder, never send it twice
+          const claimed = await this.prisma.consultationReminder.createMany({ data: [{ consultationId: c.id, kind }], skipDuplicates: true });
+          if (!claimed.count) continue;
+          for (const to of [c.clientId, c.counselorId]) {
+            await this.notifications.push(to, `push.consultation_reminder_${kind}`, { consultationId: c.id }).catch((e: unknown) => this.log.warn(`push failed: ${String(e)}`));
+          }
+          reminders++;
+        }
+      }
+    }
     const expired = await this.prisma.consultation.updateMany({ where: { status: 'AWAITING_PAYMENT', expiresAt: { lt: new Date() } }, data: { status: 'EXPIRED' } });
     // Integrity cases whose response window passed go to review.
     const toReview = await this.prisma.counselorIntegrityCase.updateMany({ where: { status: 'AWAITING_RESPONSE', responseDueAt: { lt: new Date() } }, data: { status: 'UNDER_REVIEW' } });
@@ -113,7 +140,7 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
       await this.notifications.notify(r.counselorId, 'WITHDRAWAL_UPDATE', 'push.earning_available', {}).catch((e: unknown) => this.log.warn(`notify failed: ${String(e)}`));
     }
     const counts = rows.reduce<Record<string, number>>((a, r) => ((a[r.action] = (a[r.action] ?? 0) + 1), a), {});
-    this.log.log(`sweep: ${JSON.stringify(counts)} bookingsExpired=${expired.count} incognitoReset=${reset} mediaRemoved=${removed} casesToReview=${toReview.count} earningsReleased=${released.length} suspensionsLifted=${lifted} escrowAutoReleased=${autoReleased} reviewReminders=${remind.length} selfiesPurged=${selfies}`);
+    this.log.log(`sweep: ${JSON.stringify(counts)} bookingsExpired=${expired.count} incognitoReset=${reset} mediaRemoved=${removed} casesToReview=${toReview.count} earningsReleased=${released.length} suspensionsLifted=${lifted} escrowAutoReleased=${autoReleased} reviewReminders=${remind.length} selfiesPurged=${selfies} sessionReminders=${reminders}`);
     return { ...counts, bookingsExpired: expired.count, incognitoReset: reset };
   }
 }

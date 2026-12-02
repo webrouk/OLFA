@@ -2751,5 +2751,42 @@
         "type": "int"
       }
     }
-  }
+  },
+  "cancelReply": "Cancel reply",
+  "quoteDeleted": "Deleted message",
+  "photo": "Photo",
+  "messageInfo": "Message info",
+  "msgSentAt": "Sent",
+  "msgDeliveredAt": "Delivered",
+  "msgReadAt": "Read",
+  "seen": "Seen",
+  "seenAt": "Seen {time}",
+  "notYet": "Not yet",
+  "readReceiptsNote": "The read time shows only when you both keep read receipts on (Privacy).",
+  "secureChatTitle": "Your chat is safe",
+  "secureChatBody": "Talk with peace of mind: messages are sent encrypted, your phone number stays hidden, and you can report or block at any time.",
+  "secureEncrypted": "Sent encrypted",
+  "securePhoneHidden": "Number hidden",
+  "secureNoScreenshots": "No screenshots",
+  "recordingHidden": "The chat is hidden while the screen is recorded or mirrored",
+  "screenshotNote": "Chats are private — please don't share screenshots of them",
+  "@seenAt": {
+    "description": "Chat: under my newest read message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statTitle": "My activity",
+  "statResets": "Renews daily",
+  "statLikesLeft": "Likes today",
+  "statStartersLeft": "Chat starters",
+  "statComplimentsLeft": "Compliments this month",
+  "statBoosts": "Boosts",
+  "statBoostLive": "Live",
+  "statViews24h": "Views in 24 h",
+  "statLikesReceived": "Likes for me",
+  "statMatches": "Matches",
+  "statShown24h": "Shown in Explore"
 }
