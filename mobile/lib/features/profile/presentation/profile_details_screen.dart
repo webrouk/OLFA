@@ -23,6 +23,7 @@ import '../../matching/presentation/match_dialog.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
 import '../../../shared/components/reference_pickers.dart';
 import '../../../shared/components/verification_ticks.dart';
+import '../../../shared/components/profile_card.dart';
 
 /// 13 — Profile details with a paginated, lazily loaded photo gallery.
 ///
@@ -314,6 +315,12 @@ class _DetailsState extends ConsumerState<_Details> {
                         // The card-size photo (already cached from Discovery) shows until the full one loads.
                         itemBuilder: (_, i) => OlfaImage(url: photos.isEmpty ? null : photos[i].fullUrl, placeholderUrl: photos.isEmpty ? null : photos[i].cardUrl),
                       ),
+                      // the first part reads like the Explore card: name, age, faith… on the photo
+                      Semantics(
+                        container: true,
+                        label: nameAge(context, p.name, p.age),
+                        child: ProfileIdentityOverlay(profile: p, bottomInset: photos.length > 1 ? 34 : 18),
+                      ),
                       // tap the sides to move between photos (like swiping)
                       if (photos.length > 1)
                         Row(children: [
@@ -351,7 +358,7 @@ class _DetailsState extends ConsumerState<_Details> {
                           ),
                         ),
                         PositionedDirectional(
-                          bottom: 26,
+                          top: top + 60,
                           end: 16,
                           child: Semantics(
                             label: l.photoOf(_page + 1, photos.length),
@@ -373,12 +380,6 @@ class _DetailsState extends ConsumerState<_Details> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Flexible(child: Text(nameAge(context, p.name, p.age), style: t.h1)),
-                      const SizedBox(width: 8),
-                      VerificationMark(profile: p, size: 22),
-                    ]),
-                    const SizedBox(height: 4),
                     Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       if (p.showLocation)
                         Row(mainAxisSize: MainAxisSize.min, children: [

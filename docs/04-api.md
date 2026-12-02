@@ -361,3 +361,8 @@ Credentials are revoked on account deletion, admin restriction and integrity ban
 - `GET/PUT /admin/otp` (settings.manage): OTP settings with safe ranges and last-24 h stats; `PUT` body `{ values: { "otp.ttlSeconds": 300, … } }`. Out-of-range values are refused, also through `PUT /admin/settings/:key`.
 - `GET /admin/users` adds `country`, `countryGroup` (ar|en|fr), `gender`; `GET /admin/users/:id` adds region, languages, nationality, height/weight, completeness, `occupationCategory` and `activity`.
 
+### v0.34
+- `GET /v1/discovery` for an account awaiting review (`PENDING_VERIFICATION` / `REJECTED`): allowed (browse-only) but **every filter is ignored** — only `limit` is kept. Likes, passes, compliments and profile pages still answer `ACCOUNT_NOT_ACTIVE` until approval.
+- Discovery never returns an account that the team has not verified (status `ACTIVE` + `PROFILE_REVIEW` + approved photos).
+- Plan feature `commission_percent` (FREE and PRO_* plans, 0–30; DB trigger P0077): `PUT /admin/plans/:code/entitlements {values:{commission_percent}}`. `GET /v1/subscriptions/plans` returns it for counselor plans; `GET /v1/wallet` `commissionPercent` is the counselor's current plan value. The consultation fee is fixed when it is paid (`olfa_counselor_commission`).
+

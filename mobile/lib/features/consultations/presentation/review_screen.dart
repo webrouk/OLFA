@@ -33,6 +33,38 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
   bool? _happened; // "did the consultation take place?" — first question
   bool _busy = false, _submitted = false;
 
+  /// The questionnaire as short steps: 0 did it happen · 1 ratings ·
+  /// 2 next steps · 3 safety and a comment. Answers are kept when going back.
+  int _step = 0;
+  static const _steps = 4;
+
+  bool _stepComplete(int i) => switch (i) {
+        0 => _happened == true,
+        1 => _a.rating > 0 && _a.quality > 0 && _a.commitment > 0 && _a.effectiveness > 0 && _a.outcome > 0,
+        2 => _a.nextSession != null && _a.nextChannel != null,
+        _ => _a.complete,
+      };
+
+  void _next() {
+    if (_happened == false) {
+      _report();
+      return;
+    }
+    if (!_stepComplete(_step)) {
+      setState(() => _submitted = true);
+      showToast(context, AppLocalizations.of(context).answerAllQuestions);
+      return;
+    }
+    if (_step == _steps - 1) {
+      _submit();
+      return;
+    }
+    setState(() {
+      _submitted = false;
+      _step++;
+    });
+  }
+
   @override
   void dispose() {
     _comment.dispose();
@@ -99,7 +131,7 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: missing ? OlfaColors.primary : null)),
           const SizedBox(height: 4),
-          Row(children: [
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
             for (var i = 1; i <= 5; i++)
               Semantics(
                 button: true,
@@ -109,6 +141,14 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
                   onTap: () => on(i),
                   radius: 24,
                   child: Padding(padding: const EdgeInsets.all(4), child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: 34, color: OlfaColors.primary)),
+                ),
+              ),
+            if (value > 0)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 6),
+                child: Text(
+                  switch (value) { 1 => l.rateWord1, 2 => l.rateWord2, 3 => l.rateWord3, 4 => l.rateWord4, _ => l.rateWord5 },
+                  style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600),
                 ),
               ),
           ]),
@@ -131,15 +171,50 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
 
     String yn(YesNoUnsure v) => switch (v) { YesNoUnsure.no => l.answerNo, YesNoUnsure.yes => l.answerYes, YesNoUnsure.unsure => l.answerUnsure };
 
+    final titles = [l.qSessionHappened, l.reviewSessionQuality, l.reviewNextSteps, l.reviewSafety];
+    final last = _step == _steps - 1;
     return PopScope(
-      canPop: true,
+      // back goes to the previous question first
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) setState(() => _step--);
+      },
       child: FormPage(
         title: l.reviewTitle,
-        action: PrimaryButton(label: _happened == false ? l.reportNotHappened : l.submitReview, loading: _busy, onPressed: _busy ? null : _submit),
+        action: PrimaryButton(
+          label: _happened == false ? l.reportNotHappened : (last ? l.submitReview : l.continueLabel),
+          icon: _happened == false || last ? null : Icons.arrow_forward_rounded,
+          loading: _busy,
+          onPressed: _busy ? null : _next,
+        ),
         children: [
-          PageHeading(widget.counselorName == null ? l.reviewHeading : l.reviewHeadingNamed(widget.counselorName!), body: l.reviewIntro),
-          InfoBanner(text: l.escrowReviewNote, icon: Icons.account_balance_wallet_outlined, accent: true),
-          SectionLabel(l.qSessionHappened, top: 18),
+          if (_step == 0) ...[
+            PageHeading(widget.counselorName == null ? l.reviewHeading : l.reviewHeadingNamed(widget.counselorName!), body: l.reviewIntro),
+            InfoBanner(text: l.escrowReviewNote, icon: Icons.account_balance_wallet_outlined, accent: true),
+          ],
+          // progress: step n of 4 and its title
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 6),
+            child: Semantics(
+              label: l.reviewStepOf(_step + 1, _steps),
+              child: Row(children: [
+                for (var k = 0; k < _steps; k++)
+                  Expanded(
+                    child: Container(
+                      height: 4,
+                      margin: const EdgeInsetsDirectional.only(end: 4),
+                      decoration: BoxDecoration(color: k <= _step ? OlfaColors.primary : OlfaColors.gray, borderRadius: OlfaRadius.all(2)),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+          Row(children: [
+            Expanded(child: Text(titles[_step], style: t.h3)),
+            ExcludeSemantics(child: Text('${_step + 1}/$_steps', textDirection: TextDirection.ltr, style: t.caption)),
+          ]),
+          const SizedBox(height: 12),
+          if (_step == 0) ...[
           ChoiceWrap<bool>(
             options: const [true, false],
             label: (v) => v ? l.sessionHappenedYes : l.sessionHappenedNo,
@@ -159,7 +234,8 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
             ),
             InfoBanner(text: l.notHappenedNote, icon: Icons.shield_outlined),
           ],
-          if (_happened == true) ...[
+          ],
+          if (_step == 1) ...[
           OlfaCard(
             padding: const EdgeInsets.all(14),
             color: OlfaColors.primaryTint(),
@@ -170,13 +246,13 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
               Expanded(child: Text(l.reviewConfidential, style: t.bodySmall)),
             ]),
           ),
-          SectionLabel(l.reviewSessionQuality),
           stars(l.qOverall, _a.rating, (v) => setState(() => _a = _a.copyWith(rating: v))),
           stars(l.qQuality, _a.quality, (v) => setState(() => _a = _a.copyWith(quality: v))),
           stars(l.qCommitment, _a.commitment, (v) => setState(() => _a = _a.copyWith(commitment: v))),
           stars(l.qEffectiveness, _a.effectiveness, (v) => setState(() => _a = _a.copyWith(effectiveness: v))),
           stars(l.qOutcome, _a.outcome, (v) => setState(() => _a = _a.copyWith(outcome: v))),
-          SectionLabel(l.reviewNextSteps),
+          ],
+          if (_step == 2) ...[
           choice<NextSession>(
             l.qNextSession,
             NextSession.values,
@@ -197,13 +273,22 @@ class _ConsultationReviewScreenState extends ConsumerState<ConsultationReviewScr
             _a.nextChannel,
             (v) => setState(() => _a = _a.copyWith(nextChannel: v)),
           ),
-          SectionLabel(l.reviewSafety),
+          ],
+          if (_step == 3) ...[
           choice<YesNoUnsure>(l.qContactShared, YesNoUnsure.values, yn, _a.contactShared, (v) => setState(() => _a = _a.copyWith(contactShared: v)), hint: l.qContactSharedHint),
           choice<YesNoUnsure>(l.qOffPlatformPayment, YesNoUnsure.values, yn, _a.offPlatformPayment, (v) => setState(() => _a = _a.copyWith(offPlatformPayment: v))),
           choice<YesNoUnsure>(l.qExternalChannel, YesNoUnsure.values, yn, _a.externalChannel, (v) => setState(() => _a = _a.copyWith(externalChannel: v)), hint: l.qExternalChannelHint),
           OlfaTextField(label: l.reviewComment, hint: l.reviewCommentHint, controller: _comment, maxLines: 3, maxLength: 1000),
           InfoBanner(text: l.reviewWhyOlfa, icon: Icons.shield_outlined),
           ],
+          if (_step > 0)
+            Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _step--),
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: Text(l.reviewPrevious),
+              ),
+            ),
           const SizedBox(height: 8),
         ],
       ),

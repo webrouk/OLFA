@@ -35,6 +35,7 @@ import {
 } from './consultations.dto';
 import { computeSlots, isValidTimeZoneName, SlotInput } from '../../domain/schedule';
 import { PAYMENT_GATEWAY, PaymentGateway, StripeGateway, TestGateway } from './payment.gateway';
+import { counselorCommission } from '../wallet/commission';
 
 const OPEN: ConsultationStatus[] = ['AWAITING_PAYMENT', 'PAID', 'CONFIRMED'];
 const PAGE = 20;
@@ -639,7 +640,8 @@ export class ConsultationsService {
     }
     const k = await this.prisma.consultation.findUnique({ where: { id: pay.consultationId }, select: { id: true, status: true, counselorId: true, clientId: true, priceMinor: true } });
     if (!k) return;
-    const feePct = await this.settings.get('consultations.platformFeePercent', 15);
+    // the counselor's plan decides the share (same SQL function the PAID trigger uses)
+    const feePct = await counselorCommission(this.prisma, k.counselorId);
     const { platformMinor: fee, counselorMinor: net } = splitFee(amountMinor, feePct);
     await this.prisma.$transaction(async (tx) => {
       const upd = await tx.payment.updateMany({ where: { id: pay.id, status: 'PENDING' }, data: { status: 'SUCCEEDED' } });

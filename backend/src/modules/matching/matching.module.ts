@@ -331,10 +331,14 @@ export class MatchesService {
 export class MatchingController {
   constructor(private readonly matching: MatchingService, private readonly likes: LikesService, private readonly matches: MatchesService) {}
 
-  /** New accounts can browse (read-only) while their profile is reviewed; liking and opening profiles wait for approval. */
+  /**
+   * New accounts can browse (read-only) while their profile is reviewed; liking, filters and
+   * opening profiles wait for approval — a pending account's filters are ignored here, so the
+   * feed is the plain default one (they are not shown to anyone either: olfa_candidate_ok).
+   */
   @AllowPending() @RateLimit(120, 3600) @Get('discovery')
   discover(@CurrentUser() u: AuthUser, @Query() q: DiscoveryQuery) {
-    return this.matching.discover(u.id, q);
+    return this.matching.discover(u.id, u.status === 'ACTIVE' || u.status === 'RESTRICTED' ? q : browseOnly(q));
   }
 
   @RateLimit(300, 3600) @Post('likes') @HttpCode(200)
@@ -385,3 +389,10 @@ export class MatchingController {
 
 @Module({ controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
 export class MatchingModule {}
+
+/** Pending accounts browse the default feed: only paging survives, every filter is dropped. */
+export function browseOnly(q: DiscoveryQuery): DiscoveryQuery {
+  const keep: Record<string, unknown> = {};
+  for (const k of ['cursor', 'limit'] as const) if ((q as Record<string, unknown>)[k] !== undefined) keep[k] = (q as Record<string, unknown>)[k];
+  return keep as DiscoveryQuery;
+}

@@ -419,6 +419,7 @@ class PlanInfo {
     this.directoryBoost = 0,
     this.featuredBadge = false,
     this.profileInsights = false,
+    this.commissionPercent,
     this.durationDays = 30,
     this.referencePriceMinor,
     this.currency,
@@ -476,6 +477,7 @@ class PlanInfo {
         directoryBoost: directoryBoost,
         featuredBadge: featuredBadge,
         profileInsights: profileInsights,
+        commissionPercent: commissionPercent,
         durationDays: durationDays,
         referencePriceMinor: referencePriceMinor,
         currency: currency,
@@ -489,6 +491,10 @@ class PlanInfo {
   final int directoryBoost;
   final bool featuredBadge;
   final bool profileInsights;
+
+  /// Counselor plans: the platform's share of each paid consultation (%),
+  /// lower on higher plans (Free 15 · Plus 12 · Premium 10 by default). null on member plans.
+  final int? commissionPercent;
   final int dailyLikes;
   final int dailyMessages;
   final int dailyUndos;

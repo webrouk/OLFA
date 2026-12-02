@@ -13,6 +13,7 @@ import 'labels.dart';
 import '../reference/reference_data.dart';
 import 'reference_pickers.dart';
 import 'verification_ticks.dart';
+import 'country_flag.dart';
 
 /// Discovery card, photo first: the main photo (card-size variant, never the
 /// original) fills the whole card; name, age, verification, place and glass
@@ -183,9 +184,9 @@ class _ProfileCardState extends State<ProfileCard> {
                             // nationality · religion · marital status, as glass capsules (like the bottom bar)
                             children: [
                               if (nationalityByIso(p.nationality) case final n?)
-                                _GlassTag(n.label(langOf(context), female: p.gender == Gender.female), flag: countryOrNull(n.iso)?.flag),
-                              if (p.religion != null && religionLabel(context, p.religion).isNotEmpty) _GlassTag(religionLabel(context, p.religion)),
-                              _GlassTag(l.maritalLabel(p.maritalStatus)),
+                                GlassTag(n.label(langOf(context), female: p.gender == Gender.female), flag: countryOrNull(n.iso)?.flag),
+                              if (p.religion != null && religionLabel(context, p.religion).isNotEmpty) GlassTag(religionLabel(context, p.religion)),
+                              GlassTag(l.maritalLabel(p.maritalStatus)),
                             ],
                           ),
                         ),
@@ -201,6 +202,81 @@ class _ProfileCardState extends State<ProfileCard> {
         ),
       ),
     );
+  }
+}
+
+/// The first part of a profile — the same as on the Explore card: the photo
+/// fades to dark at the bottom (the one allowed scrim), with name and age, the
+/// verification mark, city · occupation, and nationality / religion / marital
+/// status as glass capsules. Used on the full profile so both read alike.
+class ProfileIdentityOverlay extends StatelessWidget {
+  const ProfileIdentityOverlay({super.key, required this.profile, this.bottomInset = 18});
+  final UserProfile profile;
+
+  /// Room left under the text (photo dots / counter sit below it).
+  final double bottomInset;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final t = context.type;
+    final l = AppLocalizations.of(context);
+    final soft = OlfaColors.white.withValues(alpha: 0.86);
+    return Stack(fit: StackFit.expand, children: [
+      const Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 260,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x001A1A1A), Color(0x8C1A1A1A), Color(0xE61A1A1A)],
+                stops: [0, 0.45, 1],
+              ),
+            ),
+          ),
+        ),
+      ),
+      PositionedDirectional(
+        start: 18,
+        end: 18,
+        bottom: bottomInset,
+        child: IgnorePointer(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Flexible(child: Text('${p.name}  ${p.age}', style: t.h1.copyWith(color: OlfaColors.white, fontSize: 28, height: 1.15), maxLines: 2)),
+              const SizedBox(width: 8),
+              if (p.verificationLevel != VerificationLevel.none)
+                DecoratedBox(
+                  decoration: const BoxDecoration(color: OlfaColors.white, shape: BoxShape.circle),
+                  child: Padding(padding: const EdgeInsets.all(1.5), child: VerificationMark(profile: p, size: 20)),
+                ),
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(Icons.work_outline_rounded, size: 15, color: soft),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  [if (p.showLocation && p.city.isNotEmpty) p.city, occupationLabel(context, p.occupation)].join(' · '),
+                  style: t.bodySmall.copyWith(color: soft),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              if (nationalityByIso(p.nationality) case final n?) GlassTag(n.label(langOf(context), female: p.gender == Gender.female), flag: countryOrNull(n.iso)?.flag),
+              if (p.religion != null && religionLabel(context, p.religion).isNotEmpty) GlassTag(religionLabel(context, p.religion)),
+              GlassTag(l.maritalLabel(p.maritalStatus)),
+            ]),
+          ]),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -256,8 +332,8 @@ class _UnderReviewCover extends StatelessWidget {
 
 /// A capsule of frosted glass, the same treatment as the floating bottom bar:
 /// blurred photo behind, #1A1A1A at 70 %, a faint white rim, white text.
-class _GlassTag extends StatelessWidget {
-  const _GlassTag(this.label, {this.flag});
+class GlassTag extends StatelessWidget {
+  const GlassTag(this.label, {this.flag});
   final String label;
 
   /// Country flag (emoji) shown before the text, e.g. for the nationality.
@@ -281,7 +357,7 @@ class _GlassTag extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (flag != null) ...[
                 // the flag is decoration: the nationality text says it
-                ExcludeSemantics(child: Text(flag!, style: const TextStyle(fontSize: 15, height: 1.1))),
+                CountryFlag.fromEmoji(flag!, width: 18),
                 const SizedBox(width: 6),
               ],
               Text(label, style: context.type.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),

@@ -17,6 +17,7 @@ import '../../../shared/utils/payout_validation.dart';
 import '../../consultations/presentation/consult_labels.dart';
 import '../application/wallet_providers.dart';
 import '../data/wallet_repository_impl.dart';
+import '../../../shared/components/country_flag.dart';
 
 String _date(BuildContext c, DateTime d) => DateFormat.yMMMd(langOf(c)).format(d);
 
@@ -571,7 +572,7 @@ class _AddPayoutSheetState extends ConsumerState<_AddPayoutSheet> {
                 value: _country,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: l.country),
-                items: [for (final c in kCountries) DropdownMenuItem(value: c.iso, child: Text('${c.flag} ${c.label(langOf(context))}', overflow: TextOverflow.ellipsis))],
+                items: [for (final c in kCountries) DropdownMenuItem(value: c.iso, child: Row(children: [CountryFlag(c.iso, width: 22), const SizedBox(width: 8), Expanded(child: Text(c.label(langOf(context)), overflow: TextOverflow.ellipsis))]))],
                 onChanged: (v) => setState(() => _country = v ?? _country),
               ),
             ),

@@ -143,7 +143,8 @@ SELECT p.id, v.k, v.val::jsonb FROM subscription_plans p
 JOIN (VALUES
   ('FREE','directory_boost','0'), ('FREE','featured_badge','false'), ('FREE','profile_insights','false'),
   ('PRO_PLUS','directory_boost','1'), ('PRO_PLUS','featured_badge','false'), ('PRO_PLUS','profile_insights','true'),
-  ('PRO_PREMIUM','directory_boost','2'), ('PRO_PREMIUM','featured_badge','true'), ('PRO_PREMIUM','profile_insights','true')
+  ('PRO_PREMIUM','directory_boost','2'), ('PRO_PREMIUM','featured_badge','true'), ('PRO_PREMIUM','profile_insights','true'),
+  ('FREE','commission_percent','15'), ('PRO_PLUS','commission_percent','12'), ('PRO_PREMIUM','commission_percent','10')
 ) v(code, k, val) ON v.code = p.code::text
 ON CONFLICT (plan_id, feature_key) DO NOTHING;
 

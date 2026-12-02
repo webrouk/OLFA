@@ -93,8 +93,9 @@ const FEATURE_KEYS: Record<string, 'number' | 'boolean'> = {
   directory_boost: 'number',
   featured_badge: 'boolean',
   profile_insights: 'boolean',
+  commission_percent: 'number', // platform share of each paid consultation, 0–30 (DB trigger too)
 };
-const PRO_KEYS = new Set(['directory_boost', 'featured_badge', 'profile_insights']);
+const PRO_KEYS = new Set(['directory_boost', 'featured_badge', 'profile_insights', 'commission_percent']);
 
 class AdUnitsDto {
   @ApiProperty({ description: 'AdMob native ad unit id for Android, or empty' }) @IsString() @Length(0, 60) android!: string;
@@ -391,6 +392,8 @@ export class AdminService {
       if (pro && !PRO_KEYS.has(k) && k !== 'show_ads') throw new AppError(ErrorCode.VALIDATION, 'Member features belong to member plans', { field: k });
     }
     if (dto.values.directory_boost !== undefined && ((dto.values.directory_boost as number) > 2 || (code === 'FREE' && dto.values.directory_boost !== 0))) throw new AppError(ErrorCode.VALIDATION, 'Boost is 0–2, and 0 on the free plan', { field: 'directory_boost' });
+    const cp = dto.values.commission_percent;
+    if (cp !== undefined && (typeof cp !== 'number' || !Number.isInteger(cp) || cp < 0 || cp > 30)) throw new AppError(ErrorCode.VALIDATION, 'Commission is a whole percent 0–30', { field: 'commission_percent' });
     const iv = dto.values.boost_interval_hours;
     if (iv !== undefined && (typeof iv !== 'number' || !Number.isInteger(iv) || iv < 0 || iv > 720)) throw new AppError(ErrorCode.VALIDATION, 'Boost interval is 0 (none) to 720 hours', { field: 'boost_interval_hours' });
     for (const [k, v] of Object.entries(dto.values)) {

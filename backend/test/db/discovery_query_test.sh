@@ -60,17 +60,17 @@ ordered(){ # names in query order, viewer at lat/lng
 
 echo "discovery candidate query"
 got=$(run NULL)
-check "only eligible, not-yet-seen, mutually-in-range women are returned" "$got" "ok other_country pass_expired pending "
+check "only eligible, not-yet-seen, mutually-in-range women are returned" "$got" "ok other_country pass_expired "
 got=$(run "'{AE}'")
-check "country filter" "$got" "ok pass_expired pending "
+check "country filter" "$got" "ok pass_expired "
 for name in man too_young she_wants_younger suspended one_photo blocked_me liked passed shown_recently deleted leaving; do
   echo "$got" | grep -qw "$name" && { echo "  ✗ excluded: $name"; fail=$((fail+1)); } || { pass=$((pass+1)); }
 done
-echo "  ✓ 11 exclusion rules hold (gender, age both ways, status, photos, block, like, pass, cooldown, soft delete, pending deletion)"
-echo "$got" | grep -qw pending && { echo "  ✓ new account awaiting review is listed (shown without photos/bio by the API)"; pass=$((pass+1)); } || { echo "  ✗ pending account missing"; fail=$((fail+1)); }
+echo "  ✓ 11 exclusion rules hold (gender, age both ways, status incl. awaiting review, photos, block, like, pass, cooldown, soft delete, pending deletion)"
+echo "$got" | grep -qw pending && { echo "  ✗ an account awaiting review must stay hidden until verified"; fail=$((fail+1)); } || { echo "  ✓ new account awaiting review is hidden until the team verifies it"; pass=$((pass+1)); }
 # nearest first: viewer in Dubai; 'ok' in Abu Dhabi (~123 km), 'pass_expired' in Dubai (~1 km), 'other_country' unknown location
 $PSQL -d "$DB" -c "UPDATE user_profiles SET latitude=24.45, longitude=54.38 WHERE display_name='ok'; UPDATE user_profiles SET latitude=25.21, longitude=55.27 WHERE display_name='pass_expired'" >/dev/null
-check "nearest candidates come first; unknown location last" "$(ordered 25.20 55.27)" "pass_expired ok pending other_country "
+check "nearest candidates come first; unknown location last" "$(ordered 25.20 55.27)" "pass_expired ok other_country "
 check "distance is computed in SQL (km)" "$($PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('10000000-0000-0000-0000-000000000000','MALE','1992-11-15','2002-11-14','1994-05-01',NULL,2,24,50,25.20,55.27,'{}')" | awk -F'|' '$2=="ok"{printf "%d", $19}')" "122"
 
 echo "privacy, freeze, compliments"
@@ -80,17 +80,17 @@ PE=20000000-0000-0000-0000-000000000011
 OC=20000000-0000-0000-0000-000000000013
 base(){ run NULL | tr -s ' '; }
 $PSQL -d "$DB" -c "INSERT INTO user_privacy_settings (user_id, discoverable) VALUES ('$OK', false)" >/dev/null
-check "hidden profile (discoverable=false) leaves discovery" "$(base)" "other_country pass_expired pending "
+check "hidden profile (discoverable=false) leaves discovery" "$(base)" "other_country pass_expired "
 $PSQL -d "$DB" -c "UPDATE user_privacy_settings SET discoverable = true, incognito = true WHERE user_id = '$OK'" >/dev/null
-check "incognito: hidden from people she didn't like" "$(base)" "other_country pass_expired pending "
+check "incognito: hidden from people she didn't like" "$(base)" "other_country pass_expired "
 $PSQL -d "$DB" -c "INSERT INTO likes (from_user_id, to_user_id) VALUES ('$OK', '$V')" >/dev/null
-check "incognito: visible to someone she liked" "$(base)" "ok other_country pass_expired pending "
+check "incognito: visible to someone she liked" "$(base)" "ok other_country pass_expired "
 $PSQL -d "$DB" -c "UPDATE users SET frozen_at = now() WHERE id = '$PE'" >/dev/null
-check "frozen account leaves discovery" "$(base)" "ok other_country pending "
+check "frozen account leaves discovery" "$(base)" "ok other_country "
 got=$($PSQL -d "$DB" -c "SELECT 1 FROM olfa_like('$V','$PE',date_trunc('day',now()),date_trunc('day',now())+interval '1 day',10)" 2>&1 | grep -o 'OLL02\|not eligible' | head -1)
 check "cannot like a frozen account" "$got" "not eligible"
 $PSQL -d "$DB" -c "UPDATE users SET frozen_at = NULL WHERE id = '$PE'" >/dev/null
-check "unfreeze restores visibility (data kept)" "$(base)" "ok other_country pass_expired pending "
+check "unfreeze restores visibility (data kept)" "$(base)" "ok other_country pass_expired "
 check "incognito resets when the plan lacks it (Free user)" "$($PSQL -d "$DB" -c "SELECT olfa_reset_lapsed_privacy()")" "1"
 check "olfa_has_feature: Free has no incognito" "$($PSQL -d "$DB" -c "SELECT olfa_has_feature('$V','incognito')")" "f"
 $PSQL -d "$DB" -c "INSERT INTO user_subscriptions (user_id, plan_id, provider, status, starts_at, expires_at) SELECT '$V', id, 'APPLE', 'ACTIVE', now(), now() + interval '30 days' FROM subscription_plans WHERE code='PREMIUM'" >/dev/null 2>&1

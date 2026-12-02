@@ -37,7 +37,11 @@ check "boost values" "$(q "SELECT string_agg(p.code::text||'='||value::text, ','
 echo "audience guard"
 expect_error "a member can't hold a counselor plan" "P0076" "INSERT INTO user_subscriptions (user_id, plan_id, provider, status, starts_at, expires_at) VALUES ('$M','$(plan PRO_PLUS)','APPLE','ACTIVE',now(),now()+interval '30 days')"
 expect_error "a counselor can't hold a member plan" "P0076" "INSERT INTO user_subscriptions (user_id, plan_id, provider, status, starts_at, expires_at) VALUES ('$K','$(plan PLUS)','APPLE','ACTIVE',now(),now()+interval '30 days')"
+check "commission on Free is 15%" "$(q "SELECT olfa_counselor_commission('$K')")" "15"
 q "INSERT INTO user_subscriptions (user_id, plan_id, provider, status, starts_at, expires_at, original_transaction_id) VALUES ('$K','$(plan PRO_PREMIUM)','APPLE','ACTIVE',now(),now()+interval '30 days','t1')" >/dev/null && ok "a counselor can hold a counselor plan" || bad "counselor plan insert"
+check "commission on Premium is 10%" "$(q "SELECT olfa_counselor_commission('$K')")" "10"
+expect_error "commission above 30% is refused" "P0077" "UPDATE feature_entitlements SET value='45' WHERE feature_key='commission_percent' AND plan_id='$(plan PRO_PLUS)'"
+expect_error "a member plan can't carry a commission" "P0077" "INSERT INTO feature_entitlements (plan_id, feature_key, value) VALUES ('$(plan PLUS)','commission_percent','12')"
 expect_error "switching it to a member plan is refused" "P0076" "UPDATE user_subscriptions SET plan_id='$(plan PREMIUM)' WHERE original_transaction_id='t1'"
 
 echo "feature guard"

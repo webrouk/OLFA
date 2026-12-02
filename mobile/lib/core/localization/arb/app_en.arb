@@ -2820,5 +2820,96 @@
         "type": "String"
       }
     }
+  },
+  "ruleFaceTitle": "Your face, clearly",
+  "ruleFaceBody": "Good light, your whole face straight on — no sunglasses or mask.",
+  "ruleAloneTitle": "Only you",
+  "ruleAloneBody": "One person in the photo — the same as in your profile photos.",
+  "ruleGestureTitle": "The gesture, right now",
+  "ruleGestureBody": "Make the hand sign we ask for and take the photo live with the front camera.",
+  "selfieReviewedByTeam": "Our team reviews the photo by hand; your account is shown to members only once approved.",
+  "vsStepProfile": "Profile sent",
+  "vsStepSelfie": "Verification selfie sent",
+  "vsStepReview": "Reviewed by the OLFA team",
+  "vsStepVisible": "Your account is shown to members",
+  "vsNow": "Now",
+  "vsPendingTitle": "Your account is under review",
+  "vsPendingBody": "We’re checking your photo and details so every account is real. You’ll be notified once approved — then you can like and connect.",
+  "vsSelfieTitle": "One step left",
+  "vsSelfieBody": "Take your verification selfie so our team can review your account.",
+  "vsRejectedTitle": "We need a small fix",
+  "vsRejectedBody": "We couldn’t approve it yet. See why, fix it, and we’ll review again.",
+  "vsBrowseNote": "You can browse Explore now; filters, likes and messages unlock once verified.",
+  "vsTakeSelfie": "Take the selfie",
+  "vsFix": "See why and fix",
+  "vsGotIt": "Got it",
+  "vsDetails": "Verification details",
+  "apptUpcoming": "Upcoming",
+  "apptPast": "Past",
+  "apptLater": "Later",
+  "apptNext": "Your next session",
+  "apptNoneUpcoming": "No upcoming sessions. Book one with a counselor whenever you need.",
+  "apptStepBooked": "Booked",
+  "apptStepPaid": "Paid",
+  "apptStepConfirmed": "Confirmed",
+  "apptStepSession": "Session",
+  "apptTimeToBeSet": "Time to be set by the counselor",
+  "apptNow": "It’s time",
+  "apptInDays": "{n, plural, =1{in 1 day} other{in {n} days}}",
+  "apptInHours": "{n, plural, =1{in 1 hour} other{in {n} hours}}",
+  "apptInMinutes": "{n, plural, =1{in 1 minute} other{in {n} minutes}}",
+  "apptYourTimeZone": "Your local time ({tz})",
+  "@apptInDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptInHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptYourTimeZone": {
+    "placeholders": {
+      "tz": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPrevious": "Previous",
+  "reviewStepOf": "Step {n} of {total}",
+  "rateWord1": "Poor",
+  "rateWord2": "Fair",
+  "rateWord3": "Good",
+  "rateWord4": "Very good",
+  "rateWord5": "Excellent",
+  "@reviewStepOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "proPlanCommission": "Platform commission only {n}% per session",
+  "@proPlanCommission": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -21,6 +21,7 @@ import '../domain/swipe_use_cases.dart';
 import '../../../core/theme/olfa_colors.dart';
 import '../../../shared/models/models.dart';
 import '../../../core/routing/navigation.dart';
+import '../../verification/presentation/verification_status_sheet.dart';
 
 /// 12 — Discover / Home
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -62,7 +63,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
   bool _blockedWhilePending() {
     final ent = ref.read(entitlementsProvider).valueOrNull;
     if (ent == null || ent.accountActive) return false;
-    showToast(context, AppLocalizations.of(context).pendingReadOnly);
+    // browse only: every action shows where the verification stands
+    showVerificationStatusSheet(context);
     return true;
   }
 
@@ -86,7 +88,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
 
   Future<void> _decide(SwipeKind kind) async {
     if (_animating) return; // double-submission guard (UI side)
-    if (kind == SwipeKind.like && _blockedWhilePending()) {
+    if (_blockedWhilePending()) {
       await _animateTo(Offset.zero);
       return;
     }
@@ -201,7 +203,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                     Consumer(builder: (context, ref, _) {
                       final n = ref.watch(filtersProvider.select((f) => f.activeCount));
                       return Stack(clipBehavior: Clip.none, children: [
-                        OlfaIconButton(icon: Icons.tune_rounded, tooltip: n == 0 ? l.screenSearch : '${l.screenSearch} · ${l.filtersCount(n)}', style: OlfaIconStyle.soft, onPressed: () => context.pushOnce(Routes.search)),
+                        OlfaIconButton(icon: Icons.tune_rounded, tooltip: n == 0 ? l.screenSearch : '${l.screenSearch} · ${l.filtersCount(n)}', style: OlfaIconStyle.soft, onPressed: () {
+                          if (!_blockedWhilePending()) context.pushOnce(Routes.search);
+                        }),
                         if (n > 0) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: n)),
                       ]);
                     }),
@@ -211,7 +215,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
               if (ent != null && !ent.accountActive)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: InfoBanner(accent: true, icon: Icons.hourglass_top_rounded, text: l.pendingDiscoverBanner),
+                  child: InkWell(
+                    borderRadius: OlfaRadius.all(14),
+                    onTap: () => showVerificationStatusSheet(context),
+                    child: InfoBanner(accent: true, icon: Icons.hourglass_top_rounded, text: l.pendingDiscoverBanner),
+                  ),
                 ),
               Expanded(
                 child: state.when(
@@ -231,7 +239,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                         icon: Icons.explore_outlined,
                         title: l.noMoreTitle,
                         body: l.noMoreBody,
-                        action: PrimaryButton(label: l.adjustFilters, expand: false, onPressed: () => context.push(Routes.search)),
+                        action: PrimaryButton(label: l.adjustFilters, expand: false, onPressed: () {
+                          if (!_blockedWhilePending()) context.push(Routes.search);
+                        }),
                       );
                     }
                     if (adOnScreen) {
@@ -315,6 +325,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                                 child: _ActionColumn(
                                   canUndo: !(state.valueOrNull?.history.isEmpty ?? true),
                                   onUndo: () {
+                                    if (_blockedWhilePending()) return;
                                     if ((ent?.undosLeft ?? 0) <= 0) {
                                       showPaywall(context, PaywallReason.undos);
                                       return;

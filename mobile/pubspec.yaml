@@ -64,6 +64,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/flags/
+    - assets/flags/cc/
     - assets/sounds/
   # Font files are fetched by scripts/fetch_fonts.sh (SIL OFL, from google/fonts).
   fonts:

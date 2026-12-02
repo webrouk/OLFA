@@ -153,7 +153,7 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
           action: PrimaryButton(label: l.selfieStart, icon: Icons.photo_camera_front_rounded, onPressed: _newChallenge),
           children: [
             PageHeading(l.selfieTitle, body: l.selfieBody),
-            _CriteriaList(),
+            const _ThreeRules(),
             const SizedBox(height: 14),
             InfoBanner(text: l.selfiePrivacy, icon: Icons.lock_outline_rounded, accent: true),
             const SizedBox(height: 10),
@@ -206,13 +206,8 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            OlfaCard(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(children: [
-                for (final c in SelfieCriterion.values)
-                  _CheckRow(criterion: c, state: _failed.contains(c.name) ? false : (c.checkedOnDevice || c == SelfieCriterion.live ? true : null)),
-              ]),
-            ),
+            // the same three rules as the intro: each passes when every check inside it does
+            _ThreeRules(failed: _failed.toSet(), checked: true),
             if (_failed.isNotEmpty) ...[
               const SizedBox(height: 14),
               for (final f in _failed) _Bullet(criterionFix(l, SelfieCriterion.fromApi(f) ?? SelfieCriterion.quality)),
@@ -254,60 +249,80 @@ String gestureLabel(AppLocalizations l, SelfieGesture g) => switch (g) {
       SelfieGesture.handOnChin => l.gestureHandOnChin,
     };
 
-class _CriteriaList extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return OlfaCard(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(children: [
-        for (final c in SelfieCriterion.values) _CheckRow(criterion: c, state: null, showWho: true),
-      ]),
-    ).withLabel(l.selfieCriteriaTitle, context);
-  }
-}
+/// The selfie rules, kept to three clear ones (each with an icon). Under the
+/// hood every check of [SelfieCriterion] still runs; each belongs to one rule:
+///  1. face clear — visible, straight, sharp, a real photo;
+///  2. only you — one face, the same person as the profile photos;
+///  3. the gesture, live — the hand sign we ask for, taken now with the front camera.
+enum SelfieRule { faceClear, onlyYou, gestureLive }
 
-extension on Widget {
-  Widget withLabel(String label, BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Text(label, style: context.type.inputLabel)),
-        this,
-      ]);
-}
-
-/// [state]: true passed · false failed · null not checked yet / checked by the team.
-class _CheckRow extends StatelessWidget {
-  const _CheckRow({required this.criterion, required this.state, this.showWho = false});
-  final SelfieCriterion criterion;
-  final bool? state;
-  final bool showWho;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final (icon, color) = switch (state) {
-      true => (Icons.check_circle_rounded, OlfaColors.primary),
-      false => (Icons.cancel_rounded, OlfaColors.primary),
-      null => (Icons.radio_button_unchecked_rounded, OlfaColors.textDisabled),
+SelfieRule ruleOf(SelfieCriterion c) => switch (c) {
+      SelfieCriterion.visible || SelfieCriterion.straight || SelfieCriterion.quality || SelfieCriterion.real => SelfieRule.faceClear,
+      SelfieCriterion.oneFace || SelfieCriterion.samePerson => SelfieRule.onlyYou,
+      SelfieCriterion.gesture || SelfieCriterion.live => SelfieRule.gestureLive,
     };
-    final who = criterion.checkedOnDevice ? l.critCheckedAuto : (criterion == SelfieCriterion.live ? l.critCheckedApp : l.critCheckedTeam);
-    return Semantics(
-      label: '${criterionTitle(l, criterion)}${state == false ? ' — ${l.critNotMet}' : ''}',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(criterionTitle(l, criterion), style: context.type.bodyMedium.copyWith(fontWeight: state == false ? FontWeight.w600 : null)),
-              if (showWho || state == null) Text(who, style: context.type.caption),
-              if (state == false) Text(l.critNotMet, style: context.type.caption.copyWith(color: OlfaColors.primary)),
-            ]),
+
+class _ThreeRules extends StatelessWidget {
+  const _ThreeRules({this.failed = const {}, this.checked = false});
+
+  /// API names of the checks that failed (result screen).
+  final Set<String> failed;
+  final bool checked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final rules = [
+      (SelfieRule.faceClear, Icons.face_retouching_natural_rounded, l.ruleFaceTitle, l.ruleFaceBody),
+      (SelfieRule.onlyYou, Icons.person_rounded, l.ruleAloneTitle, l.ruleAloneBody),
+      (SelfieRule.gestureLive, Icons.waving_hand_rounded, l.ruleGestureTitle, l.ruleGestureBody),
+    ];
+    bool failedRule(SelfieRule r) => SelfieCriterion.values.any((c) => ruleOf(c) == r && failed.contains(c.name));
+    return Column(children: [
+      for (final (i, (rule, icon, title, body)) in rules.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Semantics(
+            container: true,
+            label: '${i + 1}. $title. $body${checked ? (failedRule(rule) ? ' — ${l.critNotMet}' : '') : ''}',
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: OlfaColors.white,
+                borderRadius: OlfaRadius.all(18),
+                border: Border.all(color: checked && failedRule(rule) ? OlfaColors.primary : OlfaColors.gray, width: checked && failedRule(rule) ? 1.5 : 1),
+              ),
+              child: Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(14)),
+                  child: Icon(icon, color: OlfaColors.primary, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(body, style: t.caption),
+                  ]),
+                ),
+                if (checked) ...[
+                  const SizedBox(width: 8),
+                  Icon(failedRule(rule) ? Icons.cancel_rounded : Icons.check_circle_rounded, color: OlfaColors.primary),
+                ],
+              ]),
+            ),
           ),
-        ]),
-      ),
-    );
+        ),
+      Row(children: [
+        const Icon(Icons.admin_panel_settings_outlined, size: 18, color: OlfaColors.textMuted),
+        const SizedBox(width: 6),
+        Expanded(child: Text(l.selfieReviewedByTeam, style: t.caption)),
+      ]),
+    ]);
   }
 }
 

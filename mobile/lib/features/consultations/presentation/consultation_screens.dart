@@ -24,6 +24,7 @@ import 'payment_sheet.dart';
 import '../../profile/application/profile_controllers.dart';
 import '../../../shared/utils/text_fold.dart';
 import '../../../core/routing/navigation.dart';
+import '../../../shared/components/country_flag.dart';
 
 /// C1 — Family & marital consultations: a directory with the counselor type
 /// as quick tabs and the other filters (service, language, duration) in one
@@ -930,11 +931,25 @@ class _BookConsultationScreenState extends ConsumerState<BookConsultationScreen>
 }
 
 /// C4 — My consultations: status, chat, cancel (refund before confirmation), rate.
-class MyConsultationsScreen extends ConsumerWidget {
+/// My appointments: the next one first (date, time in my time zone, a
+/// countdown and where it stands), then Upcoming / Past. Each booking keeps
+/// its actions — pay, cancel, open the chat, rate.
+class MyConsultationsScreen extends ConsumerStatefulWidget {
   const MyConsultationsScreen({super.key});
+  @override
+  ConsumerState<MyConsultationsScreen> createState() => _MyConsultationsScreenState();
+}
+
+enum _ApptTab { upcoming, past }
+
+bool _isUpcoming(Consultation k) =>
+    (k.status == ConsultationStatus.awaitingPayment || k.status == ConsultationStatus.paid || k.status == ConsultationStatus.confirmed) && !k.canRate;
+
+class _MyConsultationsScreenState extends ConsumerState<MyConsultationsScreen> {
+  _ApptTab _tab = _ApptTab.upcoming;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.type;
     return Scaffold(
@@ -942,95 +957,257 @@ class MyConsultationsScreen extends ConsumerWidget {
       body: AsyncView<List<Consultation>>(
         value: ref.watch(myConsultationsProvider),
         onRetry: () => ref.invalidate(myConsultationsProvider),
-        data: (list) => RefreshIndicator(
-          color: OlfaColors.primary,
-          onRefresh: () => ref.refresh(myConsultationsProvider.future),
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), children: [
-            if (list.any((k) => k.canRate)) ...[
-              InfoBanner(text: l.reviewRequiredBanner, icon: Icons.rate_review_outlined, accent: true),
-              const SizedBox(height: 12),
-            ],
-            if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(l.noConsultations, textAlign: TextAlign.center, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted))),
-            for (final k in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: OlfaCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      CounselorAvatar(size: 42, name: k.counselorName),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(k.counselorName, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                          Text('${serviceLabel(l, k.service)} · ${l.minutesShort(k.durationMinutes)} · ${languageName(context, k.language)}', style: t.caption),
-                        ]),
-                      ),
-                      StatusPill(k.status),
-                    ]),
-                    if (k.scheduledAt != null) ...[
-                      const SizedBox(height: 8),
-                      Row(children: [const Icon(Icons.event_rounded, size: 16, color: OlfaColors.primary), const SizedBox(width: 6), Text(DateFormat.yMMMEd(langOf(context)).add_Hm().format(k.scheduledAt!), style: t.bodySmall)]),
-                    ],
-                    if (k.status == ConsultationStatus.paid) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.waitingCounselorConfirm, style: t.caption)),
-                    // Where the fee is — the same states the counselor and the dashboard see.
-                    if (k.escrow == 'HELD' && k.canRate) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.escrowReviewNote, style: t.caption.copyWith(color: OlfaColors.primary))),
-                    if (k.escrow == 'DISPUTED') Padding(padding: const EdgeInsets.only(top: 8), child: OlfaTag(l.escrowDisputedTag, style: OlfaTagStyle.dark, icon: Icons.gavel_rounded)),
-                    if (k.escrow == 'REFUNDED') Padding(padding: const EdgeInsets.only(top: 8), child: OlfaTag(l.escrowRefundedTag)),
+        data: (list) {
+          final upcoming = [for (final k in list) if (_isUpcoming(k)) k]
+            ..sort((a, b) => (a.scheduledAt ?? DateTime(9999)).compareTo(b.scheduledAt ?? DateTime(9999)));
+          // to rate first (a review is needed before booking again), then newest
+          final past = [for (final k in list) if (!_isUpcoming(k)) k]
+            ..sort((a, b) {
+              final r = (b.canRate ? 1 : 0) - (a.canRate ? 1 : 0);
+              return r != 0 ? r : (b.scheduledAt ?? DateTime(0)).compareTo(a.scheduledAt ?? DateTime(0));
+            });
+          final next = upcoming.where((k) => k.status == ConsultationStatus.confirmed && k.scheduledAt != null).firstOrNull ?? upcoming.firstOrNull;
+          final shown = _tab == _ApptTab.upcoming ? [for (final k in upcoming) if (k != next) k] : past;
+          return RefreshIndicator(
+            color: OlfaColors.primary,
+            onRefresh: () => ref.refresh(myConsultationsProvider.future),
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), children: [
+              if (list.any((k) => k.canRate)) ...[
+                InfoBanner(
+                  text: l.reviewRequiredBanner,
+                  icon: Icons.rate_review_outlined,
+                  accent: true,
+                  trailing: _tab == _ApptTab.past ? null : TextButton(onPressed: () => setState(() => _tab = _ApptTab.past), child: Text(l.apptPast)),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SegmentedButton<_ApptTab>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: _ApptTab.upcoming, label: Text(upcoming.isEmpty ? l.apptUpcoming : '${l.apptUpcoming} · ${upcoming.length}')),
+                  ButtonSegment(value: _ApptTab.past, label: Text(past.isEmpty ? l.apptPast : '${l.apptPast} · ${past.length}')),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (v) => setState(() => _tab = v.first),
+              ),
+              const SizedBox(height: 14),
+              if (_tab == _ApptTab.upcoming && next != null) ...[
+                _NextAppointment(k: next),
+                const SizedBox(height: 14),
+                if (shown.isNotEmpty) SectionLabel(l.apptLater),
+              ],
+              if ((_tab == _ApptTab.upcoming ? upcoming : past).isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Column(children: [
+                    const Icon(Icons.event_available_outlined, size: 44, color: OlfaColors.primary),
                     const SizedBox(height: 10),
-                    Row(children: [
-                      Text(money(context, k.priceMinor, k.currency), textDirection: TextDirection.ltr, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                      if (k.myRating != null) ...[const SizedBox(width: 8), StarRow(value: k.myRating!.toDouble(), size: 14)],
-                    ]),
-                    // Actions wrap onto a second line on narrow phones instead of overflowing.
-                    Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      if (k.canCancel)
-                        TextButton(
-                          onPressed: () async {
-                            final ok = await showConfirmation(context, title: l.cancelBookingTitle, body: k.status == ConsultationStatus.paid ? l.cancelBookingRefund : l.cancelBookingBody, confirmLabel: l.cancelBooking, destructive: true);
-                            if (!ok) return;
-                            try {
-                              await ref.read(consultationsRepositoryProvider).cancel(k.id);
-                              ref.invalidate(myConsultationsProvider);
-                            } on Failure catch (e) {
-                              if (context.mounted) showToast(context, failureMessage(context, e));
-                            }
-                          },
-                          child: Text(l.cancelBooking),
-                        ),
-                      // waiting for payment (card declined / form closed): finish it in the payment sheet
-                      if (k.status == ConsultationStatus.awaitingPayment && (k.expiresAt == null || k.expiresAt!.isAfter(DateTime.now())))
-                        PrimaryButton(
-                          label: l.payCompleteAction,
-                          icon: Icons.lock_outline_rounded,
-                          expand: false,
-                          onPressed: () async {
-                            final out = await showPaymentSheet(
-                              context,
-                              existingBookingId: k.id,
-                              summary: PaySummary(
-                                counselorName: k.counselorName,
-                                details: '${serviceLabel(l, k.service)} · ${languageName(context, k.language)} · ${l.minutesShort(k.durationMinutes)}',
-                                when: k.scheduledAt,
-                                amountMinor: k.priceMinor,
-                                currency: k.currency,
-                              ),
-                            );
-                            if (out is PayDone) ref.invalidate(myConsultationsProvider);
-                          },
-                        ),
-                      if (k.conversationId != null && (k.status == ConsultationStatus.confirmed || k.status == ConsultationStatus.completed))
-                        PrimaryButton(label: l.openChat, icon: Icons.chat_bubble_outline_rounded, expand: false, onPressed: () => context.pushOnce(Routes.chatWith(k.conversationId!))),
-                      if (k.canRate) PrimaryButton(label: l.rateCounselor, icon: Icons.star_outline_rounded, expand: false, onPressed: () => showRateSheet(context, ref, k)),
-                    ]),
+                    Text(_tab == _ApptTab.upcoming ? l.apptNoneUpcoming : l.noConsultations, textAlign: TextAlign.center, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
                   ]),
                 ),
-              ),
-            SecondaryButton(label: l.bookConsultation, icon: Icons.add_rounded, onPressed: () => context.pushOnce(Routes.consultations)),
-          ]),
-        ),
+              for (final k in shown) Padding(padding: const EdgeInsets.only(bottom: 12), child: _BookingCard(k: k)),
+              SecondaryButton(label: l.bookConsultation, icon: Icons.add_rounded, onPressed: () => context.pushOnce(Routes.consultations)),
+            ]),
+          );
+        },
       ),
     );
+  }
+}
+
+/// The next appointment: big date and time (in the member's own time zone),
+/// a countdown, and the booking's steps — booked, paid, confirmed, session.
+class _NextAppointment extends ConsumerWidget {
+  const _NextAppointment({required this.k});
+  final Consultation k;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final lang = langOf(context);
+    final at = k.scheduledAt?.toLocal();
+    final steps = [
+      (l.apptStepBooked, true),
+      (l.apptStepPaid, k.status != ConsultationStatus.awaitingPayment),
+      (l.apptStepConfirmed, k.status == ConsultationStatus.confirmed),
+      (l.apptStepSession, false),
+    ];
+    String countdown() {
+      if (at == null) return l.apptTimeToBeSet;
+      final d = at.difference(DateTime.now());
+      if (d.isNegative) return l.apptNow;
+      if (d.inDays >= 1) return l.apptInDays(d.inDays);
+      if (d.inHours >= 1) return l.apptInHours(d.inHours);
+      return l.apptInMinutes(d.inMinutes.clamp(1, 59).toInt());
+    }
+
+    return Semantics(
+      container: true,
+      label: '${l.apptNext}: ${k.counselorName}, ${at == null ? l.apptTimeToBeSet : DateFormat.yMMMMEEEEd(lang).add_Hm().format(at)}, ${countdown()}',
+      child: Container(
+        decoration: BoxDecoration(color: OlfaColors.white, borderRadius: OlfaRadius.all(OlfaRadius.card), border: Border.all(color: OlfaColors.primary, width: 1.5)),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ExcludeSemantics(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                OlfaTag(l.apptNext, style: OlfaTagStyle.accent, icon: Icons.event_rounded),
+                const Spacer(),
+                Flexible(child: Text(countdown(), style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700))),
+              ]),
+              const SizedBox(height: 14),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // the calendar page
+                Container(
+                  width: 64,
+                  decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(14)),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(children: [
+                    Text(at == null ? '—' : DateFormat.MMM(lang).format(at), style: t.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
+                    Text(at == null ? '·' : DateFormat.d(lang).format(at), style: t.number(26, color: OlfaColors.white)),
+                    Text(at == null ? '' : DateFormat.E(lang).format(at), style: t.caption.copyWith(color: OlfaColors.white)),
+                  ]),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(at == null ? l.apptTimeToBeSet : DateFormat.Hm(lang).format(at), textDirection: TextDirection.ltr, style: t.h2),
+                    Text(l.apptYourTimeZone(DateTime.now().timeZoneName), style: t.caption),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      CounselorAvatar(size: 30, name: k.counselorName),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(k.counselorName, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                    ]),
+                    const SizedBox(height: 2),
+                    Text('${serviceLabel(l, k.service)} · ${l.minutesShort(k.durationMinutes)} · ${languageName(context, k.language)}', style: t.caption),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 16),
+              // where the booking stands
+              Row(children: [
+                for (final (i, (label, done)) in steps.indexed)
+                  Expanded(
+                    child: Column(children: [
+                      Row(children: [
+                        Expanded(child: Container(height: 2, color: i == 0 ? OlfaColors.white : (done ? OlfaColors.primary : OlfaColors.gray))),
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(color: done ? OlfaColors.primary : OlfaColors.gray, shape: BoxShape.circle),
+                          child: done ? const Icon(Icons.check_rounded, size: 14, color: OlfaColors.white) : null,
+                        ),
+                        Expanded(child: Container(height: 2, color: i == steps.length - 1 ? OlfaColors.white : (steps[i + 1].$2 ? OlfaColors.primary : OlfaColors.gray))),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(label, style: t.caption.copyWith(fontWeight: done ? FontWeight.w600 : null), textAlign: TextAlign.center, maxLines: 2),
+                    ]),
+                  ),
+              ]),
+              if (k.status == ConsultationStatus.paid) Padding(padding: const EdgeInsets.only(top: 10), child: Text(l.waitingCounselorConfirm, style: t.caption)),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          _BookingActions(k: k),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One booking in the list.
+class _BookingCard extends ConsumerWidget {
+  const _BookingCard({required this.k});
+  final Consultation k;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    return OlfaCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CounselorAvatar(size: 42, name: k.counselorName),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k.counselorName, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+              Text('${serviceLabel(l, k.service)} · ${l.minutesShort(k.durationMinutes)} · ${languageName(context, k.language)}', style: t.caption),
+            ]),
+          ),
+          StatusPill(k.status),
+        ]),
+        if (k.scheduledAt != null) ...[
+          const SizedBox(height: 8),
+          Row(children: [const Icon(Icons.event_rounded, size: 16, color: OlfaColors.primary), const SizedBox(width: 6), Text(DateFormat.yMMMEd(langOf(context)).add_Hm().format(k.scheduledAt!), style: t.bodySmall)]),
+        ],
+        if (k.status == ConsultationStatus.paid) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.waitingCounselorConfirm, style: t.caption)),
+        // Where the fee is — the same states the counselor and the dashboard see.
+        if (k.escrow == 'HELD' && k.canRate) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.escrowReviewNote, style: t.caption.copyWith(color: OlfaColors.primary))),
+        if (k.escrow == 'DISPUTED') Padding(padding: const EdgeInsets.only(top: 8), child: OlfaTag(l.escrowDisputedTag, style: OlfaTagStyle.dark, icon: Icons.gavel_rounded)),
+        if (k.escrow == 'REFUNDED') Padding(padding: const EdgeInsets.only(top: 8), child: OlfaTag(l.escrowRefundedTag)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Text(money(context, k.priceMinor, k.currency), textDirection: TextDirection.ltr, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+          if (k.myRating != null) ...[const SizedBox(width: 8), StarRow(value: k.myRating!.toDouble(), size: 14)],
+        ]),
+        _BookingActions(k: k),
+      ]),
+    );
+  }
+}
+
+/// Pay · cancel · chat · rate — whichever apply to the booking now.
+class _BookingActions extends ConsumerWidget {
+  const _BookingActions({required this.k});
+  final Consultation k;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (k.canCancel)
+        TextButton(
+          onPressed: () async {
+            final ok = await showConfirmation(context, title: l.cancelBookingTitle, body: k.status == ConsultationStatus.paid ? l.cancelBookingRefund : l.cancelBookingBody, confirmLabel: l.cancelBooking, destructive: true);
+            if (!ok) return;
+            try {
+              await ref.read(consultationsRepositoryProvider).cancel(k.id);
+              ref.invalidate(myConsultationsProvider);
+            } on Failure catch (e) {
+              if (context.mounted) showToast(context, failureMessage(context, e));
+            }
+          },
+          child: Text(l.cancelBooking),
+        ),
+      // waiting for payment (card declined / form closed): finish it in the payment sheet
+      if (k.status == ConsultationStatus.awaitingPayment && (k.expiresAt == null || k.expiresAt!.isAfter(DateTime.now())))
+        PrimaryButton(
+          label: l.payCompleteAction,
+          icon: Icons.lock_outline_rounded,
+          expand: false,
+          onPressed: () async {
+            final out = await showPaymentSheet(
+              context,
+              existingBookingId: k.id,
+              summary: PaySummary(
+                counselorName: k.counselorName,
+                details: '${serviceLabel(l, k.service)} · ${languageName(context, k.language)} · ${l.minutesShort(k.durationMinutes)}',
+                when: k.scheduledAt,
+                amountMinor: k.priceMinor,
+                currency: k.currency,
+              ),
+            );
+            if (out is PayDone) ref.invalidate(myConsultationsProvider);
+          },
+        ),
+      if (k.conversationId != null && (k.status == ConsultationStatus.confirmed || k.status == ConsultationStatus.completed))
+        PrimaryButton(label: l.openChat, icon: Icons.chat_bubble_outline_rounded, expand: false, onPressed: () => context.pushOnce(Routes.chatWith(k.conversationId!))),
+      if (k.canRate) PrimaryButton(label: l.rateCounselor, icon: Icons.star_outline_rounded, expand: false, onPressed: () => showRateSheet(context, ref, k)),
+    ]);
   }
 }
 
@@ -1170,7 +1347,7 @@ class _CounselorApplyScreenState extends ConsumerState<CounselorApplyScreen> {
         DropdownButtonFormField<String>(
           value: _licCountry,
           isExpanded: true,
-          items: [for (final c in kCountries) DropdownMenuItem(value: c.iso, child: Text('${c.flag}  ${c.label(langOf(context))}'))],
+          items: [for (final c in kCountries) DropdownMenuItem(value: c.iso, child: Row(children: [CountryFlag(c.iso, width: 22), const SizedBox(width: 8), Expanded(child: Text(c.label(langOf(context)), overflow: TextOverflow.ellipsis))]))],
           onChanged: (v) => setState(() => _licCountry = v ?? _licCountry),
         ),
         const SizedBox(height: 18),

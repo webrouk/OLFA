@@ -148,6 +148,7 @@ abstract final class ApiMappers {
       directoryBoost: n('directory_boost').clamp(0, 2),
       featuredBadge: e['featured_badge'] == true,
       profileInsights: e['profile_insights'] == true,
+      commissionPercent: (e['commission_percent'] as num?)?.toInt(),
     );
   }
 

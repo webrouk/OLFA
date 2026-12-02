@@ -72,6 +72,7 @@ const PRO_KEYS: [string, 'number' | 'boolean'][] = [
   ['directory_boost', 'number'],
   ['featured_badge', 'boolean'],
   ['profile_insights', 'boolean'],
+  ['commission_percent', 'number'], // platform share of each paid consultation, 0–30 (editable on Free too)
 ];
 const exp = (cur: string | null) => (cur && ['KWD', 'BHD', 'OMR', 'JOD'].includes(cur) ? 3 : 2);
 const toMinor = (s: string, cur: string) => (s.trim() === '' ? null : Math.round(Number(s) * 10 ** exp(cur)));
@@ -369,6 +370,7 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
   const badNum = (k: string) => {
     const n = v[k] as number;
     if (k === 'directory_boost') return !Number.isInteger(n) || n < 0 || n > 2;
+    if (k === 'commission_percent') return !Number.isInteger(n) || n < 0 || n > 30;
     return !Number.isInteger(n) || n < (UNLIMITED_OK.has(k) ? -1 : 0) || n > 10000;
   };
   const invalid = keys.some(([k, ty]) => ty === 'number' && badNum(k));
@@ -392,18 +394,24 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
               <option value="2">{t('plans.boost2')}</option>
             </select>
           </Field>
+        ) : k === 'commission_percent' ? (
+          <Field key={k} label={t('plans.k.commission_percent')} hint={badNum(k) ? t('plans.commissionBad') : t('plans.commissionHint')}>
+            <input type="number" min={0} max={30} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
+          </Field>
         ) : (
           <Field key={k} label={t(('plans.k.' + k) as Key)} hint={badNum(k) ? t(UNLIMITED_OK.has(k) ? 'plans.numBad' : 'plans.numBad0') : UNLIMITED_OK.has(k) ? t('plans.numHint') : undefined}>
             <input type="number" min={UNLIMITED_OK.has(k) ? -1 : 0} max={10000} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
           </Field>
         ),
       )}
-      {!locked && (
+      {(!locked || keys.some(([k]) => k === 'commission_percent')) && (
         <div className="row end">
           <Btn
             disabled={invalid || act.busy}
             onClick={async () => {
-              if (await act.run(() => PUT(`plans/${plan.code}/entitlements`, { values: v }), t('saved'))) onSaved();
+              // on the free counselor plan only the commission can change
+              const values = locked ? { commission_percent: v.commission_percent } : v;
+              if (await act.run(() => PUT(`plans/${plan.code}/entitlements`, { values }), t('saved'))) onSaved();
             }}
           >
             {t('save')}

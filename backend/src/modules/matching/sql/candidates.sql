@@ -25,7 +25,7 @@ WITH a AS (
   JOIN user_preferences pr ON pr.user_id = p.user_id
   WHERE $10::float8 IS NOT NULL
     AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
-    AND u.status IN ('ACTIVE','PENDING_VERIFICATION') AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
+    AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
     AND p.gender <> $2::gender
     AND p.birth_date BETWEEN $3::date AND $4::date
@@ -62,7 +62,7 @@ WITH a AS (
   JOIN user_profiles p ON p.user_id = u.id
   JOIN user_preferences pr ON pr.user_id = u.id
   WHERE ($10::float8 IS NULL OR p.latitude IS NULL OR p.longitude IS NULL)
-    AND u.status IN ('ACTIVE','PENDING_VERIFICATION') AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
+    AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
     AND p.gender <> $2::gender
     AND p.birth_date BETWEEN $3::date AND $4::date
@@ -104,7 +104,7 @@ WITH a AS (
   JOIN user_profiles p ON p.user_id = u.id
   JOIN user_preferences pr ON pr.user_id = u.id
   WHERE bo.starts_at <= now() AND bo.ends_at > now()
-    AND u.status IN ('ACTIVE','PENDING_VERIFICATION') AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
+    AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
     AND p.gender <> $2::gender
     AND p.birth_date BETWEEN $3::date AND $4::date

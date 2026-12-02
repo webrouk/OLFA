@@ -5,6 +5,7 @@ import '../../shared/models/models.dart';
 import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
 import '../theme/olfa_typography.dart';
+import '../../shared/components/country_flag.dart';
 
 /// Label + field + field-level error, consistent across every form.
 class OlfaTextField extends StatelessWidget {
@@ -94,41 +95,12 @@ class PhoneInput extends StatelessWidget {
   final String? error;
 
   Future<void> _pick(BuildContext context) async {
-    final lang = Localizations.localeOf(context).languageCode;
     final picked = await showModalBottomSheet<Country>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(pickerTitle, style: context.type.h3)),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final c in kCountries)
-                      ListTile(
-                        leading: Text(c.flag, style: const TextStyle(fontSize: 24)),
-                        title: Text(c.label(lang)),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(c.dial, textDirection: TextDirection.ltr, style: context.type.caption),
-                            if (c.iso == country.iso) ...[const SizedBox(width: 8), const Icon(Icons.check_rounded, color: OlfaColors.primary)],
-                          ],
-                        ),
-                        onTap: () => Navigator.of(context).pop(c),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _DialCodeSheet(title: pickerTitle, selected: country),
     );
     if (picked != null) onCountry(picked);
   }
@@ -157,7 +129,7 @@ class PhoneInput extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         children: [
-                          Text(country.flag, style: const TextStyle(fontSize: 20)),
+                          CountryFlag(country.iso, width: 24),
                           const SizedBox(width: 6),
                           Text(country.dial, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 15, fontWeight: FontWeight.w500)),
                           const Icon(Icons.expand_more_rounded, size: 18),
@@ -430,6 +402,85 @@ class OlfaStepper extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Every country's calling code with its flag: search by name (Arabic,
+/// English, French), by code ("971", "+44") or by ISO letters; the chosen
+/// country and the phone's own region come first, then A–Z.
+class _DialCodeSheet extends StatefulWidget {
+  const _DialCodeSheet({required this.title, required this.selected});
+  final String title;
+  final Country selected;
+  @override
+  State<_DialCodeSheet> createState() => _DialCodeSheetState();
+}
+
+class _DialCodeSheetState extends State<_DialCodeSheet> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final t = context.type;
+    final region = WidgetsBinding.instance.platformDispatcher.locale.countryCode?.toUpperCase();
+    final q = _q.trim().toLowerCase().replaceAll('+', '');
+    bool hit(Country c) =>
+        q.isEmpty ||
+        c.label(lang).toLowerCase().contains(q) ||
+        c.en.toLowerCase().contains(q) ||
+        c.ar.contains(q) ||
+        c.fr.toLowerCase().contains(q) ||
+        c.iso.toLowerCase() == q ||
+        c.dial.replaceAll('+', '').replaceAll(' ', '').startsWith(q.replaceAll(' ', ''));
+    final all = [for (final c in kCountries) if (hit(c)) c]..sort((a, b) => a.label(lang).compareTo(b.label(lang)));
+    final top = q.isNotEmpty
+        ? const <Country>[]
+        : [
+            widget.selected,
+            if (region != null && region != widget.selected.iso) ...kCountries.where((c) => c.iso == region),
+          ];
+
+    Widget tile(Country c) {
+      final on = c.iso == widget.selected.iso;
+      return ListTile(
+        leading: CountryFlag(c.iso, width: 30),
+        title: Text(c.label(lang), style: t.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(c.dial, textDirection: TextDirection.ltr, style: t.bodyMedium.copyWith(fontFamily: 'Montserrat', color: OlfaColors.textMuted)),
+          if (on) ...[const SizedBox(width: 8), const Icon(Icons.check_rounded, color: OlfaColors.primary)],
+        ]),
+        onTap: () => Navigator.of(context).pop(c),
+      );
+    }
+
+    return FractionallySizedBox(
+      heightFactor: 0.9,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.title, style: t.h3),
+            const SizedBox(height: 10),
+            TextField(
+              autofocus: false,
+              onChanged: (v) => setState(() => _q = v),
+              textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: '+971 · Egypt · مصر · France'),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: all.isEmpty
+              ? Center(child: Text('—', style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)))
+              : ListView(children: [
+                  for (final c in top) tile(c),
+                  if (top.isNotEmpty) const Divider(height: 16, indent: 20, endIndent: 20),
+                  for (final c in all) tile(c),
+                ]),
+        ),
+      ]),
     );
   }
 }

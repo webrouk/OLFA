@@ -251,7 +251,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(moved ? l.locChosenPlace : l.locationFound, style: t.caption),
                       Text(
-                        _resolving ? l.locLooking : [if (p.city != null) p.city!, if (c != null) '${c.flag} ${c.label(lang)}'].join(listSeparator(lang)),
+                        _resolving ? l.locLooking : [if (p.city != null) p.city!, if (c != null) c.label(lang)].join(listSeparator(lang)),
                         style: t.h3,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

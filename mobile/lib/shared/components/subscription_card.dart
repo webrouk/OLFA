@@ -45,6 +45,8 @@ class SubscriptionCard extends StatelessWidget {
     final fg = highlight ? OlfaColors.white : OlfaColors.black;
     final features = professional
         ? <String>[
+            // the commission falls as the plan rises (Free 15 % on the free card)
+            l.proPlanCommission(plan.commissionPercent ?? 15),
             switch (plan.directoryBoost) { 2 => l.proPlanTopPriority, 1 => l.proPlanPriority, _ => l.proPlanStandardListing },
             if (plan.featuredBadge) l.proPlanFeatured,
             if (plan.profileInsights) l.proPlanInsights,

@@ -9,6 +9,7 @@ import '../../core/widgets/inputs.dart';
 import '../models/models.dart';
 import 'labels.dart';
 import '../utils/text_fold.dart';
+import 'country_flag.dart';
 
 /// Searchable dropdowns over the shared reference lists
 /// (shared/reference/*.tsv → generate.py): every country, every nationality
@@ -81,7 +82,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                       if (q.isEmpty && o.group != null && o.group != prevGroup)
                         Padding(padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 6), child: Text(o.group!, style: context.type.caption.copyWith(fontWeight: FontWeight.w700))),
                       ListTile(
-                        leading: o.leading == null ? null : Text(o.leading!, style: const TextStyle(fontSize: 22)),
+                        leading: o.leading == null ? null : CountryFlag.fromEmoji(o.leading!, width: 28),
                         title: Text(o.label, style: context.type.bodyMedium.copyWith(fontWeight: sel ? FontWeight.w700 : FontWeight.w400)),
                         trailing: sel ? const Icon(Icons.check_rounded, color: OlfaColors.primary) : null,
                         onTap: () => Navigator.of(context).pop(o.value ?? ''),
@@ -127,7 +128,7 @@ class _PickerField extends StatelessWidget {
                 suffixIcon: Icon(locked ? Icons.lock_outline_rounded : Icons.expand_more_rounded, color: locked ? OlfaColors.primary : null),
               ),
               child: Row(children: [
-                if (leading != null) ...[Text(leading!, style: const TextStyle(fontSize: 18)), const SizedBox(width: 8)],
+                if (leading != null) ...[CountryFlag.fromEmoji(leading!, width: 24), const SizedBox(width: 8)],
                 Expanded(child: Text(text ?? l.select, overflow: TextOverflow.ellipsis, style: context.type.bodyMedium.copyWith(color: text == null ? OlfaColors.textMuted : null))),
               ]),
             ),
@@ -885,7 +886,7 @@ class _CountriesSheetState extends State<_CountriesSheet> {
                       value: on,
                       activeColor: OlfaColors.primary,
                       controlAffinity: ListTileControlAffinity.trailing,
-                      secondary: Text(c.flag, style: const TextStyle(fontSize: 22)),
+                      secondary: CountryFlag(c.iso, width: 28),
                       title: Text(c.label(lang), style: context.type.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
                       subtitle: viaGroup ? Text(l.inChosenGroup, style: context.type.caption) : null,
                       // a country inside a chosen group is already searched

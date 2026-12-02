@@ -43,16 +43,53 @@ class MyProfileScreen extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(20, 0, 20, OlfaSize.navBarClearance(context)),
             children: [
+              // Completeness is a ring around the photo; tapping it opens the
+              // editor on what is missing.
               Center(
-                child: Stack(children: [
-                  OlfaAvatar(size: 104, url: me.mainPhoto?.thumbUrl),
-                  PositionedDirectional(
-                    bottom: 0,
-                    end: 0,
-                    child: OlfaIconButton(icon: Icons.edit_outlined, tooltip: l.editProfile, style: OlfaIconStyle.filled, circle: true, size: 36, onPressed: () => _edit(context, ref, me)),
+                child: Semantics(
+                  button: me.completeness < 100,
+                  label: '${l.profileCompleteness} ${me.completeness}%',
+                  child: GestureDetector(
+                    onTap: me.completeness < 100 ? () => _edit(context, ref, me) : null,
+                    child: SizedBox(
+                      width: 132,
+                      height: 132,
+                      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: me.completeness / 100,
+                            strokeWidth: 6,
+                            strokeCap: StrokeCap.round,
+                            color: OlfaColors.primary,
+                            backgroundColor: OlfaColors.gray,
+                          ),
+                        ),
+                        OlfaAvatar(size: 108, url: me.mainPhoto?.thumbUrl),
+                        // the percent sits on the ring, at the bottom
+                        Positioned(
+                          bottom: -8,
+                          child: ExcludeSemantics(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(12), border: Border.all(color: OlfaColors.white, width: 2)),
+                              child: Text('${me.completeness}%', textDirection: TextDirection.ltr, style: t.number(13, color: OlfaColors.white)),
+                            ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          top: 0,
+                          end: 0,
+                          child: OlfaIconButton(icon: Icons.edit_outlined, tooltip: l.editProfile, style: OlfaIconStyle.filled, circle: true, size: 36, onPressed: () => _edit(context, ref, me)),
+                        ),
+                      ]),
+                    ),
                   ),
-                ]),
+                ),
               ),
+              if (me.completeness < 100) ...[
+                const SizedBox(height: 14),
+                Center(child: Text(l.completenessTip, style: t.caption, textAlign: TextAlign.center)),
+              ],
               const SizedBox(height: 12),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Flexible(child: Text(nameAge(context, me.name, me.age), style: t.h2)),
@@ -70,21 +107,6 @@ class MyProfileScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               // My activity: what is left today and how the profile is doing
               const MyStatsCard(),
-              const SizedBox(height: 12),
-              // Completeness: tapping it opens the editor on what is missing.
-              InkWell(
-                borderRadius: OlfaRadius.all(OlfaRadius.card),
-                onTap: me.completeness < 100 ? () => _edit(context, ref, me) : null,
-                child: OlfaCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [Expanded(child: Text(l.profileCompleteness, style: t.bodySmall.copyWith(fontWeight: FontWeight.w600))), Text('${me.completeness}%', textDirection: TextDirection.ltr, style: t.number(15, color: OlfaColors.primary))]),
-                    const SizedBox(height: 10),
-                    ClipRRect(borderRadius: OlfaRadius.all(4), child: LinearProgressIndicator(value: me.completeness / 100, minHeight: 8, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
-                    if (me.completeness < 100) ...[const SizedBox(height: 10), Text(l.completenessTip, style: t.caption)],
-                  ]),
-                ),
-              ),
               const SizedBox(height: 12),
               // Who can see me — mirrors Privacy & security (server-enforced).
               Consumer(builder: (context, ref, _) {

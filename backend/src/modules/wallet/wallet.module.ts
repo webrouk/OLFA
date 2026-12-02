@@ -12,6 +12,7 @@ import { maskPayout, open, PayoutDetails, payoutFingerprint, seal, validatePayou
 import ref from '../../reference/reference.json';
 import { BansService } from '../integrity/integrity.module';
 import { NotificationsService } from '../notifications/notifications.module';
+import { counselorCommission } from './commission';
 
 class PayoutMethodDto {
   @ApiProperty({ enum: PayoutMethodKind }) @IsEnum(PayoutMethodKind) kind: PayoutMethodKind;
@@ -134,7 +135,7 @@ export class WalletService {
     const openWithdrawals = await this.prisma.withdrawal.findMany({ where: { counselorId: userId, status: { in: ['REQUESTED', 'PROCESSING'] } }, select: { id: true, amountMinor: true, currency: true, status: true, requestedAt: true } });
     const caseOpen = !!(await this.prisma.counselorIntegrityCase.findFirst({ where: { counselorId: userId, status: { in: ['OPEN', 'AWAITING_RESPONSE', 'UNDER_REVIEW'] } }, select: { id: true } }));
     return {
-      commissionPercent: await this.settings.get('consultations.platformFeePercent', 15),
+      commissionPercent: await counselorCommission(this.prisma, userId),
       commissionPurpose: ['platform_development', 'marketing', 'advertising', 'promoting_you'],
       holdDays: await this.settings.get('wallet.holdDays', 0),
       escrowAutoReleaseDays: await this.settings.get('escrow.autoReleaseDays', 0),
