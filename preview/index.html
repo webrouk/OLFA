@@ -3916,6 +3916,96 @@ L8({abT:['الحماية من إساءة الاستخدام','Abuse protection',
  abOnHold:['قيد المراجعة','On hold','En attente'],abViol:['مخالفات','Violations','Infractions']});
 }
 
+/* ===== v0.39 — "About you" as a guided journey: six short chapters, a live completion ring, encouragement, a last look ===== */
+{
+const AY=[
+ {k:'basics',ic:'user',t:'secBasics',q:'ayQB',w:'ayWB',tip:['lock','ayTB'],f:['info.name','infoCountry','meReg','__city','infoNat'],req:()=>S.info.name.trim().length>=2&&(S.info.city||'').trim().length>=2,min:1},
+ {k:'family',ic:'fam',t:'secFamily',q:'ayQF',w:'ayWF',tip:['eye','ayTF'],f:['infoM','tri:hk','tri:wk'],req:()=>!!S.info.m,min:1},
+ {k:'work',ic:'work',t:'secWork',q:'ayQW',w:'ayWW',tip:['globe','ayTW'],f:['infoOcc','pickMyLang'],req:()=>!!S.info.edu,min:1},
+ {k:'faith',ic:'shield',t:'secFaith',q:'ayQR',w:'ayWR',tip:['shield','ayTR'],f:['relR','ethK'],req:()=>true,min:1},
+ {k:'life',ic:'leaf',t:'secLife',q:'ayQL',w:'ayWL',tip:['sliders','ayTL'],f:['__hw','tri:sm','tri:rl'],req:()=>true,opt:true,min:1},
+ {k:'about',ic:'heart',t:'secAbout',q:'ayQA',w:'ayWA',tip:['edit','ayTA'],f:['infoT','__bio','infoI'],req:()=>!!S.info.tl&&(S.info.bio||'').trim().length>=20&&S.info.ints.length>0,min:2}];
+S.info.city=S.info.city||'';S.info.bio=S.info.bio||'';
+// which field is missing (only those get highlighted)
+const FBAD={'info.name':()=>S.info.name.trim().length<2,'__city':()=>(S.info.city||'').trim().length<2,infoM:()=>!S.info.m,infoOcc:()=>!S.info.edu,infoT:()=>!S.info.tl,'__bio':()=>(S.info.bio||'').trim().length<20,infoI:()=>!S.info.ints.length};
+const flds=html=>{const tp=document.createElement('template');tp.innerHTML=html;return [...tp.content.querySelectorAll('.fld')]};
+const pick=(list,key)=>{
+ if(key==='__city')return list.find(f=>/المدينة|City|Ville/.test((f.querySelector('.lbl')||{}).textContent||'')&&!f.querySelector('[data-sel]'));
+ if(key==='__bio')return list.find(f=>f.querySelector('textarea'));
+ if(key==='__hw')return null;
+ return list.find(f=>f.querySelector(`[data-in="${key}"],[data-sel="${key}"],[data-act="${key}"]`));
+};
+const pct=()=>{const i=S.info,m=S.me28||{};const v=[i.name.trim(),1,i.city.trim(),i.nat||1,i.m,i.edu,i.rel,i.tl,i.bio.trim().length>=20,i.ints.length,m.hk!=null,m.wk!=null,(m.langs||[]).length,m.sm!=null,m.rl!=null,S.heightCm];return Math.round(v.filter(Boolean).length/v.length*100)};
+const firstOpen=()=>{const i=AY.findIndex(c=>!c.req());return i<0?AY.length:i};
+const _info39=SC.info;
+SC.info=()=>{if(S.ay==null)S.ay=firstOpen();const step=S.ay,rev=step>=AY.length;
+ const full=_info39();const list=flds(full);const p=pct();
+ const prog=full.match(/<div class="pad"\s*style="display:flex;align-items:center;gap:12px;margin:4px 0 20px">[\s\S]*?<\/span><\/div>/);
+ const strip=`<div class="aystrip" role="list">${AY.map((c,i)=>`${i?`<i class="${i<=step?'on':''}"></i>`:''}<button role="listitem" class="ayd ${i<step?'done':i===step?'cur':''}" data-act="ayGo" data-a="${i}" aria-label="${t(c.t)}" ${i>step&&!AY.slice(0,i).every(x=>x.req())?'disabled':''}>${I(i<step&&c.req()?'check':c.ic,i===step?18:15,2.2)}</button>`).join('')}<i class="${rev?'on':''}"></i><span class="ayf ${rev?'on':''}">${I('flag',20)}</span></div>`;
+ let body='';
+ if(!rev){const c=AY[step];
+  const fs=c.f.map(k=>{if(k==='__hw')return `<div class="fld"><label class="lbl">${t('hwT')}</label>${hwFields()}</div>`;const f=pick(list,k);if(!f)return '';
+   if(k==='__city'){const inp=f.querySelector('input');if(inp){inp.setAttribute('data-in','info.city');inp.setAttribute('value',S.info.city)}}
+   if(k==='__bio'){const ta=f.querySelector('textarea');if(ta){ta.setAttribute('data-in','info.bio');ta.textContent=S.info.bio}}
+   if(k==='info.name'){const inp=f.querySelector('input');if(inp)inp.setAttribute('value',S.info.name)}
+   if(S.ayErr&&FBAD[k]&&FBAD[k]())f.classList.add('ayerr');return f.outerHTML}).join('');
+  body=`<div class="aych ${S.ayBack?'back':''}" key="${c.k}"><div class="ayhero"><span class="ayico">${I(c.ic,28,2)}</span><span style="flex:1"><span class="cap" style="color:var(--p);font-weight:700;display:block">${tf('ayOf',{n:step+1,t:AY.length})}</span><b>${t(c.t)}</b></span><span class="tag">${I(c.opt?'sliders':'clock',13)} ${c.opt?t('ayOpt'):tf('ayMin',{n:c.min})}</span></div>
+  <div class="h1" style="margin:16px 0 6px">${t(c.q)}</div><p class="bm mut" style="margin:0 0 18px">${t(c.w)}</p>${fs}<div class="banner" style="margin-top:6px">${I(c.tip[0],18)}<span>${t(c.tip[1])}</span></div></div>`;
+ }else{
+  const sum=c=>{const i=S.info,m=S.me28||{};const x={basics:[i.name,i.city],family:[i.m&&t(i.m)],work:[i.edu&&t(i.edu)],faith:[i.rel&&i.rel!=='undisclosed'?(typeof relName==='function'?relName(i.rel):i.rel):''],life:[m.sm!=null?t(m.sm?'smoker':'nonSmoker'):'',S.heightCm?S.heightCm+' '+t('cm'):''],about:[i.tl&&t(i.tl),i.ints.length?tf('ayInts',{n:i.ints.length}):'']}[c.k].filter(Boolean).join(' · ');return x||t('ayNone')};
+  body=`<div class="aych" key="review"><div class="ayring big" role="img" aria-label="${t('complT')} ${p}%">${ring(p,96,7)}<b class="ltr">${p}%</b></div><div class="h1" style="text-align:center;margin:14px 0 6px">${t('ayRevT')}</div><p class="bm mut" style="text-align:center;margin:0 0 18px">${t(p>=90?'ayRevG':'ayRevD')}</p>
+  ${AY.map((c,i)=>`<button class="ayrow ${c.req()?'':'bad'}" data-act="ayGo" data-a="${i}"><span class="ayico sm">${I(c.ic,20)}</span><span style="flex:1;min-width:0;text-align:start"><b>${t(c.t)}</b><span class="cap ell">${sum(c)}</span></span><span style="color:var(--p)">${I(c.req()?'check':'info',18,2.4)}</span><span class="cap" style="color:var(--p);font-weight:700">${t('edit')}</span></button>`).join('')}</div>`;
+ }
+ const left=AY.length-step,c=AY[step];
+ const btn=rev?t('ayAll'):(c.opt&&S.me28&&S.me28.sm==null&&S.me28.rl==null?t('aySkip'):step===AY.length-1?t('ayRev'):t('cont'));
+ return `<div class="full">${bar(t('infoT')).replace('<div class="in">',`<div class="in" style="position:relative"><div class="ayringhd" role="img" aria-label="${t('complT')} ${p}%">${ring(p,40,3.5)}<b class="ltr">${p}</b></div>`)}${prog?prog[0].replace(/width:[\d.]+%/,`width:${((2+step/(AY.length+1))/7*100).toFixed(1)}%`):''}${strip}<div class="pad">${body}</div>
+ <div class="foot sticky-foot">${!rev&&step>0?`<p class="cap" style="color:var(--p);font-weight:600;margin:0 0 8px">${left<=1?t('ayLast'):tf('ayLeft',{n:left})}</p>`:''}<div style="display:flex;gap:10px">${step>0?`<button class="ib aybk" data-act="ayGo" data-a="${step-1}" aria-label="${t('ayPrev')}">${I('back',20)}</button>`:''}<button class="btn" data-act="ayNext">${btn} ${I(rev?'check':'fwd',18)}</button></div></div></div>`};
+const ring=(p,s,w)=>{const r=(s-w)/2,c=2*Math.PI*r;return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="var(--g)" stroke-width="${w}"/><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="var(--p)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}" transform="rotate(-90 ${s/2} ${s/2})" style="transition:stroke-dashoffset .4s"/></svg>`};
+ACT.ayGo=a=>{const n=+a;S.ayBack=n<S.ay;S.ay=n;S.ayErr=false;render();const s=$('#scr');if(s)s.scrollTop=0};
+ACT.ayNext=()=>{const st=S.ay;if(st>=AY.length){const bad=AY.findIndex(c=>!c.req());if(bad>=0){S.ayErr=true;S.ay=bad;render();flash(t('ayFix'));return}S.ay=null;go('prefs');return}
+ if(!AY[st].req()){S.ayErr=true;render();flash(t('ayFix'));const e=document.querySelector('.ayerr');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});return}
+ S.ayBack=false;S.ay=st+1;S.ayErr=false;render();const s=$('#scr');if(s)s.scrollTop=0};
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset.in==='info.city')S.info.city=el.value;if(el.dataset.in==='info.bio')S.info.bio=el.value;
+ if(['info.city','info.bio','info.name'].includes(el.dataset.in)){const r=$('.ayringhd');if(r){const p=pct();r.outerHTML=`<div class="ayringhd" role="img" aria-label="${t('complT')} ${p}%">${ring(p,40,3.5)}<b class="ltr">${p}</b></div>`}}});
+// back from the first chapter leaves the page; from a later one it goes to the previous chapter
+const _back39=ACT.back;ACT.back=(...a)=>{if(S.screen==='info'&&S.ay>0&&S.ay!=null){ACT.ayGo(S.ay-1);return}if(S.screen==='info')S.ay=null;return _back39(...a)};
+// height & weight are asked once — in the lifestyle chapter
+const _g39=SC.gender;SC.gender=()=>_g39().replace(/<div class="sec" style="margin-top:22px">[\s\S]*?<p class="cap" style="margin:-10px 0 0">[^<]*<\/p>/,'');
+L8({ayOf:['الجزء {n} من {t}','Part {n} of {t}','Partie {n} sur {t}'],ayOpt:['اختياري','Optional','Facultatif'],ayMin:['{n} د','{n} min','{n} min'],
+ ayQB:['لنبدأ بالأساسيات','Let’s start with the basics','Commençons par l’essentiel'],ayWB:['الاسم الذي يراه الأعضاء ومكان إقامتك، لنقترح عليك من هم قريبون منك.','The name members will see and where you live, so we can suggest people near you.','Le nom que verront les membres et votre lieu de vie, pour vous proposer des personnes proches.'],
+ ayQF:['حدّثنا عن وضعك العائلي','Tell us about your family situation','Parlez-nous de votre situation familiale'],ayWF:['الوضوح هنا من البداية يوفّر عليك وعلى الطرف الآخر الكثير.','Being clear here from the start saves you and the other person a lot.','Être clair dès le départ vous fait gagner du temps, à vous et à l’autre.'],
+ ayQW:['دراستك وعملك','Your studies and work','Vos études et votre travail'],ayWW:['يساعدنا على فهم نمط حياتك واقتراح من يناسبه.','It helps us understand your way of life and suggest people who fit it.','Cela nous aide à comprendre votre mode de vie.'],
+ ayQR:['الدين والقيم','Faith and values','Foi et valeurs'],ayWR:['تُعرض بموافقتك فقط، ويمكنك دائمًا اختيار «أفضّل عدم الإفصاح».','Shown only with your consent — you can always choose “Prefer not to say”.','Affiché uniquement avec votre accord — « Je préfère ne pas répondre » reste possible.'],
+ ayQL:['أسلوب حياتك','Your lifestyle','Votre mode de vie'],ayWL:['كلها اختيارية، لكنها تجعل الاقتراحات أدقّ.','All optional, but they make suggestions more accurate.','Tout est facultatif, mais les suggestions seront plus précises.'],
+ ayQA:['الآن الجزء الأجمل: أنت','Now the best part: you','Maintenant, le meilleur : vous'],ayWA:['متى تفكر بالزواج، وبضعة أسطر عنك واهتماماتك — هذا أول ما يقرؤه من يهتم بك.','When you hope to marry, a few lines about you and your interests — the first thing an interested person reads.','Quand vous souhaitez vous marier, quelques lignes sur vous et vos centres d’intérêt.'],
+ ayTB:['رقم هاتفك لا يظهر لأحد، والمسافة تظهر بشكل تقريبي فقط.','Your phone number is never shown, and distance is only approximate.','Votre numéro n’est jamais affiché ; la distance reste approximative.'],ayTF:['يمكنك تعديل هذه الإجابات لاحقًا من «ملفي» في أي وقت.','You can change these answers later from My profile.','Vous pourrez modifier ces réponses depuis Mon profil.'],
+ ayTW:['اللغات التي تتحدثها تساعد على اقتراح من يمكنك التواصل معه بسهولة.','The languages you speak help suggest people you can talk with easily.','Vos langues aident à proposer des personnes avec qui échanger facilement.'],ayTR:['الدين والأصل لا يدخلان في حساب نسبة التوافق أبدًا.','Religion and ethnicity never count in the compatibility score.','La religion et l’origine n’entrent jamais dans le score de compatibilité.'],
+ ayTL:['لا تريد الإجابة الآن؟ تابع، وأكمل لاحقًا من ملفك.','Not now? Continue and finish later from your profile.','Pas maintenant ? Continuez et complétez plus tard.'],ayTA:['اكتب بصدق وببساطة: ما الذي يميّزك، وما الذي تبحث عنه. تجنّب أرقام الهواتف والحسابات.','Write simply and honestly: what makes you you, and what you’re looking for. No phone numbers or accounts.','Écrivez simplement et sincèrement. Pas de numéros ni de comptes.'],
+ ayLeft:['أحسنت! بقي {n} أجزاء','Nice! {n} parts left','Bravo ! Encore {n} parties'],ayLast:['الجزء الأخير — اقتربت جدًا!','Last part — almost there!','Dernière partie — vous y êtes presque !'],ayPrev:['الجزء السابق','Previous part','Partie précédente'],
+ aySkip:['تخطَّ الآن','Skip for now','Passer pour l’instant'],ayRev:['راجع ملفك','Review your profile','Relire votre profil'],ayAll:['كل شيء جاهز، تابع','All good, continue','Tout est prêt, continuer'],
+ ayRevT:['نظرة أخيرة على ملفك','A last look at your profile','Un dernier regard sur votre profil'],ayRevD:['راجع إجاباتك، واضغط على أي جزء لتعديله. يمكنك إكمال الباقي لاحقًا.','Check your answers and tap any part to change it. You can finish the rest later.','Vérifiez vos réponses et touchez une partie pour la modifier.'],
+ ayRevG:['ملف مكتمل تقريبًا — هذا يزيد فرص ظهورك لمن يناسبك.','An almost complete profile — it improves your chances with the right people.','Un profil presque complet — vos chances augmentent.'],ayNone:['لم تُجب بعد','Not answered yet','Pas encore répondu'],ayInts:['{n} اهتمامات','{n} interests','{n} centres d’intérêt'],
+ ayFix:['أكمل الحقول المظللة للمتابعة','Complete the highlighted fields to continue','Complétez les champs en surbrillance']});
+if(!document.getElementById('st39')){const st=document.createElement('style');st.id='st39';st.textContent=`
+.aystrip{display:flex;align-items:center;padding:0 20px 12px}
+.aystrip>i{flex:1;height:2px;background:var(--g)}.aystrip>i.on{background:var(--p)}
+.ayd{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--g);background:#fff;color:var(--k40);display:grid;place-items:center;padding:0;transition:all .2s;flex:none}
+.ayd.done{background:var(--p);border-color:var(--p);color:#fff}.ayd.cur{width:34px;height:34px;background:var(--p8);border-color:var(--p);color:var(--p)}.ayd:disabled{cursor:default}
+.ayf{color:var(--k40);display:grid;place-items:center;margin-inline-start:4px}.ayf.on{color:var(--p)}
+.aych{animation:ayIn .28s cubic-bezier(.2,.8,.2,1)}html[dir=rtl] .aych{animation-name:ayInR}.aych.back{animation-name:ayInR}html[dir=rtl] .aych.back{animation-name:ayIn}
+@keyframes ayIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes ayInR{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.aych{animation:none}}
+.ayhero{display:flex;align-items:center;gap:12px;margin-top:6px}.ayhero b{font-size:15px}
+.ayico{width:56px;height:56px;border-radius:18px;background:var(--p);color:#fff;display:grid;place-items:center;flex:none}.ayico.sm{width:40px;height:40px;border-radius:12px;background:var(--p8);color:var(--p)}
+.ayerr{border-radius:14px;outline:1.5px solid var(--p);outline-offset:6px}
+.ayringhd{position:absolute;top:50%;margin-top:-20px;inset-inline-end:8px;width:40px;height:40px;display:grid;place-items:center;z-index:3}.ayringhd svg,.ayring svg{position:absolute;inset:0}.ayringhd b{font:700 12px Montserrat,sans-serif}
+.ayring.big{position:relative;width:96px;height:96px;margin:8px auto 0;display:grid;place-items:center}.ayring.big b{font:700 22px Montserrat,sans-serif}
+.ayrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin-bottom:10px;background:#fff;border:1px solid var(--g);border-radius:16px;font:inherit;color:inherit;cursor:pointer}.ayrow.bad{border-color:var(--p)}.ayrow b{display:block;font-size:15px}
+.ell{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aybk{width:52px;height:52px;border-radius:14px;background:var(--p8);color:var(--p);flex:none}
+.full{position:relative}`;document.head.appendChild(st)}
+}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

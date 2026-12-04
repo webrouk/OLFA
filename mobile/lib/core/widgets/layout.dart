@@ -82,9 +82,13 @@ class PageHeading extends StatelessWidget {
 }
 
 class SetupProgress extends StatelessWidget {
-  const SetupProgress({super.key, required this.step, this.total = 4});
+  const SetupProgress({super.key, required this.step, this.total = 4, this.partial});
   final int step;
   final int total;
+
+  /// Progress inside a step made of chapters (0–1): the bar moves forward as
+  /// they are completed instead of jumping only between steps.
+  final double? partial;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +102,7 @@ class SetupProgress extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: OlfaRadius.all(2),
                 child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: step / total),
+                  tween: Tween(end: partial == null ? step / total : (step - 1 + partial!) / total),
                   duration: const Duration(milliseconds: 300),
                   builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 4, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
                 ),

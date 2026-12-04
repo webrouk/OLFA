@@ -2935,5 +2935,60 @@
   "errDeviceLimit": "A new account can’t be created on this device: it has reached the allowed number of accounts. Sign in with your existing number, or contact support.",
   "errLocationRejected": "This location couldn’t be accepted. Turn off any app that changes your location and try again.",
   "errSpamSuspected": "You sent the same message to several people in a short time. Write each person their own message.",
-  "errUnderReview": "Your account is being reviewed by our safety team after reports. You can continue your current chats; likes and compliments return after the review."
+  "errUnderReview": "Your account is being reviewed by our safety team after reports. You can continue your current chats; likes and compliments return after the review.",
+  "ayChapterOf": "Part {n} of {total}",
+  "ayOptional": "Optional",
+  "ayMinutes": "{n, plural, =1{1 min} other{{n} min}}",
+  "ayQBasics": "Let’s start with the basics",
+  "ayWhyBasics": "The name members will see and where you live, so we can suggest people near you.",
+  "ayQFamily": "Tell us about your family situation",
+  "ayWhyFamily": "Being clear here from the start saves you and the other person a lot.",
+  "ayQWork": "Your studies and work",
+  "ayWhyWork": "It helps us understand your way of life and suggest people who fit it.",
+  "ayQFaith": "Faith and values",
+  "ayWhyFaith": "Shown only with your consent — you can always choose “Prefer not to say”.",
+  "ayQLifestyle": "Your lifestyle",
+  "ayWhyLifestyle": "All optional, but they make suggestions more accurate.",
+  "ayQAbout": "Now the best part: you",
+  "ayWhyAbout": "When you hope to marry, a few lines about you and your interests — the first thing an interested person reads.",
+  "ayTipBasics": "Your phone number is never shown, and distance is only approximate.",
+  "ayTipFamily": "You can change these answers later from My profile at any time.",
+  "ayTipWork": "The languages you speak help suggest people you can talk with easily.",
+  "ayTipFaith": "Religion and ethnicity never count in the compatibility score.",
+  "ayTipLifestyle": "Not now? Continue and finish later from your profile.",
+  "ayTipAbout": "Write simply and honestly: what makes you you, and what you’re looking for. No phone numbers or accounts.",
+  "ayLeft": "{n, plural, =1{Nice! 1 part left} other{Nice! {n} parts left}}",
+  "ayLastOne": "Last part — almost there!",
+  "ayPrevious": "Previous part",
+  "aySkipForNow": "Skip for now",
+  "ayReview": "Review your profile",
+  "ayAllGood": "All good, continue",
+  "ayReviewTitle": "A last look at your profile",
+  "ayReviewBody": "Check your answers and tap any part to change it. You can finish the rest later.",
+  "ayReviewGreat": "An almost complete profile — it improves your chances of being shown to the right people.",
+  "ayNotAnswered": "Not answered yet",
+  "@ayChapterOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

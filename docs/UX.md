@@ -264,3 +264,26 @@
 - Arabic text everywhere is set in **Rubik** (SIL OFL): the app, the dashboard, the website, the live preview, the logo wordmark and the native ad cards. It replaces Tajawal. Latin text stays Montserrat, and figures are always Montserrat.
 - App: static weights 400 / 500 / 600 / 700 / 800 are cut from the upstream variable font by `mobile/scripts/fetch_fonts.sh`, which also checks that the file has Arabic glyphs. Rubik's Arabic is drawn larger than Tajawal's, so the Arabic type steps are now only half a point above the English ones, with a little more line height.
 - Web, dashboard and preview load Rubik from Google Fonts. The dashboard's Arabic base size is 15.5 px and the website's 17 px (both were 1 px larger with Tajawal).
+
+## v0.39 — "About you" as a guided journey
+- Sign-up step 3 is now **six short chapters**, one per screen. The edit page still lists every chapter on one page.
+- The chapters, in order:
+  1. The basics: name, where you live, nationality.
+  2. Family: marital status, children.
+  3. Studies and work, with languages.
+  4. Faith and values.
+  5. Lifestyle (optional): height and weight, smoking, relocating.
+  6. About you: marriage timeline, bio, interests.
+- Each chapter shows:
+  - a big icon, "part n of 6", a time estimate or "optional", a question-like title and why it matters;
+  - its fields;
+  - one useful tip (privacy, editing later, how faith data is used, how to write a bio).
+- **Only the chapter's own required answers** are checked when moving on. The missing fields are highlighted, and the page scrolls to the first one.
+- A strip of chapter icons shows done (✓), current and coming chapters. Finished chapters can be reopened directly. The main sign-up bar moves forward inside step 3 (`SetupProgress.partial`).
+- A **completion ring** in the top bar fills as the person types.
+- Encouragement between chapters ("Nice! 4 parts left", "Last part — almost there!"). The optional chapter offers "Skip for now".
+- Slide transitions follow the reading direction (and back goes the other way), and are reduced with Reduce Motion. A light haptic on each step.
+- Back (button, gesture or system back) goes to the previous chapter before leaving the page.
+- A **last look**: a big completion ring, each chapter with a one-line summary of its answers, a ✓ or a warning, and Edit. Continue moves on to partner preferences, or jumps back to the first chapter still missing something.
+- Answers are saved on the device as they are typed, so the journey **resumes at the first unfinished chapter**.
+- Height and weight are now asked once, in Lifestyle (they were also on the gender page).

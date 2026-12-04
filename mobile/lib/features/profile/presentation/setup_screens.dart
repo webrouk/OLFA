@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,7 +36,7 @@ String? _err(AppLocalizations l, String? key) => switch (key) {
 /// Steps shown in the progress bar; the last one is the verification selfie (after the photos).
 int setupTotal(ProfileDraft d) => d.accountType?.isProfessional ?? false ? 6 : 7;
 
-/// 7 — Gender, with optional height and weight on the same page (step 1)
+/// 7 — Gender (step 1)
 class GenderScreen extends ConsumerWidget {
   const GenderScreen({super.key});
 
@@ -80,24 +81,21 @@ class GenderScreen extends ConsumerWidget {
       children: [
         PageHeading(l.genderTitle, body: l.genderBody),
         Row(children: [card(Gender.male, l.man, Icons.male_rounded), const SizedBox(width: 12), card(Gender.female, l.woman, Icons.female_rounded)]),
+        // height and weight are asked once, in the "lifestyle" chapter of About you
         const SizedBox(height: 22),
-        Text(l.bodyMetricsTitle, style: context.type.inputLabel.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(l.bodyMetricsNote, style: context.type.caption),
-        const SizedBox(height: 10),
-        BodyMetricsFields(
-          heightCm: d.heightCm,
-          weightKg: d.weightKg,
-          onHeight: (v) => ctrl.update((x) => x.copyWith(heightCm: () => v)),
-          onWeight: (v) => ctrl.update((x) => x.copyWith(weightKg: () => v)),
-        ),
         InfoBanner(text: l.genderNote),
       ],
     );
   }
 }
 
-/// 8 — Profile information (step 2/4)
+/// 8 — "About you". At sign-up it is a short guided journey: one chapter at a
+/// time (basics → family → work & studies → faith → lifestyle → about you),
+/// each with its own question-like heading, only its own required answers
+/// checked, a live completion ring, encouragement between chapters, and a
+/// last look at everything before moving on. Answers are saved on the device
+/// as they are typed, so the journey resumes at the first unfinished chapter.
+/// In edit mode ([editMode]) the same fields are one scrollable page.
 class ProfileInfoScreen extends ConsumerStatefulWidget {
   const ProfileInfoScreen({super.key, this.editMode = false});
   final bool editMode;
@@ -105,13 +103,44 @@ class ProfileInfoScreen extends ConsumerStatefulWidget {
   ConsumerState<ProfileInfoScreen> createState() => _ProfileInfoScreenState();
 }
 
+/// Required answers of one chapter (the rest of the chapter is optional).
+Map<String, String?> sectionErrors(ProfileSection s, ProfileDraft d) {
+  final all = profileErrors(d);
+  return {for (final k in s.fields) if (all.containsKey(k)) k: all[k]};
+}
+
+bool sectionValid(ProfileSection s, ProfileDraft d) => sectionErrors(s, d).values.every((v) => v == null);
+
 class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
   bool _submitted = false;
+
+  /// Chapter shown (0–5), or 6 = the review of all answers.
+  int _step = 0;
+  bool _forward = true;
+  final _scroll = ScrollController();
+  static final _chapters = ProfileSection.values;
 
   /// One anchor per field, in screen order, to scroll to the first one that needs attention.
   final _anchors = {for (final s in ProfileSection.values) for (final k in s.fields) k: GlobalKey()};
 
   Widget _at(String key, Widget child) => KeyedSubtree(key: _anchors[key], child: child);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.editMode) {
+      // resume where the person stopped: the first chapter still missing a required answer
+      final d = ref.read(profileDraftProvider);
+      final first = _chapters.indexWhere((c) => !sectionValid(c, d) || c.progress(d).$1 == 0);
+      _step = first < 0 ? _chapters.length : first;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _showFirstError(Map<String, String?> errors) {
     final first = _anchors.entries.where((e) => errors[e.key] != null).map((e) => e.value.currentContext).whereType<BuildContext>().firstOrNull;
@@ -119,19 +148,54 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
     showToast(context, AppLocalizations.of(context).completeHighlighted);
   }
 
+  void _go(int to) {
+    if (to == _step) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _forward = to > _step;
+      _step = to;
+      _submitted = false;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _next() {
+    final d = ref.read(profileDraftProvider);
+    if (_step >= _chapters.length) {
+      // the review: everything required is there → partner preferences
+      final bad = _chapters.indexWhere((c) => !sectionValid(c, d));
+      if (bad >= 0) {
+        _go(bad);
+        setState(() => _submitted = true);
+        return;
+      }
+      context.pushOnce(Routes.preferences);
+      return;
+    }
+    final errors = sectionErrors(_chapters[_step], d);
+    if (errors.values.any((v) => v != null)) {
+      setState(() => _submitted = true);
+      HapticFeedback.mediumImpact();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showFirstError(errors);
+      });
+      return;
+    }
+    _go(_step + 1);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.editMode ? _editPage(context) : _journey(context);
+
+  /// Edit mode: every chapter on one page (unchanged).
+  Widget _editPage(BuildContext context) {
     final l = AppLocalizations.of(context);
     final d = ref.watch(profileDraftProvider);
-    // answers restored from the device: rebuild the text fields with them
     final restored = ref.watch(draftRestoredProvider);
-
     final errors = profileErrors(d);
     String? e(String k) => _submitted ? _err(l, errors[k]) : null;
     final valid = errors.values.every((v) => v == null);
-
     return FormPage(
-      header: widget.editMode ? null : SetupProgress(step: 3, total: setupTotal(d)),
       action: PrimaryButton(
         label: l.continueLabel,
         onPressed: () {
@@ -147,13 +211,330 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
       ),
       children: [
         PageHeading(l.infoTitle, body: l.infoBody),
-        if (restored > 0 && !widget.editMode) ...[InfoBanner(icon: Icons.restore_rounded, accent: true, text: l.draftRestored), const SizedBox(height: 16)],
         for (final s in ProfileSection.values) ...[
           InfoSection(icon: s.icon, title: s.title(l), sub: s.sub(l), first: s == ProfileSection.values.first),
           ProfileSectionFields(section: s, e: e, at: _at, restored: restored),
         ],
       ],
     );
+  }
+
+  Widget _journey(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final d = ref.watch(profileDraftProvider);
+    final restored = ref.watch(draftRestoredProvider);
+    final errors = profileErrors(d);
+    String? e(String k) => _submitted ? _err(l, errors[k]) : null;
+    final review = _step >= _chapters.length;
+    final chapter = review ? null : _chapters[_step];
+    final left = _chapters.length - _step;
+    final optional = chapter != null && sectionErrors(chapter, d).isEmpty;
+
+    final body = review
+        ? _Review(onEdit: _go)
+        : Column(
+            key: ValueKey('chapter-${chapter!.name}'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ChapterHero(section: chapter, index: _step, total: _chapters.length, optional: optional),
+              if (_step == 0 && restored > 0) ...[InfoBanner(icon: Icons.restore_rounded, accent: true, text: l.draftRestored), const SizedBox(height: 16)],
+              ProfileSectionFields(section: chapter, e: e, at: _at, restored: restored),
+              _ChapterTip(section: chapter),
+            ],
+          );
+
+    return PopScope(
+      // back goes to the previous chapter first
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) _go(_step - 1);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l.infoTitle),
+          actions: [Padding(padding: const EdgeInsetsDirectional.only(end: 16), child: _CompletionRing(percent: draftCompletion(d)))],
+        ),
+        body: SafeArea(
+          top: false,
+          child: ContentWidth(
+            child: Column(children: [
+              SetupProgress(step: 3, total: setupTotal(d), partial: (_step / (_chapters.length + 1)).clamp(0.0, 1.0)),
+              _ChapterStrip(current: _step, draft: d, onTap: (i) {
+                // a finished chapter (or the current one) can be opened directly
+                if (i <= _step || _chapters.take(i).every((c) => sectionValid(c, d))) _go(i);
+              }),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  child: AnimatedSwitcher(
+                    duration: motion(context, const Duration(milliseconds: 280)),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, a) {
+                      final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+                      final from = Offset((_forward ? 0.12 : -0.12) * dir, 0);
+                      return FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(a), child: child));
+                    },
+                    layoutBuilder: (cur, prev) => Stack(alignment: AlignmentDirectional.topStart, children: [...prev, if (cur != null) cur]),
+                    child: body,
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (!review && _step > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(left <= 1 ? l.ayLastOne : l.ayLeft(left), style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
+                      ),
+                    Row(children: [
+                      if (_step > 0) ...[
+                        OlfaIconButton(icon: Icons.arrow_back_rounded, tooltip: l.ayPrevious, style: OlfaIconStyle.soft, onPressed: () => _go(_step - 1)),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: PrimaryButton(
+                          label: review ? l.ayAllGood : (optional && chapter.progress(d).$1 == 0 ? l.aySkipForNow : (_step == _chapters.length - 1 ? l.ayReview : l.continueLabel)),
+                          icon: review ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                          onPressed: _next,
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The chapter's big icon, number, question-like title and why it matters.
+class _ChapterHero extends StatelessWidget {
+  const _ChapterHero({required this.section, required this.index, required this.total, required this.optional});
+  final ProfileSection section;
+  final int index, total;
+  final bool optional;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final (q, why, minutes) = switch (section) {
+      ProfileSection.basics => (l.ayQBasics, l.ayWhyBasics, 1),
+      ProfileSection.family => (l.ayQFamily, l.ayWhyFamily, 1),
+      ProfileSection.work => (l.ayQWork, l.ayWhyWork, 1),
+      ProfileSection.faith => (l.ayQFaith, l.ayWhyFaith, 1),
+      ProfileSection.lifestyle => (l.ayQLifestyle, l.ayWhyLifestyle, 1),
+      ProfileSection.about => (l.ayQAbout, l.ayWhyAbout, 2),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(18)),
+            child: Icon(section.icon, size: 28, color: OlfaColors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.ayChapterOf(index + 1, total), style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700)),
+              Text(section.title(l), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+            ]),
+          ),
+          OlfaTag(optional ? l.ayOptional : l.ayMinutes(minutes), icon: optional ? Icons.tune_rounded : Icons.schedule_rounded),
+        ]),
+        const SizedBox(height: 16),
+        Semantics(header: true, child: Text(q, style: t.h1)),
+        const SizedBox(height: 6),
+        Text(why, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
+      ]),
+    );
+  }
+}
+
+/// One useful hint under the chapter's questions.
+class _ChapterTip extends StatelessWidget {
+  const _ChapterTip({required this.section});
+  final ProfileSection section;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final (icon, text) = switch (section) {
+      ProfileSection.basics => (Icons.lock_outline_rounded, l.ayTipBasics),
+      ProfileSection.family => (Icons.visibility_outlined, l.ayTipFamily),
+      ProfileSection.work => (Icons.translate_rounded, l.ayTipWork),
+      ProfileSection.faith => (Icons.shield_outlined, l.ayTipFaith),
+      ProfileSection.lifestyle => (Icons.tune_rounded, l.ayTipLifestyle),
+      ProfileSection.about => (Icons.edit_note_rounded, l.ayTipAbout),
+    };
+    return Padding(padding: const EdgeInsets.only(top: 4), child: InfoBanner(icon: icon, text: text));
+  }
+}
+
+/// Six chapter dots joined by a line: done (✓), current (filled), to come.
+class _ChapterStrip extends StatelessWidget {
+  const _ChapterStrip({required this.current, required this.draft, required this.onTap});
+  final int current;
+  final ProfileDraft draft;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final cs = ProfileSection.values;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Row(children: [
+        for (var i = 0; i < cs.length; i++) ...[
+          if (i > 0) Expanded(child: Container(height: 2, color: i <= current ? OlfaColors.primary : OlfaColors.gray)),
+          Semantics(
+            button: true,
+            selected: i == current,
+            label: '${cs[i].title(l)}${i < current && sectionValid(cs[i], draft) ? ' ✓' : ''}',
+            child: InkResponse(
+              onTap: () => onTap(i),
+              radius: 22,
+              child: AnimatedContainer(
+                duration: motion(context, const Duration(milliseconds: 200)),
+                width: i == current ? 34 : 28,
+                height: i == current ? 34 : 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i < current ? OlfaColors.primary : (i == current ? OlfaColors.primaryTint() : OlfaColors.white),
+                  border: Border.all(color: i <= current ? OlfaColors.primary : OlfaColors.gray, width: 1.5),
+                ),
+                child: Icon(
+                  i < current && sectionValid(cs[i], draft) ? Icons.check_rounded : cs[i].icon,
+                  size: i == current ? 18 : 15,
+                  color: i < current ? OlfaColors.white : (i == current ? OlfaColors.primary : OlfaColors.textMuted),
+                ),
+              ),
+            ),
+          ),
+        ],
+        Expanded(child: Container(height: 2, color: current >= cs.length ? OlfaColors.primary : OlfaColors.gray)),
+        Semantics(
+          label: l.ayReviewTitle,
+          child: Icon(Icons.flag_rounded, size: 22, color: current >= cs.length ? OlfaColors.primary : OlfaColors.textMuted),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Profile completion as a small ring with the percent inside; it fills as the person answers.
+class _CompletionRing extends StatelessWidget {
+  const _CompletionRing({required this.percent});
+  final int percent;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      label: '${l.profileCompleteness} $percent%',
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: Stack(alignment: Alignment.center, children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: percent / 100),
+            duration: motion(context, const Duration(milliseconds: 400)),
+            builder: (_, v, __) => SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 3.5, strokeCap: StrokeCap.round, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
+          ),
+          ExcludeSemantics(child: Text('$percent', textDirection: TextDirection.ltr, style: context.type.number(12))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The last look before partner preferences: each chapter with what was
+/// answered, a check when its required answers are there, and "edit".
+class _Review extends ConsumerWidget {
+  const _Review({required this.onEdit});
+  final ValueChanged<int> onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final d = ref.watch(profileDraftProvider);
+    final pct = draftCompletion(d);
+    String summary(ProfileSection s) {
+      final parts = switch (s) {
+        ProfileSection.basics => [d.name.trim(), d.city.trim()],
+        ProfileSection.family => [if (d.maritalStatus != null) l.maritalLabel(d.maritalStatus!)],
+        ProfileSection.work => [if (d.education != null) l.educationLabel(d.education!), if (d.occupation.isNotEmpty) occupationLabel(context, d.occupation)],
+        ProfileSection.faith => [if (d.religion != null) religionLabel(context, d.religion)],
+        ProfileSection.lifestyle => [if (d.heightCm != null) '${d.heightCm} cm', if (d.smoking != null) (d.smoking! ? l.smoker : l.nonSmoker)],
+        ProfileSection.about => [if (d.timeline != null) l.timelineLabel(d.timeline!), if (d.interests.isNotEmpty) l.interestsCount(d.interests.length, ProfileDraft.maxInterests)],
+      };
+      final x = parts.where((p) => p.isNotEmpty).join(' · ');
+      return x.isEmpty ? l.ayNotAnswered : x;
+    }
+
+    return Column(key: const ValueKey('review'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 8),
+      Center(
+        child: SizedBox(
+          width: 96,
+          height: 96,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: pct / 100, strokeWidth: 7, strokeCap: StrokeCap.round, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
+            Text('$pct%', textDirection: TextDirection.ltr, style: t.number(22)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Center(child: Semantics(header: true, child: Text(l.ayReviewTitle, style: t.h1, textAlign: TextAlign.center))),
+      const SizedBox(height: 6),
+      Center(child: Text(pct >= 90 ? l.ayReviewGreat : l.ayReviewBody, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted), textAlign: TextAlign.center)),
+      const SizedBox(height: 18),
+      for (final (i, s) in ProfileSection.values.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: OlfaColors.white,
+            shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(16), side: BorderSide(color: sectionValid(s, d) ? OlfaColors.gray : OlfaColors.primary)),
+            child: InkWell(
+              borderRadius: OlfaRadius.all(16),
+              onTap: () => onEdit(i),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(12)),
+                    child: Icon(s.icon, size: 20, color: OlfaColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.title(l), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+                      Text(summary(s), style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ]),
+                  ),
+                  Icon(sectionValid(s, d) ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: OlfaColors.primary, size: 20),
+                  const SizedBox(width: 6),
+                  Text(l.edit, style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ]);
   }
 }
 
