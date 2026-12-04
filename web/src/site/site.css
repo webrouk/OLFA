@@ -2,8 +2,8 @@
 :root { --wine: #8B0D2B; --ink: #1A1A1A; --mist: #E9E9E9; --white: #FFFFFF; --r: 16px; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.75 'Montserrat', 'Tajawal', system-ui, sans-serif; }
-[dir='rtl'] body, body:lang(ar) { font-family: 'Tajawal', 'Montserrat', system-ui, sans-serif; font-size: 18px; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.75 'Montserrat', 'Rubik', system-ui, sans-serif; }
+[dir='rtl'] body, body:lang(ar) { font-family: 'Rubik', 'Montserrat', system-ui, sans-serif; font-size: 17px; }
 a { color: var(--wine); }
 h1, h2, h3 { line-height: 1.3; margin: 0 0 .5em; }
 .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }

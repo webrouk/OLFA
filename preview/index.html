@@ -6,12 +6,12 @@
 <title>OLFA — Live Preview</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--p:#8B0D2B;--k:#1A1A1A;--g:#E9E9E9;--w:#FFFFFF;
 --p8:rgba(139,13,43,.08);--p16:rgba(139,13,43,.16);--k60:rgba(26,26,26,.62);--k40:rgba(26,26,26,.4);--k08:rgba(26,26,26,.06);--w60:rgba(255,255,255,.6)}
-html[lang=ar]{--f:'Tajawal',system-ui,sans-serif}
+html[lang=ar]{--f:'Rubik',system-ui,sans-serif}
 html[lang=en],html[lang=fr]{--f:'Montserrat',system-ui,sans-serif}
 html,body{height:100%}
 body{font-family:var(--f);color:var(--k);background:var(--g);-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -176,7 +176,7 @@ textarea.inp{height:104px;padding:14px 16px;resize:none;line-height:1.6}
 /* splash/onboarding */
 .splash{background:var(--p);color:var(--w);min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;position:relative;cursor:pointer}
 .splash .wm{text-align:center}
-.splash .wm .ar{font-family:'Tajawal',sans-serif;font-weight:800;font-size:46px;line-height:1.1}
+.splash .wm .ar{font-family:'Rubik',sans-serif;font-weight:800;font-size:46px;line-height:1.1}
 .splash .wm .en{font-family:'Montserrat',sans-serif;font-weight:600;font-size:15px;letter-spacing:.42em;margin-top:6px;padding-inline-start:.42em;opacity:.9}
 .splash .tl{position:absolute;bottom:calc(var(--sab) + 40px);font-size:13px;opacity:.8;text-align:center;padding:0 30px}
 .pulse-in{animation:pin .8s cubic-bezier(.2,.8,.2,1) both}
@@ -594,7 +594,7 @@ SC.onboarding=()=>{const i=S.ob,ill=[
  <div class="foot">${i<2?`<button class="btn" data-act="obNext">${t('next')}</button>`:`<button class="btn" data-go="language">${t('start')}</button>`}</div></div>`};
 
 SC.language=()=>`<div class="full">${bar('',{})}<div class="pad"><div style="margin-bottom:22px">${LOGO(56)}</div><div class="h1">${t('langT')}</div><p class="bm mut" style="margin:8px 0 26px">${t('langD')}</p>
- ${[['ar','العربية',{ar:'العربية',en:'Arabic',fr:'Arabe'}[S.lang]+' · RTL'],['en','English',{ar:'الإنجليزية',en:'English',fr:'Anglais'}[S.lang]+' · LTR'],['fr','Français',{ar:'الفرنسية',en:'French',fr:'Français'}[S.lang]+' · LTR']].map(([k,a,b])=>`<button class="opt ${S.lang===k?'on':''}" data-act="lang" data-a="${k}"><span class="radio ${S.lang===k?'on':''}"></span><span style="flex:1"><div class="big" style="font-family:${k==='ar'?'Tajawal':'Montserrat'},system-ui,sans-serif">${a}</div><div class="cap">${b}</div></span><span style="font-size:22px;font-family:${k==='ar'?'Tajawal':'Montserrat'},system-ui,sans-serif;font-weight:700;color:var(--p)">${k==='ar'?'ع':'A'}</span></button>`).join('')}</div>
+ ${[['ar','العربية',{ar:'العربية',en:'Arabic',fr:'Arabe'}[S.lang]+' · RTL'],['en','English',{ar:'الإنجليزية',en:'English',fr:'Anglais'}[S.lang]+' · LTR'],['fr','Français',{ar:'الفرنسية',en:'French',fr:'Français'}[S.lang]+' · LTR']].map(([k,a,b])=>`<button class="opt ${S.lang===k?'on':''}" data-act="lang" data-a="${k}"><span class="radio ${S.lang===k?'on':''}"></span><span style="flex:1"><div class="big" style="font-family:${k==='ar'?'Rubik':'Montserrat'},system-ui,sans-serif">${a}</div><div class="cap">${b}</div></span><span style="font-size:22px;font-family:${k==='ar'?'Rubik':'Montserrat'},system-ui,sans-serif;font-weight:700;color:var(--p)">${k==='ar'?'ع':'A'}</span></button>`).join('')}</div>
  <div class="grow"></div><div class="foot"><button class="btn" data-go="phone">${t('cont')}</button></div></div>`;
 
 SC.phone=()=>{const c=COUNTRIES[S.country];const ok=S.phone.replace(/\D/g,'').length>=8&&S.terms;
@@ -1340,7 +1340,7 @@ const css4=`<style>
 .hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 16px}
 .obart{height:300px;border-radius:32px;position:relative;overflow:hidden;display:grid;place-items:center}.obseg{display:flex;gap:4px;flex:1}.obseg i{flex:1;height:4px;border-radius:2px;background:var(--g)}.obseg i.on{background:var(--p)}
 .proof{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;border:1.5px solid var(--g);border-radius:20px;font-size:13px;font-weight:600}.proof svg{color:var(--p)}
-.deskhd{background:var(--k);color:#fff;border-radius:22px;padding:16px}.deskhd .st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.deskhd .st b{display:block;font:700 18px Montserrat,Tajawal,sans-serif}.deskhd .st small{opacity:.65;font-size:11px}
+.deskhd{background:var(--k);color:#fff;border-radius:22px;padding:16px}.deskhd .st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.deskhd .st b{display:block;font:700 18px Montserrat,Rubik,sans-serif}.deskhd .st small{opacity:.65;font-size:11px}
 .seg{display:flex;background:var(--g);border-radius:14px;padding:3px}.seg button{flex:1;border:0;background:none;height:38px;border-radius:11px;font:600 13px inherit}.seg button.on{background:#fff;color:var(--p)}
 .legal h3{font-size:15px;margin:18px 0 6px}.legal p{font-size:13.5px;line-height:1.75;color:var(--k);white-space:pre-line}
 </style>`;
@@ -1742,7 +1742,7 @@ const fee=g=>Math.round(g*.15);
 SC.wallet=()=>{const w=S.wal,held=S.icase.st!=='none'&&S.icase.st!=='clear';
  return `<div>${bar(t('s_wallet'),{back:false})}<div class="pad">
  ${held?`<div class="banner p" style="margin:4px 0 12px">${I('hour',18)}<span>${t('wHold')}</span></div>`:''}
- <div style="background:var(--p);color:#fff;border-radius:24px;padding:18px"><div style="opacity:.75;font-size:13px">${t('wAvail')}</div><div class="ltr" style="font:700 34px Montserrat,Tajawal,sans-serif;margin:4px 0 6px;text-align:start">${money(w.avail)}</div>
+ <div style="background:var(--p);color:#fff;border-radius:24px;padding:18px"><div style="opacity:.75;font-size:13px">${t('wAvail')}</div><div class="ltr" style="font:700 34px Montserrat,Rubik,sans-serif;margin:4px 0 6px;text-align:start">${money(w.avail)}</div>
  <div style="font-size:12.5px;opacity:.85">${tf('wPending',{a:money(w.pend),d:w.hold})}</div><div style="font-size:12px;opacity:.7;margin-top:2px">${tf('wMin',{a:money(w.min)})}</div>
  <button class="btn wh" style="margin-top:14px" data-act="sheet" data-a="withdraw" ${held?'disabled':''}>${I('download',18)} ${t('withdraw')}</button></div>
  <div class="list" style="margin-top:14px;padding:14px 16px"><div class="cap" style="margin-bottom:6px">${tf('feeNums',{n:w.sessions})}</div>
@@ -2127,9 +2127,9 @@ SC.discover=()=>{let h=_disc9();if(!S.adShow||!adsLive())return h;
  h=h.slice(0,d)+'<div class="deck">'+behind+ad+'</div>'+h.slice(j);
  return h.replace(/<div class="acts">[\s\S]*?<\/div>/,`<div class="acts"><button class="adnext" data-act="adNext">${t('adContinue')} ${Ix('fwd',18)}</button></div>`)};
 const _swipe9=swipe;swipe=function(){if(S.adShow&&adsLive())return;_swipe9()};
-const st9=document.createElement('style');st9.textContent=`.card.adcard{touch-action:auto}.adhd{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 6px 16px}.adtag{background:var(--k);color:var(--w);font:700 12px/1 Tajawal,Montserrat,sans-serif;padding:6px 10px;border-radius:19px}
+const st9=document.createElement('style');st9.textContent=`.card.adcard{touch-action:auto}.adhd{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 6px 16px}.adtag{background:var(--k);color:var(--w);font:700 12px/1 Rubik,Montserrat,sans-serif;padding:6px 10px;border-radius:19px}
 .adbox{flex:1;min-height:0;margin:0 8px 8px;border-radius:18px;border:1px solid var(--g);display:flex;flex-direction:column;overflow:hidden}.admedia{flex:1;min-height:0;background:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--k)}
-.adtx{padding:12px 14px 14px}.acts button.adnext{display:inline-flex;gap:8px;align-items:center;width:auto;height:56px;padding:0 30px;border-radius:14px;background:var(--p);color:var(--w);font:700 16px Tajawal,Montserrat,sans-serif;box-shadow:none}.adcta{background:var(--p);color:var(--w);text-align:center;border-radius:14px;padding:11px;font-weight:700}`;document.head.appendChild(st9);
+.adtx{padding:12px 14px 14px}.acts button.adnext{display:inline-flex;gap:8px;align-items:center;width:auto;height:56px;padding:0 30px;border-radius:14px;background:var(--p);color:var(--w);font:700 16px Rubik,Montserrat,sans-serif;box-shadow:none}.adcta{background:var(--p);color:var(--w);text-align:center;border-radius:14px;padding:11px;font-weight:700}`;document.head.appendChild(st9);
 ASEC.splice(ASEC.findIndex(a=>a[0]==='set'),0,['ads','chart']);
 AS.ads=()=>{const a=S.ads,num=(k,lab,lo,hi)=>`<div class="fld" style="flex:1"><label class="lbl">${t(lab)}</label><input class="inp" type="number" min="${lo}" max="${hi}" value="${a[k]}" data-adsn="${k}"></div>`;
  return `${dev(`<div class="banner p" style="margin-bottom:16px">${I('info',18)}<span>${t('adsTry')}</span></div>`)}<div class="cols"><div class="pnl"><h3>${t('adsState')}</h3>
@@ -2211,8 +2211,8 @@ const st10=document.createElement('style');st10.textContent=`
 .rail-logo{display:flex;justify-content:center;margin-bottom:12px}.rail button{height:62px;border:0;background:none;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--k60);font-size:11px;font-weight:500}
 .rail button.on{background:var(--p8);color:var(--p);font-weight:700}.scr.railed{inset-inline-start:96px}
 .cbar{display:flex;gap:10px;align-items:center;position:sticky;top:0;background:var(--w);z-index:3;padding:8px 0}.cbar .chips{flex:1;flex-wrap:nowrap;overflow-x:auto}
-.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}.fchip{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:19px;background:var(--p8);color:var(--p);font:600 13px Tajawal,Montserrat,sans-serif;padding:6px 10px}
-.cav{border-radius:50%;background:var(--p8);color:var(--p);display:grid;place-items:center;font-weight:800;flex:none;font-family:Tajawal,Montserrat,sans-serif}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}.fchip{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:19px;background:var(--p8);color:var(--p);font:600 13px Rubik,Montserrat,sans-serif;padding:6px 10px}
+.cav{border-radius:50%;background:var(--p8);color:var(--p);display:grid;place-items:center;font-weight:800;flex:none;font-family:Rubik,Montserrat,sans-serif}
 .c10 .cfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--g);padding-top:10px}.c10 .clink{color:var(--p);font-weight:700;font-size:14px}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 14px}.facts>div{background:var(--g);border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}.facts span{color:var(--p)}.facts b{font:700 18px Montserrat,sans-serif}.facts small{color:var(--k60);font-size:12px}
 .rvcard{border:1px solid var(--g);border-radius:18px;padding:12px;margin-bottom:10px}
@@ -2298,7 +2298,7 @@ const st13=document.createElement('style');st13.textContent=`
 .hdot{position:absolute;top:9px;inset-inline-end:9px;width:9px;height:9px;border-radius:50%;background:var(--p);border:1.5px solid var(--w)}
 .ktag{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:600;color:var(--k60);background:var(--g);padding:3px 9px;border-radius:10px}.ktag.soon{color:var(--p);background:var(--p8)}
 .kban{display:flex;gap:8px;align-items:flex-start;padding:9px 14px;font-size:12.5px;background:var(--g);border-bottom:1px solid var(--g)}.kban.soon{background:var(--p8)}
-.ktabs{display:flex;background:var(--g);border-radius:22px;padding:3px;height:44px;margin-bottom:10px}.ktabs button{flex:1;border:0;background:none;border-radius:19px;font:500 13px Tajawal,Montserrat,sans-serif;color:var(--k)}.ktabs button.on{background:var(--w);color:var(--p);font-weight:700}
+.ktabs{display:flex;background:var(--g);border-radius:22px;padding:3px;height:44px;margin-bottom:10px}.ktabs button{flex:1;border:0;background:none;border-radius:19px;font:500 13px Rubik,Montserrat,sans-serif;color:var(--k)}.ktabs button.on{background:var(--w);color:var(--p);font-weight:700}
 .pd2 .pd-photo{position:relative}.pd2 .tapz{position:absolute;inset:0;display:flex}.pd2 .tapz button{flex:1;border:0;background:none;cursor:pointer}
 .pdcount{position:absolute;bottom:24px;inset-inline-end:16px;background:rgba(26,26,26,.55);color:#fff;border-radius:10px;padding:2px 9px;font:600 12px Montserrat,sans-serif}
 .pdjump{position:sticky;top:0;z-index:5;background:var(--w);display:flex;gap:8px;overflow-x:auto;padding:8px 20px;border-bottom:1px solid var(--g);scrollbar-width:none}.pdjump::-webkit-scrollbar{display:none}.pdjump.stuck{padding-top:calc(var(--sat) + 8px)}.pdjump .chip{flex:none}
@@ -2633,7 +2633,7 @@ PRO_ONLY.push('pperf','pplans');GROUPS.find(g=>g[0]==='g8')[1].push('pperf','ppl
 const PPN={free:()=>t('free'),proplus:()=>'Plus',propremium:()=>'Premium'};
 const PPB={free:0,proplus:1,propremium:2};
 SC.pperf=()=>{const p=S.proPlan,b=PPB[p],paid=p!=='free';const nf=n=>new Intl.NumberFormat(S.lang==='fr'?'fr':'en').format(n);
- const tile=(ic,v,l)=>`<div class="list" style="padding:14px;display:grid;gap:4px" role="group" aria-label="${l}: ${v}">${I(ic,22)}<b class="ltr" style="font:700 24px Montserrat,Tajawal,sans-serif;text-align:start">${v}</b><span class="cap">${l}</span></div>`;
+ const tile=(ic,v,l)=>`<div class="list" style="padding:14px;display:grid;gap:4px" role="group" aria-label="${l}: ${v}">${I(ic,22)}<b class="ltr" style="font:700 24px Montserrat,Rubik,sans-serif;text-align:start">${v}</b><span class="cap">${l}</span></div>`;
  return `<div>${bar(t('s_pperf'),{back:false})}<div class="pad">
  <div style="background:var(--k);color:#fff;border-radius:24px;padding:16px"><div style="display:flex;align-items:center;gap:8px">${I('crown',20)}<span class="h3" style="flex:1;color:#fff">${tf('yourPP',{p:PPN[p]()})}</span>${p==='propremium'?`<span class="tag pf">${I('badge',12,2)} ${t('featC')}</span>`:''}</div>
  <p class="bs" style="opacity:.8;margin:8px 0 14px">${t(b===2?'visTop':b===1?'visPri':'visStd')}</p><button class="btn wh sm" data-go="pplans">${paid?t('mngPP'):t('seePP')}</button></div>
@@ -2786,10 +2786,10 @@ L8({nextSes:['جلستك القادمة','Your next session','Votre prochaine s�
 .nextses{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:20px;background:var(--k);color:var(--w);padding:14px;margin:2px 0 10px;font:inherit;cursor:pointer;text-align:start}
 .nsic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
 .svtiles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}.svtiles::-webkit-scrollbar{display:none}
-.svt{flex:none;width:96px;min-height:84px;border-radius:18px;border:1.2px solid var(--g);background:var(--w);color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;font:600 12px/1.15 Tajawal,Montserrat,sans-serif;text-align:center;cursor:pointer}
+.svt{flex:none;width:96px;min-height:84px;border-radius:18px;border:1.2px solid var(--g);background:var(--w);color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;font:600 12px/1.15 Rubik,Montserrat,sans-serif;text-align:center;cursor:pointer}
 .svt svg{color:var(--p)}.svt.on{background:var(--p);border-color:var(--p);color:var(--w)}.svt.on svg{color:var(--w)}
 .cres{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
-.csort{display:inline-flex;gap:4px;align-items:center;border:0;background:none;color:var(--p);font:700 13px Tajawal,Montserrat,sans-serif;padding:8px 4px;cursor:pointer}
+.csort{display:inline-flex;gap:4px;align-items:center;border:0;background:none;color:var(--p);font:700 13px Rubik,Montserrat,sans-serif;padding:8px 4px;cursor:pointer}
 `;document.head.appendChild(st22)}
 /* ===== v0.24 — who viewed you (Premium, last 30), the full religion & sect list, ethnicity, flags, filters ===== */
 // religions & sects: the full shared list (same keys as the app and the server)
@@ -2914,7 +2914,7 @@ const FLAG_SVG={
  en:'<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="fgS"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="fgT"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fgS)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#fgT)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg>',
  fr:'<svg viewBox="0 0 3 2" preserveAspectRatio="xMidYMid slice"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#CE1126"/></svg>'};
 SC.language=()=>`<div class="full">${bar('',{})}<div class="pad"><div style="margin-bottom:22px">${LOGO(56)}</div><div class="h1">${t('langT')}</div><p class="bm mut" style="margin:8px 0 26px">${t('langD')}</p>
- ${[['ar','العربية',{ar:'العربية',en:'Arabic',fr:'Arabe'}[S.lang]+' · RTL'],['en','English',{ar:'الإنجليزية',en:'English',fr:'Anglais'}[S.lang]+' · LTR'],['fr','Français',{ar:'الفرنسية',en:'French',fr:'Français'}[S.lang]+' · LTR']].map(([k,a,b])=>`<button class="opt lopt ${S.lang===k?'on':''}" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span style="flex:1;text-align:start"><div class="big" style="font-family:${k==='ar'?'Tajawal':'Montserrat'},system-ui,sans-serif">${a}</div><div class="cap">${b}</div></span><span class="lchk">${S.lang===k?I('check',15,3):''}</span></button>`).join('')}</div>
+ ${[['ar','العربية',{ar:'العربية',en:'Arabic',fr:'Arabe'}[S.lang]+' · RTL'],['en','English',{ar:'الإنجليزية',en:'English',fr:'Anglais'}[S.lang]+' · LTR'],['fr','Français',{ar:'الفرنسية',en:'French',fr:'Français'}[S.lang]+' · LTR']].map(([k,a,b])=>`<button class="opt lopt ${S.lang===k?'on':''}" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span style="flex:1;text-align:start"><div class="big" style="font-family:${k==='ar'?'Rubik':'Montserrat'},system-ui,sans-serif">${a}</div><div class="cap">${b}</div></span><span class="lchk">${S.lang===k?I('check',15,3):''}</span></button>`).join('')}</div>
  <div class="grow"></div><div class="foot"><button class="btn" data-go="phone">${t('cont')}</button></div></div>`;
 // "about you": four clear sections (basics · background · faith & origin · intentions)
 const ish=(ic,k,first)=>`<div class="ish ${first?'first':''}"><span class="ishi">${I(ic,20)}</span><span><b>${t(k)}</b><span class="cap">${t(k+'S')}</span></span></div>`;
@@ -3449,15 +3449,15 @@ if(!P.info)Object.assign(P,{info:'<circle cx="12" cy="12" r="9"/><path d="M12 11
 
 if(!document.getElementById('st30')){const st=document.createElement('style');st.id='st30';st.textContent=`
 .cgrp{display:flex;flex-wrap:wrap;gap:8px}
-.cgc{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #E9E9E9;background:#fff;font:600 13px/1 Tajawal,Montserrat,sans-serif;color:var(--k);cursor:pointer}
+.cgc{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #E9E9E9;background:#fff;font:600 13px/1 Rubik,Montserrat,sans-serif;color:var(--k);cursor:pointer}
 .cgc b{font:700 11px/1 Montserrat,sans-serif;background:#F3F3F3;border-radius:9px;padding:4px 6px;color:var(--k)}
 .cgc.on{background:var(--p);border-color:var(--p);color:#fff}.cgc.on b{background:rgba(255,255,255,.22);color:#fff}
 .card.adcard3{touch-action:auto;cursor:default}
 .card.adcard3 .ph svg{position:absolute;inset:0;width:100%;height:100%}
 .card.adcard3 .adb i{display:none}
 .adch{position:absolute;top:22px;inset-inline-start:14px;z-index:3;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.9);color:var(--k)}
-.adico{width:30px;height:30px;border-radius:10px;background:#fff;color:var(--p);display:grid;place-items:center;flex:none;font:800 16px/1 Tajawal,Montserrat,sans-serif}
-.adcta3{display:block;width:100%;height:44px;border:0;border-radius:14px;background:var(--p);color:#fff;font:700 15px Tajawal,Montserrat,sans-serif;cursor:pointer}`;document.head.appendChild(st)}
+.adico{width:30px;height:30px;border-radius:10px;background:#fff;color:var(--p);display:grid;place-items:center;flex:none;font:800 16px/1 Rubik,Montserrat,sans-serif}
+.adcta3{display:block;width:100%;height:44px;border:0;border-radius:14px;background:var(--p);color:#fff;font:700 15px Rubik,Montserrat,sans-serif;cursor:pointer}`;document.head.appendChild(st)}
 
 /* ═══════════ v0.31 — profile decision buttons float over the profile; Settings in focused sections ═══════════ */
 L8({planFree:['مجانية','Free','Gratuit'],setAccount:['الحساب','Account','Compte'],setAccountSub:['الملف، تفضيلات الشريك، تسجيل الدخول','Profile, partner preferences, sign-in','Profil, préférences, connexion'],
@@ -3485,7 +3485,7 @@ const setEntries=()=>{const o=oldSettingsRows(),pro=typeof isPro==='function'&&i
   sub:[row('crown',t('setPlans'),`${t('setPlanNow')}: ${plan}`,{go:pro?'pplans':'plans',p:true}),row('receipt',t('setPays'),'',{go:'payments'})],
   priv:[row('eye',t('setPrivacyRow'),'',{go:'privacy'}),row('block',t('setBlocked'),'',{go:'blocked'}),row('phone',t('setDevices'),'',{go:'devices'})],
   notif:[...o.notif,...o.tones],
-  lang:['ar','en','fr'].map(k=>`<button class="row" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span class="tx"><div class="t1" style="font-family:${k==='ar'?'Tajawal':'Montserrat'},sans-serif">${{ar:'العربية',en:'English',fr:'Français'}[k]}</div>${k===DEVICE_LANG?`<div class="t2">${t('phoneLang')}</div>`:''}</span><span class="radio ${S.lang===k?'on':''}"></span></button>`),
+  lang:['ar','en','fr'].map(k=>`<button class="row" data-act="lang" data-a="${k}" aria-pressed="${S.lang===k}"><span class="lflag" aria-hidden="true">${FLAG_SVG[k]}</span><span class="tx"><div class="t1" style="font-family:${k==='ar'?'Rubik':'Montserrat'},sans-serif">${{ar:'العربية',en:'English',fr:'Français'}[k]}</div>${k===DEVICE_LANG?`<div class="t2">${t('phoneLang')}</div>`:''}</span><span class="radio ${S.lang===k?'on':''}"></span></button>`),
   help:[row('help',t('setFaq'),'',{go:'faq'}),row('chat',t('setContact'),'',{go:'newticket'})],
   legal:[row('doc',t('terms'),'',{go:'terms'}),row('shield',t('privPol'),'',{go:'privpol'}),row('group',t('s_community'),'',{go:'community'}),row('child',t('s_childsafe'),'',{go:'childsafe'}),row('info',t('setHowDel'),'',{go:'delacc'})],
   _actions:[...o.out,...o.freeze]}};
@@ -3516,8 +3516,8 @@ if(!document.getElementById('st31')){const st=document.createElement('style');st
 .pdfoot .pda small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pdfoot .pdact{gap:14px;align-items:center}.pdfoot .pda{width:auto}
 .pdfoot .pdb.md{box-shadow:0 6px 18px rgba(26,26,26,.22),0 0 0 1px rgba(233,233,233,.9)}
 .sethd{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid #E9E9E9;border-radius:20px;background:#fff;font:inherit;color:var(--k);cursor:pointer;margin-top:4px}
-.setav{width:50px;height:50px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font:800 20px Tajawal,Montserrat,sans-serif;flex:none}
-.setpl{font:700 12px/1 Montserrat,Tajawal,sans-serif;padding:6px 10px;border-radius:12px;background:#E9E9E9;color:var(--k)}.setpl.on{background:var(--p);color:#fff}
+.setav{width:50px;height:50px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font:800 20px Rubik,Montserrat,sans-serif;flex:none}
+.setpl{font:700 12px/1 Montserrat,Rubik,sans-serif;padding:6px 10px;border-radius:12px;background:#E9E9E9;color:var(--k)}.setpl.on{background:var(--p);color:#fff}
 .setsr{position:relative;margin-top:14px}.setsr>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:14px;color:#8a8a8a}.setsr .inp{padding-inline-start:42px}
 .setsr .ib{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:6px;width:36px;height:36px}
 .row .lflag{width:38px!important;height:26px!important;border-radius:5px!important;overflow:hidden;flex:none;box-shadow:0 0 0 1px #E1E1E1!important}`;document.head.appendChild(st)}

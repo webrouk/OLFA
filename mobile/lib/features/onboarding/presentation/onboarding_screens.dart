@@ -120,7 +120,7 @@ class LanguageScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(name, style: TextStyle(fontFamily: code == 'ar' ? 'Tajawal' : 'Montserrat', fontSize: 18, fontWeight: FontWeight.w700)),
+                          Text(name, style: TextStyle(fontFamily: code == 'ar' ? 'Rubik' : 'Montserrat', fontSize: 18, fontWeight: FontWeight.w700)),
                           Text(sub, style: context.type.caption),
                         ],
                       ),

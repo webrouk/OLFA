@@ -2,7 +2,7 @@
 
 | File | Use |
 |---|---|
-| `logo-primary.svg` | Full lockup: burgundy icon + Tajawal/Montserrat wordmark |
+| `logo-primary.svg` | Full lockup: burgundy icon + Rubik/Montserrat wordmark |
 | `logo-mono-black.svg` / `logo-white.svg` | Monochrome lockups |
 | `app-icon-burgundy.svg` / `app-icon-black.svg` | Rounded-square app icons (no wordmark) |
 | `ios-app-icon-1024.svg` | Full-bleed source for iOS (export 1024×1024 PNG, iOS applies the mask) |

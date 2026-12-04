@@ -110,8 +110,8 @@ class MainActivity : FlutterFragmentActivity() {
 FLTGoogleMobileAdsPlugin.registerNativeAdFactory(self, factoryId: "olfaProfileCard", nativeAdFactory: OlfaProfileCardAdFactory())
 ```
 
-Both files use the bundled Tajawal / Montserrat fonts when the platform can see them
-(on Android put `tajawal.ttf` / `montserrat.ttf` in `res/font/` or the system font is used).
+Both files use the bundled Rubik / Montserrat fonts when the platform can see them
+(on Android put `rubik.ttf` / `montserrat.ttf` in `res/font/` or the system font is used).
 
 ## Chats: no screenshots (ScreenGuard)
 

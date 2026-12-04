@@ -94,7 +94,7 @@ class OlfaWordmark extends StatelessWidget {
           'أُلْفَة',
           textDirection: TextDirection.rtl,
           style: TextStyle(
-            fontFamily: 'Tajawal',
+            fontFamily: 'Rubik',
             fontWeight: FontWeight.w800,
             fontSize: 46 * scale,
             height: 1.1,

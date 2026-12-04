@@ -212,7 +212,7 @@
 - **Read receipts**: ✓ sent · ✓✓ delivered (dim) · ✓✓ read (lit, with a short animation). Under my newest read message: "Seen 9:41". Long-press my message → **Message info**: sent, delivered and read times (read only when both keep read receipts on).
 - **Every conversation opens with a safety card**: a burgundy shield with a smile, "Your chat is safe", messages sent encrypted (TLS), phone number hidden, no screenshots; report and block at any time.
 - **No screenshots or saving in chats**: Android blocks screenshots and recordings of an open chat (FLAG_SECURE); iOS cannot block screenshots, so the chat is covered while the screen is recorded or mirrored and a screenshot brings a reminder that chats are private. Chat photos have no save/share option and no long-press menu.
-- **Composer**: grows to 6 lines; the field follows what is typed (Arabic right-to-left, Latin left-to-right) with Tajawal / Montserrat; every message bubble also reads in its own direction.
+- **Composer**: grows to 6 lines; the field follows what is typed (Arabic right-to-left, Latin left-to-right) with Rubik / Montserrat; every message bubble also reads in its own direction.
 - **Blocking** ends every link between two people, whatever path created it (block, report, admin): Explore both ways, likes, profile, viewers, the active match AND an unmatched chat, and a pending re-match is declined; unblocking reopens nothing.
 - **My activity** on the member's profile: likes left today, chat starters left, compliments left this month, boosts held (or "Live"), views in 24 h, likes received, matches, times shown in Explore — each tile opens its place.
 - **Consultations**: reminders 24 h and 1 h before the session, to client and counselor, sent once each.
@@ -259,3 +259,8 @@
 - **Header badges** show only what needs attention: unread archived chats, re-match requests waiting for an answer (before: the total in each folder).
 - **Thread**: day separators read Today / Yesterday / the weekday / the date; messages from the same person within 5 minutes are grouped (tight spacing, one rounded top); a "New messages" line marks where unread messages began on opening (gone once I reply); the jump-to-latest button counts messages that arrived while scrolled up; the header says how recently they were active when not online (coarse buckets, privacy rules unchanged); each bubble is read aloud as one line (sender, text, time); the composer scrolls to the new message at once (optimistic) and its character counter follows the reading direction.
 - Unmatched rows are no longer faded with opacity (contrast): the name is muted instead.
+
+## v0.38 — Arabic font: Rubik
+- Arabic text everywhere is set in **Rubik** (SIL OFL): the app, the dashboard, the website, the live preview, the logo wordmark and the native ad cards. It replaces Tajawal. Latin text stays Montserrat, and figures are always Montserrat.
+- App: static weights 400 / 500 / 600 / 700 / 800 are cut from the upstream variable font by `mobile/scripts/fetch_fonts.sh`, which also checks that the file has Arabic glyphs. Rubik's Arabic is drawn larger than Tajawal's, so the Arabic type steps are now only half a point above the English ones, with a little more line height.
+- Web, dashboard and preview load Rubik from Google Fonts. The dashboard's Arabic base size is 15.5 px and the website's 17 px (both were 1 px larger with Tajawal).

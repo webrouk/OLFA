@@ -357,8 +357,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                 textInputAction: TextInputAction.newline,
                                 enableSuggestions: true,
                                 autocorrect: true,
-                                // Tajawal for Arabic, Montserrat for Latin (theme), roomy line height for long messages
-                                style: context.type.bodyMedium.copyWith(height: 1.45, fontFamily: typed == TextDirection.rtl ? 'Tajawal' : 'Montserrat'),
+                                // Rubik for Arabic, Montserrat for Latin (theme), roomy line height for long messages
+                                style: context.type.bodyMedium.copyWith(height: 1.45, fontFamily: typed == TextDirection.rtl ? 'Rubik' : 'Montserrat'),
                                 textAlign: TextAlign.start,
                                 scrollPhysics: const BouncingScrollPhysics(),
                                 decoration: InputDecoration(

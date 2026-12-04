@@ -5,7 +5,7 @@
 ```bash
 cd mobile
 flutter create . --org com.olfa --project-name olfa --platforms ios,android,web   # first time only: generates native folders
-bash scripts/fetch_fonts.sh        # Tajawal + Montserrat (SIL OFL)
+bash scripts/fetch_fonts.sh        # Rubik + Montserrat (SIL OFL)
 flutter pub get
 flutter gen-l10n
 flutter analyze

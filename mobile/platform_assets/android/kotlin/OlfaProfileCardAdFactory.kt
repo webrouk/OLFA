@@ -43,7 +43,7 @@ class OlfaProfileCardAdFactory(private val context: Context) : GoogleMobileAdsPl
         val rtl = customOptions?.get("rtl") as? Boolean ?: (lang == "ar")
         val inset = (customOptions?.get("actionsInset") as? Number)?.toInt() ?: 70
         val radius = (customOptions?.get("cornerRadius") as? Number)?.toFloat() ?: 26f
-        val font = if (lang == "ar") "tajawal" else "montserrat"
+        val font = if (lang == "ar") "rubik" else "montserrat"
 
         val adView = NativeAdView(context).apply {
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR

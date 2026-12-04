@@ -21,7 +21,7 @@ final class OlfaProfileCardAdFactory: NSObject, FLTNativeAdFactory {
     let rtl = customOptions?["rtl"] as? Bool ?? (lang == "ar")
     let inset = CGFloat((customOptions?["actionsInset"] as? NSNumber)?.doubleValue ?? 70)
     let radius = CGFloat((customOptions?["cornerRadius"] as? NSNumber)?.doubleValue ?? 26)
-    let fontName = lang == "ar" ? "Tajawal" : "Montserrat"
+    let fontName = lang == "ar" ? "Rubik" : "Montserrat"
     func font(_ size: CGFloat, bold: Bool) -> UIFont {
       UIFont(name: "\(fontName)-\(bold ? "Bold" : "Regular")", size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular)
     }

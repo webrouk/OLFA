@@ -503,7 +503,7 @@ class _BubbleBody extends StatelessWidget {
                         child: Text(
                           isolateNumbers(message.body),
                           textDirection: firstStrongDirection(message.body),
-                          style: context.type.bodyMedium.copyWith(color: fg, height: 1.45, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Tajawal' : null),
+                          style: context.type.bodyMedium.copyWith(color: fg, height: 1.45, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Rubik' : null),
                         ),
                       ),
                     ),
