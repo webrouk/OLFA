@@ -8,6 +8,7 @@ import { TeamPage } from './pages/team';
 import { AdsPage } from './pages/ads';
 import { OtpPage } from './pages/otp';
 import { PlansPage } from './pages/plans';
+import { ReleasesPage } from './pages/releases';
 import { CompatPage } from './pages/compat';
 import { Counselors, Integrity } from './pages/counselors';
 import { FaqPage, Settings } from './pages/config';
@@ -89,6 +90,9 @@ function App() {
       break;
     case 'ads':
       page = <AdsPage />;
+      break;
+    case 'releases':
+      page = <ReleasesPage />;
       break;
     case 'otp':
       page = <OtpPage />;

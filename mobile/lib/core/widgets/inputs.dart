@@ -6,6 +6,7 @@ import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
 import '../theme/olfa_typography.dart';
 import '../../shared/components/country_flag.dart';
+import '../../shared/reference/phone_plan.dart';
 
 /// Label + field + field-level error, consistent across every form.
 class OlfaTextField extends StatelessWidget {
@@ -147,9 +148,11 @@ class PhoneInput extends StatelessWidget {
                   onChanged: onChanged,
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumberNational],
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(15)],
+                  // room for the country's longest mobile number + spaces, a leading 0 or the pasted code
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')), LengthLimitingTextInputFormatter((phonePlanOf(country.iso)?.maxLength ?? 12) + 8)],
                   style: const TextStyle(fontFamily: 'Montserrat', fontSize: 16, letterSpacing: 0.5),
-                  decoration: InputDecoration(hintText: '50 123 4567', errorText: error),
+                  // the example is a real-shaped mobile number of the chosen country
+                  decoration: InputDecoration(hintText: groupNational(phonePlanOf(country.iso)?.example ?? '501234567'), errorText: error, errorMaxLines: 2),
                 ),
               ),
             ],

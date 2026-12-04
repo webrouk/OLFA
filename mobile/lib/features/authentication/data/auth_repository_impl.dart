@@ -75,6 +75,36 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<({String e164, String iso})?> myPhone() => guard(() async {
+        final me = (await _api.dio.get<Map<String, dynamic>>('/me')).data!;
+        final p = me['phone'] as String?;
+        return p == null ? null : (e164: p, iso: (me['phoneCountry'] as String?) ?? 'ZZ');
+      });
+
+  @override
+  Future<OtpChallenge> requestPhoneChange({required Country country, required String nationalNumber}) => guard(() async {
+        final r = await _api.dio.post<Map<String, dynamic>>(
+          '/auth/phone/change',
+          data: {'dialCode': country.dial, 'nationalNumber': nationalNumber, 'country': country.iso, 'deviceId': await _store.deviceId()},
+        );
+        final d = r.data!;
+        return OtpChallenge(
+          id: d['challengeId'] as String,
+          expiresIn: Duration(seconds: (d['expiresInSeconds'] as num).toInt()),
+          resendAfter: Duration(seconds: (d['resendAfterSeconds'] as num).toInt()),
+        );
+      });
+
+  @override
+  Future<String> confirmPhoneChange(OtpChallenge challenge, String code) => guard(() async {
+        final r = await _api.dio.post<Map<String, dynamic>>(
+          '/auth/phone/confirm',
+          data: {'challengeId': challenge.id, 'code': code, 'deviceId': await _store.deviceId()},
+        );
+        return r.data!['phone'] as String;
+      });
+
+  @override
   Future<void> enableBiometric() => guard(() async {
         final r = await _api.dio.post<Map<String, dynamic>>('/auth/biometric');
         await _store.writeBiometricSecret(r.data!['secret'] as String);
@@ -138,6 +168,28 @@ class DemoAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  String _demoPhone = '+971501234567';
+  String _demoIso = 'AE';
+  String? _pending;
+
+  @override
+  Future<({String e164, String iso})?> myPhone() async => (e164: _demoPhone, iso: _demoIso);
+
+  @override
+  Future<OtpChallenge> requestPhoneChange({required Country country, required String nationalNumber}) async {
+    _pending = '${country.dial}${nationalNumber.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0+'), '')}';
+    _demoIso = country.iso;
+    await _b.requestOtp(_pending!);
+    return const OtpChallenge(id: 'demo-phone', expiresIn: Duration(minutes: 3), resendAfter: Duration(seconds: 45));
+  }
+
+  @override
+  Future<String> confirmPhoneChange(OtpChallenge challenge, String code) async {
+    await _b.verifyOtp(code);
+    _demoPhone = _pending ?? _demoPhone;
+    return _demoPhone;
+  }
 
   // Demo: the secret lives in memory only, like the rest of the demo account.
   bool _bio = false;

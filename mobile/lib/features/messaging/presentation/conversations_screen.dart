@@ -19,8 +19,6 @@ import '../../../shared/utils/text_fold.dart';
 import '../../settings/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
 import '../application/chat_prefs.dart';
-import '../../matching/data/matching_repository_impl.dart';
-import '../../matching/presentation/match_actions.dart';
 import 'chat_settings_sheet.dart';
 import '../data/messaging_repository_impl.dart';
 import '../../../shared/components/verification_ticks.dart';
@@ -138,7 +136,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                   color: OlfaColors.primary,
                   onRefresh: () => ref.refresh(conversationIndexProvider.future),
                   child: CustomScrollView(slivers: [
-                    SliverToBoxAdapter(child: _MatchesStrip(index: ix)),
                     SliverToBoxAdapter(child: _PlanMeter(index: ix)),
                     if (both) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.screenConsultations, top: 8))),
                     SliverList.builder(itemCount: consult.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(consult[i].id), conversation: consult[i])),
@@ -174,98 +171,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         ],
       ),
     );
-  }
-}
-
-/// Your matches in one row above the chats: new matches (no chat yet) first
-/// with a burgundy ring and a dot, then matches with unread messages (burgundy
-/// ring), then the rest (light ring). A tap opens the chat — or starts it, with
-/// the same confirmation and daily credit as the Matches page. Hidden when
-/// there are no matches. Names are one line under a fixed 64-pt column, so the
-/// row never shifts; it scrolls sideways with the same 20-pt inset as the list.
-class _MatchesStrip extends ConsumerWidget {
-  const _MatchesStrip({required this.index});
-  final ConversationIndex index;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = context.type;
-    final all = ref.watch(matchesProvider).valueOrNull ?? const <MatchItem>[];
-    if (all.isEmpty) return const SizedBox.shrink();
-    final unread = {for (final c in index.visible) if (c.unread > 0) c.id};
-    int rank(MatchItem m) => m.conversationId == null ? 0 : (unread.contains(m.conversationId) ? 1 : 2);
-    final list = [...all]..sort((a, b) {
-        final r = rank(a).compareTo(rank(b));
-        return r != 0 ? r : b.createdAt.compareTo(a.createdAt);
-      });
-    final shown = list.take(15).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SectionLabel(
-          l.screenMatches,
-          top: 2,
-          trailing: TextButton(onPressed: () => context.go(Routes.matches), child: Text(l.seeAllMatches)),
-        ),
-      ),
-      SizedBox(
-        height: 96,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: shown.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 12),
-          itemBuilder: (context, i) {
-            final m = shown[i];
-            final r = rank(m);
-            final isNew = r == 0;
-            return Semantics(
-              button: true,
-              label: isNew ? '${m.peer.name}, ${l.newMatchTag}' : m.peer.name,
-              excludeSemantics: true,
-              child: PressScale(
-                child: InkWell(
-                  borderRadius: OlfaRadius.all(14),
-                  onTap: () => openMatchChat(context, ref, m),
-                  child: SizedBox(
-                    width: 64,
-                    child: Column(children: [
-                      Stack(clipBehavior: Clip.none, children: [
-                        Container(
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: r < 2 ? OlfaColors.primary : OlfaColors.gray, width: 2)),
-                          child: Opacity(opacity: m.paused ? 0.55 : 1, child: OlfaAvatar(size: 54, url: m.peer.mainPhoto?.thumbUrl)),
-                        ),
-                        if (isNew)
-                          PositionedDirectional(
-                            top: 1,
-                            end: 1,
-                            child: Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(color: OlfaColors.primary, shape: BoxShape.circle, border: Border.all(color: OlfaColors.white, width: 2.5)),
-                            ),
-                          ),
-                      ]),
-                      const SizedBox(height: 6),
-                      Text(
-                        m.peer.name.split(' ').first,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: t.caption.copyWith(color: OlfaColors.black, fontWeight: isNew ? FontWeight.w700 : FontWeight.w500),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-      const SizedBox(height: 6),
-    ]);
   }
 }
 

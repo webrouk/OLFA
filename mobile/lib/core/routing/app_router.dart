@@ -47,6 +47,7 @@ import 'navigation.dart';
 import '../../shared/models/models.dart';
 import '../localization/generated/app_localizations.dart';
 import 'routes.dart';
+import '../../features/settings/presentation/change_phone_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -124,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.help, (_) => const HelpScreen()),
       _root(Routes.settings, (_) => const SettingsScreen()),
       _root(Routes.devices, (_) => const DevicesScreen()),
+      _root(Routes.changePhone, (_) => const ChangePhoneScreen()),
       _root(Routes.blockedUsers, (_) => const BlockedUsersScreen()),
       _root(Routes.languageSettings, (_) => const LanguageSettingsScreen()),
       _root(Routes.settingsSectionPath, (s) => SettingsSectionScreen(section: SettingsSection.values.asNameMap()[s.pathParameters['section']] ?? SettingsSection.account)),

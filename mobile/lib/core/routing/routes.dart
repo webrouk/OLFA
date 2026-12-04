@@ -48,6 +48,7 @@ abstract final class Routes {
   static const help = '/me/help';
   static const settings = '/me/settings';
   static const devices = '/me/privacy/devices';
+  static const changePhone = '/me/settings/phone'; // new number, confirmed with a code sent to it
   static const blockedUsers = '/me/privacy/blocked';
   static const languageSettings = '/me/settings/language';
   static const settingsSectionPath = '/me/settings/section/:section';

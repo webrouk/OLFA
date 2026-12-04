@@ -13,6 +13,9 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/services/demo_backend.dart';
 import '../../account/account_type.dart';
 import '../../../core/security/biometric_gateway.dart';
+import '../../authentication/presentation/app_lock.dart';
+import 'app_version.dart';
+import 'change_phone_screen.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../authentication/data/auth_repository_impl.dart';
 import '../../authentication/presentation/auth_screens.dart' show biometricName;
@@ -87,7 +90,9 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
     _Entry(SettingsSection.account, l.editProfile, 'profile photos bio name', OlfaListTile(icon: Icons.edit_outlined, title: l.editProfile, onTap: () => context.push(Routes.editProfile))),
     if (!pro) _Entry(SettingsSection.account, l.prefsTitleShort, 'partner preferences age country', OlfaListTile(icon: Icons.people_alt_outlined, title: l.prefsTitleShort, onTap: () => context.push(Routes.partnerPreferences))),
     if (!pro) _Entry(SettingsSection.account, l.accountManagement, 'family guardian manager', OlfaListTile(icon: Icons.family_restroom_rounded, title: l.accountManagement, onTap: () => context.push(Routes.accountManagement))),
+    _Entry(SettingsSection.account, l.mobileNumberLabel, 'phone mobile number change', const _PhoneTile()),
     _Entry(SettingsSection.account, l.setSignIn, 'face id fingerprint biometric sign in', const _BiometricTile()),
+    _Entry(SettingsSection.account, l.setSignIn, 'app lock face id fingerprint open', const AppLockTile()),
     // subscription
     _Entry(
         SettingsSection.subscription,
@@ -254,7 +259,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               OlfaListTile(icon: Icons.delete_outline_rounded, title: l.deleteAccount, danger: true, showChevron: false, onTap: () => _delete(context, ref)),
             ]),
             const SizedBox(height: 18),
-            Center(child: Text('OLFA · ${l.version} 0.3.0 (3)', textDirection: TextDirection.ltr, style: context.type.caption)),
+            // version, build, release date and updates (no hard-coded number)
+            const AppVersionCard(),
           ],
         ],
       ),
@@ -563,6 +569,22 @@ class LanguageSettingsScreen extends ConsumerWidget {
 }
 
 /// Face ID / fingerprint sign-in for this device (shown only where the device has it).
+/// Mobile number (masked) → change it with a code sent to the new number.
+class _PhoneTile extends ConsumerWidget {
+  const _PhoneTile();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final p = ref.watch(myPhoneProvider).valueOrNull;
+    return OlfaListTile(
+      icon: Icons.phone_iphone_rounded,
+      title: l.mobileNumberLabel,
+      subtitle: p == null ? l.changePhoneTitle : maskPhone(p.e164, p.iso),
+      onTap: () => context.push(Routes.changePhone),
+    );
+  }
+}
+
 class _BiometricTile extends ConsumerStatefulWidget {
   const _BiometricTile();
   @override

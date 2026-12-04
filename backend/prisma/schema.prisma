@@ -335,6 +335,7 @@ model User {
   verifications        UserVerification[]
   verificationRequests VerificationRequest[]
   sessions             UserSession[]
+  otpChallenges        OtpChallenge[]
   likesSent            Like[]               @relation("LikeFrom")
   likesReceived        Like[]               @relation("LikeTo")
   passesSent           Pass[]               @relation("PassFrom")
@@ -1072,9 +1073,13 @@ model OtpChallenge {
   maxAttempts Int       @default(5) @map("max_attempts") @db.SmallInt
   ipHash      String?   @map("ip_hash") @db.Char(64)
   deviceId    String?   @map("device_id") @db.VarChar(80)
+  /// signin | phone_change (a code for a new number, asked by a signed-in account)
+  purpose     String    @default("signin") @db.VarChar(16)
+  userId      String?   @map("user_id") @db.Uuid
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz
   consumedAt  DateTime? @map("consumed_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([phoneE164, createdAt(sort: Desc)], map: "otp_challenges_phone_idx")
   @@map("otp_challenges")

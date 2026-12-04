@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Injectable, Module, Param, Par
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { PlanCode, Prisma } from '@prisma/client';
+import { APP_PLATFORMS, AppPlatform, AppRelease, DEFAULT_RELEASE, releaseProblems, releaseRegression, settingKey as releaseKey, STORE_URLS } from '../../domain/app-release';
 import { OTP_SETTINGS, otpCombinationProblem, otpSettingProblem } from '../../domain/otp-settings';
 import { DEFAULT_WELCOME, parseWelcome, UNLIMITED_OK, welcomeProblems } from '../../domain/plan-tiers';
 import * as argon2 from 'argon2';
@@ -543,6 +544,7 @@ export class AdminService {
   async setSetting(key: string, value: Prisma.InputJsonValue, admin: AuthAdmin) {
     const known = await this.prisma.systemSetting.findUnique({ where: { key } });
     if (!known) throw new AppError(ErrorCode.NOT_FOUND, 'Unknown setting');
+    if (key.startsWith('app.release.')) throw new AppError(ErrorCode.VALIDATION, 'Use PUT /admin/releases/:platform', { field: key });
     if (typeof value !== typeof known.value) throw new AppError(ErrorCode.VALIDATION, 'Type must match the current value');
     const bad = otpSettingProblem(key, value);
     if (bad) throw new AppError(ErrorCode.VALIDATION, `${key} ${bad}`, { field: key });
@@ -580,6 +582,27 @@ export class AdminService {
     for (const k of keys) await this.settings.set(k, values[k] as Prisma.InputJsonValue, admin.id);
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'settings.otp', entityType: 'system_setting', entityId: 'otp', before, after: values });
     return this.otp();
+  }
+
+  // ───────────── app releases (store versions, required updates) ─────────────
+
+  async releases() {
+    const out: Record<string, AppRelease & { storeUrl: string }> = {};
+    for (const p of APP_PLATFORMS) out[p] = { ...(await this.settings.get<AppRelease>(releaseKey(p), DEFAULT_RELEASE)), storeUrl: STORE_URLS[p] };
+    return out;
+  }
+
+  async setRelease(platform: AppPlatform, body: unknown, admin: AuthAdmin) {
+    const problems = releaseProblems(body);
+    if (problems.length) throw new AppError(ErrorCode.VALIDATION, `Invalid: ${problems.join(', ')}`, { fields: problems });
+    const b = body as AppRelease;
+    const next: AppRelease = { version: b.version, build: b.build, minBuild: b.minBuild, releasedAt: b.releasedAt, notes: { ar: b.notes.ar.trim(), en: b.notes.en.trim(), fr: b.notes.fr.trim() } };
+    const before = await this.settings.get<AppRelease>(releaseKey(platform), DEFAULT_RELEASE);
+    const back = releaseRegression(before, next);
+    if (back) throw new AppError(ErrorCode.VALIDATION, 'A store build never goes back', { fields: [back] });
+    await this.settings.set(releaseKey(platform), next as unknown as Prisma.InputJsonValue, admin.id);
+    await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'settings.app_release', entityType: 'system_setting', entityId: releaseKey(platform), before, after: next });
+    return this.releases();
   }
 
   // ───────────── team: admins, roles and permissions ─────────────
@@ -860,6 +883,16 @@ export class AdminController {
   setOtp(@Body() body: { values: Record<string, unknown> }, @CurrentAdmin() a: AuthAdmin) {
     if (!body || typeof body.values !== 'object' || body.values === null || Array.isArray(body.values)) throw new AppError(ErrorCode.VALIDATION, 'values must be an object');
     return this.admin.setOtp(body.values, a);
+  }
+
+  @ApiBearerAuth() @RequirePermissions('settings.manage') @Get('releases')
+  releases() {
+    return this.admin.releases();
+  }
+
+  @ApiBearerAuth() @RequirePermissions('settings.manage') @Put('releases/:platform')
+  setRelease(@Param('platform', new ParseEnumPipe(APP_PLATFORMS)) platform: AppPlatform, @Body() body: unknown, @CurrentAdmin() a: AuthAdmin) {
+    return this.admin.setRelease(platform, body, a);
   }
 
   @ApiBearerAuth() @RequirePermissions('settings.manage') @Put('settings/:key') @HttpCode(204)

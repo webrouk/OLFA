@@ -26,6 +26,17 @@ abstract interface class AuthRepository {
 
   Future<void> logout();
 
+  /// The signed-in member's own number (E.164) and its country (GET /v1/me).
+  Future<({String e164, String iso})?> myPhone();
+
+  /// POST /v1/auth/phone/change — a code goes to the NEW number; the account
+  /// keeps the old number until the code is confirmed.
+  Future<OtpChallenge> requestPhoneChange({required Country country, required String nationalNumber});
+
+  /// POST /v1/auth/phone/confirm — the new number becomes the account's; other
+  /// devices are signed out. Returns the new number (E.164).
+  Future<String> confirmPhoneChange(OtpChallenge challenge, String code);
+
   /// Turns Face ID / fingerprint sign-in on for this device (signed in) and
   /// keeps the device secret in secure storage.
   Future<void> enableBiometric();

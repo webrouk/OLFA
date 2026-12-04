@@ -7,7 +7,9 @@ import '../core/localization/locale_provider.dart';
 import '../core/routing/app_router.dart';
 import '../core/security/screen_protection.dart';
 import '../core/theme/olfa_theme.dart';
+import '../features/authentication/presentation/app_lock.dart';
 import '../features/messaging/application/incoming_sounds.dart';
+import '../features/settings/presentation/app_version.dart';
 import '../features/messaging/data/outbox.dart';
 import '../features/subscriptions/application/entitlements_controller.dart';
 
@@ -39,7 +41,7 @@ class OlfaApp extends ConsumerWidget {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.3)),
-          child: CaptureShield(child: child!),
+          child: CaptureShield(child: RequiredUpdateGate(child: AppLockGate(child: child!))),
         );
       },
     );

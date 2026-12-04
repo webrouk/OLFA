@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AuditService, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
-import { checkOtp, generateOtp, hashOtp, newRefreshToken, OTP_POLICY, safeEqualHex, sha256, toE164 } from '../../domain/security';
+import { checkOtp, generateOtp, hashOtp, newRefreshToken, OTP_POLICY, safeEqualHex, sha256 } from '../../domain/security';
 import { isValidTimeZone } from '../../domain/quota-period';
 import { restrictionDetails, restrictionOf } from '../../domain/restriction';
 import { BiometricLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto';
@@ -13,6 +13,10 @@ import { checkBiometric } from '../../domain/biometric';
 import { SMS_PROVIDER, SmsProvider } from './sms.provider';
 import { BansService } from '../integrity/integrity.module';
 import { AppLocaleCode } from '../../domain/locale';
+import { checkPhone, countryOfE164 } from '../../domain/phone-plan';
+
+/** How long a just-rotated refresh token may be presented again (lost response). */
+export const REFRESH_REUSE_WINDOW_MS = 60_000;
 
 @Injectable()
 export class AuthService {
@@ -29,11 +33,18 @@ export class AuthService {
 
   /** Steps 1–3: validate phone, apply abuse limits, store a hashed OTP, send SMS. */
   async requestOtp(dto: RequestOtpDto, ipHash: string, locale: AppLocaleCode = 'en') {
-    const phone = toE164(dto.dialCode, dto.nationalNumber);
-    if (!phone) throw new AppError(ErrorCode.VALIDATION, 'Invalid phone number', { field: 'nationalNumber' });
+    // the number must fit the chosen country's mobile plan, with that country's own calling code
+    const checked = checkPhone(dto.country, dto.dialCode, dto.nationalNumber);
+    if (!checked.ok) throw new AppError(ErrorCode.VALIDATION, 'Invalid phone number', { field: 'nationalNumber', reason: checked.reason });
+    const phone = checked.e164;
     // A permanently banned number gets no code (and no SMS cost).
     await this.bans.assertNotBanned('PHONE', phone);
 
+    return this.sendCode(phone, dto.deviceId, ipHash, locale, 'signin', null);
+  }
+
+  /** Limits, cooldown, a hashed code (only the newest one works) and the SMS. */
+  private async sendCode(phone: string, deviceId: string, ipHash: string, locale: AppLocaleCode, purpose: 'signin' | 'phone_change', userId: string | null) {
     const cooldown = await this.settings.get('otp.resendCooldownSeconds', OTP_POLICY.resendCooldownSeconds);
     const ttl = await this.settings.get('otp.ttlSeconds', OTP_POLICY.ttlSeconds);
     const maxAttempts = await this.settings.get('otp.maxVerifyAttempts', OTP_POLICY.maxVerifyAttempts);
@@ -47,7 +58,7 @@ export class AuthService {
     ]);
     await this.limiter.hit(`otp:phone:${phone}`, perPhone, perPhoneWin);
     await this.limiter.hit(`otp:ip:${ipHash}`, perIp, perIpWin);
-    await this.limiter.hit(`otp:device:${dto.deviceId}`, perIp, perIpWin);
+    await this.limiter.hit(`otp:device:${deviceId}`, perIp, perIpWin);
 
     const last = await this.prisma.otpChallenge.findFirst({ where: { phoneE164: phone }, orderBy: { createdAt: 'desc' } });
     if (last) {
@@ -64,7 +75,9 @@ export class AuthService {
         codeHash: hashOtp(this.env.OTP_HMAC_SECRET, phone, code),
         maxAttempts,
         ipHash,
-        deviceId: dto.deviceId,
+        deviceId,
+        purpose,
+        userId,
         expiresAt: new Date(Date.now() + ttl * 1000),
       },
     });
@@ -84,32 +97,8 @@ export class AuthService {
   async verifyOtp(dto: VerifyOtpDto, meta: { ipHash: string; userAgent?: string; locale?: AppLocaleCode }) {
     const c = await this.prisma.otpChallenge.findUnique({ where: { id: dto.challengeId } });
     if (!c || c.deviceId !== dto.deviceId) throw new AppError(ErrorCode.OTP_INVALID);
-    // A guess budget per number and per IP across codes (new codes do not reset it).
-    await this.limiter.hit(`otp:verify:phone:${c.phoneE164}`, 15, 3600);
-    await this.limiter.hit(`otp:verify:ip:${meta.ipHash}`, 30, 3600);
-
-    const now0 = new Date();
-    const pre = checkOtp(
-      { codeHash: c.codeHash, attempts: c.attempts, maxAttempts: c.maxAttempts, expiresAt: c.expiresAt, consumedAt: c.consumedAt },
-      c.codeHash, // state only: expiry / lock / used
-      now0,
-    );
-    if (pre !== 'ok') throw new AppError(pre === 'expired' ? ErrorCode.OTP_EXPIRED : pre === 'locked' ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID);
-    // Reserve the attempt atomically BEFORE comparing: parallel guesses can never
-    // exceed the maximum (each one needs its own slot).
-    const slot = await this.prisma.otpChallenge.updateMany({
-      where: { id: c.id, consumedAt: null, expiresAt: { gt: now0 }, attempts: { lt: c.maxAttempts } },
-      data: { attempts: { increment: 1 } },
-    });
-    if (slot.count !== 1) throw new AppError(ErrorCode.OTP_LOCKED, undefined, { attemptsLeft: 0 });
-    if (!safeEqualHex(c.codeHash, hashOtp(this.env.OTP_HMAC_SECRET, c.phoneE164, dto.code))) {
-      const used = c.attempts + 1;
-      throw new AppError(used >= c.maxAttempts ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID, undefined, { attemptsLeft: Math.max(0, c.maxAttempts - used) });
-    }
-
-    // Consume exactly once even under concurrent verifies (a code is never reused).
-    const consumed = await this.prisma.otpChallenge.updateMany({ where: { id: c.id, consumedAt: null }, data: { consumedAt: new Date() } });
-    if (consumed.count !== 1) throw new AppError(ErrorCode.OTP_INVALID);
+    if (c.purpose !== 'signin') throw new AppError(ErrorCode.OTP_INVALID); // a phone-change code never signs in
+    await this.spendCode(c, dto.code, meta.ipHash);
 
     const now = new Date();
     await this.bans.assertNotBanned('PHONE', c.phoneE164);
@@ -158,6 +147,76 @@ export class AuthService {
     return { ...tokens, isNewUser: isNew, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile || !!counselor };
   }
 
+  /** Checks and consumes a code exactly once (attempt reserved atomically before comparing). */
+  private async spendCode(c: { id: string; phoneE164: string; codeHash: string; attempts: number; maxAttempts: number; expiresAt: Date; consumedAt: Date | null }, code: string, ipHash: string) {
+    // A guess budget per number and per IP across codes (new codes do not reset it).
+    await this.limiter.hit(`otp:verify:phone:${c.phoneE164}`, 15, 3600);
+    await this.limiter.hit(`otp:verify:ip:${ipHash}`, 30, 3600);
+
+    const now0 = new Date();
+    const pre = checkOtp(
+      { codeHash: c.codeHash, attempts: c.attempts, maxAttempts: c.maxAttempts, expiresAt: c.expiresAt, consumedAt: c.consumedAt },
+      c.codeHash, // state only: expiry / lock / used
+      now0,
+    );
+    if (pre !== 'ok') throw new AppError(pre === 'expired' ? ErrorCode.OTP_EXPIRED : pre === 'locked' ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID);
+    // Reserve the attempt atomically BEFORE comparing: parallel guesses can never
+    // exceed the maximum (each one needs its own slot).
+    const slot = await this.prisma.otpChallenge.updateMany({
+      where: { id: c.id, consumedAt: null, expiresAt: { gt: now0 }, attempts: { lt: c.maxAttempts } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (slot.count !== 1) throw new AppError(ErrorCode.OTP_LOCKED, undefined, { attemptsLeft: 0 });
+    if (!safeEqualHex(c.codeHash, hashOtp(this.env.OTP_HMAC_SECRET, c.phoneE164, code))) {
+      const used = c.attempts + 1;
+      throw new AppError(used >= c.maxAttempts ? ErrorCode.OTP_LOCKED : ErrorCode.OTP_INVALID, undefined, { attemptsLeft: Math.max(0, c.maxAttempts - used) });
+    }
+
+    // Consume exactly once even under concurrent verifies (a code is never reused).
+    const consumed = await this.prisma.otpChallenge.updateMany({ where: { id: c.id, consumedAt: null }, data: { consumedAt: new Date() } });
+    if (consumed.count !== 1) throw new AppError(ErrorCode.OTP_INVALID);
+  }
+
+  // ───────────── changing the phone number (signed in) ─────────────
+
+  /** Sends a code to the NEW number; the account keeps the old one until it is confirmed. */
+  async requestPhoneChange(userId: string, dto: RequestOtpDto, ipHash: string, locale: AppLocaleCode) {
+    const checked = checkPhone(dto.country, dto.dialCode, dto.nationalNumber);
+    if (!checked.ok) throw new AppError(ErrorCode.VALIDATION, 'Invalid phone number', { field: 'nationalNumber', reason: checked.reason });
+    const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { phoneE164: true } });
+    if (!me) throw new AppError(ErrorCode.UNAUTHORIZED);
+    if (me.phoneE164 === checked.e164) throw new AppError(ErrorCode.VALIDATION, 'This is already your number', { field: 'nationalNumber', reason: 'same' });
+    await this.bans.assertNotBanned('PHONE', checked.e164);
+    // per account too: changing numbers again and again is not a way to send SMS
+    await this.limiter.hit(`otp:phonechange:${userId}`, 5, 86_400);
+    const taken = await this.prisma.user.findFirst({ where: { phoneE164: checked.e164, deletedAt: null }, select: { id: true } });
+    if (taken) throw new AppError(ErrorCode.CONFLICT, 'This number belongs to another account', { field: 'nationalNumber', reason: 'taken' });
+    return this.sendCode(checked.e164, dto.deviceId, ipHash, locale, 'phone_change', userId);
+  }
+
+  /** Confirms the new number with its code; other devices are signed out. */
+  async confirmPhoneChange(userId: string, sessionId: string, dto: { challengeId: string; code: string; deviceId: string }, ipHash: string) {
+    const c = await this.prisma.otpChallenge.findUnique({ where: { id: dto.challengeId } });
+    // the code must have been asked by this account, from this device, for a number change
+    if (!c || c.purpose !== 'phone_change' || c.userId !== userId || c.deviceId !== dto.deviceId) throw new AppError(ErrorCode.OTP_INVALID);
+    await this.spendCode(c, dto.code, ipHash);
+    await this.bans.assertNotBanned('PHONE', c.phoneE164);
+    const before = await this.prisma.$transaction(async (tx) => {
+      const taken = await tx.user.findFirst({ where: { phoneE164: c.phoneE164, deletedAt: null, NOT: { id: userId } }, select: { id: true } });
+      if (taken) throw new AppError(ErrorCode.CONFLICT, 'This number belongs to another account', { reason: 'taken' });
+      const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { phoneE164: true } });
+      await tx.user.update({ where: { id: userId }, data: { phoneE164: c.phoneE164, phoneCountry: countryOfE164(c.phoneE164), phoneVerifiedAt: new Date() } });
+      // a new number is a new key to the account: every other device signs in again
+      const current = await tx.userSession.findUnique({ where: { id: sessionId }, select: { familyId: true } });
+      await tx.userSession.updateMany({ where: { userId, revokedAt: null, ...(current ? { NOT: { familyId: current.familyId } } : {}) }, data: { revokedAt: new Date(), revokedReason: 'phone_changed' } });
+      return u.phoneE164;
+    });
+    // numbers are never written to the audit log in full
+    const mask = (e: string) => `${e.slice(0, 4)}…${e.slice(-2)}`;
+    await this.audit.record({ actorType: 'USER', actorId: userId, action: 'user.phone_changed', entityType: 'user', entityId: userId, before: { phone: mask(before) }, after: { phone: mask(c.phoneE164) } });
+    return { phone: c.phoneE164, country: countryOfE164(c.phoneE164) };
+  }
+
   /** HMAC of a device identifier (the raw id is never stored). */
   private deviceHash(kind: 'INSTALL' | 'HARDWARE', value: string): string {
     const secret = this.env.DEVICE_HMAC_SECRET ?? this.env.IDENTITY_HMAC_SECRET ?? `device:${this.env.OTP_HMAC_SECRET}`;
@@ -185,6 +244,18 @@ export class AuthService {
       const restricted = u && (await this.restrictionError(u));
       throw restricted || new AppError(ErrorCode.UNAUTHORIZED);
     }
+    // Lost response, not theft: the app sent this token, the server rotated it, but the
+    // phone never received the new one (killed, offline, timeout). Within a short reuse
+    // window the still-unused successor is retired and a fresh one issued, so a person is
+    // never signed out by a bad connection. Outside the window it is treated as a replay.
+    if (s.revokedAt && s.revokedReason === 'rotated' && Date.now() - s.revokedAt.getTime() <= REFRESH_REUSE_WINDOW_MS) {
+      const successor = await this.prisma.userSession.findFirst({
+        where: { familyId: s.familyId, revokedAt: null, createdAt: { gte: new Date(s.revokedAt.getTime() - 5_000) } },
+        orderBy: { createdAt: 'desc' },
+      });
+      // rotating the successor is atomic too: a second racer is still caught as a replay
+      if (successor) return this.issueFrom(successor);
+    }
     if (s.revokedAt) {
       await this.prisma.userSession.updateMany({
         where: { familyId: s.familyId, revokedAt: null },
@@ -193,6 +264,11 @@ export class AuthService {
       await this.audit.record({ actorType: 'SYSTEM', action: 'session.reuse_detected', entityType: 'user', entityId: s.userId });
       throw new AppError(ErrorCode.UNAUTHORIZED);
     }
+    return this.issueFrom(s);
+  }
+
+  /** Rotates a live session: closes it and opens its successor (sliding expiry). */
+  private async issueFrom(s: { id: string; userId: string; familyId: string; deviceId: string; platform: string; appVersion: string | null; fcmToken: string | null; ipHash: string | null; userAgent: string | null; expiresAt: Date }) {
     if (s.expiresAt < new Date()) throw new AppError(ErrorCode.UNAUTHORIZED);
     // the account itself must still be allowed in (deleted / banned / suspended)
     const owner = await this.prisma.user.findUnique({ where: { id: s.userId }, select: { id: true, status: true, deletedAt: true, suspendedUntil: true, restrictionReason: true, restrictedAt: true } });
@@ -343,7 +419,6 @@ export class AuthService {
   }
 
   private async countryForDial(e164: string): Promise<string> {
-    const map: [string, string][] = [['+971', 'AE'], ['+966', 'SA'], ['+965', 'KW'], ['+974', 'QA'], ['+973', 'BH'], ['+968', 'OM'], ['+962', 'JO'], ['+212', 'MA'], ['+20', 'EG'], ['+44', 'GB'], ['+1', 'US']];
-    return map.find(([d]) => e164.startsWith(d))?.[1] ?? 'ZZ';
+    return countryOfE164(e164);
   }
 }

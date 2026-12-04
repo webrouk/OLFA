@@ -46,6 +46,8 @@ dependencies:
   screen_protector: ^1.4.2 # members' photos: no screenshots / recordings (Android FLAG_SECURE, iOS secure layer + capture cover)
   google_mlkit_face_detection: ^0.14.0 # selfie verification: on-device face checks (nothing is sent to Google)
   file_picker: ^8.1.7 # support attachments: PDF files
+  package_info_plus: ^8.1.2 # Settings › About: version and build number of the installed app
+  in_app_update: ^4.2.3 # Google Play in-app updates (immediate when required, flexible otherwise); iOS opens the App Store
   url_launcher: ^6.3.1 # payment history: manage subscription in App Store / Google Play
   google_mobile_ads: ^8.0.0 # native ads in Discovery, Free plan only (AdMob); see docs/ADS.md
   # Phase 3 (needs Firebase project config files first):

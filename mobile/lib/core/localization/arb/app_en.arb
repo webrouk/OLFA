@@ -3008,5 +3008,92 @@
   "seeAllMatches": "See all",
   "newMatchTag": "new match",
   "chatPreviewHidden": "Message",
-  "chatPreviewHiddenNew": "New message"
+  "chatPreviewHiddenNew": "New message",
+  "errorPhoneLength": "A mobile number in {country} has {digits} digits, like {example}",
+  "errorPhoneMobile": "This doesn't look like a mobile number in {country}. Example: {example}",
+  "@errorPhoneLength": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@errorPhoneMobile": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "lockTitle": "OLFA is locked",
+  "lockBody": "Open it with a glance or a touch — no SMS code. You stay signed in until you sign out yourself.",
+  "lockUnlockWith": "Unlock with {method}",
+  "lockSignOut": "Not your account? Sign out",
+  "lockReason": "Unlock OLFA",
+  "lockSetting": "Lock the app with {method}",
+  "lockSettingSub": "Asked when the app opens and after a minute away. Nothing of your face or fingerprint is sent.",
+  "changePhoneTitle": "Change mobile number",
+  "changePhoneBody": "We’ll send a code to the new number. Your current number keeps working until you confirm it.",
+  "currentNumber": "Current number",
+  "newNumberLabel": "New number",
+  "sendCodeToNew": "Send a code to the new number",
+  "confirmNewNumber": "Confirm the new number",
+  "phoneSameAsNow": "This is already your number.",
+  "changePhoneNote": "After the change you sign in with the new number and your other devices are signed out. Your number is never shown to members.",
+  "phoneChanged": "Your mobile number has been changed.",
+  "resendCode": "Resend code",
+  "appVersion": "App version",
+  "lastUpdated": "Updated {date}",
+  "upToDate": "You have the latest version",
+  "updateAvailableVersion": "Version {version} is available",
+  "updateRequiredShort": "Update required",
+  "updateNow": "Update now",
+  "checkForUpdates": "Check for updates",
+  "updateCheckFailed": "Couldn’t check right now. Try again later.",
+  "updateRequiredTitle": "Update OLFA to continue",
+  "updateRequiredBody": "This version is no longer supported. Install {version} to continue safely — your account and chats stay as they are.",
+  "@lockUnlockWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lockSetting": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateAvailableVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateRequiredBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

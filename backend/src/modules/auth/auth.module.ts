@@ -3,7 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ENV, Env } from '../../config/env';
 import { AllowPending, AuthUser, CurrentUser, OlfaRequest, Public, RateLimit, Req } from '../../common/http';
-import { BiometricLoginDto, OtpChallengeResponse, PushTokenDto, RefreshDto, RequestOtpDto, TokensResponse, VerifyOtpDto } from './auth.dto';
+import { BiometricLoginDto, ConfirmPhoneDto, OtpChallengeResponse, PushTokenDto, RefreshDto, RequestOtpDto, TokensResponse, VerifyOtpDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { LogSmsProvider, SMS_PROVIDER, TwilioSmsProvider } from './sms.provider';
 import { pickLocale } from '../../domain/locale';
@@ -37,6 +37,26 @@ export class AuthController {
   @HttpCode(200)
   refresh(@Body() dto: RefreshDto) {
     return this.auth.refresh(dto.refreshToken);
+  }
+
+  /** Changing the number: a code goes to the NEW number first. */
+  @ApiBearerAuth()
+  @AllowPending()
+  @RateLimit(5, 600)
+  @Post('phone/change')
+  @HttpCode(200)
+  @ApiOkResponse({ type: OtpChallengeResponse })
+  phoneChange(@CurrentUser() u: AuthUser, @Body() dto: RequestOtpDto, @Req() req: OlfaRequest) {
+    return this.auth.requestPhoneChange(u.id, dto, req.ipHash, pickLocale(req.headers['accept-language']));
+  }
+
+  @ApiBearerAuth()
+  @AllowPending()
+  @RateLimit(20, 600)
+  @Post('phone/confirm')
+  @HttpCode(200)
+  phoneConfirm(@CurrentUser() u: AuthUser, @Body() dto: ConfirmPhoneDto, @Req() req: OlfaRequest) {
+    return this.auth.confirmPhoneChange(u.id, u.sessionId, dto, req.ipHash);
   }
 
   @ApiBearerAuth()

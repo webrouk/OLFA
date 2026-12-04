@@ -4109,6 +4109,198 @@ document.addEventListener('input',e=>{const x=e.target;if(x&&x.id==='msgIn'){(S.
  return out}}
 {const _sm40=ACT.sendMsg;ACT.sendMsg=(...a)=>{if(S.drafts)delete S.drafts[S.cid];const r=_sm40(...a);const n=$('#msgIn');if(n&&!n.value){n.style.height='';n.style.overflowY='hidden'}return r}}
 
+/* ═══════════ v0.41 — chats get the room · match → chat at once · stay signed in · app lock · phone plans · change number · versions & updates · admin sections ═══════════ */
+L8({
+ phLen:['رقم الجوال في {c} يتكوّن من {n} أرقام، مثل {x}','A mobile number in {c} has {n} digits, like {x}','Un numéro mobile en {c} compte {n} chiffres, par ex. {x}'],
+ phMob:['هذا لا يبدو رقم جوال في {c}. مثال: {x}','This doesn’t look like a mobile number in {c}. Example: {x}','Ce n’est pas un numéro mobile en {c}. Exemple : {x}'],
+ lockT:['أُلْفَة مقفلة','OLFA is locked','OLFA est verrouillée'],
+ lockD:['افتحها بلمسة أو نظرة، دون رمز رسالة. تبقى مسجّل الدخول حتى تسجّل خروجك بنفسك.','Open it with a glance or a touch — no SMS code. You stay signed in until you sign out yourself.','Ouvrez-la d’un regard ou d’une touche, sans code SMS. Vous restez connecté jusqu’à ce que vous vous déconnectiez.'],
+ lockBtn:['الفتح عبر بصمة الوجه','Unlock with Face ID','Déverrouiller avec Face ID'],
+ lockOut:['لست صاحب الحساب؟ تسجيل الخروج','Not your account? Sign out','Pas votre compte ? Se déconnecter'],
+ lockSet:['قفل التطبيق عبر بصمة الوجه','Lock the app with Face ID','Verrouiller l’app avec Face ID'],
+ lockSetD:['يُطلب عند فتح التطبيق وبعد غياب دقيقة. لا يُرسل شيء من وجهك.','Asked when the app opens and after a minute away. Nothing of your face is sent.','Demandé à l’ouverture et après une minute d’absence. Rien de votre visage n’est envoyé.'],
+ mobT:['رقم الجوال','Mobile number','Numéro mobile'],
+ cpT:['تغيير رقم الجوال','Change mobile number','Changer de numéro mobile'],
+ cpD:['سنرسل رمزًا إلى الرقم الجديد. يبقى رقمك الحالي فعّالًا حتى تؤكد الرمز.','We’ll send a code to the new number. Your current number keeps working until you confirm it.','Nous enverrons un code au nouveau numéro. L’actuel reste actif jusqu’à la confirmation.'],
+ cpCur:['الرقم الحالي','Current number','Numéro actuel'],cpNew:['الرقم الجديد','New number','Nouveau numéro'],
+ cpSend:['إرسال رمز للرقم الجديد','Send a code to the new number','Envoyer un code au nouveau numéro'],
+ cpOk:['تأكيد الرقم الجديد','Confirm the new number','Confirmer le nouveau numéro'],
+ cpSame:['هذا هو رقمك الحالي.','This is already your number.','C’est déjà votre numéro.'],
+ cpNote:['بعد التغيير تسجّل الدخول بالرقم الجديد، وتُغلق جلساتك على الأجهزة الأخرى. رقمك لا يظهر لأي عضو.','After the change you sign in with the new number and your other devices are signed out. Your number is never shown to members.','Après le changement, vous vous connectez avec le nouveau numéro et vos autres appareils sont déconnectés. Votre numéro n’est jamais montré aux membres.'],
+ cpDone:['تم تغيير رقم جوالك.','Your mobile number has been changed.','Votre numéro mobile a été changé.'],
+ cpCode:['أدخل الرمز المرسل إلى','Enter the code sent to','Saisissez le code envoyé au'],
+ cpBad:['الرمز غير صحيح.','Incorrect code.','Code incorrect.'],
+ verT:['إصدار التطبيق','App version','Version de l’app'],
+ verUpd:['آخر تحديث {d}','Updated {d}','Mis à jour le {d}'],
+ verLatest:['لديك أحدث إصدار','You have the latest version','Vous avez la dernière version'],
+ verAvail:['الإصدار {v} متاح','Version {v} is available','La version {v} est disponible'],
+ verCheck:['التحقق من التحديثات','Check for updates','Rechercher des mises à jour'],
+ verNow:['تحديث الآن','Update now','Mettre à jour'],
+ verChecking:['جارٍ التحقق…','Checking…','Vérification…'],
+ verInstall:['يتم تنزيل التحديث من Google Play… سيُعاد تشغيل التطبيق تلقائيًا.','Downloading from Google Play… the app restarts by itself.','Téléchargement depuis Google Play… l’app redémarre toute seule.'],
+ updT:['حدّث أُلْفَة للمتابعة','Update OLFA to continue','Mettez OLFA à jour pour continuer'],
+ updD:['هذا الإصدار لم يعد مدعومًا. ثبّت الإصدار {v} للمتابعة بأمان؛ حسابك ومحادثاتك كما هي.','This version is no longer supported. Install {v} to continue safely — your account and chats stay as they are.','Cette version n’est plus prise en charge. Installez la {v} pour continuer en sécurité ; votre compte et vos discussions restent intacts.'],
+ quotaMsgs41:['انتهى رصيد بدء المحادثات لليوم','No chat starts left today','Plus de démarrages de discussion aujourd’hui'],
+ a_rel:['الإصدارات والتحديثات','Versions & updates','Versions et mises à jour'],
+ relIntro:['سجّل ما نُشر في المتجرين. يقارن التطبيق رقم بنائه عند الفتح والعودة: أقل من الأحدث ← يعرض التحديث (يُنزَّل داخل التطبيق من Google Play، ويفتح App Store على iOS)، أقل من الحد الأدنى ← لا يكمل قبل التحديث.','Record what is live in each store. The app compares its build on open and on return: below the latest → it offers the update (installed in-app from Google Play; the App Store page on iOS); below the minimum → it must update first.','Indiquez ce qui est publié dans chaque store. L’app compare son build à l’ouverture et au retour : sous la dernière → mise à jour proposée (dans l’app via Google Play ; page App Store sur iOS) ; sous le minimum → mise à jour obligatoire.'],
+ relVer:['رقم الإصدار','Version','Version'],relBuild:['رقم البناء','Build number','Numéro de build'],relMin:['أقدم بناء مسموح','Oldest allowed build','Plus ancien build autorisé'],relDate:['تاريخ النشر','Release date','Date de publication'],relNotes:['ما الجديد','What’s new','Nouveautés'],
+ relBack:['رقم البناء لا يرجع للخلف','A build number never goes back','Un numéro de build ne recule jamais'],
+ relWarn:['كل نسخة أقدم من البناء {n} ستُطلب منها إعادة التحديث قبل المتابعة.','Every build older than {n} will have to update before continuing.','Tout build antérieur à {n} devra être mis à jour avant de continuer.'],
+ ag_home:['الرئيسية','Home','Accueil'],ag_mem:['الأعضاء','Members','Membres'],ag_safe:['الأمان والبلاغات','Safety & reports','Sécurité et signalements'],ag_cons:['الاستشارات','Consultations','Consultations'],ag_rev:['الإيرادات','Revenue','Revenus'],ag_care:['التواصل والدعم','Messaging & support','Messages et assistance'],ag_app:['التطبيق','App','Application'],ag_sys:['النظام','System','Système']
+});
+const tfx=(k,o)=>Object.entries(o).reduce((s,[a,b])=>s.split('{'+a+'}').join(b),t(k));
+for(const [n,d] of Object.entries({refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',facescan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3h-1M9 16c1.6 1.3 4.4 1.3 6 0"/>',upd:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',phone2:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'}))if(!P[n])P[n]=d;
+
+/* ── 1. phone numbering plans: the same table the server checks (backend/src/reference/phone-plans.json) ── */
+const PHONE_PLANS={"AD":{"d":"376","l":[6],"p":"[346]","x":"301234"},"AE":{"d":"971","l":[9],"p":"5","x":"501234567"},"AF":{"d":"93","l":[9],"p":"7","x":"701234567"},"AG":{"d":"1268","l":[7],"x":"2345678"},"AI":{"d":"1264","l":[7],"x":"2345678"},"AL":{"d":"355","l":[9],"p":"6","x":"601234567"},"AM":{"d":"374","l":[8],"p":"[4-9]","x":"40123456"},"AO":{"d":"244","l":[9],"p":"9","x":"901234567"},"AR":{"d":"54","l":[10,11],"x":"10123456789"},"AS":{"d":"1684","l":[7],"x":"2345678"},"AT":{"d":"43","l":[10,11,12,13],"p":"6","x":"601234567890"},"AU":{"d":"61","l":[9],"p":"4","x":"401234567"},"AW":{"d":"297","l":[7],"p":"[5-9]","x":"5012345"},"AX":{"d":"358","l":[6,7,8,9,10],"p":"4|50","x":"40123456"},"AZ":{"d":"994","l":[9],"x":"101234567"},"BA":{"d":"387","l":[8,9],"p":"6","x":"601234567"},"BB":{"d":"1246","l":[7],"x":"2345678"},"BD":{"d":"880","l":[10],"p":"1","x":"1012345678"},"BE":{"d":"32","l":[9],"p":"4","x":"401234567"},"BF":{"d":"226","l":[8],"p":"[5-7]","x":"50123456"},"BG":{"d":"359","l":[9],"p":"[89]","x":"801234567"},"BH":{"d":"973","l":[8],"p":"3","x":"36001234"},"BI":{"d":"257","l":[8],"p":"[67]","x":"60123456"},"BJ":{"d":"229","l":[8,10],"x":"1012345678"},"BL":{"d":"590","l":[9],"p":"69","x":"690123456"},"BM":{"d":"1441","l":[7],"x":"2345678"},"BN":{"d":"673","l":[7],"p":"[78]","x":"7012345"},"BO":{"d":"591","l":[8],"p":"[67]","x":"60123456"},"BQ":{"d":"599","l":[7],"x":"1012345"},"BR":{"d":"55","l":[10,11],"x":"10123456789"},"BS":{"d":"1242","l":[7],"x":"2345678"},"BT":{"d":"975","l":[8],"p":"[17]","x":"10123456"},"BW":{"d":"267","l":[8],"p":"7","x":"70123456"},"BY":{"d":"375","l":[9],"p":"[234]","x":"201234567"},"BZ":{"d":"501","l":[7],"p":"6","x":"6012345"},"CA":{"d":"1","l":[10],"p":"[2-9]","x":"2015550123"},"CC":{"d":"61","l":[9],"p":"4","x":"401234567"},"CD":{"d":"243","l":[9],"p":"[89]","x":"801234567"},"CF":{"d":"236","l":[8],"p":"7","x":"70123456"},"CG":{"d":"242","l":[9],"p":"0","x":"001234567"},"CH":{"d":"41","l":[9],"p":"7","x":"701234567"},"CI":{"d":"225","l":[10],"p":"0","x":"0012345678"},"CK":{"d":"682","l":[5],"x":"10123"},"CL":{"d":"56","l":[9],"p":"9","x":"901234567"},"CM":{"d":"237","l":[9],"p":"6","x":"601234567"},"CN":{"d":"86","l":[11],"p":"1","x":"10123456789"},"CO":{"d":"57","l":[10],"p":"3","x":"3012345678"},"CR":{"d":"506","l":[8],"p":"[5-8]","x":"50123456"},"CU":{"d":"53","l":[8],"p":"5","x":"50123456"},"CV":{"d":"238","l":[7],"p":"[59]","x":"5012345"},"CW":{"d":"599","l":[8],"p":"9","x":"90123456"},"CX":{"d":"61","l":[9],"p":"4","x":"401234567"},"CY":{"d":"357","l":[8],"p":"9","x":"90123456"},"CZ":{"d":"420","l":[9],"p":"[67]","x":"601234567"},"DE":{"d":"49","l":[10,11],"p":"1[5-7]","x":"15123456789"},"DJ":{"d":"253","l":[8],"p":"77","x":"77012345"},"DK":{"d":"45","l":[8],"x":"10123456"},"DM":{"d":"1767","l":[7],"x":"2345678"},"DO":{"d":"1809","l":[7],"a":["809","829","849"],"x":"2345678"},"DZ":{"d":"213","l":[9],"p":"[567]","x":"551234567"},"EC":{"d":"593","l":[9],"p":"9","x":"901234567"},"EE":{"d":"372","l":[7,8],"p":"5","x":"50123456"},"EG":{"d":"20","l":[10],"p":"1[0125]","x":"1012345678"},"EH":{"d":"212","l":[9],"p":"[67]","x":"601234567"},"ER":{"d":"291","l":[7],"p":"[17]","x":"1012345"},"ES":{"d":"34","l":[9],"p":"[67]","x":"601234567"},"ET":{"d":"251","l":[9],"p":"[79]","x":"701234567"},"FI":{"d":"358","l":[6,7,8,9,10],"p":"4|50","x":"40123456"},"FJ":{"d":"679","l":[7],"x":"1012345"},"FK":{"d":"500","l":[5],"x":"10123"},"FM":{"d":"691","l":[7],"x":"1012345"},"FO":{"d":"298","l":[6],"x":"101234"},"FR":{"d":"33","l":[9],"p":"[67]","x":"612345678"},"GA":{"d":"241","l":[7,8],"x":"10123456"},"GB":{"d":"44","l":[10],"p":"7","x":"7400123456"},"GD":{"d":"1473","l":[7],"x":"2345678"},"GE":{"d":"995","l":[9],"p":"5","x":"501234567"},"GF":{"d":"594","l":[9],"p":"694","x":"694012345"},"GG":{"d":"44","l":[10],"p":"7","x":"7012345678"},"GH":{"d":"233","l":[9],"p":"[25]","x":"201234567"},"GI":{"d":"350","l":[8],"p":"5","x":"50123456"},"GL":{"d":"299","l":[6],"x":"101234"},"GM":{"d":"220","l":[7],"x":"1012345"},"GN":{"d":"224","l":[9],"p":"6","x":"601234567"},"GP":{"d":"590","l":[9],"p":"69","x":"690123456"},"GQ":{"d":"240","l":[9],"x":"101234567"},"GR":{"d":"30","l":[10],"p":"69","x":"6901234567"},"GS":{"d":"500","l":[5],"x":"10123"},"GT":{"d":"502","l":[8],"p":"[3-5]","x":"30123456"},"GU":{"d":"1671","l":[7],"x":"2345678"},"GW":{"d":"245","l":[9],"p":"9","x":"901234567"},"GY":{"d":"592","l":[7],"p":"6","x":"6012345"},"HK":{"d":"852","l":[8],"p":"[4-9]","x":"40123456"},"HN":{"d":"504","l":[8],"p":"[389]","x":"30123456"},"HR":{"d":"385","l":[8,9],"p":"9","x":"901234567"},"HT":{"d":"509","l":[8],"p":"[34]","x":"30123456"},"HU":{"d":"36","l":[9],"p":"(20|30|31|50|70)","x":"200123456"},"ID":{"d":"62","l":[9,10,11,12],"p":"8","x":"80123456789"},"IE":{"d":"353","l":[9],"p":"8","x":"801234567"},"IL":{"d":"972","l":[9],"p":"5","x":"501234567"},"IM":{"d":"44","l":[10],"p":"7","x":"7012345678"},"IN":{"d":"91","l":[10],"p":"[6-9]","x":"9812345678"},"IQ":{"d":"964","l":[10],"p":"7","x":"7901234567"},"IR":{"d":"98","l":[10],"p":"9","x":"9012345678"},"IS":{"d":"354","l":[7],"p":"[6-8]","x":"6012345"},"IT":{"d":"39","l":[9,10],"p":"3","x":"3123456789"},"JE":{"d":"44","l":[10],"p":"7","x":"7012345678"},"JM":{"d":"1876","l":[7],"x":"2345678"},"JO":{"d":"962","l":[9],"p":"7[789]","x":"791234567"},"JP":{"d":"81","l":[10],"p":"[789]0","x":"7001234567"},"KE":{"d":"254","l":[9],"p":"[17]","x":"101234567"},"KG":{"d":"996","l":[9],"x":"101234567"},"KH":{"d":"855","l":[8,9],"x":"101234567"},"KI":{"d":"686","l":[8],"x":"10123456"},"KM":{"d":"269","l":[7],"p":"[34]","x":"3012345"},"KN":{"d":"1869","l":[7],"x":"2345678"},"KP":{"d":"850","l":[8,9,10],"x":"101234567"},"KR":{"d":"82","l":[9,10],"p":"1","x":"1012345678"},"KW":{"d":"965","l":[8],"p":"[569]","x":"50012345"},"KY":{"d":"1345","l":[7],"x":"2345678"},"KZ":{"d":"7","l":[10],"p":"7","x":"7012345678"},"LA":{"d":"856","l":[10],"p":"20","x":"2001234567"},"LB":{"d":"961","l":[7,8],"p":"[378]","x":"71123456"},"LC":{"d":"1758","l":[7],"x":"2345678"},"LI":{"d":"423","l":[9],"p":"7","x":"701234567"},"LK":{"d":"94","l":[9],"p":"7","x":"701234567"},"LR":{"d":"231","l":[7,8,9],"x":"10123456"},"LS":{"d":"266","l":[8],"p":"[56]","x":"50123456"},"LT":{"d":"370","l":[8],"p":"6","x":"60123456"},"LU":{"d":"352","l":[9],"p":"6","x":"601234567"},"LV":{"d":"371","l":[8],"p":"2","x":"20123456"},"LY":{"d":"218","l":[9],"p":"9","x":"901234567"},"MA":{"d":"212","l":[9],"p":"[67]","x":"612345678"},"MC":{"d":"377","l":[8,9],"p":"[46]","x":"401234567"},"MD":{"d":"373","l":[8],"p":"[67]","x":"60123456"},"ME":{"d":"382","l":[8],"p":"6","x":"60123456"},"MF":{"d":"590","l":[9],"p":"69","x":"690123456"},"MG":{"d":"261","l":[9],"p":"3","x":"301234567"},"MH":{"d":"692","l":[7],"x":"1012345"},"MK":{"d":"389","l":[8],"p":"7","x":"70123456"},"ML":{"d":"223","l":[8],"p":"[5-9]","x":"50123456"},"MM":{"d":"95","l":[8,9,10],"p":"9","x":"901234567"},"MN":{"d":"976","l":[8],"p":"[89]","x":"80123456"},"MO":{"d":"853","l":[8],"p":"6","x":"60123456"},"MP":{"d":"1670","l":[7],"x":"2345678"},"MQ":{"d":"596","l":[9],"p":"69","x":"690123456"},"MR":{"d":"222","l":[8],"p":"[2-4]","x":"20123456"},"MS":{"d":"1664","l":[7],"x":"2345678"},"MT":{"d":"356","l":[8],"p":"[79]","x":"70123456"},"MU":{"d":"230","l":[8],"p":"5","x":"50123456"},"MV":{"d":"960","l":[7],"p":"[79]","x":"7012345"},"MW":{"d":"265","l":[9],"p":"[89]","x":"801234567"},"MX":{"d":"52","l":[10],"x":"1012345678"},"MY":{"d":"60","l":[9,10],"p":"1","x":"1012345678"},"MZ":{"d":"258","l":[9],"p":"8","x":"801234567"},"NA":{"d":"264","l":[9],"p":"8","x":"801234567"},"NC":{"d":"687","l":[6],"x":"101234"},"NE":{"d":"227","l":[8],"p":"[7-9]","x":"70123456"},"NF":{"d":"672","l":[6],"x":"101234"},"NG":{"d":"234","l":[10],"p":"[789]","x":"8021234567"},"NI":{"d":"505","l":[8],"p":"[578]","x":"50123456"},"NL":{"d":"31","l":[9],"p":"6","x":"601234567"},"NO":{"d":"47","l":[8],"p":"[49]","x":"40123456"},"NP":{"d":"977","l":[10],"p":"9","x":"9012345678"},"NR":{"d":"674","l":[7],"x":"1012345"},"NU":{"d":"683","l":[4,5,6,7],"x":"101234"},"NZ":{"d":"64","l":[8,9,10],"p":"2","x":"201234567"},"OM":{"d":"968","l":[8],"p":"[79]","x":"92123456"},"PA":{"d":"507","l":[8],"p":"6","x":"60123456"},"PE":{"d":"51","l":[9],"p":"9","x":"901234567"},"PF":{"d":"689","l":[8],"p":"8[79]","x":"87012345"},"PG":{"d":"675","l":[8],"p":"7","x":"70123456"},"PH":{"d":"63","l":[10],"p":"9","x":"9012345678"},"PK":{"d":"92","l":[10],"p":"3","x":"3012345678"},"PL":{"d":"48","l":[9],"p":"[4-8]","x":"401234567"},"PM":{"d":"508","l":[6],"x":"101234"},"PN":{"d":"64","l":[9],"x":"101234567"},"PR":{"d":"1787","l":[7],"a":["787","939"],"x":"2345678"},"PS":{"d":"970","l":[9],"p":"5[69]","x":"560123456"},"PT":{"d":"351","l":[9],"p":"9","x":"901234567"},"PW":{"d":"680","l":[7],"x":"1012345"},"PY":{"d":"595","l":[9],"p":"9","x":"901234567"},"QA":{"d":"974","l":[8],"p":"[3-7]","x":"33123456"},"RE":{"d":"262","l":[9],"p":"69","x":"690123456"},"RO":{"d":"40","l":[9],"p":"7","x":"701234567"},"RS":{"d":"381","l":[8,9,10],"p":"6","x":"601234567"},"RU":{"d":"7","l":[10],"p":"9","x":"9123456789"},"RW":{"d":"250","l":[9],"p":"7","x":"701234567"},"SA":{"d":"966","l":[9],"p":"5","x":"501234567"},"SB":{"d":"677","l":[7],"x":"1012345"},"SC":{"d":"248","l":[7],"p":"2","x":"2012345"},"SD":{"d":"249","l":[9],"p":"9","x":"901234567"},"SE":{"d":"46","l":[9],"p":"7","x":"701234567"},"SG":{"d":"65","l":[8],"p":"[89]","x":"80123456"},"SH":{"d":"290","l":[4,5],"x":"10123"},"SI":{"d":"386","l":[8],"p":"[3-7]","x":"30123456"},"SJ":{"d":"47","l":[8],"p":"[49]","x":"40123456"},"SK":{"d":"421","l":[9],"p":"9","x":"901234567"},"SL":{"d":"232","l":[8],"x":"10123456"},"SM":{"d":"378","l":[8,9,10],"p":"6","x":"601234567"},"SN":{"d":"221","l":[9],"p":"7","x":"701234567"},"SO":{"d":"252","l":[8,9],"p":"[679]","x":"601234567"},"SR":{"d":"597","l":[7],"p":"[6-8]","x":"6012345"},"SS":{"d":"211","l":[9],"p":"9","x":"901234567"},"ST":{"d":"239","l":[7],"p":"9","x":"9012345"},"SV":{"d":"503","l":[8],"p":"[67]","x":"60123456"},"SX":{"d":"1721","l":[7],"x":"2345678"},"SY":{"d":"963","l":[9],"p":"9","x":"901234567"},"SZ":{"d":"268","l":[8],"p":"7","x":"70123456"},"TC":{"d":"1649","l":[7],"x":"2345678"},"TD":{"d":"235","l":[8],"p":"[69]","x":"60123456"},"TG":{"d":"228","l":[8],"p":"9","x":"90123456"},"TH":{"d":"66","l":[9],"p":"[689]","x":"601234567"},"TJ":{"d":"992","l":[9],"x":"101234567"},"TK":{"d":"690","l":[4,5,6,7],"x":"101234"},"TL":{"d":"670","l":[8],"p":"7","x":"70123456"},"TM":{"d":"993","l":[8],"p":"6","x":"60123456"},"TN":{"d":"216","l":[8],"p":"[2-579]","x":"20123456"},"TO":{"d":"676","l":[7],"x":"1012345"},"TR":{"d":"90","l":[10],"p":"5","x":"5321234567"},"TT":{"d":"1868","l":[7],"x":"2345678"},"TV":{"d":"688","l":[5,6,7],"x":"101234"},"TW":{"d":"886","l":[9],"p":"9","x":"901234567"},"TZ":{"d":"255","l":[9],"p":"[67]","x":"601234567"},"UA":{"d":"380","l":[9],"p":"[3-9]","x":"301234567"},"UG":{"d":"256","l":[9],"p":"7","x":"701234567"},"US":{"d":"1","l":[10],"p":"[2-9]","x":"2015550123"},"UY":{"d":"598","l":[8],"p":"9","x":"90123456"},"UZ":{"d":"998","l":[9],"x":"101234567"},"VA":{"d":"379","l":[10],"p":"3","x":"3012345678"},"VC":{"d":"1784","l":[7],"x":"2345678"},"VE":{"d":"58","l":[10],"p":"4","x":"4012345678"},"VG":{"d":"1284","l":[7],"x":"2345678"},"VI":{"d":"1340","l":[7],"x":"2345678"},"VN":{"d":"84","l":[9],"p":"[35789]","x":"301234567"},"VU":{"d":"678","l":[7],"p":"[57]","x":"5012345"},"WF":{"d":"681","l":[6],"x":"101234"},"WS":{"d":"685","l":[5,6,7],"x":"101234"},"XK":{"d":"383","l":[8],"p":"4","x":"40123456"},"YE":{"d":"967","l":[9],"p":"7","x":"701234567"},"YT":{"d":"262","l":[9],"p":"639","x":"639012345"},"ZA":{"d":"27","l":[9],"p":"[6-8]","x":"601234567"},"ZM":{"d":"260","l":[9],"p":"[79]","x":"701234567"},"ZW":{"d":"263","l":[9],"p":"7","x":"701234567"}};
+const checkPhone=(iso,dial,typed)=>{const p=PHONE_PLANS[iso];if(!p)return{ok:false,r:'country'};if(String(dial).replace(/\D/g,'')!==p.d)return{ok:false,r:'dial'};
+ let n=String(typed||'').replace(/\D/g,'');const mx=Math.max(...p.l);
+ if(n.startsWith('00'+p.d)&&n.length>mx)n=n.slice(2+p.d.length);else if(n.startsWith(p.d)&&n.length>mx)n=n.slice(p.d.length);
+ if(p.d.length===4&&p.d[0]==='1'&&n.length===10){const a=n.slice(0,3);if(a===p.d.slice(1))n=n.slice(3);else if((p.a||[]).includes(a))return{ok:true,e164:'+1'+n,nat:n}}
+ if(!(p.p&&/^0/.test(p.p)))n=n.replace(/^0+/,'');
+ if(!p.l.includes(n.length))return{ok:false,r:'length'};if(p.p&&!new RegExp('^(?:'+p.p+')').test(n))return{ok:false,r:'prefix'};return{ok:true,e164:'+'+p.d+n,nat:n}};
+const groupNat=d=>{d=String(d).replace(/\D/g,'');if(d.length<7)return d;const h=d.length-7;return [h?d.slice(0,h):'',d.slice(h,h+3),d.slice(h+3)].filter(Boolean).join(' ')};
+const cNm41=c=>S.lang==='ar'?c[2]:S.lang==='fr'?(c[5]||c[3]):c[3];
+const phoneErr=(c,r)=>{const p=PHONE_PLANS[c[4]];if(!p)return '';const n=Math.min(...p.l)===Math.max(...p.l)?String(p.l[0]):Math.min(...p.l)+'–'+Math.max(...p.l);
+ const x=`<bdi dir="ltr">${groupNat(p.x)}</bdi>`;return r.r==='length'?tfx('phLen',{c:cNm41(c),n,x}):r.r==='prefix'?tfx('phMob',{c:cNm41(c),x}):''};
+{const _ph41=SC.phone;SC.phone=()=>{let h=_ph41();const c=COUNTRIES[S.country],p=PHONE_PLANS[c[4]];
+ if(p)h=h.replace(/placeholder="50 123 4567"/,`placeholder="${groupNat(p.x)}"`);
+ const r=checkPhone(c[4],c[1],S.phone);const show=S.phTouched&&!r.ok&&S.phone.replace(/\D/g,'').length>0;
+ h=h.replace(/(<input class="inp ltr" id="phoneIn"[^>]*><\/div>)/,`$1<div class="ferr41" id="phoneErr" role="alert">${show?phoneErr(c,r):''}</div>`);
+ if(!(r.ok&&(S.signIn||S.terms)))h=h.replace(/(id="phoneBtn"[^>]*?)(>)/,(m0,a,b)=>a.includes('disabled')?m0:a+' disabled'+b);
+ return h}}
+const phoneSync=()=>{const c=COUNTRIES[S.country],r=checkPhone(c[4],c[1],S.phone);const b=$('#phoneBtn');if(b)b.disabled=!(r.ok&&(S.signIn||S.terms));
+ const e=$('#phoneErr');const digits=S.phone.replace(/\D/g,'').length,max=Math.max(...(PHONE_PLANS[c[4]]||{l:[9]}).l);
+ if(e)e.innerHTML=(!r.ok&&(S.phTouched||digits>=max))?phoneErr(c,r):''};
+document.addEventListener('input',e=>{if(e.target&&e.target.dataset&&e.target.dataset.in==='phone')phoneSync()});
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='phoneIn'&&S.phone.trim()){S.phTouched=true;phoneSync()}});
+
+/* ── 2. Messages: no matches row — the list gets the whole screen ── */
+{const _cv41=SC.convs;SC.convs=()=>_cv41().replace(/<div class="mrow-h">[\s\S]*?<\/div><div class="strip m40">[\s\S]*?<\/span><\/button><\/div>/,'').replace(/<div class="sec pad" style="margin-top:0">[^<]*<\/div><div class="strip">[\s\S]*?<\/button><\/div>/,'')}
+
+/* ── 3. a match → the chat opens at once, and it is in Messages (Back lands there) ── */
+const pidByName=el=>{const box=el.closest('.row')||el.parentElement&&el.parentElement.parentElement;const tx=box?box.textContent:'';const p=opp().find(p=>tx.includes(pn(p)+(S.lang==='ar'?'،':','))||tx.trim().startsWith(pn(p)));return p?p.id:null};
+ACT.startConv=a=>{const p=opp().find(x=>String(x.id)===String(a))||null;if(!p){go('chat');return}
+ let c=convs().find(x=>x.pid===p.id&&x.state==='active'&&x.kind!=='consult');
+ if(!c){const left=Math.max(0,quota().m-(S.credits.used||0));if(left<=0){toast(t('quotaMsgs41'));return}
+  S.credits.used=(S.credits.used||0)+1;const n=new Date();
+  c={id:'n'+p.id,nm:[pn(p),pn(p)],pid:p.id,v:!!p.v,online:false,last:[t('matchedOn'),t('matchedOn')],tm:n.getHours()+':'+String(n.getMinutes()).padStart(2,'0'),unread:0,folder:'inbox',state:'active',idle:0,rematch:null,fresh:true};
+  const L=convs(),k=L.findIndex(x=>x.kind!=='consult');L.splice(k<0?0:k,0,c)}
+ else{const L=convs(),i=L.indexOf(c);if(c.folder==='archive')c.folder='inbox';L.splice(i,1);const k=L.findIndex(x=>x.kind!=='consult');L.splice(k<0?0:k,0,c)}
+ // Messages underneath, the chat on top
+ S.hist=[];S.screen='convs';S.sheet=null;ACT.openConv(c.id)};
+{const _oc41=ACT.openConv;ACT.openConv=a=>{S.chatsBy=S.chatsBy||{};const pc=convs().find(x=>x.id===S.cid);S.chatsBy[pc&&pc.fresh?pc.id:'_demo']=S.chat;
+ const nc=convs().find(x=>x.id===a);S.chat=nc&&nc.fresh?(S.chatsBy[a]||[{s:'sys'}]):(S.chatsBy._demo||S.chat);_oc41(a)}}
+
+/* ── 4. stay signed in; opening the app asks only for Face ID / fingerprint ── */
+S.lockOn=S.lockOn!==false;
+SC.lock=()=>`<div class="full lock41"><div class="grow"></div><div style="text-align:center;padding:0 28px">${LOGO(64)}<div class="h1" style="margin-top:20px">${t('lockT')}</div><p class="bm mut" style="margin:8px 0 0">${t('lockD')}</p></div><div class="grow"></div>
+ <button class="lockfp" data-act="unlock41" aria-label="${t('lockBtn')}">${I('facescan',46)}</button><div class="foot"><button class="btn" data-act="unlock41">${t('lockBtn')}</button><button class="btn ghost" data-act="logout41">${t('lockOut')}</button></div></div>`;
+Object.assign(ACT,{unlock41:()=>{S.sheet='bioScan';render();setTimeout(()=>{S.sheet=null;S.hist=[];go('discover',false)},800)},
+ logout41:()=>{S.wasIn=false;S.hist=[];S.signIn=true;go('signin',false)},
+ lockTog:()=>{S.lockOn=!S.lockOn;render()}});
+{const _sp41=SC.splash;SC.splash=()=>{const h=_sp41();return S.wasIn&&S.lockOn?h.replace('data-go="onboarding"','data-go="lock"'):h}}
+
+/* ── 5. change the number, confirmed with a code sent to the NEW number ── */
+S.myPhone=S.myPhone||{iso:'AE',e164:'+971501234567'};
+const maskE=(e,iso)=>{const p=PHONE_PLANS[iso];const d=p?'+'+p.d:'';const n=p&&e.startsWith(d)?e.slice(d.length):e.replace('+','');return `${d} ${n.slice(0,2)} *** **${n.slice(-2)}`.trim()};
+SC.chphone=()=>{const st=S.cp=S.cp||{step:1,ci:COUNTRIES.findIndex(c=>c[4]===S.myPhone.iso),num:'',touched:false,code:'',err:''};const c=COUNTRIES[st.ci<0?0:st.ci],p=PHONE_PLANS[c[4]];
+ const r=checkPhone(c[4],c[1],st.num),same=r.ok&&r.e164===S.myPhone.e164;
+ if(st.step===2)return `<div class="full">${bar(t('cpT'))}<div class="pad"><p class="bm mut" style="margin:4px 0 18px">${t('cpCode')} <bdi dir="ltr" style="font-weight:700;color:var(--k);font-family:Montserrat,sans-serif">${maskE(r.e164||'',c[4])}</bdi></p>
+  <input class="inp ltr" id="cpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" value="${st.code}" style="font:600 22px Montserrat,sans-serif;letter-spacing:.5em;text-align:center" data-in="cpCode">
+  <div class="ferr41" role="alert">${st.err}</div><button class="btn ghost" style="margin-top:6px" data-act="cpBack">${t('changeNum')}</button></div><div class="grow"></div>
+  <div class="foot"><button class="btn" id="cpOkBtn" data-act="cpConfirm" ${st.code.length===6?'':'disabled'}>${t('cpOk')}</button></div></div>`;
+ const err=st.touched&&!r.ok&&st.num.trim()?phoneErr(c,r):same?t('cpSame'):'';
+ return `<div class="full">${bar(t('cpT'))}<div class="pad"><p class="bm mut" style="margin:4px 0 18px">${t('cpD')}</p>
+  <div class="list" style="margin-bottom:18px"><div class="row"><span class="ico p">${I('phone2',20)}</span><span class="tx"><div class="t1">${t('cpCur')}</div></span><b style="font-family:Montserrat,sans-serif"><bdi dir="ltr">${maskE(S.myPhone.e164,S.myPhone.iso)}</bdi></b></div></div>
+  <label class="lbl">${t('cpNew')}</label><div style="display:flex;gap:10px;direction:ltr"><button class="inp" style="width:auto;display:flex;align-items:center;gap:6px;flex:none;font-family:Montserrat,sans-serif" data-act="sheet" data-a="cpCountry">${c[0]} ${c[1]} ${I('down',16)}</button><input class="inp ltr" id="cpIn" inputmode="tel" placeholder="${p?groupNat(p.x):''}" value="${esc(st.num)}" style="font-family:Montserrat,sans-serif;letter-spacing:.04em" data-in="cpNum"></div>
+  <div class="ferr41" id="cpErr" role="alert">${err}</div>
+  <div class="infob41">${I('shield',18)}<span>${t('cpNote')}</span></div></div><div class="grow"></div>
+  <div class="foot"><button class="btn" id="cpSendBtn" data-act="cpSend" ${r.ok&&!same?'':'disabled'}>${t('cpSend')}</button></div></div>`};
+SHEETS.cpCountry=()=>{const q=(S.cpq||'').trim().toLowerCase();return `<div class="h3" style="margin-bottom:10px">${t('chooseCountry')||t('phoneL')}</div><input class="inp" placeholder="🔍" value="${esc(S.cpq||'')}" data-in="cpq" style="margin-bottom:10px"><div class="list" style="max-height:52vh;overflow:auto">${COUNTRIES.map((c,i)=>[c,i]).filter(([c])=>!q||(c[2]+c[3]+c[1]+(c[5]||'')).toLowerCase().includes(q)).slice(0,80).map(([c,i])=>`<button class="row" data-act="cpPick" data-a="${i}"><span style="font-size:20px">${c[0]}</span><span class="tx"><div class="t1">${cNm41(c)}</div></span><span class="ltr" style="font-family:Montserrat,sans-serif">${c[1]}</span></button>`).join('')}</div>`};
+Object.assign(ACT,{cpPick:a=>{S.cp.ci=+a;S.cp.touched=false;S.sheet=null;render()},
+ cpSend:()=>{const st=S.cp,c=COUNTRIES[st.ci],r=checkPhone(c[4],c[1],st.num);st.touched=true;if(!r.ok||r.e164===S.myPhone.e164){render();return}st.step=2;st.code='';st.err='';render();setTimeout(()=>{const i=$('#cpCode');if(i)i.focus()},50)},
+ cpBack:()=>{S.cp.step=1;render()},
+ cpConfirm:()=>{const st=S.cp,c=COUNTRIES[st.ci];if(st.code==='000000'){st.err=t('cpBad');render();return}const r=checkPhone(c[4],c[1],st.num);S.myPhone={iso:c[4],e164:r.e164};S.cp=null;S.hist.pop();S.screen='setsec';render();toast(t('cpDone'))}});
+document.addEventListener('input',e=>{const d=e.target&&e.target.dataset;if(!d)return;
+ if(d.in==='cpNum'){S.cp.num=e.target.value;const st=S.cp,c=COUNTRIES[st.ci],r=checkPhone(c[4],c[1],st.num),same=r.ok&&r.e164===S.myPhone.e164;const b=$('#cpSendBtn');if(b)b.disabled=!(r.ok&&!same);const er=$('#cpErr');const max=Math.max(...(PHONE_PLANS[c[4]]||{l:[9]}).l);if(er)er.innerHTML=same?t('cpSame'):(!r.ok&&(st.touched||st.num.replace(/\D/g,'').length>=max)?phoneErr(c,r):'')}
+ if(d.in==='cpCode'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);S.cp.code=e.target.value;S.cp.err='';const b=$('#cpOkBtn');if(b)b.disabled=S.cp.code.length!==6;if(S.cp.code.length===6)ACT.cpConfirm()}
+ if(d.in==='cpq'){S.cpq=e.target.value;const p=e.target.selectionStart;render();const i=$('[data-in=cpq]');if(i){i.focus();i.setSelectionRange(p,p)}}});
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='cpIn'&&S.cp&&S.cp.num.trim()){S.cp.touched=true;const er=$('#cpErr');const c=COUNTRIES[S.cp.ci],r=checkPhone(c[4],c[1],S.cp.num);if(er&&!r.ok)er.innerHTML=phoneErr(c,r)}});
+
+/* ── 6. Settings: number, app lock, version & updates ── */
+S.rls=S.rls||{ios:{v:'1.0.0',b:1,min:1,d:'2026-12-04',n:['','','']},android:{v:'1.0.0',b:1,min:1,d:'2026-12-04',n:['','','']}};
+S.installed={v:'1.0.0',b:1,d:'2026-12-04'};
+const relNow=()=>S.rls[(DEVICES[S.dev]||{}).os==='android'?'android':'ios'];
+const fmtD=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString(S.lang==='ar'?'ar-AE-u-nu-latn':S.lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'long',year:'numeric'})}catch(_){return d}};
+{const _ss41=SC.setsec;SC.setsec=()=>{let h=_ss41();if((S.setSec||'account')!=='account')return h;
+ const ph=row('phone2',t('mobT'),`<bdi dir="ltr">${maskE(S.myPhone.e164,S.myPhone.iso)}</bdi>`,{act:'cpOpen'});
+ const lk=row('lock',t('lockSet'),t('lockSetD'),{right:tg(S.lockOn,'lockTog')});
+ h=h.replace(/(<div class="list" style="margin-top:6px">)/,`$1${ph}`);
+ h=h.replace(/(data-act="bioToggle"[^>]*><\/button><\/div>)/,`$1${lk}`);return h}}
+ACT.cpOpen=()=>{S.cp=null;go('chphone')};
+const verCard=()=>{const r=relNow(),i=S.installed;const st=i.b<r.min?'req':i.b<r.b?'av':'ok';
+ const sub=[tfx('verUpd',{d:fmtD(i.d)}),S.verBusy?t('verChecking'):st==='ok'?t('verLatest'):tfx('verAvail',{v:r.v})].join(' · ');
+ return `<div class="list" style="margin-top:18px"><div class="row"><span class="ico">${I('info',20)}</span><span class="tx"><div class="t1">${t('verT')}</div><div class="t2">${sub}</div></span><b style="font-family:Montserrat,sans-serif"><bdi dir="ltr">${i.v} (${i.b})</bdi></b></div>
+ ${st==='ok'?`<button class="row" data-act="verCheck" ${S.verBusy?'disabled':''}><span class="ico">${I('refresh',20)}</span><span class="tx"><div class="t1">${t('verCheck')}</div></span>${S.verBusy?'<span class="spin41"></span>':''}</button>`:`<button class="row" data-act="verNow"><span class="ico p">${I('upd',20)}</span><span class="tx"><div class="t1">${t('verNow')}</div>${r.n[S.lang==='ar'?0:S.lang==='en'?1:2]?`<div class="t2">${esc(r.n[S.lang==='ar'?0:S.lang==='en'?1:2])}</div>`:''}</span></button>`}</div>`};
+{const _st41=SC.settings;SC.settings=()=>_st41().replace(/<p class="cap ltr" style="text-align:center;margin:18px 0 4px">OLFA · [^<]*<\/p>/,verCard()).replace(/<button class="row " data-go="splash">/,'<button class="row " data-act="logout41">')}
+Object.assign(ACT,{verCheck:()=>{S.verBusy=true;render();setTimeout(()=>{S.verBusy=false;render();const r=relNow();toast(S.installed.b<r.b?tfx('verAvail',{v:r.v}):t('verLatest'))},900)},
+ verNow:()=>{const r=relNow();toast(t('verInstall'));setTimeout(()=>{S.installed={v:r.v,b:r.b,d:r.d};render()},1600)}});
+// a build below the store's minimum is covered by "Update to continue"
+SC.update=()=>{const r=relNow();return `<div class="full"><div class="grow"></div><div style="text-align:center;padding:0 28px">${LOGO(64)}<div class="h1" style="margin-top:20px">${t('updT')}</div><p class="bm mut" style="margin:8px 0 0">${tfx('updD',{v:r.v})}</p>${r.n[0]?`<p class="bs" style="margin-top:12px">${esc(r.n[S.lang==='ar'?0:S.lang==='en'?1:2])}</p>`:''}</div><div class="grow"></div><div class="foot"><button class="btn" data-act="verNow">${t('verNow')}</button><p class="cap ltr" style="text-align:center;margin:8px 0 0">${S.installed.v} (${S.installed.b}) → ${r.v}</p></div></div>`};
+{const _dev41=SC;const _scr=Object.keys(SC);}
+{const _r41=render;render=function(...a){
+ if(S.mode!=='admin'&&S.installed.b<relNow().min&&!['update','splash'].includes(S.screen)){S._preUpd=S.screen;S.screen='update'}
+ if(S.screen==='update'&&S.installed.b>=relNow().min){S.screen=S._preUpd||'discover'}
+ if(['discover','convs','me','likes','matches'].includes(S.screen))S.wasIn=true;
+ const out=_r41.apply(this,a);
+ // match / like buttons know whose chat they open
+ document.querySelectorAll('#scr [data-act="startConv"]:not([data-a])').forEach(b=>{const id=pidByName(b);if(id!=null)b.dataset.a=id});
+ document.querySelectorAll('#scr .row [data-go="chat"]').forEach(b=>{const id=pidByName(b);if(id!=null){b.removeAttribute('data-go');b.dataset.act='startConv';b.dataset.a=id}});
+ return out}}
+
+/* ── 7. admin: main sections with their pages under them · Versions & updates ── */
+ASEC.splice(ASEC.findIndex(a=>a[0]==='otp')+1,0,['rel','download']);
+const AGROUPS=[['home','grid',['dash','an']],['mem','users',['users','mod','ver']],['safe','shield',['rep','conv']],['cons','badge',['cns','cons','integ','wd']],['rev','crown',['sub','pay','ads']],['care','bell',['not','sup']],['app','image',['compat','rel']],['sys','settings',['otp','set']]];
+S.agOpen=S.agOpen||{};
+{const _adm41=admin;admin=function(...a){let h=_adm41(...a);return h.replace(/<aside>([\s\S]*?)<\/aside>/,(m0,inner)=>{
+ const lg=(inner.match(/^<div class="lg">[\s\S]*?<\/div>/)||[''])[0];const btns={};inner.replace(/<button class="(on)?" data-adm="([a-z]+)"[\s\S]*?<\/button>/g,(b,on,k)=>{btns[k]=b;return b});
+ const used=new Set();const out=AGROUPS.map(([g,ic,ks])=>{const items=ks.filter(k=>btns[k]);items.forEach(k=>used.add(k));if(!items.length)return '';
+  const here=items.includes(S.adm),open=here||S.agOpen[g]!==false;
+  if(items.length===1&&g==='home'&&false)return btns[items[0]];
+  return `<div class="ag ${here?'here':''}"><button class="ag-h" data-act="agTog" data-a="${g}" aria-expanded="${open}" title="${t('ag_'+g)}">${I(ic,18)}<span>${t('ag_'+g)}</span><span class="ag-c">${I('down',14)}</span></button>${open?`<div class="ag-s">${items.map(k=>btns[k]).join('')}</div>`:''}</div>`}).join('');
+ const rest=Object.keys(btns).filter(k=>!used.has(k)).map(k=>btns[k]).join('');
+ return `<aside>${lg}<div class="agw">${out}${rest}</div></aside>`})}}
+ACT.agTog=a=>{const g=AGROUPS.find(x=>x[0]===a);if(g&&g[2].includes(S.adm))return;S.agOpen[a]=S.agOpen[a]===false;render()};
+AS.rel=()=>{const L=S.lang==='ar'?0:S.lang==='en'?1:2;const card=(k,lab)=>{const r=S.rls[k];return `<div class="pnl"><h3>${lab} <span class="tag ltr">${r.v} (${r.b})</span></h3><div style="display:flex;flex-wrap:wrap;gap:10px">
+ <div class="fld" style="flex:1;min-width:130px"><label class="lbl">${t('relVer')}</label><input class="inp ltr" value="${r.v}" data-rel="${k}.v"></div>
+ <div class="fld" style="flex:1;min-width:110px"><label class="lbl">${t('relBuild')}</label><input class="inp ltr" type="number" min="${r.b}" value="${r.b}" data-rel="${k}.b"></div>
+ <div class="fld" style="flex:1;min-width:110px"><label class="lbl">${t('relMin')}</label><input class="inp ltr" type="number" min="1" value="${r.min}" data-rel="${k}.min"></div>
+ <div class="fld" style="flex:1;min-width:150px"><label class="lbl">${t('relDate')}</label><input class="inp ltr" type="date" value="${r.d}" data-rel="${k}.d"></div></div>
+ <div class="fld"><label class="lbl">${t('relNotes')}</label>${['ar','en','fr'].map((x,i)=>`<input class="inp" dir="${x==='ar'?'rtl':'ltr'}" placeholder="${x.toUpperCase()}" value="${esc(r.n[i])}" data-rel="${k}.n${i}" style="margin-bottom:6px">`).join('')}</div>
+ <p class="cap ltr">${k==='ios'?'https://apps.apple.com/app/olfa':'https://play.google.com/store/apps/details?id=app.olfa'}</p><button class="btn sm" data-act="relSave" data-a="${k}">${t('save')}</button></div>`};
+ return `<p class="cap" style="margin-bottom:14px">${t('relIntro')}</p><div class="cols">${card('ios','App Store (iOS)')}${card('android','Google Play (Android)')}</div>`};
+ACT.relSave=k=>{const r={...S.rls[k],n:[...S.rls[k].n]};document.querySelectorAll(`[data-rel^="${k}."]`).forEach(i=>{const f=i.dataset.rel.split('.')[1];if(f==='b'||f==='min')r[f]=Math.trunc(+i.value);else if(f[0]==='n')r.n[+f[1]]=i.value.trim();else r[f]=i.value.trim()});
+ if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(r.v)||!(r.b>=1)||!(r.min>=1)||r.min>r.b||!/^\d{4}-\d{2}-\d{2}$/.test(r.d))return flash(t('err')||'✕');
+ if(r.b<S.rls[k].b)return flash(t('relBack'));const warn=r.min>S.rls[k].min;S.rls[k]=r;render();flash(warn?tfx('relWarn',{n:r.min}):t('saved'))};
+
+if(!document.getElementById('st41')){const st=document.createElement('style');st.id='st41';st.textContent=`
+.ferr41{min-height:18px;margin-top:8px;color:var(--p);font-size:13px;line-height:1.5}
+.infob41{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:12px 14px;border-radius:14px;background:rgba(139,13,43,.06);color:var(--k);font-size:13px;line-height:1.6}.infob41 svg{color:var(--p);flex:none;margin-top:2px}
+.lock41{background:#fff}.lockfp{display:grid;place-items:center;width:88px;height:88px;margin:0 auto 10px;border-radius:50%;border:0;background:rgba(139,13,43,.08);color:var(--p);cursor:pointer}
+.spin41{width:18px;height:18px;border-radius:50%;border:2px solid var(--g);border-top-color:var(--p);animation:sp41 .8s linear infinite;margin-inline-start:auto}@keyframes sp41{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin41{animation:none}}
+.adm aside .agw{display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0;flex:1}
+.adm aside .ag-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:10px;font:700 13px inherit;font-family:inherit;color:inherit;opacity:.78;cursor:pointer;text-align:start}
+.adm aside .ag-h span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adm aside .ag.here>.ag-h{opacity:1}
+.adm aside .ag-h:hover{background:rgba(255,255,255,.06)}
+.adm aside .ag-c{display:inline-grid;opacity:.55;transition:transform .15s}
+.adm aside .ag-h[aria-expanded=false] .ag-c{transform:rotate(-90deg)}[dir=rtl] .adm aside .ag-h[aria-expanded=false] .ag-c{transform:rotate(90deg)}
+.adm aside .ag-s{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;margin-inline-start:18px;padding-inline-start:8px;border-inline-start:1px solid rgba(255,255,255,.14)}
+.adm aside .ag-s button{font-size:13.5px}
+.adm.narrow aside .ag-h span,.adm.narrow aside .ag-c{display:none}.adm.narrow aside .ag-h{justify-content:center}.adm.narrow aside .ag-s{margin-inline-start:0;padding-inline-start:0;border:0}
+`;document.head.appendChild(st)}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

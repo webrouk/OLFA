@@ -57,7 +57,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     final t = context.type;
     final s = ref.watch(authControllerProvider);
     final ctrl = ref.read(authControllerProvider.notifier);
-    final phoneError = _touched && !ctrl.phoneValid ? l.errorPhone : (s.failure == null ? null : failureMessage(context, s.failure!));
+    final phoneError = _touched && !ctrl.phoneValid ? phoneProblemText(context, s.country, ctrl.phoneCheck) : (s.failure == null ? null : failureMessage(context, s.failure!));
     final signIn = widget.signIn;
     return FormPage(
       action: Column(
@@ -124,6 +124,20 @@ class _Points extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Why a number doesn't fit the chosen country, in words: how many digits a
+/// mobile number has there, or what one looks like.
+String phoneProblemText(BuildContext context, Country c, PhoneCheck check) {
+  final l = AppLocalizations.of(context);
+  final plan = phonePlanOf(c.iso);
+  if (plan == null) return l.errorPhone;
+  final name = c.label(Localizations.localeOf(context).languageCode);
+  return switch (check.problem) {
+    PhoneProblem.length => l.errorPhoneLength(name, lengthsLabel(plan), groupNational(plan.example)),
+    PhoneProblem.prefix => l.errorPhoneMobile(name, groupNational(plan.example)),
+    _ => l.errorPhone,
+  };
 }
 
 /// Where a signed-in member with a complete profile lands.

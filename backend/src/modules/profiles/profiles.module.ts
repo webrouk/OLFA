@@ -27,9 +27,11 @@ export class ProfilesService {
 
   async me(userId: string) {
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: profileInclude });
-    if (!u.profile) return { id: u.id, accountType: u.accountType, status: u.status, profile: null, preferences: null };
+    // the member's own number (only ever returned to them; others never see it)
+    const phone = { phone: u.phoneE164, phoneCountry: u.phoneCountry };
+    if (!u.profile) return { id: u.id, accountType: u.accountType, status: u.status, ...phone, profile: null, preferences: null };
     const prefs = await this.prisma.userPreference.findUnique({ where: { userId } });
-    return { ...toOwnProfile(u, this.env.CDN_BASE_URL), accountType: u.accountType, preferences: prefs };
+    return { ...toOwnProfile(u, this.env.CDN_BASE_URL), accountType: u.accountType, ...phone, preferences: prefs };
   }
 
   /** Who runs this account on the owner's behalf (null = the owner runs it). */

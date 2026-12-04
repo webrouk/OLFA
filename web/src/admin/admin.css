@@ -66,6 +66,21 @@ label.inline select { width: auto; }
 .side nav a { color: var(--mist); text-decoration: none; padding: 10px 12px; border-radius: 10px; font-weight: 500; }
 .side nav a:hover { background: #2b2b2b; }
 .side nav a[aria-current='page'] { background: var(--wine); color: var(--white); font-weight: 700; }
+/* sidebar sections: a main heading, its pages indented under it */
+.side nav { gap: 4px; padding-bottom: 8px; }
+.nav-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.side nav a.nav-top, .nav-head { display: flex; align-items: center; gap: 10px; }
+.nav-head { width: 100%; border: 0; background: none; color: var(--mist); font: inherit; font-weight: 700; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: start; }
+.nav-head:hover:not(:disabled) { background: #2b2b2b; }
+.nav-head:disabled { cursor: default; opacity: 1; }
+.nav-head span { flex: 1; }
+.nav-chev { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .15s; opacity: .6; }
+.nav-head[aria-expanded='false'] .nav-chev { transform: rotate(90deg); }
+[dir='rtl'] .nav-head[aria-expanded='false'] .nav-chev { transform: rotate(-90deg); }
+.nav-group.here > .nav-head { color: var(--white); }
+.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px; padding-inline-start: 22px; border-inline-start: 1px solid #333; margin-inline-start: 20px; }
+.side nav .nav-sub a { padding: 8px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .nav-chev { transition: none; } }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid #333; }
 .side .langs { background: #2b2b2b; margin: 0; align-self: stretch; justify-content: space-between; }
 .side .langs button { color: var(--mist); }

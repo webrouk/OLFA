@@ -20,12 +20,19 @@ The server never trusts the app about **who** is calling, **what** they may do o
 ## 2. Sessions
 - Access token: JWT HS256 (algorithm pinned on verify), **15 minutes**, carrying `typ: access` and the session id.
 - Every request checks that the session row is still live, so logout and revocation take effect at once.
-- Refresh token: 32 random bytes, returned once, stored only as SHA-256 (the DB refuses plain tokens). It lives 60 days and is kept in the phone's secure storage (Keychain / Keystore).
+- Refresh token: 32 random bytes, returned once, stored only as SHA-256 (the DB refuses plain tokens). It is kept in the phone's secure storage (Keychain / Keystore). **Members stay signed in until they sign out:** the window slides — every refresh extends it to 365 days (`REFRESH_TTL_DAYS`), so only a year without opening the app ends it.
 - **Rotation** on every refresh is atomic: of two refreshes with the same token, only one wins. The loser counts as a **replay** and revokes the whole token family (audited as `session.reuse_detected`).
+- **Lost response ≠ theft.** If the phone sends a token, the server rotates it, but the reply never arrives (app killed, network cut), the same token may be presented again within **60 seconds**: the still-unused successor is rotated instead (atomically, so a second racer is still caught as a replay). Outside that window it is a replay as above.
+- **The app only signs out when the server says the session is over** (401 from refresh: signed out, revoked from another device, replay, account deleted). No connection, timeouts or 5xx keep the session; the start screen goes straight in. A ban or suspension shows the closed-account screen.
+- **App lock:** a signed-in member reopens the app with Face ID / fingerprint only (on by default where the phone has biometrics; Settings › Sign-in). It locks on a cold start and after a minute in the background. The OS answers yes/no; nothing biometric leaves the phone, and no SMS code is spent.
 - Refresh also re-checks the account: a deleted account gets 401, and a banned or suspended one gets the closed-account screen.
 - **Logout** revokes the device's whole family. Revoking another device works from Settings → Devices. Admin bans revoke every session.
 - A revoked session can never be reopened, and a session can't change its owner or token (`olfa_session_guard`).
 - Real-time chat sockets re-check their session at least every 30 seconds and disconnect after a sign-out, revocation or ban.
+
+## 2b. Phone numbers
+- One table of **mobile numbering plans** for the 244 countries (calling code, mobile lengths, how mobiles start) is shared by the server, the app and the preview (`backend/src/reference/phone-plans.json`, generated with `gen-phone-plans.py`). A code is only sent when the number fits the chosen country's plan **and** the calling code is that country's own — never to a number that would reach another country.
+- **Changing the number** (Settings › Mobile number): `POST /v1/auth/phone/change` sends a code to the NEW number; the account keeps the old one until `POST /v1/auth/phone/confirm`. The code is bound to the account, the device and its purpose (`otp_challenges.purpose = 'phone_change'`, `user_id`, a CHECK keeps sign-in and number-change codes apart and the guard trigger freezes both). A number already used by another account is refused; 5 changes a day per account. On success every other device is signed out (`phone_changed`) and the audit log keeps masked numbers only.
 
 ## 3. Permissions
 - **RBAC** for the dashboard: roles → permissions, one `@RequirePermissions` per admin route. Admin TOTP is required (`domain/rbac.ts`, `test/unit/rbac.test.ts`, `test/db/rbac_test.sh`).

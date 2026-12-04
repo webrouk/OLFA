@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/security/biometric_gateway.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/reference/phone_plan.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_repository.dart';
 import '../../account/account_type.dart';
@@ -33,11 +34,11 @@ class AuthState {
   /// way; it only changes the wording and where a new number goes afterwards.
   final bool signIn;
 
-  String get e164 => '${country.dial}${nationalNumber.replaceAll(RegExp(r'\D'), '')}';
+  String get e164 => checkPhone(country.iso, country.dial, nationalNumber).e164 ?? '${country.dial}${nationalNumber.replaceAll(RegExp(r'\D'), '')}';
 
   /// Masked for display: +971 50 *** **67
   String get masked {
-    final d = nationalNumber.replaceAll(RegExp(r'\D'), '');
+    final d = checkPhone(country.iso, country.dial, nationalNumber).national ?? nationalNumber.replaceAll(RegExp(r'\D'), '');
     if (d.length < 4) return '${country.dial} $d';
     return '${country.dial} ${d.substring(0, 2)} *** **${d.substring(d.length - 2)}';
   }
@@ -66,10 +67,10 @@ class AuthController extends Notifier<AuthState> {
   void setCountry(Country c) => state = state.copyWith(country: c, failure: () => null);
   void setNumber(String n) => state = state.copyWith(nationalNumber: n, failure: () => null);
 
-  bool get phoneValid {
-    final d = state.nationalNumber.replaceAll(RegExp(r'\D'), '');
-    return d.length >= 7 && d.length <= 12;
-  }
+  /// Same plan and same rules as the server: right length and a mobile prefix
+  /// for the chosen country, with that country's own calling code.
+  PhoneCheck get phoneCheck => checkPhone(state.country.iso, state.country.dial, state.nationalNumber);
+  bool get phoneValid => phoneCheck.ok;
 
   /// Returns true on success. Guards against double submission.
   Future<bool> requestOtp() async {

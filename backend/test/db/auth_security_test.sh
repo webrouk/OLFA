@@ -42,4 +42,15 @@ expect_error "a session cannot move to another person" "keeps its owner" "UPDATE
 echo "phone numbers"
 expect_error "one live account per number" "users_phone_live_uq" "INSERT INTO users (phone_e164, phone_country, status) VALUES ('+971500000009','AE','ACTIVE')"
 
+
+echo "changing the number (v0.41)"
+expect_error "a number-change code belongs to an account" "otp_challenges_purpose_ck" "INSERT INTO otp_challenges (phone_e164, code_hash, purpose, expires_at) VALUES ('+971500000077', '$H', 'phone_change', now() + interval '3 minutes')"
+expect_error "a sign-in code has no account" "otp_challenges_purpose_ck" "INSERT INTO otp_challenges (phone_e164, code_hash, purpose, user_id, expires_at) VALUES ('+971500000077', '$H', 'signin', '$U', now() + interval '3 minutes')"
+expect_error "only the two purposes exist" "otp_challenges_purpose_ck" "INSERT INTO otp_challenges (phone_e164, code_hash, purpose, user_id, expires_at) VALUES ('+971500000077', '$H', 'reset', '$U', now() + interval '3 minutes')"
+PC=$(q "INSERT INTO otp_challenges (phone_e164, code_hash, purpose, user_id, expires_at) VALUES ('+971500000077', '$H', 'phone_change', '$U', now() + interval '3 minutes') RETURNING id")
+check "a number-change code is stored for its account" "$(q "SELECT purpose||':'||(user_id='$U') FROM otp_challenges WHERE id='$PC'")" "phone_change:true"
+expect_error "its purpose cannot be switched to sign-in" "only move forward" "UPDATE otp_challenges SET purpose='signin', user_id=NULL WHERE id='$PC'"
+expect_error "it cannot move to another account" "only move forward" "UPDATE otp_challenges SET user_id='00000000-0000-0000-0000-0000000000ff' WHERE id='$PC'"
+check "older codes default to sign-in" "$(q "SELECT purpose FROM otp_challenges WHERE id='$C'")" "signin"
+
 echo; echo "passed $pass · failed $fail"; [ "$fail" -eq 0 ]

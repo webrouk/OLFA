@@ -37,6 +37,12 @@ export class VerifyOtpDto {
   @ApiPropertyOptional({ example: 'Asia/Dubai' }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
 }
 
+export class ConfirmPhoneDto {
+  @ApiProperty() @IsString() @Length(8, 80) challengeId: string;
+  @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/) code: string;
+  @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
+}
+
 export class RefreshDto {
   @ApiProperty() @IsString() @Length(20, 200) refreshToken: string;
 }

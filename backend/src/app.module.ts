@@ -8,6 +8,7 @@ import { ENV, Env } from './config/env';
 import { AllExceptionsFilter, AuthGuard, Public, RequestContextMiddleware } from './common/http';
 import { InfraModule, PrismaService, REDIS } from './common/infra';
 import { AdminModule } from './modules/admin/admin.module';
+import { AppReleaseModule } from './modules/app/app-release.module';
 import { BoostsModule } from './modules/boosts/boosts.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { MatchingModule } from './modules/matching/matching.module';
@@ -75,6 +76,7 @@ export const bullConnection = {
     SubscriptionsModule,
     SafetyModule,
     AdminModule,
+    AppReleaseModule,
   ],
   controllers: [HealthController],
   providers: [

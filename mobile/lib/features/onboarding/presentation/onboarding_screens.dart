@@ -30,7 +30,11 @@ Future<String> resolveStartRoute(WidgetRef ref) async {
     if (me['profile'] == null) return Routes.gender;
     return Routes.discover; // pending accounts browse discovery read-only until approved
   } catch (_) {
-    return Routes.language;
+    // Offline or a server hiccup is not a sign-out: a member with a saved session
+    // goes straight in (screens retry on their own); only a session the server
+    // refused (tokens cleared by the client) asks to sign in again.
+    if (await store.readAccessToken() != null) return Routes.discover;
+    return Routes.signIn;
   }
 }
 
