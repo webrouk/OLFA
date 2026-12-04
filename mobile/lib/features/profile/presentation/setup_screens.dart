@@ -257,6 +257,7 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
         ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: ContentWidth(
             child: Column(children: [
               SetupProgress(step: 3, total: setupTotal(d), partial: (_step / (_chapters.length + 1)).clamp(0.0, 1.0)),
@@ -265,38 +266,35 @@ class _ProfileInfoScreenState extends ConsumerState<ProfileInfoScreen> {
                 if (i <= _step || _chapters.take(i).every((c) => sectionValid(c, d))) _go(i);
               }),
               Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                  child: AnimatedSwitcher(
-                    duration: motion(context, const Duration(milliseconds: 280)),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, a) {
-                      final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
-                      final from = Offset((_forward ? 0.12 : -0.12) * dir, 0);
-                      return FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(a), child: child));
-                    },
-                    layoutBuilder: (cur, prev) => Stack(alignment: AlignmentDirectional.topStart, children: [...prev, if (cur != null) cur]),
-                    child: body,
+                child: GlassActionLayout(
+                  builder: (context, bottom) => SingleChildScrollView(
+                    controller: _scroll,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, bottom),
+                    child: AnimatedSwitcher(
+                      duration: motion(context, const Duration(milliseconds: 280)),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, a) {
+                        final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+                        final from = Offset((_forward ? 0.12 : -0.12) * dir, 0);
+                        return FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(a), child: child));
+                      },
+                      layoutBuilder: (cur, prev) => Stack(alignment: AlignmentDirectional.topStart, children: [...prev, if (cur != null) cur]),
+                      child: body,
+                    ),
                   ),
-                ),
-              ),
-              DecoratedBox(
-                decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // the actions float in glass, like the tab bar, and never move with the content
+                  action: Column(mainAxisSize: MainAxisSize.min, children: [
                     if (!review && _step > 0)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(left <= 1 ? l.ayLastOne : l.ayLeft(left), style: t.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
+                        padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+                        child: Text(left <= 1 ? l.ayLastOne : l.ayLeft(left), style: t.caption.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w600)),
                       ),
                     Row(children: [
                       if (_step > 0) ...[
-                        OlfaIconButton(icon: Icons.arrow_back_rounded, tooltip: l.ayPrevious, style: OlfaIconStyle.soft, onPressed: () => _go(_step - 1)),
-                        const SizedBox(width: 10),
+                        IconButton(icon: const Icon(Icons.arrow_back_rounded), tooltip: l.ayPrevious, onPressed: () => _go(_step - 1)),
+                        const SizedBox(width: 4),
                       ],
                       Expanded(
                         child: PrimaryButton(

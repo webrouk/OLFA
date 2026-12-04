@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
 import '../theme/olfa_typography.dart';
+import 'glass.dart';
 
 /// Caps content width on tablets / landscape so lines stay readable.
 class ContentWidth extends StatelessWidget {
@@ -32,22 +33,22 @@ class FormPage extends StatelessWidget {
       appBar: AppBar(title: title == null ? null : Text(title!), actions: actions),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ContentWidth(
           child: Column(
             children: [
               if (header != null) header!,
+              // the action floats in glass over the content (like the tab bar)
               Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                child: GlassActionLayout(
+                  action: action,
+                  builder: (context, bottom) => SingleChildScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                  ),
                 ),
               ),
-              if (action != null)
-                DecoratedBox(
-                  decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-                  child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), child: action),
-                ),
             ],
           ),
         ),

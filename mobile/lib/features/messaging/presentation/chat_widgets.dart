@@ -19,6 +19,7 @@ import '../../../shared/models/models.dart';
 import '../../../shared/utils/phone_detect.dart';
 import '../../subscriptions/presentation/paywall_sheet.dart';
 import '../application/chat_controller.dart';
+import '../application/chat_prefs.dart';
 import '../data/chat_media.dart';
 
 String _mmss(int ms) {
@@ -51,6 +52,7 @@ class ChatComposer extends ConsumerStatefulWidget {
 
 class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _input = TextEditingController();
+  final _inputScroll = ScrollController(); // the field's own scroll once it reaches its cap
   final _photos = <PreparedPhoto>[];
   VoiceRecorder? _rec;
   _Voice _voice = _Voice.idle;
@@ -85,6 +87,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _tick?.cancel();
     _rec?.dispose();
     _input.dispose();
+    _inputScroll.dispose();
     super.dispose();
   }
 
@@ -274,6 +277,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final l = AppLocalizations.of(context);
     final quota = ref.watch(voiceQuotaProvider(widget.conversationId)).valueOrNull;
     final canSend = _input.text.trim().isNotEmpty || _photos.isNotEmpty;
+    final prefs = ref.watch(chatPrefsProvider);
     final mic = GestureDetector(
       onLongPressStart: (_) => _startVoice(locked: false),
       onLongPressMoveUpdate: _onHoldMove,
@@ -346,29 +350,45 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                             Expanded(
                               child: Directionality(
                                textDirection: typed,
-                               child: TextField(
+                               // Grows line by line with the text up to five lines, then stays that
+                               // height and scrolls inside (thumb shown while scrolling) — the
+                               // conversation above never jumps while a long paragraph is typed.
+                               child: Scrollbar(
+                                controller: _inputScroll,
+                                thickness: 3,
+                                radius: const Radius.circular(3),
+                                child: TextField(
                                 controller: _input,
+                                scrollController: _inputScroll,
                                 autofocus: reply != null,
                                 minLines: 1,
-                                maxLines: 6,
+                                maxLines: 5,
                                 maxLength: 2000,
                                 keyboardType: TextInputType.multiline,
                                 textCapitalization: TextCapitalization.sentences,
-                                textInputAction: TextInputAction.newline,
+                                // "Enter to send" (chat settings): the return key sends; otherwise it adds a line
+                                textInputAction: prefs.enterToSend ? TextInputAction.send : TextInputAction.newline,
+                                onSubmitted: prefs.enterToSend ? (_) { if (canSend) _send(); } : null,
                                 enableSuggestions: true,
                                 autocorrect: true,
                                 // Rubik for Arabic, Montserrat for Latin (theme), roomy line height for long messages
-                                style: context.type.bodyMedium.copyWith(height: 1.45, fontFamily: typed == TextDirection.rtl ? 'Rubik' : 'Montserrat'),
+                                style: context.type.bodyMedium.copyWith(
+                                  height: 1.45,
+                                  fontSize: (context.type.bodyMedium.fontSize ?? 15) * prefs.textSize.scale,
+                                  fontFamily: typed == TextDirection.rtl ? 'Rubik' : 'Montserrat',
+                                ),
                                 textAlign: TextAlign.start,
-                                scrollPhysics: const BouncingScrollPhysics(),
+                                scrollPhysics: const ClampingScrollPhysics(),
                                 decoration: InputDecoration(
                                   hintText: _photos.isEmpty ? l.messageHint : l.addCaption,
                                   counterText: '',
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                  isDense: true,
+                                  contentPadding: const EdgeInsetsDirectional.fromSTEB(18, 12, 14, 12),
                                   border: OutlineInputBorder(borderRadius: OlfaRadius.all(24), borderSide: BorderSide.none),
                                   enabledBorder: OutlineInputBorder(borderRadius: OlfaRadius.all(24), borderSide: BorderSide.none),
                                   focusedBorder: OutlineInputBorder(borderRadius: OlfaRadius.all(24), borderSide: const BorderSide(color: OlfaColors.primary, width: 1.5)),
                                 ),
+                              ),
                               ),
                               ),
                             ),

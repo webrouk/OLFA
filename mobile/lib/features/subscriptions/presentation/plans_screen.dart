@@ -121,12 +121,11 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       body: AsyncView<List<PlanInfo>>(
         value: ref.watch(pro ? proPlansProvider : plansProvider),
         onRetry: () => ref.invalidate(pro ? proPlansProvider : plansProvider),
-        data: (plans) => Column(
-          children: [
-            Expanded(
-              child: ContentWidth(
+        data: (plans) => GlassActionLayout(
+          action: PrimaryButton(label: label, loading: _busy, onPressed: _busy ? null : action),
+          builder: (context, bottom) => ContentWidth(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
                   children: [
                     Text(pro ? l.proPlansBody : l.plansBody, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
                     const SizedBox(height: 14),
@@ -164,18 +163,6 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 ),
               ),
             ),
-            DecoratedBox(
-              decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: PrimaryButton(label: label, loading: _busy, onPressed: _busy ? null : action),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

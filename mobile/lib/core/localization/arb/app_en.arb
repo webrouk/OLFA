@@ -2990,5 +2990,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "chatSettingsTitle": "Chat settings",
+  "chatSetOthersSee": "What others see",
+  "chatSetThisPhone": "On this phone",
+  "chatSetEnterSend": "Enter to send",
+  "chatSetEnterSendSub": "The keyboard's return key sends instead of starting a new line",
+  "chatSetPreviews": "Message previews in the list",
+  "chatSetPreviewsSub": "When off, the list shows “New message” instead of the text",
+  "chatSetSounds": "In-app message sounds",
+  "chatSetTextSize": "Chat text size",
+  "chatSizeSmall": "Small",
+  "chatSizeNormal": "Normal",
+  "chatSizeLarge": "Large",
+  "chatSizeSample": "This is how your messages will look 👋",
+  "chatSetMorePrivacy": "More in Privacy & security",
+  "seeAllMatches": "See all",
+  "newMatchTag": "new match",
+  "chatPreviewHidden": "Message",
+  "chatPreviewHiddenNew": "New message"
 }

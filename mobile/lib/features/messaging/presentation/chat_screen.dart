@@ -16,6 +16,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../settings/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
+import '../application/chat_prefs.dart';
 import '../data/messaging_repository_impl.dart';
 import '../../../core/errors/failure.dart';
 import 'conversations_screen.dart' show OfflineBar, showConversationMenu;
@@ -500,10 +501,16 @@ class _BubbleBody extends StatelessWidget {
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: 1,
                         // each message reads in its own direction (an Arabic line stays right-to-left in an English app)
-                        child: Text(
-                          isolateNumbers(message.body),
-                          textDirection: firstStrongDirection(message.body),
-                          style: context.type.bodyMedium.copyWith(color: fg, height: 1.45, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Rubik' : null),
+                        child: Consumer(
+                          builder: (context, ref, _) {
+                            final scale = ref.watch(chatPrefsProvider.select((p) => p.textSize.scale));
+                            final base = context.type.bodyMedium;
+                            return Text(
+                              isolateNumbers(message.body),
+                              textDirection: firstStrongDirection(message.body),
+                              style: base.copyWith(color: fg, height: 1.45, fontSize: (base.fontSize ?? 15) * scale, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Rubik' : null),
+                            );
+                          },
                         ),
                       ),
                     ),

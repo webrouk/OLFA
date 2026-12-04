@@ -4006,6 +4006,109 @@ if(!document.getElementById('st39')){const st=document.createElement('style');st
 .full{position:relative}`;document.head.appendChild(st)}
 }
 
+/* ═══════════ v0.40 — glass action bars · matches row · chat settings · composer ═══════════ */
+L8({
+ csT:['إعدادات المحادثات','Chat settings','Paramètres des discussions'],
+ csOthers:['ما يراه الآخرون','What others see','Ce que les autres voient'],
+ csPhone:['على هذا الهاتف','On this phone','Sur ce téléphone'],
+ csEnter:['الإرسال بزر الإدخال','Enter to send','Entrée pour envoyer'],
+ csEnterD:['زر الإدخال يرسل الرسالة بدل بدء سطر جديد','The return key sends instead of starting a new line','Entrée envoie au lieu d’aller à la ligne'],
+ csPrev:['معاينة الرسائل في القائمة','Message previews in the list','Aperçu des messages dans la liste'],
+ csPrevD:['عند الإيقاف تظهر «رسالة جديدة» بدل النص','When off, the list shows “New message”','Désactivé : « Nouveau message » au lieu du texte'],
+ csSnd:['أصوات الرسائل داخل التطبيق','In-app message sounds','Sons des messages dans l’app'],
+ csSize:['حجم نص المحادثة','Chat text size','Taille du texte'],
+ csS:['صغير','Small','Petit'],csN:['عادي','Normal','Normal'],csL:['كبير','Large','Grand'],
+ csSample:['هكذا ستظهر رسائلك 👋','This is how your messages will look 👋','Voici l’allure de vos messages 👋'],
+ csMore:['المزيد في الخصوصية والأمان','More in Privacy & security','Plus dans Confidentialité et sécurité'],
+ csOnlineD:['إذا أخفيت حالتك فلن ترى حالة الآخرين أيضًا','If you hide yours, you won’t see others’ either','Si vous masquez le vôtre, vous ne verrez pas celui des autres'],
+ csReadD:['إذا أوقفته فلن ترى إشعارات قراءة الآخرين أيضًا','If you turn it off, you won’t see others’ either','Désactivé, vous ne verrez pas non plus ceux des autres'],
+ prevHid:['رسالة','Message','Message'],prevHidN:['رسالة جديدة','New message','Nouveau message'],
+ mAllSee:['عرض الكل','See all','Tout voir'],newMatchTag:['توافق جديد','new match','nouveau match'],
+ matchesRow:['التوافقات','Matches','Matchs']
+});
+S.cset=S.cset||{enter:false,size:'normal',prev:true};
+if(!document.getElementById('st40')){const st=document.createElement('style');st.id='st40';st.textContent=`
+/* action bars float in the same dark frosted glass as the tab bar and never move with the content */
+.foot:not(.pdfoot){position:sticky;bottom:calc(var(--sab) + 10px);z-index:6;margin-inline:14px;margin-bottom:calc(var(--sab) + 10px);padding:8px!important;gap:6px!important;border:0!important;border-radius:30px;
+ background:rgba(26,26,26,.70)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10)!important;color:#fff}
+.foot:not(.pdfoot)::before,.foot:not(.pdfoot)::after{display:none!important}
+.foot:not(.pdfoot) .btn{border-radius:22px}
+.foot:not(.pdfoot) .btn.ghost,.foot:not(.pdfoot) .btn.ghost *{color:rgba(255,255,255,.9)!important;background:transparent!important}.foot:not(.pdfoot) .btn.ghost{height:40px}
+.foot:not(.pdfoot) .btn.out{color:#fff;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.foot:not(.pdfoot) .btn[disabled]{opacity:1;background:rgba(255,255,255,.14);color:rgba(255,255,255,.55)}
+.foot:not(.pdfoot) .cap,.foot:not(.pdfoot) p,.foot:not(.pdfoot) small{color:rgba(255,255,255,.78)!important}
+.foot:not(.pdfoot) .h3,.foot:not(.pdfoot) b{color:#fff}
+.foot.bookbar>div:first-child{padding-inline-start:10px}
+.foot:not(.pdfoot) .ib,.foot:not(.pdfoot) .ayback{background:rgba(255,255,255,.12)!important;color:#fff!important;box-shadow:none!important}
+.foot:not(.pdfoot) .ayleft{color:#fff!important;padding:2px 8px 4px}
+@media (prefers-contrast:more){.foot:not(.pdfoot){background:#1A1A1A!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* matches row above the chats: fixed 64px columns, one-line names, same 20px inset as the list */
+.mrow-h{display:flex;align-items:center;justify-content:space-between;padding:0 20px;margin:2px 0 8px}
+.mrow-h .sec{margin:0}
+.mrow-h button{border:0;background:none;color:var(--p);font-weight:600;font-size:13px;padding:6px 0}
+.strip.m40{gap:12px;padding:2px 20px 12px;scroll-padding-inline:20px}
+.strip.m40 button{width:64px;gap:6px;font-size:12px;font-weight:500;color:var(--k);padding:0}
+.strip.m40 button>span:last-child{width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.strip.m40 .mring{position:relative;display:block;width:auto;height:auto;padding:2.5px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--g)}
+.strip.m40 .mring.hot{box-shadow:inset 0 0 0 2px var(--p)}
+.strip.m40 .mring .av{border:0}
+.strip.m40 .mring i{position:absolute;top:1px;inset-inline-end:1px;width:14px;height:14px;border-radius:50%;background:var(--p);border:2.5px solid #fff;box-sizing:border-box}
+.strip.m40 .new{font-weight:700}
+/* composer: grows to five lines, then scrolls inside with a thin thumb */
+textarea#msgIn{max-height:134px;scrollbar-width:thin;scrollbar-color:rgba(26,26,26,.28) transparent;overscroll-behavior:contain;transition:height .12s ease}
+textarea#msgIn::-webkit-scrollbar{width:4px}textarea#msgIn::-webkit-scrollbar-thumb{background:rgba(26,26,26,.28);border-radius:4px}
+body[data-cts=small] #msgs .bub{font-size:13.5px}body[data-cts=large] #msgs .bub{font-size:17px}
+body[data-cts=small] textarea#msgIn{font-size:13.5px}body[data-cts=large] textarea#msgIn{font-size:17px}
+/* chat settings sheet */
+.cs-seg{display:flex;background:var(--g);border-radius:14px;padding:3px;gap:3px}
+.cs-seg button{flex:1;height:38px;border:0;border-radius:11px;background:none;font-weight:600;color:var(--k60)}
+.cs-seg button.on{background:#fff;color:var(--p);box-shadow:0 1px 4px rgba(26,26,26,.12)}
+.cs-sample{margin:12px 0 4px;display:flex;justify-content:flex-end}
+.cs-sample span{background:var(--p);color:#fff;border-radius:18px;padding:10px 14px;line-height:1.5}
+`;document.head.appendChild(st)}
+/* Messages: settings gear in the header · a real matches row (new first, then unread, then the rest) · previews switch */
+{const _cv40=SC.convs;SC.convs=()=>{let h=_cv40();
+ const gear=`<button class="ib" data-act="chatSet" aria-label="${t('csT')}" title="${t('csT')}">${I('sliders',22)}</button>`;
+ h=h.replace(/(<div class="bar [^"]*"><div class="in"><div class="sp"><\/div><h1>[^<]*<\/h1>)<div class="sp"><\/div>/,`$1${gear}`);
+ const C=convs();const conv=p=>C.find(c=>c.pid===p.id&&c.state==='active');
+ const rank=p=>{const c=conv(p);return !c?0:(c.unread>0?1:2)};
+ const M=[...opp()].sort((a,b)=>rank(a)-rank(b)).slice(0,15);
+ const row=M.length?`<div class="mrow-h"><div class="sec">${t('matchesRow')}</div><button data-tab="matches">${t('mAllSee')}</button></div><div class="strip m40">${M.map(p=>{const c=conv(p),r=rank(p);
+   return `<button ${c?`data-act="openConv" data-a="${c.id}"`:`data-act="openDetail" data-a="${p.id}"`} aria-label="${pn(p)}${r===0?' — '+t('newMatchTag'):''}"><span class="mring ${r<2?'hot':''}">${av(p,54)}${r===0?'<i></i>':''}</span><span class="${r===0?'new':''}">${pn(p).split(' ')[0]}</span></button>`}).join('')}</div>`:'';
+ h=h.replace(/<div class="sec pad" style="margin-top:0">[^<]*<\/div><div class="strip">[\s\S]*?<\/button><\/div>/,row);
+ if(!S.cset.prev)h=h.replace(/<span class="clast( b)?" dir="auto">[^<]*<\/span>/g,(m0,b)=>`<span class="clast${b||''}">${b?t('prevHidN'):t('prevHid')}</span>`);
+ return h}}
+SHEETS.chatSet=()=>{const v=S.priv,c=S.cset;const sw=(ic,tt,d,on,act)=>`<div class="row" style="cursor:pointer"><span class="ico">${I(ic,18)}</span><span class="tx"><div class="t1">${tt}</div>${d?`<div class="t2">${d}</div>`:''}</span>${tg(on,act)}</div>`;
+ const sz=['small','normal','large'],lab={small:t('csS'),normal:t('csN'),large:t('csL')},fs={small:13.5,normal:15,large:17};
+ return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span style="color:var(--p)">${I('sliders',22)}</span><div class="h3">${t('csT')}</div></div>
+ <div class="sec" style="margin-top:14px">${t('csOthers')}</div><div class="list">${sw('user',t('showOnline'),t('csOnlineD'),v.online,'priv:online')}${sw('check',t('readRec'),t('csReadD'),v.read,'priv:read')}</div>
+ <div class="sec" style="margin-top:18px">${t('csPhone')}</div><div class="list">${sw('send',t('csEnter'),t('csEnterD'),c.enter,'cset:enter')}${sw('eye',t('csPrev'),t('csPrevD'),c.prev,'cset:prev')}${sw('bell',t('csSnd'),'',!!S.sounds,'cset:snd')}</div>
+ <div class="sec" style="margin-top:18px">${t('csSize')}</div><div class="cs-seg" role="radiogroup">${sz.map(k=>`<button role="radio" aria-checked="${c.size===k}" class="${c.size===k?'on':''}" data-act="cset" data-a="size_${k}">${lab[k]}</button>`).join('')}</div>
+ <div class="cs-sample"><span style="font-size:${fs[c.size]}px">${t('csSample')}</span></div>
+ <div class="list" style="margin-top:12px"><button class="row" data-act="csPriv"><span class="ico">${I('shield',18)}</span><span class="tx"><div class="t1">${t('csMore')}</div></span>${I('fwd',18)}</button></div>`};
+Object.assign(ACT,{chatSet:()=>{S.sheet='chatSet';render()},
+ cset:a=>{if(a==='snd')S.sounds=!S.sounds;else if(a&&a.startsWith('size_'))S.cset.size=a.slice(5);else S.cset[a]=!S.cset[a];const sh=$('.sheet'),y=sh?sh.scrollTop:0;render();const s2=$('.sheet');if(s2)s2.scrollTop=y},
+ csPriv:()=>{S.sheet=null;go('privacy')}});
+{const _p40=ACT.priv;ACT.priv=a=>{const sh=$('.sheet'),y=sh?sh.scrollTop:0;_p40(a);const s2=$('.sheet');if(s2)s2.scrollTop=y}}
+/* chat: return key follows the setting · the field keeps its text and height across re-renders */
+{const _ch40=SC.chat;SC.chat=()=>{let h=_ch40();if(!S.cset.enter)h=h.replace('enterkeyhint="send"','enterkeyhint="enter"');return h}}
+document.addEventListener('keydown',e=>{const x=e.target;if(!x||x.id!=='msgIn'||e.key!=='Enter'||e.isComposing)return;
+ if((e.ctrlKey||e.metaKey)&&!S.cset.enter){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();ACT.sendMsg();return}
+ if(!S.cset.enter&&!e.shiftKey){e.stopImmediatePropagation();e.stopPropagation()}},true);
+const fitMsgIn=x=>{const m=$('#msgs');const atEnd=m?m.scrollHeight-m.scrollTop-m.clientHeight<24:false;x.style.height='auto';const want=x.scrollHeight;x.style.height=Math.min(want,134)+'px';x.style.overflowY=want>134?'auto':'hidden';if(m&&atEnd)m.scrollTop=m.scrollHeight};
+document.addEventListener('input',e=>{const x=e.target;if(x&&x.id==='msgIn'){(S.drafts=S.drafts||{})[S.cid]=x.value;fitMsgIn(x)}
+ // live counters ("0/500") under any limited text area
+ if(x&&x.tagName==='TEXTAREA'&&x.maxLength>0){const c=x.nextElementSibling;if(c&&/^\d+\/\d+$/.test(c.textContent.trim()))c.textContent=`${x.value.length}/${x.maxLength}`}});
+{const _r40=render;render=function(...a){const old=$('#msgIn');const foc=old&&document.activeElement===old,sel=old?old.selectionStart:0,sTop=old?old.scrollTop:0;const val=(S.drafts||{})[S.cid]||'';
+ const out=_r40.apply(this,a);document.body.dataset.cts=S.cset.size;
+ const n=$('#msgIn');if(n){if(val&&!n.value&&S.screen==='chat'){n.value=val}if(n.value)fitMsgIn(n);n.scrollTop=sTop;if(foc){n.focus();try{n.setSelectionRange(sel,sel)}catch(_){}}}
+ // a glass action bar is always the last thing on the page, so nothing scrolls out from under it
+ document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(f=>{let n=f.nextElementSibling;while(n){const nx=n.nextElementSibling;if(!n.matches('.nav,.nsolo,.scrim,.sheet,.toast'))f.parentNode.insertBefore(n,f);n=nx}});
+ document.querySelectorAll('#scr textarea[maxlength]').forEach(x=>{const c=x.nextElementSibling;if(c&&/^\d+\/\d+$/.test(c.textContent.trim()))c.textContent=`${x.value.length}/${x.maxLength}`});
+ return out}}
+{const _sm40=ACT.sendMsg;ACT.sendMsg=(...a)=>{if(S.drafts)delete S.drafts[S.cid];const r=_sm40(...a);const n=$('#msgIn');if(n&&!n.value){n.style.height='';n.style.overflowY='hidden'}return r}}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../localization/generated/app_localizations.dart';
 import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
+import 'glass.dart';
 import 'motion.dart';
 
 class OlfaNavItem {
@@ -300,62 +300,14 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
   }
 }
 
-/// A pane of dark frosted glass in the given shape: blur + a little saturation
-/// behind, semi-transparent brand black, a thin translucent border, a faint
-/// light rim on top and a soft shadow outside.
+/// The bar's panes use the shared [OlfaGlass] (same material as page actions).
 class _Glass extends StatelessWidget {
   const _Glass({required this.radius, required this.opaque, required this.child});
   final BorderRadius radius;
   final bool opaque;
   final Widget child;
-
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(color: OlfaColors.black.withValues(alpha: 0.22), blurRadius: 26, offset: const Offset(0, 10)),
-          BoxShadow(color: OlfaColors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          // a light blur + a little saturation, so colours behind the glass stay alive
-          filter: opaque ? ImageFilter.blur() : ImageFilter.compose(outer: _saturate(1.4), inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18)),
-          child: Stack(fit: StackFit.expand, children: [
-            ColoredBox(color: opaque ? OlfaColors.black : OlfaColors.black.withValues(alpha: 0.70)),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: radius, border: Border.all(color: OlfaColors.white.withValues(alpha: opaque ? 0.30 : 0.14))),
-              ),
-            ),
-            if (!opaque)
-              Align(
-                alignment: Alignment.topCenter,
-                child: FractionallySizedBox(
-                  widthFactor: 0.6,
-                  child: Padding(padding: const EdgeInsets.only(top: 0.5), child: SizedBox(height: 1, child: ColoredBox(color: OlfaColors.white.withValues(alpha: 0.22)))),
-                ),
-              ),
-            child,
-          ]),
-        ),
-      ),
-    );
-  }
-
-  static ColorFilter _saturate(double s) {
-    const r = 0.2126, g = 0.7152, b = 0.0722;
-    final i = 1 - s;
-    return ColorFilter.matrix(<double>[
-      r * i + s, g * i, b * i, 0, 0,
-      r * i, g * i + s, b * i, 0, 0,
-      r * i, g * i, b * i + s, 0, 0,
-      0, 0, 0, 1, 0,
-    ]);
-  }
+  Widget build(BuildContext context) => OlfaGlass(radius: radius, opaque: opaque, child: SizedBox.expand(child: child));
 }
 
 /// The active-tab marker: a lighter pane of glass inside the dark bar, with a

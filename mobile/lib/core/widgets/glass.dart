@@ -1,0 +1,146 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+
+import '../theme/olfa_colors.dart';
+import '../theme/olfa_spacing.dart';
+import '../theme/olfa_typography.dart';
+
+/// A pane of dark frosted glass — the same material as the floating tab bar:
+/// blur (σ 18) with a little saturation behind, brand black at 70 %, a thin
+/// translucent border, a faint light rim on top and a soft shadow (solid
+/// colours, no gradients). High contrast → opaque black.
+class OlfaGlass extends StatelessWidget {
+  const OlfaGlass({super.key, required this.radius, required this.child, this.opaque});
+  final BorderRadius radius;
+  final Widget child;
+
+  /// null → follows the system "increase contrast" setting.
+  final bool? opaque;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = opaque ?? MediaQuery.highContrastOf(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(color: OlfaColors.black.withValues(alpha: 0.22), blurRadius: 26, offset: const Offset(0, 10)),
+          BoxShadow(color: OlfaColors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: solid ? ImageFilter.blur() : ImageFilter.compose(outer: saturate(1.4), inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18)),
+          child: Stack(children: [
+            Positioned.fill(child: ColoredBox(color: solid ? OlfaColors.black : OlfaColors.black.withValues(alpha: 0.70))),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(decoration: BoxDecoration(borderRadius: radius, border: Border.all(color: OlfaColors.white.withValues(alpha: solid ? 0.30 : 0.14)))),
+              ),
+            ),
+            if (!solid)
+              Positioned(
+                top: 0.5,
+                left: 0,
+                right: 0,
+                child: Center(child: FractionallySizedBox(widthFactor: 0.6, child: SizedBox(height: 1, child: ColoredBox(color: OlfaColors.white.withValues(alpha: 0.22))))),
+              ),
+            child,
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static ColorFilter saturate(double s) {
+    const r = 0.2126, g = 0.7152, b = 0.0722;
+    final i = 1 - s;
+    return ColorFilter.matrix(<double>[
+      r * i + s, g * i, b * i, 0, 0,
+      r * i, g * i + s, b * i, 0, 0,
+      r * i, g * i, b * i + s, 0, 0,
+      0, 0, 0, 1, 0,
+    ]);
+  }
+}
+
+/// The page's main action (Continue · Save · Send …) floating in a glass
+/// capsule at the bottom, like the tab bar: it stays in place while the
+/// content scrolls under it, sits above the home indicator and rises with the
+/// keyboard. Text buttons, outlined buttons and text inside turn light so they
+/// read on the dark glass; the primary button stays brand burgundy.
+class GlassActionBar extends StatelessWidget {
+  const GlassActionBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onGlass = OlfaColors.white;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+        child: OlfaGlass(
+          radius: OlfaRadius.all(30),
+          child: Theme(
+            data: theme.copyWith(
+              textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: onGlass, textStyle: context.type.bodyMedium.copyWith(fontWeight: FontWeight.w600))),
+              outlinedButtonTheme: OutlinedButtonThemeData(
+                style: OutlinedButton.styleFrom(foregroundColor: onGlass, side: BorderSide(color: onGlass.withValues(alpha: 0.45)), shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(OlfaRadius.button))),
+              ),
+              elevatedButtonTheme: ElevatedButtonThemeData(
+                style: theme.elevatedButtonTheme.style?.copyWith(
+                  backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? onGlass.withValues(alpha: 0.14) : OlfaColors.primary),
+                  foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? onGlass.withValues(alpha: 0.55) : OlfaColors.white),
+                ),
+              ),
+              iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: onGlass)),
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: onGlass.withValues(alpha: 0.85)),
+              child: IconTheme.merge(data: IconThemeData(color: onGlass), child: Padding(padding: const EdgeInsets.all(8), child: child)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Scrolling content with a [GlassActionBar] floating over its bottom. The
+/// scroll view gets exactly the room the bar takes (measured), so the last
+/// field is never hidden under it.
+class GlassActionLayout extends StatefulWidget {
+  const GlassActionLayout({super.key, required this.builder, required this.action});
+
+  /// Builds the scrollable content; apply the given bottom padding to it.
+  final Widget Function(BuildContext context, double bottomPadding) builder;
+  final Widget? action;
+
+  @override
+  State<GlassActionLayout> createState() => _GlassActionLayoutState();
+}
+
+class _GlassActionLayoutState extends State<GlassActionLayout> {
+  final _barKey = GlobalKey();
+  double _bar = 96;
+
+  void _measure() {
+    final h = _barKey.currentContext?.size?.height;
+    if (h != null && (h - _bar).abs() > 0.5 && mounted) setState(() => _bar = h);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.action == null) return widget.builder(context, 24 + MediaQuery.paddingOf(context).bottom);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return Stack(children: [
+      Positioned.fill(child: widget.builder(context, _bar + 16)),
+      Positioned(left: 0, right: 0, bottom: 0, child: KeyedSubtree(key: _barKey, child: GlassActionBar(child: widget.action!))),
+    ]);
+  }
+}

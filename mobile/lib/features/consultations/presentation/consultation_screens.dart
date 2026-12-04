@@ -562,12 +562,12 @@ class CounselorDetailsScreen extends ConsumerWidget {
         loading: const _CounselorDetailsSkeleton(),
         data: (c) {
           final from = cheapestOffering(c);
-          return Column(children: [
-            Expanded(
-              child: RefreshIndicator(
+          // Book bar floats in glass (like the tab bar): price on one side, the action on the other.
+          return GlassActionLayout(
+            builder: (context, bottom) => RefreshIndicator(
                 color: OlfaColors.primary,
                 onRefresh: () => ref.refresh(counselorProvider(counselorId).future),
-                child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), children: [
+                child: ListView(padding: EdgeInsets.fromLTRB(20, 8, 20, bottom), children: [
                   Center(
                     child: Column(children: [
                       CounselorAvatar(size: 88, name: c.name),
@@ -632,35 +632,27 @@ class CounselorDetailsScreen extends ConsumerWidget {
                     ),
                 ]),
               ),
-            ),
-            // Book bar: price on one side, the action on the other — always visible.
-            Container(
-              decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  child: Row(children: [
-                    if (from != null) ...[
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(l.startingFrom, style: t.caption),
-                          Text(money(context, from.priceMinor, from.currency), textDirection: TextDirection.ltr, style: t.h3),
-                        ]),
-                      ),
-                      PrimaryButton(
-                        label: l.bookConsultation,
-                        icon: Icons.event_available_rounded,
-                        expand: false,
-                        onPressed: () => context.pushOnce(Routes.bookCounselor(c.id)),
-                      ),
-                    ] else
-                      Expanded(child: PrimaryButton(label: l.bookConsultation, icon: Icons.event_available_rounded, onPressed: null)),
-                  ]),
+            action: Row(children: [
+              if (from != null) ...[
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(l.startingFrom, style: t.caption.copyWith(color: OlfaColors.white.withValues(alpha: 0.75))),
+                      Text(money(context, from.priceMinor, from.currency), textDirection: TextDirection.ltr, style: t.h3.copyWith(color: OlfaColors.white)),
+                    ]),
+                  ),
                 ),
-              ),
-            ),
-          ]);
+                PrimaryButton(
+                  label: l.bookConsultation,
+                  icon: Icons.event_available_rounded,
+                  expand: false,
+                  onPressed: () => context.pushOnce(Routes.bookCounselor(c.id)),
+                ),
+              ] else
+                Expanded(child: PrimaryButton(label: l.bookConsultation, icon: Icons.event_available_rounded, onPressed: null)),
+            ]),
+          );
         },
       ),
     );
