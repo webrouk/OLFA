@@ -138,9 +138,40 @@ class _GlassActionLayoutState extends State<GlassActionLayout> {
   Widget build(BuildContext context) {
     if (widget.action == null) return widget.builder(context, 24 + MediaQuery.paddingOf(context).bottom);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    // Below and beside the capsule the screen is solid white down to its edge, so
+    // no content ever shows under the action bar (it only passes behind the glass).
+    final gap = MediaQuery.paddingOf(context).bottom < 10 ? 10.0 : MediaQuery.paddingOf(context).bottom;
     return Stack(children: [
       Positioned.fill(child: widget.builder(context, _bar + 16)),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: _bar,
+        child: IgnorePointer(child: CustomPaint(painter: _AroundCapsule(gap: gap, side: 14, radius: 30))),
+      ),
       Positioned(left: 0, right: 0, bottom: 0, child: KeyedSubtree(key: _barKey, child: GlassActionBar(child: widget.action!))),
     ]);
   }
+}
+
+/// White everywhere in the bar's band except the capsule itself.
+class _AroundCapsule extends CustomPainter {
+  const _AroundCapsule({required this.gap, required this.side, required this.radius});
+  final double gap;
+  final double side;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final capsule = RRect.fromLTRBR(side, 0, size.width - side, size.height - gap, Radius.circular(radius));
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(capsule);
+    canvas.drawPath(path, Paint()..color = OlfaColors.white);
+  }
+
+  @override
+  bool shouldRepaint(_AroundCapsule old) => old.gap != gap || old.side != side || old.radius != radius;
 }

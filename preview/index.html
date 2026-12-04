@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.26</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.42</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4033,6 +4033,8 @@ if(!document.getElementById('st40')){const st=document.createElement('style');st
  background:rgba(26,26,26,.70)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10)!important;color:#fff}
 .foot:not(.pdfoot)::before,.foot:not(.pdfoot)::after{display:none!important}
+/* short pages: the bar still sits at the bottom of the screen, never in the middle */
+.full>.foot:not(.pdfoot){margin-top:auto}
 .foot:not(.pdfoot) .btn{border-radius:22px}
 .foot:not(.pdfoot) .btn.ghost,.foot:not(.pdfoot) .btn.ghost *{color:rgba(255,255,255,.9)!important;background:transparent!important}.foot:not(.pdfoot) .btn.ghost{height:40px}
 .foot:not(.pdfoot) .btn.out{color:#fff;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
@@ -4109,6 +4111,19 @@ document.addEventListener('input',e=>{const x=e.target;if(x&&x.id==='msgIn'){(S.
  return out}}
 {const _sm40=ACT.sendMsg;ACT.sendMsg=(...a)=>{if(S.drafts)delete S.drafts[S.cid];const r=_sm40(...a);const n=$('#msgIn');if(n&&!n.value){n.style.height='';n.style.overflowY='hidden'}return r}}
 
+/* ═══════════ v0.42 — buttons in their place: bar pinned to the screen bottom, nothing visible under it; the phone never hides under the toolbar ═══════════ */
+if(!document.getElementById('st42')){const st=document.createElement('style');st.id='st42';st.textContent=`
+/* the strip from the bar down to the screen edge is solid white, so content never shows below the action bar
+   (it scrolls behind the glass only, like under the tab bar) */
+.foot:not(.pdfoot){box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10),0 calc(var(--sab) + 10px) 0 calc(var(--sab) + 10px) #fff!important}
+.stage{top:var(--toolH,60px)!important}
+/* phones: the preview controls fit in one row that scrolls sideways, so the phone gets the screen */
+@media(max-width:620px){.tool{flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;min-height:52px;padding-block:8px!important;align-items:center}
+ .tool::-webkit-scrollbar{display:none}.tool>*{flex:none!important}.tool .brand small{display:none}
+ .tool .seg button{padding:6px 10px!important;font-size:12.5px!important}.tool .tsel{height:34px!important;font-size:12.5px!important;max-width:190px}}
+`;document.head.appendChild(st)}
+{const tool=document.getElementById('tool');const setH=()=>{if(!tool)return;const h=Math.ceil(tool.getBoundingClientRect().height);if(String(h)+'px'!==document.documentElement.style.getPropertyValue('--toolH')){document.documentElement.style.setProperty('--toolH',h+'px');window.dispatchEvent(new Event('resize'))}};
+ if(tool&&window.ResizeObserver)new ResizeObserver(setH).observe(tool);setH()}
 /* ═══════════ v0.41 — chats get the room · match → chat at once · stay signed in · app lock · phone plans · change number · versions & updates · admin sections ═══════════ */
 L8({
  phLen:['رقم الجوال في {c} يتكوّن من {n} أرقام، مثل {x}','A mobile number in {c} has {n} digits, like {x}','Un numéro mobile en {c} compte {n} chiffres, par ex. {x}'],

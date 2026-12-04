@@ -306,3 +306,9 @@
 - **Change mobile number** (Settings › Account › Mobile number): current number masked → new number → code sent to the new number → confirmed; other devices are signed out.
 - **Version & updates** (Settings, bottom): installed version and build, last update date, "Check for updates". Android installs updates in the app through Google Play (immediate when required, in the background otherwise); iOS opens the App Store (Apple doesn't allow apps to install updates themselves). A build below the minimum set in the admin panel is covered by "Update to continue".
 - **Admin sidebar**: main sections (Home · Members · Safety & reports · Consultations · Revenue · Support · App · System) with their pages indented under them; a section opens by itself when one of its pages is open and remembers being folded. New page: **Versions & updates** (per store: version, build, oldest allowed build, release date, what's new).
+
+## v0.42 — Action buttons in their place
+
+- The glass action bar is always pinned to the **bottom of the screen**, also on short pages (it used to sit right under the content on "Rate a consultation" and "Edit profile › Basics").
+- Nothing shows **below or beside** the bar any more: that band is solid white down to the screen edge (content only passes behind the glass itself, as under the tab bar). App: `GlassActionLayout` paints the band around the capsule; preview: the same band via the bar's shadow.
+- Preview on phones: the preview controls fit in one row that scrolls sideways and the phone is placed below them (it used to slide under a four-row toolbar, hiding the top of each screen).
