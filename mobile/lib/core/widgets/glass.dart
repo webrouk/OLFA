@@ -1,10 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
 import '../theme/olfa_typography.dart';
+import 'buttons.dart';
 
 /// A pane of dark frosted glass — the same material as the floating tab bar:
 /// blur (σ 18) with a little saturation behind, brand black at 70 %, a thin
@@ -92,17 +94,11 @@ class GlassActionBar extends StatelessWidget {
               outlinedButtonTheme: OutlinedButtonThemeData(
                 style: OutlinedButton.styleFrom(foregroundColor: onGlass, side: BorderSide(color: onGlass.withValues(alpha: 0.45)), shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(OlfaRadius.button))),
               ),
-              elevatedButtonTheme: ElevatedButtonThemeData(
-                style: theme.elevatedButtonTheme.style?.copyWith(
-                  backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? onGlass.withValues(alpha: 0.14) : OlfaColors.primary),
-                  foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? onGlass.withValues(alpha: 0.55) : OlfaColors.white),
-                ),
-              ),
               iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: onGlass)),
             ),
             child: DefaultTextStyle.merge(
               style: TextStyle(color: onGlass.withValues(alpha: 0.85)),
-              child: IconTheme.merge(data: IconThemeData(color: onGlass), child: Padding(padding: const EdgeInsets.all(8), child: child)),
+              child: IconTheme.merge(data: IconThemeData(color: onGlass), child: OnGlass(child: Padding(padding: const EdgeInsets.all(6), child: child))),
             ),
           ),
         ),
@@ -114,12 +110,19 @@ class GlassActionBar extends StatelessWidget {
 /// Scrolling content with a [GlassActionBar] floating over its bottom. The
 /// scroll view gets exactly the room the bar takes (measured), so the last
 /// field is never hidden under it.
+///
+/// On a page that scrolls, the bar keeps out of the way: hidden at the top,
+/// it slides in as the member scrolls down, stays at the end of the page, and
+/// steps aside again when they scroll back up. It is always shown when the
+/// page fits the screen, when [ready] is true (everything needed is filled
+/// in), with the keyboard open and for screen-reader / switch users.
 class GlassActionLayout extends StatefulWidget {
-  const GlassActionLayout({super.key, required this.builder, required this.action});
+  const GlassActionLayout({super.key, required this.builder, required this.action, this.ready = false});
 
   /// Builds the scrollable content; apply the given bottom padding to it.
   final Widget Function(BuildContext context, double bottomPadding) builder;
   final Widget? action;
+  final bool ready;
 
   @override
   State<GlassActionLayout> createState() => _GlassActionLayoutState();
@@ -128,29 +131,96 @@ class GlassActionLayout extends StatefulWidget {
 class _GlassActionLayoutState extends State<GlassActionLayout> {
   final _barKey = GlobalKey();
   double _bar = 96;
+  bool _scrollable = false;
+  bool _atEnd = false;
+  bool _down = false; // last user scroll went down the page
 
   void _measure() {
     final h = _barKey.currentContext?.size?.height;
     if (h != null && (h - _bar).abs() > 0.5 && mounted) setState(() => _bar = h);
   }
 
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    bool? down;
+    if (n is UserScrollNotification) {
+      // reverse = the content moves up = the member scrolls down the page
+      if (n.direction == ScrollDirection.reverse) down = true;
+      if (n.direction == ScrollDirection.forward) down = false;
+    }
+    _apply(n.metrics, down: down);
+    return false;
+  }
+
+  void _apply(ScrollMetrics m, {bool? down}) {
+    final scrollable = m.maxScrollExtent > 40;
+    final atEnd = m.pixels >= m.maxScrollExtent - 80;
+    final d = down ?? _down;
+    if (scrollable != _scrollable || atEnd != _atEnd || d != _down) {
+      setState(() {
+        _scrollable = scrollable;
+        _atEnd = atEnd;
+        _down = d;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.action == null) return widget.builder(context, 24 + MediaQuery.paddingOf(context).bottom);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom > 0;
+    final shown = !_scrollable || _atEnd || _down || widget.ready || keyboard || mq.accessibleNavigation;
+    final reduce = mq.disableAnimations;
     // Below and beside the capsule the screen is solid white down to its edge, so
     // no content ever shows under the action bar (it only passes behind the glass).
-    final gap = MediaQuery.paddingOf(context).bottom < 10 ? 10.0 : MediaQuery.paddingOf(context).bottom;
+    final gap = mq.padding.bottom < 10 ? 10.0 : mq.padding.bottom;
     return Stack(children: [
-      Positioned.fill(child: widget.builder(context, _bar + 16)),
+      Positioned.fill(
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (n) {
+              // content grew or shrank (a chapter switched, an error appeared): re-check
+              if (n.depth == 0 && n.metrics.axis == Axis.vertical) _apply(n.metrics);
+              return false;
+            },
+            child: widget.builder(context, _bar + 16),
+          ),
+        ),
+      ),
       Positioned(
         left: 0,
         right: 0,
         bottom: 0,
         height: _bar,
-        child: IgnorePointer(child: CustomPaint(painter: _AroundCapsule(gap: gap, side: 14, radius: 30))),
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: shown ? 1 : 0,
+            duration: Duration(milliseconds: reduce ? 0 : 220),
+            child: CustomPaint(painter: _AroundCapsule(gap: gap, side: 14, radius: 30)),
+          ),
+        ),
       ),
-      Positioned(left: 0, right: 0, bottom: 0, child: KeyedSubtree(key: _barKey, child: GlassActionBar(child: widget.action!))),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: IgnorePointer(
+          ignoring: !shown,
+          child: AnimatedSlide(
+            offset: shown || reduce ? Offset.zero : const Offset(0, 1.25),
+            duration: const Duration(milliseconds: 260),
+            curve: shown ? Curves.easeOutCubic : Curves.easeInCubic,
+            child: AnimatedOpacity(
+              opacity: shown ? 1 : 0,
+              duration: Duration(milliseconds: reduce ? 120 : 200),
+              child: KeyedSubtree(key: _barKey, child: GlassActionBar(child: widget.action!)),
+            ),
+          ),
+        ),
+      ),
     ]);
   }
 }

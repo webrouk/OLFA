@@ -136,11 +136,8 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
     final t = context.type;
     return FormPage(
       header: header,
-      action: Column(mainAxisSize: MainAxisSize.min, children: [
-        PrimaryButton(label: l.locationAllow, icon: Icons.my_location_rounded, loading: _busy, onPressed: _busy ? null : _allow),
-        const SizedBox(height: 8),
-        SecondaryButton(label: l.later, onPressed: _next),
-      ]),
+      action: PrimaryButton(label: l.locationAllow, icon: Icons.my_location_rounded, loading: _busy, onPressed: _busy ? null : _allow),
+      secondary: TextButton(onPressed: _next, child: Text(l.later)),
       children: [
         const SizedBox(height: 6),
         // a drawn map: what the next step will look like (no network needed)

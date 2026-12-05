@@ -60,20 +60,16 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     final phoneError = _touched && !ctrl.phoneValid ? phoneProblemText(context, s.country, ctrl.phoneCheck) : (s.failure == null ? null : failureMessage(context, s.failure!));
     final signIn = widget.signIn;
     return FormPage(
-      action: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PrimaryButton(
-            label: signIn ? l.signInSendCode : l.sendCode,
-            loading: s.busy,
-            onPressed: ctrl.phoneValid && _accepted ? _submit : null,
-          ),
-          // switch between the two without losing the typed number
-          TextButton(
-            onPressed: s.busy ? null : () => context.pushReplacement(signIn ? Routes.phone : Routes.signIn),
-            child: Text(signIn ? l.noAccountCreate : l.haveAccountSignIn),
-          ),
-        ],
+      ready: ctrl.phoneValid && _accepted,
+      action: PrimaryButton(
+        label: signIn ? l.signInSendCode : l.sendCode,
+        loading: s.busy,
+        onPressed: ctrl.phoneValid && _accepted ? _submit : null,
+      ),
+      // switch between the two without losing the typed number
+      secondary: TextButton(
+        onPressed: s.busy ? null : () => context.pushReplacement(signIn ? Routes.phone : Routes.signIn),
+        child: Text(signIn ? l.noAccountCreate : l.haveAccountSignIn),
       ),
       children: [
         PageHeading(signIn ? l.signInTitle : l.signUpTitle, body: signIn ? l.signInBody : l.signUpBody),
@@ -288,13 +284,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final locked = s.attemptsLeft <= 0;
 
     return FormPage(
-      action: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PrimaryButton(label: l.verify, loading: s.busy, onPressed: _code.length == 6 && !locked ? _verify : null),
-          TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber)),
-        ],
-      ),
+      ready: _code.length == 6,
+      action: PrimaryButton(label: l.verify, loading: s.busy, onPressed: _code.length == 6 && !locked ? _verify : null),
+      secondary: TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber)),
       children: [
         Center(
           child: Container(

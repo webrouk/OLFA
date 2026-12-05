@@ -150,10 +150,8 @@ class LanguageScreen extends ConsumerWidget {
     }
 
     return FormPage(
-      action: Column(mainAxisSize: MainAxisSize.min, children: [
-        PrimaryButton(label: l.createAccount, onPressed: () => context.push(Routes.phone)),
-        TextButton(onPressed: () => context.push(Routes.signIn), child: Text(l.haveAccountSignIn)),
-      ]),
+      action: PrimaryButton(label: l.createAccount, onPressed: () => context.push(Routes.phone)),
+      secondary: TextButton(onPressed: () => context.push(Routes.signIn), child: Text(l.haveAccountSignIn)),
       children: [
         const Padding(padding: EdgeInsets.only(bottom: 22), child: OlfaLogo(size: 56)),
         PageHeading(l.languageTitle, body: l.languageBody),

@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.42</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.43</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4315,6 +4315,73 @@ if(!document.getElementById('st41')){const st=document.createElement('style');st
 .adm aside .ag-s button{font-size:13.5px}
 .adm.narrow aside .ag-h span,.adm.narrow aside .ag-c{display:none}.adm.narrow aside .ag-h{justify-content:center}.adm.narrow aside .ag-s{margin-inline-start:0;padding-inline-start:0;border:0}
 `;document.head.appendChild(st)}
+
+/* ═══════════ v0.43 — a calmer action button (glass, brand-colour icon) that appears as you scroll · a lighter "About you" ═══════════ */
+if(!document.getElementById('st43')){const st=document.createElement('style');st.id='st43';st.textContent=`
+/* the main action is part of the glass: no red fill — white label, the icon in the brand colour */
+.foot:not(.pdfoot) .btn:not(.ghost):not(.out){background:transparent!important;color:#fff!important;box-shadow:none!important;min-height:52px;height:auto;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;font-size:16px;padding-block:6px;padding-inline:20px 8px;border-radius:24px;transition:background .15s,color .15s}
+.foot:not(.pdfoot) .btn:not(.ghost):not(.out):hover:not([disabled]){background:rgba(255,255,255,.06)!important}
+.foot:not(.pdfoot) .btn:not(.ghost):not(.out):active:not([disabled]){background:rgba(255,255,255,.10)!important;transform:scale(.985)}
+.foot:not(.pdfoot) .btn:not(.ghost):not(.out):focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:-2px}
+.ic43{width:34px;height:34px;border-radius:50%;background:var(--p);color:#fff;display:inline-grid;place-items:center;flex:none;transition:background .18s}
+.ic43 svg{width:18px;height:18px}[dir=rtl] .ic43 .fl43{transform:scaleX(-1)}.fl43{display:inline-grid}
+.foot:not(.pdfoot) .btn:not(.ghost):not(.out)[disabled]{background:transparent!important;color:rgba(255,255,255,.5)!important;opacity:1}
+.foot:not(.pdfoot) .btn[disabled] .ic43{background:rgba(255,255,255,.16);color:rgba(255,255,255,.6)}
+.foot.bookbar .btn:not(.ghost):not(.out){padding-inline:16px 8px}
+/* it keeps out of the way until it's wanted: slides in while scrolling down, at the end, or once the page is filled in */
+.foot:not(.pdfoot){transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.foot.hid43{transform:translateY(calc(100% + var(--sab) + 24px));opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.foot:not(.pdfoot){transition:opacity .12s}.foot.hid43{transform:none}}
+/* "About you": one quiet progress line instead of a ring, a bar, a strip and a header card */
+.ayseg{padding:4px 20px 0}.ayseg .segs{display:flex;gap:4px}.ayseg .segs i{flex:1;height:4px;border-radius:2px;background:var(--g);transition:background .24s}.ayseg .segs i.on{background:var(--p)}
+.ayseg .lbl43{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--k60)}.ayseg .lbl43 b{color:var(--p);font-family:Montserrat,sans-serif}.ayseg .lbl43 span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec43{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 20px 4px}.sec43 .btn{width:auto!important;background:none!important;box-shadow:none!important;color:var(--p)!important;font-weight:600;font-size:14.5px;height:40px;padding:0 12px}
+.aych .h2q{font-size:24px;font-weight:700;line-height:1.35;margin:14px 0 6px}
+`;document.head.appendChild(st)}
+/* About you — keep only: title bar, one progress line, the question, one line of why, the fields */
+{const _in43=SC.info;SC.info=()=>{let h=_in43();if(!/class="aystrip"/.test(h))return h;
+ const labels=[...h.matchAll(/class="ayd[^"]*" data-act="ayGo" data-a="(\d)" aria-label="([^"]*)"/g)].map(m=>m[2]);
+ const cm=h.match(/class="ayd cur" data-act="ayGo" data-a="(\d)"/);const cur=cm?+cm[1]:labels.length;const n=labels.length;
+ const opt=/class="aych[^"]*"[\s\S]*?<span class="tag">[^<]*<\/span>/.test(h)&&new RegExp(t('ayOpt')).test((h.match(/<div class="ayhero">[\s\S]*?<\/div>/)||[''])[0]);
+ const seg=`<div class="ayseg" role="img" aria-label="${Math.min(cur+1,n)}/${n} · ${cur<n?labels[cur]:t('ayRev')}"><div class="segs">${labels.map((_,i)=>`<i class="${i<=cur?'on':''}"></i>`).join('')}</div><div class="lbl43"><b class="ltr">${Math.min(cur+1,n)}/${n}</b><span>${cur<n?labels[cur]:t('ayRev')}</span>${opt?`<em style="font-style:normal">${t('ayOpt')}</em>`:''}</div></div>`;
+ h=h.replace(/<div class="ayringhd"[\s\S]*?<\/div>/,'');
+ h=h.replace(/<div class="pad" style="display:flex;align-items:center;gap:12px;margin:4px 0 20px"><div class="progress">[\s\S]*?<\/span><\/div>/,'');
+ h=h.replace(/<div class="aystrip"[\s\S]*?<span class="ayf[^"]*">[\s\S]*?<\/span><\/div>/,seg);
+ h=h.replace(/<div class="ayhero">[\s\S]*?<span class="tag">[\s\S]*?<\/span><\/div>/,'');
+ h=h.replace(/<div class="h1" style="margin:16px 0 6px">/,'<div class="h2q">');
+ h=h.replace(/(<\/div>)<div class="banner" style="margin-top:6px">(?:(?!<\/div>)[\s\S])*?<\/div>(<\/div><\/div>\s*<div class="foot)/,'$1$2');
+ h=h.replace(/<div class="ayleft[^"]*"[^>]*>[\s\S]*?<\/div>/,'');
+ return h}}
+/* the glass button gets its brand-colour icon */
+const ic43=b=>{if(b.querySelector('.ic43'))return;const sv=b.querySelector('svg');const act=(b.dataset.act||'')+(b.dataset.go||'');const txt=b.textContent;
+ const done=/save|Save|confirm|Confirm|relSave|Done|finish/.test(act)||/حفظ|تأكيد|Save|Enregistrer|Confirmer|Confirm/.test(txt);
+ const ic=document.createElement('span');ic.className='ic43';ic.setAttribute('aria-hidden','true');
+ if(sv){const wrap=sv.parentElement!==b&&sv.parentElement.tagName==='SPAN'?sv.parentElement:sv;wrap.remove();
+  // a forward chevron/arrow points the reading way (left in Arabic)
+  if(/6-6-6-6|M5 12h14|m12 5 7 7-7 7/.test(sv.innerHTML)){const f=document.createElement('span');f.className='fl43';f.appendChild(sv);ic.appendChild(f)}else ic.appendChild(sv)}
+ else ic.innerHTML=done?I('check',18):`<span class="fl43">${I('fwd',18)}</span>`;b.appendChild(ic)};
+/* a second, quieter choice ("Have an account? Sign in", "Later") is a link on the page, not another button on the glass */
+const sec43=f=>{const prim=f.querySelector('.btn:not(.ghost):not(.out)');if(!prim)return;const sec=[...f.querySelectorAll('.btn.ghost,.btn.out')];if(!sec.length)return;
+ const box=document.createElement('div');box.className='sec43';sec.forEach(b=>box.appendChild(b));f.parentNode.insertBefore(box,f);
+ // emptied wrappers inside the bar go too
+ f.querySelectorAll('div').forEach(d=>{if(!d.children.length&&!d.textContent.trim())d.remove()})};
+const sp43=el=>{let p=el.parentElement;while(p&&p!==document.body){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+2)return p;p=p.parentElement}return null};
+const upd43=()=>{document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(f=>{const sc=sp43(f);let show=true;
+ if(sc){const scrollable=sc.scrollHeight-sc.clientHeight>40,atEnd=sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;const pb=f.querySelector('.btn:not(.ghost):not(.out)');
+  const ready=S._typed43&&pb&&!pb.disabled;show=!scrollable||atEnd||S._down43||ready||f.contains(document.activeElement)}
+ f.classList.toggle('hid43',!show);f.toggleAttribute('inert',!show)})};
+document.addEventListener('scroll',e=>{const sc=e.target;if(!sc||!sc.closest||!sc.closest('#scr')&&sc.id!=='scr')return;const top=sc.scrollTop,last=sc._last43||0;
+ if(Math.abs(top-last)>6){S._down43=top>last;sc._last43=top;upd43()}else if(sc.scrollHeight-top-sc.clientHeight<80)upd43()},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#scr')){S._typed43=true;requestAnimationFrame(upd43)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#scr')){S._typed43=true;requestAnimationFrame(upd43)}});
+document.addEventListener('focusin',e=>{if(e.target&&e.target.closest&&e.target.closest('.foot'))upd43()});
+{const _r43=render;let lastScr=null;render=function(...a){const out=_r43.apply(this,a);
+ if(S.screen!==lastScr||S.mode==='admin'){lastScr=S.screen;S._down43=false;S._typed43=false}
+ document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('#scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43();return out}}
+/* every repaint of the screen (whatever path drew it) gets the same treatment */
+{let q43=0;const scr43=document.getElementById('scr')||document.body;new MutationObserver(()=>{if(q43)return;q43=requestAnimationFrame(()=>{q43=0;document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('#scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43()})}).observe(document.body,{childList:true,subtree:true})}
+/* chapter changes keep the same screen: the bar starts hidden again on a new chapter */
+{const _ag43=ACT.ayGo;if(_ag43)ACT.ayGo=(...a)=>{S._down43=false;S._typed43=false;return _ag43(...a)};const _an43=ACT.ayNext;if(_an43)ACT.ayNext=(...a)=>{const r=_an43(...a);S._down43=false;S._typed43=false;upd43();return r}}
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

@@ -129,13 +129,12 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
       // step 2 — the code sent to the new number
       return FormPage(
         title: l.changePhoneTitle,
-        action: Column(mainAxisSize: MainAxisSize.min, children: [
-          PrimaryButton(label: l.confirmNewNumber, loading: _busy, onPressed: _code.length == 6 ? _confirm : null),
-          TextButton(
-            onPressed: remaining > Duration.zero || _busy ? null : () => _send(c),
-            child: Text(remaining > Duration.zero ? l.resendIn('00:${remaining.inSeconds.clamp(0, 59).toString().padLeft(2, '0')}') : l.resendCode),
-          ),
-        ]),
+        ready: _code.length == 6,
+        action: PrimaryButton(label: l.confirmNewNumber, loading: _busy, onPressed: _code.length == 6 ? _confirm : null),
+        secondary: TextButton(
+          onPressed: remaining > Duration.zero || _busy ? null : () => _send(c),
+          child: Text(remaining > Duration.zero ? l.resendIn('00:${remaining.inSeconds.clamp(0, 59).toString().padLeft(2, '0')}') : l.resendCode),
+        ),
         children: [
           PageHeading(l.otpTitle, body: l.otpBody(check.e164 == null ? _number.text : maskPhone(check.e164!, c.iso))),
           OtpInput(

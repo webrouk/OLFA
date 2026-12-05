@@ -20,9 +20,16 @@ class ContentWidth extends StatelessWidget {
 
 /// Scrollable form with a pinned bottom action that rises with the keyboard.
 class FormPage extends StatelessWidget {
-  const FormPage({super.key, required this.children, this.action, this.header, this.title, this.actions});
+  const FormPage({super.key, required this.children, this.action, this.secondary, this.ready = false, this.header, this.title, this.actions});
   final List<Widget> children;
   final Widget? action;
+
+  /// A quieter second choice ("Have an account? Sign in", "Later"): a plain
+  /// link at the end of the page, not a second button on the glass bar.
+  final Widget? secondary;
+
+  /// Everything needed is filled in: the action bar shows without scrolling.
+  final bool ready;
   final Widget? header;
   final String? title;
   final List<Widget>? actions;
@@ -42,10 +49,14 @@ class FormPage extends StatelessWidget {
               Expanded(
                 child: GlassActionLayout(
                   action: action,
+                  ready: ready,
                   builder: (context, bottom) => SingleChildScrollView(
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ...children,
+                      if (secondary != null) Padding(padding: const EdgeInsets.only(top: 8), child: Center(child: secondary!)),
+                    ]),
                   ),
                 ),
               ),

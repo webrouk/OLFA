@@ -38,6 +38,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (OnGlass.isOn(context)) return _GlassPrimary(label: label, onPressed: onPressed, loading: loading, icon: icon, expand: expand);
     final style = FilledButton.styleFrom(
       minimumSize: Size(expand ? double.infinity : 0, OlfaSize.buttonHeight),
       padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -50,6 +51,77 @@ class PrimaryButton extends StatelessWidget {
         style: style,
         onPressed: loading ? null : onPressed,
         child: _ButtonContent(label: label, loading: loading, icon: icon, spinner: inverted ? OlfaColors.primary : OlfaColors.white),
+      ),
+    );
+  }
+}
+
+/// Marks a subtree as sitting on the dark frosted glass of an action bar:
+/// [PrimaryButton] then drops its burgundy fill and becomes part of the glass.
+class OnGlass extends InheritedWidget {
+  const OnGlass({super.key, required super.child});
+  static bool isOn(BuildContext context) => context.dependOnInheritedWidgetOfExactType<OnGlass>() != null;
+  @override
+  bool updateShouldNotify(OnGlass oldWidget) => false;
+}
+
+/// The main action on the glass bar: no red fill — white label on the glass,
+/// with the icon in the brand colour (a burgundy disc, white glyph, so it
+/// stays legible on the dark glass). Disabled: dimmed label, grey disc.
+class _GlassPrimary extends StatelessWidget {
+  const _GlassPrimary({required this.label, required this.onPressed, required this.loading, required this.icon, required this.expand});
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final IconData? icon;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    final text = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+    final disc = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: enabled || loading ? OlfaColors.primary : OlfaColors.white.withValues(alpha: 0.16)),
+      alignment: Alignment.center,
+      child: loading
+          ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.white))
+          : Icon(icon ?? Icons.arrow_forward_rounded, size: 18, color: OlfaColors.white.withValues(alpha: enabled ? 1 : 0.6)),
+    );
+    final content = Row(mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.copyWith(color: OlfaColors.white.withValues(alpha: enabled ? 1 : 0.5), fontWeight: FontWeight.w600, fontSize: 16),
+        ),
+      ),
+      const SizedBox(width: 12),
+      disc,
+    ]);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: PressScale(
+        enabled: enabled,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: enabled ? onPressed : null,
+            borderRadius: OlfaRadius.all(24),
+            splashColor: OlfaColors.white.withValues(alpha: 0.10),
+            highlightColor: OlfaColors.white.withValues(alpha: 0.06),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: OlfaSize.buttonHeight, minWidth: expand ? double.infinity : 0),
+              child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 8, 6), child: content),
+            ),
+          ),
+        ),
       ),
     );
   }
