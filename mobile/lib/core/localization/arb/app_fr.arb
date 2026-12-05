@@ -1561,5 +1561,13 @@
   "updateCheckFailed": "Vérification impossible pour l’instant. Réessayez plus tard.",
   "updateRequiredTitle": "Mettez OLFA à jour pour continuer",
   "updateRequiredBody": "Cette version n’est plus prise en charge. Installez la {version} pour continuer en sécurité ; votre compte et vos discussions restent intacts.",
-  "activeLongAgo": "Actif il y a plus d’un an"
+  "activeLongAgo": "Actif il y a plus d’un an",
+  "addVideo": "Vidéo de la galerie",
+  "recordVideo": "Filmer une vidéo",
+  "addPhotoOrVideo": "Ajouter une photo ou une vidéo",
+  "videoLimit": "{seconds} s max · où l’on vous voit",
+  "videoBadge": "{seconds} s",
+  "videoTip": "Une courte vidéo de vous, 15 s max (coupée automatiquement) ; en première place, elle se lit seule dans Découvrir",
+  "nextProfile": "Profil suivant",
+  "previousProfile": "Profil précédent"
 }

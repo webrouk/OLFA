@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,6 +33,10 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTickerProviderStateMixin {
   Offset _drag = Offset.zero;
+
+  /// The first clear move decides the gesture: sideways = like / pass (as
+  /// before), up / down = browse to the next / previous profile (free).
+  Axis? _axis;
   late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
   Animation<Offset>? _flight;
   bool _animating = false;
@@ -103,6 +108,26 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
     await _animateTo(Offset((kind == SwipeKind.like ? 1 : -1) * w * 1.3, _drag.dy + 30));
     await _swipeAndCount(kind);
     if (mounted) setState(() => _drag = Offset.zero);
+    _animating = false;
+  }
+
+  /// Up: the next profile slides in from below. Down: the previous one comes
+  /// back from above. Neither counts against any plan.
+  Future<void> _browse({required bool next}) async {
+    if (_animating) return;
+    final ctrl = ref.read(discoverControllerProvider.notifier);
+    final s = ref.read(discoverControllerProvider).valueOrNull;
+    final h = MediaQuery.sizeOf(context).height;
+    if (s == null || (next ? s.next == null : s.previous == null)) {
+      await _animateTo(Offset.zero); // nothing there: spring back
+      return;
+    }
+    _animating = true;
+    HapticFeedback.selectionClick();
+    await _animateTo(Offset(0, next ? -h : h));
+    if (!mounted) return;
+    next ? ctrl.browseNext() : ctrl.browsePrevious();
+    setState(() => _drag = Offset.zero);
     _animating = false;
   }
 
@@ -274,40 +299,69 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                     }
                     return LayoutBuilder(
                       builder: (context, c) {
-                        final dx = _drag.dx;
+                        final vertical = _axis == Axis.vertical;
+                        final dx = vertical ? 0.0 : _drag.dx;
+                        // pulling down with nothing above: a short rubber band only
+                        final dy = vertical ? (_drag.dy > 0 && s.previous == null ? _drag.dy * 0.25 : _drag.dy) : _drag.dy * 0.15;
                         final w = c.maxWidth;
-                        final progress = (dx.abs() / (w * 0.3)).clamp(0.0, 1.0).toDouble();
+                        final h = c.maxHeight;
+                        final progress = vertical ? (dy.abs() / (h * 0.4)).clamp(0.0, 1.0).toDouble() : (dx.abs() / (w * 0.3)).clamp(0.0, 1.0).toDouble();
+                        // under the card: the previous profile while pulling down, otherwise the next
+                        final under = vertical && dy > 0 ? s.previous : s.next;
                         return Padding(
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
                           child: Stack(
                             children: [
-                              if (s.next != null)
+                              if (under != null)
                                 Positioned.fill(
                                   child: Transform.scale(
                                     scale: 0.95 + 0.05 * progress,
-                                    child: ExcludeSemantics(child: ProfileCard(key: ValueKey('next-${s.next!.id}'), profile: s.next!, actionsInset: _kActionsInset)),
+                                    child: ExcludeSemantics(child: ProfileCard(key: ValueKey('under-${under.id}'), profile: under, actionsInset: _kActionsInset)),
                                   ),
                                 ),
                               Positioned.fill(
-                                child: GestureDetector(
-                                  onPanUpdate: _animating ? null : (d) => setState(() => _drag += d.delta),
+                                child: Semantics(
+                                  // the same as swiping up / down, for screen readers and switch access
+                                  customSemanticsActions: {
+                                    if (s.next != null) CustomSemanticsAction(label: l.nextProfile): () => _browse(next: true),
+                                    if (s.previous != null) CustomSemanticsAction(label: l.previousProfile): () => _browse(next: false),
+                                  },
+                                  child: GestureDetector(
+                                  onPanStart: _animating ? null : (_) => _axis = null,
+                                  onPanUpdate: _animating
+                                      ? null
+                                      : (d) => setState(() {
+                                            _drag += d.delta;
+                                            if (_axis == null && _drag.distance > 12) {
+                                              _axis = _drag.dy.abs() > _drag.dx.abs() * 1.2 ? Axis.vertical : Axis.horizontal;
+                                            }
+                                          }),
                                   onPanEnd: _animating
                                       ? null
                                       : (d) {
-                                          final fling = d.velocity.pixelsPerSecond.dx;
-                                          if (dx.abs() > w * 0.28 || fling.abs() > 900) {
-                                            _decide((dx + fling / 10) > 0 ? SwipeKind.like : SwipeKind.pass);
+                                          final v = d.velocity.pixelsPerSecond;
+                                          if (vertical) {
+                                            if (dy < -h * 0.18 || v.dy < -800) {
+                                              _browse(next: true);
+                                            } else if (dy > h * 0.18 || v.dy > 800) {
+                                              _browse(next: false);
+                                            } else {
+                                              _animateTo(Offset.zero);
+                                            }
+                                          } else if (dx.abs() > w * 0.28 || v.dx.abs() > 900) {
+                                            _decide((dx + v.dx / 10) > 0 ? SwipeKind.like : SwipeKind.pass);
                                           } else {
                                             _animateTo(Offset.zero);
                                           }
                                         },
                                   child: Transform.translate(
-                                    offset: Offset(dx, _drag.dy * 0.15),
+                                    offset: Offset(dx, dy),
                                     child: Transform.rotate(
-                                      angle: reduceMotion(context) ? 0 : dx / w * 0.3,
+                                      angle: reduceMotion(context) || vertical ? 0 : dx / w * 0.3,
                                       child: ProfileCard(
                                         key: ValueKey(cur.id),
                                         profile: cur,
+                                        active: !vertical || dy.abs() < 4,
                                         likeOpacity: dx / 90,
                                         passOpacity: -dx / 90,
                                         actionsInset: _kActionsInset,
@@ -315,6 +369,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                                       ),
                                     ),
                                   ),
+                                ),
                                 ),
                               ),
                               // Actions on the photo, in a column on the reading-start side

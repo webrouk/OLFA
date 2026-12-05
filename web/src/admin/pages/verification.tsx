@@ -4,7 +4,7 @@ import type { Key } from '../i18n';
 import { Badge, Btn, Dialog, Field, go, Page, useAction, useFmt, useLoad, useT, View } from '../ui';
 
 type QueueItem = { id: string; type: 'PROFILE_REVIEW' | 'LIVENESS'; userId: string; submittedAt: string; preferFemaleReviewer: boolean; user: { profile: { displayName: string; countryCode: string; city: string | null } | null } };
-type Photo = { id: string; position: number; status: string; url: string };
+type Photo = { id: string; position: number; status: string; url: string; kind?: 'image' | 'video'; durationMs?: number | null; videoUrl?: string | null; moderation?: { faceMatch?: number | null; video?: { trimmed?: boolean; originalMs?: number } } | null };
 type Detail = {
   id: string;
   type: string;
@@ -133,8 +133,24 @@ export function VerificationDetail({ id }: { id: string }) {
                         aria-pressed={off}
                         onClick={() => setRejectPhotos((l) => (off ? l.filter((x) => x !== p.id) : [...l, p.id]))}
                       >
-                        <img src={p.url} alt={t('ver.photoN', { n: p.position + 1 })} loading="lazy" referrerPolicy="no-referrer" />
-                        <span>{off ? t('ver.willReject') : t(('ps.' + p.status) as Key)}</span>
+                        {p.kind === 'video' && p.videoUrl ? (
+                          // muted loop, as members will see it; the reviewer checks it is the member (selfie on the right)
+                          <video src={p.videoUrl} poster={p.url} muted loop autoPlay playsInline aria-label={t('ver.videoN', { n: p.position + 1 })} />
+                        ) : (
+                          <img src={p.url} alt={t('ver.photoN', { n: p.position + 1 })} loading="lazy" referrerPolicy="no-referrer" />
+                        )}
+                        <span>
+                          {off ? t('ver.willReject') : t(('ps.' + p.status) as Key)}
+                          {p.kind === 'video' && (
+                            <>
+                              {' · '}
+                              {t('ver.videoLen', { s: Math.round((p.durationMs ?? 0) / 1000) })}
+                              {p.moderation?.video?.trimmed ? ' · ' + t('ver.videoTrimmed') : ''}
+                              {' · '}
+                              {p.moderation?.faceMatch == null ? t('ver.faceManual') : t('ver.faceMatch', { n: p.moderation.faceMatch })}
+                            </>
+                          )}
+                        </span>
                       </button>
                     );
                   })}

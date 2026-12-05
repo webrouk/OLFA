@@ -14,7 +14,7 @@ export const profileInclude = {
 
 export type UserWithProfile = Prisma.UserGetPayload<{ include: typeof profileInclude }>;
 
-type Variants = { thumb?: string; card?: string; full?: string; blur?: string };
+type Variants = { thumb?: string; card?: string; full?: string; blur?: string; video_hd?: string; video_sd?: string };
 
 /** How the viewer relates to the profile (drives privacy rules). */
 export interface ViewContext {
@@ -41,9 +41,12 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     .filter((ph) => ph.status === 'APPROVED')
     .map((ph) => {
       const v = (ph.variants ?? {}) as Variants;
-      return blurred
-        ? { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true }
-        : { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      // a video while photos are blurred: only the blurred poster, never the clip
+      if (blurred) return { id: ph.id, position: ph.position, kind: 'image', thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true };
+      const base = { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      return ph.kind === 'video' && v.video_hd
+        ? { ...base, kind: 'video', videoUrl: url(cdn, v.video_hd), videoSdUrl: url(cdn, v.video_sd ?? v.video_hd), durationMs: ph.durationMs }
+        : { ...base, kind: 'image' };
     });
   const badges = new Set(u.verifications.map((v) => v.type));
   return {
@@ -122,7 +125,7 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
       locationCountry: u.profile!.locationCountry, // owner only; coordinates are never returned
       photos: u.photos.map((ph) => {
         const v = (ph.variants ?? {}) as Variants;
-        return { id: ph.id, position: ph.position, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
+        return { id: ph.id, position: ph.position, kind: ph.kind, durationMs: ph.durationMs, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
       }),
     },
   };

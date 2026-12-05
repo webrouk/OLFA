@@ -10,6 +10,7 @@ import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
+import '../../../shared/components/profile_video.dart';
 import '../../settings/presentation/report_sheet.dart';
 import '../../../shared/models/models.dart';
 import '../../discovery/application/discover_controller.dart';
@@ -313,7 +314,10 @@ class _DetailsState extends ConsumerState<_Details> {
                           _precacheAround(i);
                         },
                         // The card-size photo (already cached from Discovery) shows until the full one loads.
-                        itemBuilder: (_, i) => OlfaImage(url: photos.isEmpty ? null : photos[i].fullUrl, placeholderUrl: photos.isEmpty ? null : photos[i].cardUrl),
+                        // a video plays here in HD (muted, looping) while its page is shown
+                        itemBuilder: (_, i) => photos.isNotEmpty && photos[i].isVideo
+                            ? ProfileVideo(url: photos[i].videoUrl!, posterUrl: photos[i].cardUrl, active: i == _page)
+                            : OlfaImage(url: photos.isEmpty ? null : photos[i].fullUrl, placeholderUrl: photos.isEmpty ? null : photos[i].cardUrl),
                       ),
                       // the first part reads like the Explore card: name, age, faith… on the photo
                       Semantics(

@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.46</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.47</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4477,6 +4477,68 @@ const paint46=()=>{
 try{const L=convs();const c2=L.find(c=>c.id==='c2');if(c2)c2.online=false;const x0=L.find(c=>c.id==='x0');if(x0)x0.act='month'}catch(_){}
 {let q46=0;new MutationObserver(()=>{if(q46)return;q46=requestAnimationFrame(()=>{q46=0;paint46()})}).observe(document.body,{childList:true,subtree:true})}
 
+/* ═══════════ v0.47 — short videos in the six media slots · vertical browsing in Discover ═══════════ */
+L8({m47T:['إضافة إلى ملفك','Add to your profile','Ajouter à votre profil'],m47Ph:['صورة','Photo','Photo'],m47PhD:['بدقة عالية — من المعرض','High resolution — from your gallery','Haute résolution — depuis la galerie'],
+ m47Vg:['فيديو من المعرض','Video from gallery','Vidéo de la galerie'],m47Vr:['تصوير فيديو','Record a video','Filmer une vidéo'],
+ m47Lim:['حتى ١٥ ثانية · وأنت تظهر فيه','Up to 15 s · showing you','15 s max · où l’on vous voit'],
+ m47Tip:['فيديو قصير لك حتى ١٥ ثانية (يُقصّ تلقائيًا)؛ في الخانة الأولى يعمل وحده في الاستكشاف','A short video of you, up to 15 s (trimmed automatically); in the first slot it plays by itself in Discover','Une courte vidéo de vous, 15 s max (coupée automatiquement) ; en première place, elle se lit seule dans Découvrir'],
+ m47Up:['تم رفع الفيديو — سيُراجَع مع صورة التحقق قبل ظهوره','Video uploaded — reviewed against your selfie before it shows','Vidéo envoyée — vérifiée avec votre selfie avant d’apparaître'],
+ m47Next:['الملف التالي','Next profile','Profil suivant'],m47Prev:['الملف السابق','Previous profile','Profil précédent']});
+P.vcam='<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>';
+P.vlib='<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.6v6.8l5.5-3.4Z"/>';
+P.img47='<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-5-5L5 21"/>';
+// demo: the first suggestion of each side opens with a 12-second video as its main media
+PEOPLE.forEach(p=>{if(p.id===1||p.id===5)p.vid=12});
+S.browsed=[];S.mslot=null;
+const _ph47=ACT.photo;ACT.photo=a=>{if(S.photos[+a]){S.photos[+a]=false;render();return}S.mslot=+a;S.sheet='media47';render()};
+const m47pick=v=>{const i=S.mslot;S.sheet=null;if(i!=null)S.photos[i]=v;render();if(v==='v')toast(t('m47Up'))};
+ACT.m47ph=()=>m47pick(true);ACT.m47vg=()=>m47pick('v');ACT.m47vr=()=>m47pick('v');
+SHEETS.media47=()=>`<div class="h3" style="margin-bottom:12px">${t('m47T')}</div><div class="list">${row('img47',t('m47Ph'),t('m47PhD'),{act:'m47ph',p:true})}${row('vlib',t('m47Vg'),t('m47Lim'),{act:'m47vg',p:true})}${row('vcam',t('m47Vr'),t('m47Lim'),{act:'m47vr',p:true})}</div>`;
+// free browsing: up = next profile, down = back to the one scrolled past (no like, pass or undo spent)
+const m47go=next=>{const c=document.querySelector('#topcard');const list=opp();
+ if(next?S.deck>=list.length-1:!S.browsed.length){if(c){c.style.transition='transform .22s ease';c.style.transform=''}return}
+ if(c){c.style.transition='transform .26s ease-in';c.style.transform=`translateY(${next?-120:120}%)`}
+ setTimeout(()=>{if(next){S.browsed.push(S.deck);S.deck++}else S.deck=S.browsed.pop();S.in47=next?'up':'down';render()},240)};
+ACT.m47next=()=>m47go(true);ACT.m47prev=()=>m47go(false);
+const _swipe47=swipe;swipe=function(){_swipe47();const c=document.querySelector('#topcard');if(!c||c.dataset.v47)return;c.dataset.v47=1;
+ const d=c.onpointerdown,mv=c.onpointermove,u=c.onpointerup;let sx=0,sy=0,ax=null,dy=0;const back=c.parentElement.querySelector('.card.back');
+ c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;ax=null;dy=0;c.style.transition='';d&&d(e)};
+ c.onpointermove=e=>{const ddx=e.clientX-sx,ddy=e.clientY-sy;if(ax===null&&Math.hypot(ddx,ddy)>12)ax=Math.abs(ddy)>Math.abs(ddx)*1.2?'v':'h';
+  if(ax==='v'){dy=ddy>0&&!S.browsed.length?ddy*.25:ddy;c.style.transform=`translateY(${dy}px)`;if(back)back.style.visibility=dy>0?'hidden':'';return}mv&&mv(e)};
+ c.onpointerup=e=>{if(ax!=='v'){u&&u(e);return}u&&u(e);if(back)back.style.visibility='';const h=c.offsetHeight||500;
+  if(dy<-h*.18)m47go(true);else if(dy>h*.18)m47go(false);else{c.style.transition='transform .22s ease';c.style.transform=''}ax=null;dy=0}};
+let w47=0;document.addEventListener('wheel',e=>{const c=document.querySelector('#scr #topcard');if(!c||!c.contains(e.target)&&!e.target.closest('#scr .deck'))return;
+ e.preventDefault();if(Math.abs(e.deltaY)<30||Date.now()-w47<650)return;w47=Date.now();m47go(e.deltaY>0)},{passive:false});
+const _disc47=SC.discover;SC.discover=()=>{let h=_disc47();const i=h.indexOf('id="topcard"');if(i<0)return h;
+ // screen readers / switch access: the same as swiping up or down
+ return h.replace('id="topcard"',`id="topcard" aria-roledescription="${t('m47Next')} ↑ · ${t('m47Prev')} ↓"`)};
+function paint47(){
+ // main video: plays by itself, muted and looping, on the card on top (the card under it shows the still)
+ document.querySelectorAll('.scr .deck .card').forEach(c=>{const p=byId(+c.dataset.pid);const ph=c.querySelector('.ph');if(!ph)return;
+  const on=!!(p&&p.vid),top=c.id==='topcard';ph.classList.toggle('vid47',on&&top);
+  if(on&&!ph.querySelector('.vchip47'))ph.insertAdjacentHTML('beforeend',`<span class="vchip47">${I('vcam',13)}<span class="ltr">0:${String(p.vid).padStart(2,'0')}</span></span>`)});
+ document.querySelectorAll('.scr .deck #topcard').forEach(c=>{if(S.in47&&c.closest('#scr')){c.classList.add('in47'+S.in47);S.in47=null}});
+ document.querySelectorAll('.scr .pd-photo').forEach(b=>{const p=byId(S.detail)||opp()[0];const ph=b.querySelector('.ph');if(!ph||!p||!p.vid)return;ph.classList.add('vid47');
+});
+ // own media slots: a video shows a play mark and its length
+ document.querySelectorAll('.scr .slot.f .rm[data-act="photo"]').forEach(b=>{const i=+b.dataset.a,sl=b.closest('.slot');const v=S.photos[i]==='v';
+  sl.classList.toggle('vs47',v);if(v&&!sl.querySelector('.play47'))sl.insertAdjacentHTML('beforeend',`<span class="play47" aria-hidden="true">${I('play',18)}</span><span class="tag vt47">${I('vcam',12)}<span class="ltr">15s</span></span>`)});
+ document.querySelectorAll('.scr .g3').forEach(g=>{if(!g.querySelector('[data-act="photo"]'))return;const tips=g.nextElementSibling;
+  if(tips&&tips.style&&tips.style.display==='grid'&&tips.querySelector('svg')&&!tips.querySelector('.tip47')){const last=tips.lastElementChild;if(!last)return;const n=last.cloneNode(true);n.classList.add('tip47');n.lastChild.textContent=t('m47Tip');tips.appendChild(n)}});
+ document.querySelectorAll('.scr button.slot[data-act="photo"] .cap').forEach(c=>{if(!c.dataset.m47){c.dataset.m47=1;c.parentElement.parentElement.setAttribute('aria-label',t('add')+' · '+t('m47Ph')+' / '+t('m47Vg'))}});
+}
+{let q47=0;new MutationObserver(()=>{if(q47)return;q47=requestAnimationFrame(()=>{q47=0;paint47()})}).observe(document.body,{childList:true,subtree:true})}
+if(!document.getElementById('st47')){const st=document.createElement('style');st.id='st47';st.textContent=`
+.ph.vid47 .sil{animation:kb47 6s ease-in-out infinite alternate;transform-origin:50% 40%}
+@keyframes kb47{0%{transform:scale(1) translateY(0)}50%{transform:scale(1.045) translateY(-1.2%)}100%{transform:scale(1.02) translateX(1.5%)}}
+.vchip47{position:absolute;top:58px;inset-inline-end:14px;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(26,26,26,.42);color:#fff;font:600 11px Montserrat,Rubik,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
+.deck #topcard.in47up{animation:in47u .3s ease-out}.deck #topcard.in47down{animation:in47d .3s ease-out}
+@keyframes in47u{from{transform:translateY(40%);opacity:.4}}@keyframes in47d{from{transform:translateY(-100%)}}
+.deck #topcard{touch-action:none}
+.slot.vs47 .play47{position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(26,26,26,.45);color:#fff}
+.slot.vs47 .vt47{position:absolute;top:8px;inset-inline-start:8px;display:inline-flex;gap:4px;align-items:center;background:rgba(26,26,26,.45);color:#fff;border:0}
+@media (prefers-reduced-motion:reduce){.ph.vid47 .sil,.deck #topcard.in47up,.deck #topcard.in47down{animation:none}}
+`;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

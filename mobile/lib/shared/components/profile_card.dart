@@ -14,6 +14,7 @@ import '../reference/reference_data.dart';
 import 'reference_pickers.dart';
 import 'verification_ticks.dart';
 import 'country_flag.dart';
+import 'profile_video.dart';
 
 /// Discovery card, photo first: the main photo (card-size variant, never the
 /// original) fills the whole card; name, age, verification, place and glass
@@ -22,7 +23,7 @@ import 'country_flag.dart';
 /// stays large and the card blends into the page. While it's dragged, a heart
 /// (like) or a broken heart (pass) grows in the middle of the photo.
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actionsInset = 0});
+  const ProfileCard({super.key, required this.profile, this.likeOpacity = 0, this.passOpacity = 0, this.onOpen, this.actionsInset = 0, this.active = false});
   final UserProfile profile;
 
   /// 0…1 while the card is dragged to the like side / the pass side.
@@ -32,6 +33,9 @@ class ProfileCard extends StatefulWidget {
 
   /// Room left on the reading-start side for the action buttons that sit on the photo.
   final double actionsInset;
+
+  /// The card on top: a video plays (muted, looping). Cards underneath show its poster.
+  final bool active;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -76,6 +80,8 @@ class _ProfileCardState extends State<ProfileCard> {
             children: [
               if (p.underReview)
                 const _UnderReviewCover()
+              else if (photos.isNotEmpty && photos[_photo].isVideo)
+                ProfileVideo(url: photos[_photo].videoSdUrl!, posterUrl: photos[_photo].cardUrl, active: widget.active)
               else
                 OlfaImage(url: photos.isEmpty ? null : photos[_photo].cardUrl),
               // Dark fade at the bottom: the details read on any photo (white on ≥ 60 % black).
@@ -128,6 +134,13 @@ class _ProfileCardState extends State<ProfileCard> {
               else if (activityLevel(online: p.online, activity: p.activity) != null)
                 // how recently they were active — coarse, and only when both share it
                 PositionedDirectional(top: 22, end: 14, child: _ActivityTag(online: p.online, a: p.activity)),
+              // a video: its length, under the activity tag (it plays by itself, muted)
+              if (!p.underReview && photos.isNotEmpty && photos[_photo].isVideo)
+                PositionedDirectional(
+                  top: 58,
+                  end: 14,
+                  child: ExcludeSemantics(child: OlfaTag(_clip(photos[_photo].durationMs), style: OlfaTagStyle.onImage, icon: Icons.videocam_outlined)),
+                ),
               // Heart / broken heart while dragging (decoration: the buttons say the same).
               Center(child: ExcludeSemantics(child: _SwipeMark(like: like, pass: pass))),
               PositionedDirectional(
@@ -371,6 +384,9 @@ class GlassTag extends StatelessWidget {
 
 /// "Active today / a day ago / this week / this month / this year" as a glass
 /// capsule on the photo; the dot is burgundy for today, white otherwise.
+/// 0:12 — a profile video's length (never more than 0:15).
+String _clip(int? ms) => '0:${((ms ?? 15000) / 1000).round().clamp(1, 15).toString().padLeft(2, '0')}';
+
 class _ActivityTag extends StatelessWidget {
   const _ActivityTag({required this.online, required this.a});
   final bool online;

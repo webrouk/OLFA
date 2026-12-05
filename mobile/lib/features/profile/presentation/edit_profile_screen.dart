@@ -101,7 +101,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         const SizedBox(height: 4),
         Text(l.reReviewNote, style: t.caption),
         const SizedBox(height: 12),
-        PhotoGrid(slots: d.photoSlots, onToggle: ctrl.togglePhoto),
+        PhotoGrid(slots: d.photoSlots, videos: d.videoSlots, onToggle: ctrl.togglePhoto, onAddVideo: ctrl.addVideo),
         const SizedBox(height: 24),
         Semantics(header: true, child: Text(l.profileSections, style: t.h3)),
         const SizedBox(height: 10),

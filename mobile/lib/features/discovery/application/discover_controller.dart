@@ -10,6 +10,7 @@ class DiscoverState {
   const DiscoverState({
     this.queue = const [],
     this.history = const [],
+    this.browsed = const [],
     this.inFlight = const {},
     this.lastFailure,
     this.lastMatch,
@@ -27,16 +28,22 @@ class DiscoverState {
 
   final List<UserProfile> queue; // queue.first is the visible card
   final List<({UserProfile profile, SwipeKind kind})> history; // for undo
+
+  /// Scrolled past (swipe up) without a decision: a swipe down brings the last
+  /// one back. Free on every plan — no like, pass or undo is spent.
+  final List<UserProfile> browsed;
   final Set<String> inFlight; // double-submission guard
   final Failure? lastFailure; // one-shot, cleared by the UI
   final MatchItem? lastMatch; // one-shot, cleared by the UI
 
   UserProfile? get current => queue.isEmpty ? null : queue.first;
   UserProfile? get next => queue.length > 1 ? queue[1] : null;
+  UserProfile? get previous => browsed.isEmpty ? null : browsed.last;
 
   DiscoverState copyWith({
     List<UserProfile>? queue,
     List<({UserProfile profile, SwipeKind kind})>? history,
+    List<UserProfile>? browsed,
     Set<String>? inFlight,
     Failure? Function()? lastFailure,
     MatchItem? Function()? lastMatch,
@@ -46,6 +53,7 @@ class DiscoverState {
       DiscoverState(
         queue: queue ?? this.queue,
         history: history ?? this.history,
+        browsed: browsed ?? this.browsed,
         inFlight: inFlight ?? this.inFlight,
         lastFailure: lastFailure != null ? lastFailure() : this.lastFailure,
         lastMatch: lastMatch != null ? lastMatch() : this.lastMatch,
@@ -99,6 +107,8 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
 
     state = AsyncData(s.copyWith(
       queue: s.queue.sublist(1),
+      // decided: no longer one to scroll back to
+      browsed: s.browsed.where((x) => x.id != p.id).toList(),
       inFlight: {...s.inFlight, p.id},
       history: [...s.history, (profile: p, kind: kind)],
     ));
@@ -150,6 +160,25 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
       final cur = state.valueOrNull;
       if (cur != null) state = AsyncData(cur.copyWith(lastFailure: () => f));
     }
+  }
+
+  /// Swipe up: the next profile, deciding nothing on this one (free on every
+  /// plan; nothing is sent). It stays undecided and may be suggested again later.
+  void browseNext() {
+    final s = state.valueOrNull;
+    final p = s?.current;
+    if (s == null || p == null || s.queue.length < 2 && !s.fetchingMore) return;
+    final kept = [...s.browsed.where((x) => x.id != p.id), p];
+    state = AsyncData(s.copyWith(queue: s.queue.sublist(1), browsed: kept.length > 50 ? kept.sublist(kept.length - 50) : kept));
+    _prefetchIfLow();
+  }
+
+  /// Swipe down: back to the profile scrolled past before — free, not an undo.
+  void browsePrevious() {
+    final s = state.valueOrNull;
+    if (s == null || s.browsed.isEmpty) return;
+    final p = s.browsed.last;
+    state = AsyncData(s.copyWith(queue: [p, ...s.queue.where((x) => x.id != p.id)], browsed: s.browsed.sublist(0, s.browsed.length - 1)));
   }
 
   void clearEvents() {

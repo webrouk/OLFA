@@ -25,6 +25,7 @@ class ProfileDraft {
     this.prefWantsChildren = true,
     this.photoSlots = const [false, false, false, false, false, false],
     this.photoIds = const [null, null, null, null, null, null],
+    this.videoSlots = const [false, false, false, false, false, false],
     this.photoRightsConfirmed = false,
     this.policyAccepted = false,
     this.accountType,
@@ -108,6 +109,7 @@ class ProfileDraft {
   final bool? prefWantsChildren; // null = doesn't matter
   final List<bool> photoSlots; // true = slot holds an uploaded photo
   final List<String?> photoIds; // server photo ids (API mode)
+  final List<bool> videoSlots; // true = that slot holds a short video (≤ 15 s), not a photo
   final bool photoRightsConfirmed;
   final bool policyAccepted;
 
@@ -152,6 +154,7 @@ class ProfileDraft {
     bool? Function()? prefWantsChildren,
     List<bool>? photoSlots,
     List<String?>? photoIds,
+    List<bool>? videoSlots,
     bool? photoRightsConfirmed,
     bool? policyAccepted,
     AccountType? accountType,
@@ -193,6 +196,7 @@ class ProfileDraft {
         prefWantsChildren: prefWantsChildren != null ? prefWantsChildren() : this.prefWantsChildren,
         photoSlots: photoSlots ?? this.photoSlots,
         photoIds: photoIds ?? this.photoIds,
+        videoSlots: videoSlots ?? this.videoSlots,
         photoRightsConfirmed: photoRightsConfirmed ?? this.photoRightsConfirmed,
         policyAccepted: policyAccepted ?? this.policyAccepted,
         accountType: accountType ?? this.accountType,
@@ -237,6 +241,7 @@ class ProfileDraft {
         interests: p.interests.toSet(),
         photoSlots: [for (var i = 0; i < 6; i++) i < p.photos.length],
         photoIds: [for (var i = 0; i < 6; i++) i < p.photos.length ? p.photos[i].id : null],
+        videoSlots: [for (var i = 0; i < 6; i++) i < p.photos.length && p.photos[i].isVideo],
         photoRightsConfirmed: true,
         policyAccepted: true,
         accountType: AccountType.member,
@@ -307,6 +312,7 @@ abstract final class ProfileDraftCodec {
         'prefWantsChildren': d.prefWantsChildren,
         'photoSlots': d.photoSlots,
         'photoIds': d.photoIds,
+        'videoSlots': d.videoSlots,
         'photoRightsConfirmed': d.photoRightsConfirmed,
         'policyAccepted': d.policyAccepted,
         'accountType': d.accountType?.name,
@@ -333,6 +339,7 @@ abstract final class ProfileDraftCodec {
       T? en<T extends Enum>(List<T> values, Object? v) => v is String ? values.where((e) => e.name == v).firstOrNull : null;
       List<T> list<T>(Object? v) => v is List ? v.whereType<T>().toList() : <T>[];
       final slots = list<bool>(j['photoSlots']);
+      final vids = list<bool>(j['videoSlots']);
       final ids = j['photoIds'] is List ? (j['photoIds'] as List).map((x) => x is String ? x : null).toList() : <String?>[];
       return ProfileDraft(
         gender: en(Gender.values, j['gender']),
@@ -357,6 +364,7 @@ abstract final class ProfileDraftCodec {
         prefWantsChildren: j['prefWantsChildren'] as bool?,
         photoSlots: slots.length == 6 ? slots : const [false, false, false, false, false, false],
         photoIds: ids.length == 6 ? ids : const [null, null, null, null, null, null],
+        videoSlots: vids.length == 6 ? vids : const [false, false, false, false, false, false],
         photoRightsConfirmed: j['photoRightsConfirmed'] == true,
         policyAccepted: j['policyAccepted'] == true,
         accountType: en(AccountType.values, j['accountType']),

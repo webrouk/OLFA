@@ -11,7 +11,7 @@ const schema = z.object({
 
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().default(900),
-  REFRESH_TTL_DAYS: z.coerce.number().int().default(365) // sliding: every refresh extends it; members stay signed in until they sign out,
+  REFRESH_TTL_DAYS: z.coerce.number().int().default(365), // sliding: every refresh extends it; members stay signed in until they sign out
   ADMIN_JWT_SECRET: z.string().min(32),
   /// base64 of 32 bytes — seals admin TOTP secrets. Required for the admin dashboard in production.
   ADMIN_TOTP_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be base64 of 32 bytes').optional(),

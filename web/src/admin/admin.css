@@ -143,10 +143,10 @@ blockquote { border-inline-start: 3px solid var(--wine); }
 
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .photo { position: relative; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--mist); cursor: pointer; aspect-ratio: 3/4; }
-.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo img, .photo video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo span { position: absolute; inset-inline: 0; bottom: 0; background: rgba(26, 26, 26, .75); color: var(--white); font-size: 12px; padding: 4px; }
 .photo.off { border-color: var(--wine); }
-.photo.off img { opacity: .4; }
+.photo.off img, .photo.off video { opacity: .4; }
 .photo.off span { background: var(--wine); }
 .selfie { background: var(--mist); border-radius: 12px; overflow: hidden; max-width: 340px; aspect-ratio: 3/4; display: grid; place-items: center; }
 .selfie img { width: 100%; height: 100%; object-fit: cover; }

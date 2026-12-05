@@ -110,19 +110,33 @@ Interest? interestByKey(String key) {
   return null;
 }
 
+/// One of the six profile media: a photo, or a short video (≤ 15 s) of the
+/// member. A video's thumb/card/full are its poster frame.
 class ProfilePhoto {
-  const ProfilePhoto({required this.id, this.thumbUrl, this.cardUrl, this.fullUrl});
+  const ProfilePhoto({required this.id, this.thumbUrl, this.cardUrl, this.fullUrl, this.videoUrl, this.videoSdUrl, this.durationMs});
   final String id;
-  final String? thumbUrl; // 200px
-  final String? cardUrl; // 800px — used in discovery, never the original
-  final String? fullUrl; // 1600px — used in the full-screen gallery only
+  final String? thumbUrl; // 320px
+  final String? cardUrl; // 1080px — used in discovery, never the original
+  final String? fullUrl; // 2048px — used in the full-screen gallery only
+  final String? videoUrl; // HD MP4 (≤ 1920 px), H.264/AAC, re-encoded on the server
+  final String? videoSdUrl; // 720p MP4 — Discover autoplay, light on mobile data
+  final int? durationMs; // ≤ 15000
 
-  factory ProfilePhoto.fromJson(Map<String, dynamic> j) => ProfilePhoto(
-        id: j['id'] as String,
-        thumbUrl: (j['variants'] as Map?)?['thumb'] as String?,
-        cardUrl: (j['variants'] as Map?)?['card'] as String?,
-        fullUrl: (j['variants'] as Map?)?['full'] as String?,
-      );
+  bool get isVideo => videoUrl != null;
+
+  factory ProfilePhoto.fromJson(Map<String, dynamic> j) {
+    final v = j['variants'] as Map?;
+    final video = j['kind'] == 'video' ? j['videoUrl'] as String? : null;
+    return ProfilePhoto(
+      id: j['id'] as String,
+      thumbUrl: j['thumbUrl'] as String? ?? v?['thumb'] as String?,
+      cardUrl: j['cardUrl'] as String? ?? v?['card'] as String?,
+      fullUrl: j['fullUrl'] as String? ?? v?['full'] as String?,
+      videoUrl: video,
+      videoSdUrl: video == null ? null : j['videoSdUrl'] as String? ?? video,
+      durationMs: j['durationMs'] as int?,
+    );
+  }
 }
 
 /// How a member describes their religious practice (stored with the religion consent).
@@ -915,6 +929,9 @@ class OutgoingMedia {
   final VoiceClip? voice;
   bool get isVoice => voice != null;
 }
+
+/// Profile media limits (the server enforces the same: it trims to 15 s).
+const int kMaxVideoSeconds = 15;
 
 /// A photo already compressed on the device (≤ 2048 px, high-quality JPEG).
 class PreparedPhoto {

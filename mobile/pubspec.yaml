@@ -24,6 +24,7 @@ dependencies:
   local_auth: ^2.3.0 # Face ID / fingerprint quick sign-in (OS prompt only; nothing biometric leaves the device)
   smart_auth: ^1.1.1 # Android SMS User Consent API: the code fills in after one tap, no SMS permission
   cached_network_image: ^3.4.1
+  video_player: ^2.9.2 # profile videos (≤ 15 s): muted autoplay loop in Discover
   web_socket_channel: ^3.0.2
   freezed_annotation: ^2.4.4
   json_annotation: ^4.9.0

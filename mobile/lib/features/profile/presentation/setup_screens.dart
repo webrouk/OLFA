@@ -675,9 +675,9 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
       action: PrimaryButton(label: l.continueLabel, onPressed: (d.accountType?.isProfessional ?? false ? d.professionalPhotosReady : d.photosReady) ? _submit : null),
       children: [
         PageHeading(l.photosTitle, body: d.accountType?.isProfessional ?? false ? l.photosBodyProfessional : l.photosBody),
-        PhotoGrid(slots: d.photoSlots, onToggle: ctrl.togglePhoto),
+        PhotoGrid(slots: d.photoSlots, videos: d.videoSlots, onToggle: ctrl.togglePhoto, onAddVideo: ctrl.addVideo),
         const SizedBox(height: 18),
-        for (final tip in [l.photoTip1, l.photoTip2, l.photoTip3])
+        for (final tip in [l.photoTip1, l.photoTip2, l.photoTip3, l.videoTip])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(children: [const Icon(Icons.check_rounded, color: OlfaColors.primary, size: 18), const SizedBox(width: 10), Expanded(child: Text(tip, style: context.type.bodyMedium))]),
@@ -692,12 +692,15 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
   }
 }
 
-/// Shared 3×2 photo grid (setup + edit profile). In API mode an empty slot
-/// opens the picker and uploads; a filled slot deletes the photo.
+/// Shared 3×2 media grid (setup + edit profile). An empty slot asks: photo,
+/// video from the gallery, or record a video (≤ 15 s); a filled slot deletes it.
+/// A video in the first slot plays by itself, muted and looping, in Discover.
 class PhotoGrid extends StatefulWidget {
-  const PhotoGrid({super.key, required this.slots, required this.onToggle});
+  const PhotoGrid({super.key, required this.slots, required this.onToggle, this.videos = const [false, false, false, false, false, false], this.onAddVideo});
   final List<bool> slots;
+  final List<bool> videos;
   final Future<void> Function(int) onToggle;
+  final Future<void> Function(int, {bool camera})? onAddVideo;
 
   @override
   State<PhotoGrid> createState() => _PhotoGridState();
@@ -706,11 +709,34 @@ class PhotoGrid extends StatefulWidget {
 class _PhotoGridState extends State<PhotoGrid> {
   int? _busy;
 
-  Future<void> _tap(int i) async {
+  /// Empty slot: photo or video? (photo straight away when videos aren't offered)
+  Future<void> _add(int i) async {
+    final addVideo = widget.onAddVideo;
+    if (addVideo == null) return _tap(i);
+    final l = AppLocalizations.of(context);
+    final pick = await showModalBottomSheet<int>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(leading: const Icon(Icons.photo_outlined, color: OlfaColors.primary), title: Text(l.addPhoto), onTap: () => Navigator.of(sheet).pop(0)),
+            ListTile(leading: const Icon(Icons.video_library_outlined, color: OlfaColors.primary), title: Text(l.addVideo), subtitle: Text(l.videoLimit(kMaxVideoSeconds)), onTap: () => Navigator.of(sheet).pop(1)),
+            ListTile(leading: const Icon(Icons.videocam_outlined, color: OlfaColors.primary), title: Text(l.recordVideo), subtitle: Text(l.videoLimit(kMaxVideoSeconds)), onTap: () => Navigator.of(sheet).pop(2)),
+          ]),
+        ),
+      ),
+    );
+    if (pick == null || !mounted) return;
+    if (pick == 0) return _tap(i);
+    return _tap(i, () => addVideo(i, camera: pick == 2));
+  }
+
+  Future<void> _tap(int i, [Future<void> Function()? action]) async {
     if (_busy != null) return;
     setState(() => _busy = i);
     try {
-      await widget.onToggle(i);
+      await (action ?? () => widget.onToggle(i))();
     } catch (e) {
       if (mounted) showToast(context, failureMessage(context, e));
     } finally {
@@ -740,6 +766,10 @@ class _PhotoGridState extends State<PhotoGrid> {
                         fit: StackFit.expand,
                         children: [
                           const PhotoPlaceholder(),
+                          if (i < widget.videos.length && widget.videos[i])
+                            Center(child: ExcludeSemantics(child: Container(width: 40, height: 40, decoration: BoxDecoration(color: OlfaColors.black.withValues(alpha: 0.45), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: OlfaColors.white)))),
+                          if (i < widget.videos.length && widget.videos[i])
+                            PositionedDirectional(top: 8, start: 8, child: OlfaTag(l.videoBadge(kMaxVideoSeconds), style: OlfaTagStyle.onImage, icon: Icons.videocam_rounded)),
                           if (i == 0) PositionedDirectional(bottom: 8, start: 8, child: OlfaTag(l.mainPhoto, style: OlfaTagStyle.primary)),
                           PositionedDirectional(
                             top: 4,
@@ -751,10 +781,10 @@ class _PhotoGridState extends State<PhotoGrid> {
                     )
                   : Semantics(
                       button: true,
-                      label: l.addPhoto,
+                      label: widget.onAddVideo == null ? l.addPhoto : l.addPhotoOrVideo,
                       child: InkWell(
                         borderRadius: OlfaRadius.all(18),
-                        onTap: () => _tap(i),
+                        onTap: () => _add(i),
                         child: DottedSlot(label: l.add),
                       ),
                     ),

@@ -100,7 +100,22 @@ class ProfileDraftController extends Notifier<ProfileDraft> {
       }
       slots[i] = true;
     }
-    state = state.copyWith(photoSlots: slots, photoIds: ids);
+    state = state.copyWith(photoSlots: slots, photoIds: ids, videoSlots: [...state.videoSlots]..[i] = false);
+  }
+
+  /// Empty slot → a short video of the member (≤ 15 s, trimmed and re-encoded
+  /// by the server; reviewed against the verification selfie before it shows).
+  Future<void> addVideo(int i, {bool camera = false}) async {
+    final slots = [...state.photoSlots];
+    final ids = [...state.photoIds];
+    if (slots[i]) return;
+    if (useApi) {
+      final picked = await ref.read(photoPickerProvider).pickVideo(camera: camera);
+      if (picked == null) return;
+      ids[i] = await ref.read(photoRepositoryProvider).upload(position: i, bytes: picked.bytes, mimeType: picked.mimeType);
+    }
+    slots[i] = true;
+    state = state.copyWith(photoSlots: slots, photoIds: ids, videoSlots: [...state.videoSlots]..[i] = true);
   }
 
   Future<void> submit() async {

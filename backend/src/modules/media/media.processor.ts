@@ -2,7 +2,9 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { PrismaService } from '../../common/infra';
+import { sniffVideo } from '../../domain/video';
 import { hamming, processImage, sanitizeChatImage, sniffImage, VariantName } from './image-pipeline';
+import { processVideo } from './video-pipeline';
 import { MEDIA_QUEUE } from './media.module';
 import { MODERATION_PROVIDER, ModerationProvider } from './moderation.provider';
 import { StorageService } from './storage.service';
@@ -25,6 +27,7 @@ export class MediaProcessor extends WorkerHost {
 
   async process(job: Job<{ photoId?: string; attachmentId?: string }>) {
     if (job.name === 'chat-image') return this.chatImage(job.data.attachmentId!);
+    if (job.name === 'video') return this.video(job.data.photoId!);
     const photo = await this.prisma.userPhoto.findUnique({ where: { id: job.data.photoId! } });
     if (!photo || photo.deletedAt || photo.status !== 'PROCESSING') return;
 
@@ -68,6 +71,73 @@ export class MediaProcessor extends WorkerHost {
         phash: out.phash,
         variants,
         moderation: { ...scan, duplicateOfUsers: [...new Set(duplicates)].slice(0, 10) },
+      },
+    });
+  }
+
+  /**
+   * Profile video: really a video (magic bytes), readable, ≥ 2 s; trimmed to its
+   * first 15 s and re-encoded (HD + SD MP4, H.264/AAC, no metadata, fast start);
+   * a poster frame becomes the usual image variants; sample frames are compared
+   * with the member's verification selfie when a face service is configured.
+   * Then — like every photo — it waits for human review before anyone sees it.
+   */
+  private async video(photoId: string) {
+    const photo = await this.prisma.userPhoto.findUnique({ where: { id: photoId } });
+    if (!photo || photo.deletedAt || photo.status !== 'PROCESSING') return;
+    const original = await this.storage.getPrivate(photo.storageKey);
+    const sniffed = sniffVideo(original);
+    if (!sniffed) return this.reject(photo.id, 'unsupported_file');
+    let out;
+    try {
+      out = await processVideo(original);
+    } catch (e) {
+      const m = (e as Error).message;
+      this.log.warn(`video ${photo.id} rejected: ${m}`);
+      return this.reject(photo.id, m === 'too_short' ? 'video_too_short' : m === 'too_small' ? 'video_too_small' : 'unreadable_video');
+    }
+    const variants: Record<string, string> = {};
+    for (const [name, buf] of Object.entries(out.renditions)) {
+      const key = `variants/${photo.userId}/${photo.id}/video_${name}.mp4`;
+      await this.storage.putPrivate(key, buf, 'video/mp4');
+      variants[`video_${name}`] = key;
+    }
+    for (const name of Object.keys(out.poster.variants) as VariantName[]) {
+      const key = `variants/${photo.userId}/${photo.id}/${name}.webp`;
+      await this.storage.putPrivate(key, out.poster.variants[name], 'image/webp');
+      variants[name] = key;
+    }
+    const scans = await Promise.all(out.frames.map((f) => this.moderation.scan(f)));
+    // is it the member themselves? (best frame vs the latest verification selfie)
+    let faceMatch: number | null = null;
+    if (this.moderation.sameFace) {
+      const selfie = await this.prisma.selfieChallenge.findFirst({ where: { userId: photo.userId, usedAt: { not: null } }, orderBy: { createdAt: 'desc' }, select: { storageKey: true } });
+      if (selfie) {
+        const s = await this.storage.getPrivate(selfie.storageKey).catch(() => null);
+        if (s) for (const f of out.frames) faceMatch = Math.max(faceMatch ?? 0, (await this.moderation.sameFace(s, f)) ?? 0);
+      }
+    }
+    await this.prisma.userPhoto.update({
+      where: { id: photo.id },
+      data: {
+        status: 'PENDING_REVIEW',
+        mimeType: 'video/mp4',
+        width: out.probe.width,
+        height: out.probe.height,
+        durationMs: out.durationMs,
+        sha256: out.sha256,
+        phash: out.poster.phash,
+        variants,
+        moderation: {
+          provider: scans[0]?.provider ?? 'manual',
+          flagged: scans.some((s) => s.flagged),
+          labels: scans.flatMap((s) => s.labels).slice(0, 20),
+          requiresHumanReview: true,
+          video: { originalMs: out.probe.durationMs, trimmed: out.trimmed, codec: out.probe.codec, sourceMime: sniffed },
+          // null = no automated check: the reviewer compares with the selfie by eye
+          faceMatch,
+          sameAsOwner: faceMatch == null ? null : faceMatch >= 90,
+        },
       },
     });
   }

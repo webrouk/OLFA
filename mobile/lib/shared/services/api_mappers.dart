@@ -14,12 +14,8 @@ T fromApiEnum<T extends Enum>(List<T> values, Object? api, T fallback) {
 }
 
 abstract final class ApiMappers {
-  static ProfilePhoto photo(Map<String, dynamic> j) => ProfilePhoto(
-        id: j['id'] as String,
-        thumbUrl: j['thumbUrl'] as String?,
-        cardUrl: j['cardUrl'] as String?,
-        fullUrl: j['fullUrl'] as String?,
-      );
+  /// A photo, or a short video (kind = video: HD + SD MP4, poster in the image URLs).
+  static ProfilePhoto photo(Map<String, dynamic> j) => ProfilePhoto.fromJson(j);
 
   /// Public profile (GET /profiles/:id, discovery items, match peers).
   static UserProfile profile(Map<String, dynamic> j) => UserProfile(

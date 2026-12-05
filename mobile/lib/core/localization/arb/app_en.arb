@@ -3096,5 +3096,27 @@
       }
     }
   },
-  "activeLongAgo": "Active over a year ago"
+  "activeLongAgo": "Active over a year ago",
+  "addVideo": "Video from gallery",
+  "recordVideo": "Record a video",
+  "addPhotoOrVideo": "Add a photo or video",
+  "videoLimit": "Up to {seconds} s · showing you",
+  "videoBadge": "{seconds}s",
+  "videoTip": "A short video of you, up to 15 s (trimmed automatically); in the first slot it plays by itself in Discover",
+  "nextProfile": "Next profile",
+  "previousProfile": "Previous profile",
+  "@videoLimit": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@videoBadge": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

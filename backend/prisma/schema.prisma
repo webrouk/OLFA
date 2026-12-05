@@ -485,6 +485,9 @@ model UserPhoto {
   sha256          String?     @db.Char(64)
   phash           String?     @db.VarChar(32)
   variants        Json        @default("{}")
+  /// image | video (≤ 15 s, re-encoded; poster frame in the image variants)
+  kind            String      @default("image") @db.VarChar(8)
+  durationMs      Int?        @map("duration_ms")
   position        Int         @db.SmallInt
   status          PhotoStatus @default(UPLOADING)
   rightsConfirmed Boolean     @map("rights_confirmed")

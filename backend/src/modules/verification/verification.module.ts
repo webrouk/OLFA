@@ -218,7 +218,9 @@ export class VerificationService {
       r.user.photos.map(async (p) => {
         const v = (p.variants ?? {}) as Record<string, string>;
         const key = v.full ?? p.storageKey;
-        return { id: p.id, position: p.position, status: p.status, moderation: p.moderation, url: await this.storage.signedPrivateUrl(key.startsWith('p/') ? p.storageKey : key) };
+        const vid = p.kind === 'video' && v.video_hd ? await this.storage.signedPrivateUrl(v.video_hd, 900) : null;
+        // a video: the reviewer watches it and compares the person with the selfie (faceMatch when a face service is set up)
+        return { id: p.id, position: p.position, status: p.status, kind: p.kind, durationMs: p.durationMs, moderation: p.moderation, url: await this.storage.signedPrivateUrl(key.startsWith('p/') ? p.storageKey : key), videoUrl: vid };
       }),
     );
     const reports = await this.prisma.report.count({ where: { reportedUserId: r.userId } });
@@ -273,7 +275,8 @@ export class VerificationService {
       const v = (p.variants ?? {}) as Record<string, string>;
       const out: Record<string, string> = {};
       for (const [name, key] of Object.entries(v)) {
-        const publicKey = `p/${p.userId}/${p.id}/${name}.webp`;
+        const ext = key.slice(key.lastIndexOf('.') + 1) || 'webp'; // .webp images, .mp4 video renditions
+        const publicKey = `p/${p.userId}/${p.id}/${name}.${ext}`;
         await this.storage.publish(key, publicKey);
         out[name] = publicKey;
       }
