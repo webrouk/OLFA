@@ -56,6 +56,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationKind.message || NotificationKind.chatExpiring || NotificationKind.rematch => conv != null ? Routes.chatWith(conv) : Routes.conversations,
       NotificationKind.match => conv != null ? Routes.chatWith(conv) : Routes.matches,
       NotificationKind.like || NotificationKind.compliment => Routes.likes,
+      // "How was your session?" opens the review itself
+      NotificationKind.consultation when n.data['_type'] == 'REVIEW_REQUIRED' && n.data['consultationId'] != null => '${Routes.myConsultations}?rate=${n.data['consultationId']}',
       NotificationKind.consultation => conv != null ? Routes.chatWith(conv) : Routes.myConsultations,
       NotificationKind.verification => Routes.myProfile,
       NotificationKind.account => Routes.plans,

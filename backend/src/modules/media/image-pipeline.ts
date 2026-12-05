@@ -3,9 +3,11 @@ import sharp from 'sharp';
 
 export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
 export type AllowedMime = (typeof ALLOWED_MIME)[number];
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // full-resolution phone photos (HEIC/JPEG 48 MP)
 
-export const VARIANTS = { thumb: 200, card: 800, full: 1600 } as const;
+// high resolution for today's phones (3x screens): full 2048 px, card 1080 px, thumb 320 px
+export const VARIANTS = { thumb: 320, card: 1080, full: 2048 } as const;
+const QUALITY: Record<keyof typeof VARIANTS, number> = { thumb: 78, card: 86, full: 90 };
 /** `blur` is a small, heavily blurred copy used while a member hides photos until match. */
 export type VariantName = keyof typeof VARIANTS | 'blur';
 
@@ -31,7 +33,7 @@ export async function processImage(original: Buffer): Promise<Processed> {
     variants[name] = await base
       .clone()
       .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: name === 'thumb' ? 70 : 80 })
+      .webp({ quality: QUALITY[name], smartSubsample: true, effort: 5 })
       .toBuffer(); // sharp drops metadata unless .withMetadata() is called
   }
   // Heavily blurred small copy for "blur photos until match" — the only one shown then.

@@ -8,6 +8,8 @@ import { MediaProcessor } from './modules/media/media.processor';
 import { MEDIA_QUEUE } from './modules/media/media.module';
 import { ManualOnlyModerationProvider, MODERATION_PROVIDER, RekognitionModerationProvider } from './modules/media/moderation.provider';
 import { StorageService } from './modules/media/storage.service';
+import { StoreGateway } from './modules/subscriptions/store.gateway';
+import { StorePricesService } from './modules/subscriptions/store-prices.service';
 import { NotificationsService } from './modules/notifications/notifications.module';
 import { RETENTION_QUEUE, RetentionProcessor } from './modules/retention/retention.processor';
 
@@ -19,6 +21,8 @@ import { RETENTION_QUEUE, RetentionProcessor } from './modules/retention/retenti
     MediaProcessor,
     NotificationsService,
     RetentionProcessor,
+    StoreGateway,
+    StorePricesService,
     RekognitionModerationProvider,
     ManualOnlyModerationProvider,
     {

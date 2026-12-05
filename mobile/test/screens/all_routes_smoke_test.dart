@@ -8,12 +8,12 @@ import 'package:olfa/core/routing/routes.dart';
 
 import '../helpers.dart';
 
-/// Opens every one of the 26 screens in Arabic and English on small, regular
+/// Opens every one of the 26 screens in Arabic, English and French on small, regular
 /// and tablet sizes, and fails on any exception — including RenderFlex
 /// overflows, which Flutter reports as errors in tests.
 const routes = <String, String>{
   '01 splash': Routes.splash,
-  '02 onboarding': Routes.onboarding,
+  '02 sign in': Routes.signIn,
   '03 language': Routes.language,
   '04 phone': Routes.phone,
   '05 otp': Routes.otp,
@@ -33,6 +33,7 @@ const routes = <String, String>{
   '19 chat': '/messages/c-d1',
   '20 notifications': Routes.notifications,
   '21 edit profile': Routes.editProfile,
+  '21b edit section': '/me/edit/faith',
   '22 plans': Routes.plans,
   '23 payments': Routes.payments,
   '24 privacy': Routes.privacy,
@@ -41,7 +42,7 @@ const routes = <String, String>{
 };
 
 void main() {
-  for (final lang in const ['ar', 'en']) {
+  for (final lang in const ['ar', 'en', 'fr']) {
     for (final device in kDevices.entries) {
       testWidgets('all 26 screens render without errors — $lang · ${device.key}', (tester) async {
         tester.view.physicalSize = device.value * 3;

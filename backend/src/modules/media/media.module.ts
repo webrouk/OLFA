@@ -8,7 +8,13 @@ import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AllowPending, AuthUser, CurrentUser, RateLimit } from '../../common/http';
 import { AuditService, PrismaService } from '../../common/infra';
+import { MAX_VIDEO_BYTES, VIDEO_MIME } from '../../domain/video';
 import { ALLOWED_MIME, MAX_UPLOAD_BYTES } from './image-pipeline';
+
+/** Photos and short videos share the six slots. */
+const MEDIA_MIME = [...ALLOWED_MIME, ...VIDEO_MIME] as string[];
+const isVideo = (mime: string) => (VIDEO_MIME as readonly string[]).includes(mime);
+const maxBytes = (mime: string) => (isVideo(mime) ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES);
 import { StorageService } from './storage.service';
 
 export const MEDIA_QUEUE = 'media';
@@ -16,9 +22,9 @@ const MAX_PHOTOS = 6;
 
 class UploadUrlDto {
   @ApiProperty({ minimum: 0, maximum: 5 }) @IsInt() @Min(0) @Max(5) position: number;
-  @ApiProperty({ enum: ALLOWED_MIME }) @IsIn(ALLOWED_MIME as unknown as string[]) mimeType: string;
-  @ApiProperty({ maximum: MAX_UPLOAD_BYTES }) @IsInt() @Min(1) @Max(MAX_UPLOAD_BYTES) bytes: number;
-  @ApiProperty({ description: 'User confirms the photo is theirs / they hold the rights' }) @Equals(true) rightsConfirmed: true;
+  @ApiProperty({ enum: MEDIA_MIME }) @IsIn(MEDIA_MIME) mimeType: string;
+  @ApiProperty({ maximum: MAX_VIDEO_BYTES, description: `images ≤ ${MAX_UPLOAD_BYTES} bytes, videos ≤ ${MAX_VIDEO_BYTES}` }) @IsInt() @Min(1) @Max(MAX_VIDEO_BYTES) bytes: number;
+  @ApiProperty({ description: 'User confirms the photo/video is of them and theirs to share' }) @Equals(true) rightsConfirmed: true;
 }
 
 class ReorderDto {
@@ -41,14 +47,15 @@ export class MediaService {
     const live = await this.prisma.userPhoto.findMany({ where: { userId, deletedAt: null }, select: { id: true, position: true, status: true } });
     const inSlot = live.find((p) => p.position === dto.position);
     if (!inSlot && live.length >= MAX_PHOTOS) throw new AppError(ErrorCode.VALIDATION, `Maximum ${MAX_PHOTOS} photos`);
+    if (dto.bytes > maxBytes(dto.mimeType)) throw new AppError(ErrorCode.VALIDATION, 'File too large', { field: 'bytes' });
     if (inSlot) await this.remove(userId, inSlot.id); // replacing a slot
 
     const id = randomUUID();
     const key = `originals/${userId}/${id}`;
     await this.prisma.userPhoto.create({
-      data: { id, userId, storageKey: key, mimeType: dto.mimeType, bytes: dto.bytes, position: dto.position, rightsConfirmed: true, status: 'UPLOADING' },
+      data: { id, userId, storageKey: key, mimeType: dto.mimeType, bytes: dto.bytes, position: dto.position, rightsConfirmed: true, status: 'UPLOADING', kind: isVideo(dto.mimeType) ? 'video' : 'image' },
     });
-    const post = await this.storage.presignUpload(key, dto.mimeType, Math.min(dto.bytes + 1024, MAX_UPLOAD_BYTES));
+    const post = await this.storage.presignUpload(key, dto.mimeType, Math.min(dto.bytes + 1024, maxBytes(dto.mimeType)));
     return { photoId: id, upload: { url: post.url, fields: post.fields, expiresInSeconds: 300 } };
   }
 
@@ -63,9 +70,10 @@ export class MediaService {
     } catch {
       throw new AppError(ErrorCode.UPLOAD_INVALID, 'Upload not found');
     }
-    if (!size || size > MAX_UPLOAD_BYTES) throw new AppError(ErrorCode.UPLOAD_INVALID, 'Invalid size');
+    if (!size || size > (photo.kind === 'video' ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES)) throw new AppError(ErrorCode.UPLOAD_INVALID, 'Invalid size');
     await this.prisma.userPhoto.update({ where: { id: photoId }, data: { status: 'PROCESSING', bytes: size } });
-    await this.queue.add('process', { photoId }, { jobId: `photo:${photoId}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: 1000 });
+    // videos are re-encoded (longer job, fewer retries); photos as before
+    await this.queue.add(photo.kind === 'video' ? 'video' : 'process', { photoId }, { jobId: `${photo.kind}:${photoId}`, attempts: photo.kind === 'video' ? 2 : 3, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: 1000 });
     return { photoId, status: 'PROCESSING' };
   }
 

@@ -5,9 +5,12 @@ import { join } from 'node:path';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { PrismaService, SettingsService } from '../../common/infra';
-import { compatibility, DEFAULT_WEIGHTS, Member, mutuallyCompatible, parseWeights, rankCandidates, Weights } from '../../domain/matching';
+import { applyExposure } from '../../domain/boosts';
+import { compatibility, DEFAULT_WEIGHTS, Member, mutuallyCompatible, parseWeights, rankCandidates, religionAccepted, Weights } from '../../domain/matching';
 import { dayWindow } from '../../domain/quota-period';
 import { ageOn } from '../../domain/security';
+import { isQualifiedSect } from '../../domain/reference';
+import ref from '../../reference/reference.json';
 import { discoveryScope, publicDistanceKm, sortNearest } from '../../domain/proximity';
 import { privacyOf } from '../../domain/privacy';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
@@ -20,6 +23,10 @@ export interface DiscoveryFilters {
   ageMin?: number;
   ageMax?: number;
   countryCode?: string;
+  /** Plus/Premium: several countries at once (each ISO 3166-1 alpha-2). */
+  countryCodes?: string[];
+  /** Plus/Premium: Arabic-, English- or French-speaking countries (shared/reference/country_language_groups.tsv). */
+  countryGroups?: string[];
   city?: string;
   interests?: string[];
   // paid
@@ -27,6 +34,11 @@ export interface DiscoveryFilters {
   educations?: EducationLevel[];
   occupation?: string;
   nationality?: string;
+  /** Free for every plan: religion and, under it, sects ("religion.sect"). */
+  religions?: string[];
+  sects?: string[];
+  /** Free for every plan; never part of the compatibility score. */
+  ethnicities?: string[];
   /** Height / weight ranges; members who left them empty are excluded only when a range is set. */
   heightMin?: number;
   heightMax?: number;
@@ -34,6 +46,42 @@ export interface DiscoveryFilters {
   weightMax?: number;
   minCompatibility?: number;
   sort?: 'nearest' | 'best';
+  /** Free for every plan: regions (ISO 3166-2) of the searched country. */
+  regions?: string[];
+  /** Free for every plan: speaks at least one of these languages. */
+  languages?: string[];
+  /** Free for every plan: religiosity levels (only members who shared theirs, with consent). */
+  religiosity?: string[];
+  /** Paid: occupation categories. */
+  occupationCategories?: string[];
+}
+
+/**
+ * The searcher's filters as the JSON object candidates.sql reads ($12): only
+ * the filters actually set, so an unused filter costs nothing. They run inside
+ * the SQL, before the pool limit, so a narrow filter finds every match (the
+ * TypeScript checks after the query stay as a second line of defence).
+ */
+export function searchFilterJson(f: DiscoveryFilters): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  const list = (k: string, v?: readonly string[]) => {
+    if (v?.length) o[k] = [...v];
+  };
+  if (f.nationality) o.nationality = f.nationality;
+  list('maritalStatuses', f.maritalStatuses);
+  list('educations', f.educations);
+  if (f.occupation) o.occupation = f.occupation;
+  if (f.city?.trim()) o.city = f.city.trim();
+  list('ethnicities', f.ethnicities);
+  list('regions', f.regions);
+  list('languages', f.languages);
+  list('religiosity', f.religiosity);
+  list('occupationCategories', f.occupationCategories);
+  list('religions', f.religions);
+  list('sects', f.sects);
+  list('interests', f.interests);
+  for (const k of ['heightMin', 'heightMax', 'weightMin', 'weightMax'] as const) if (f[k] != null) o[k] = f[k];
+  return o;
 }
 
 /** Inclusive range check; an empty value fails only when a bound is set. */
@@ -48,6 +96,7 @@ export function usesPaidFilters(f: DiscoveryFilters, basicInterests: Set<string>
     !!f.maritalStatuses?.length ||
     !!f.educations?.length ||
     !!f.occupation ||
+    !!f.occupationCategories?.length ||
     !!f.nationality ||
     f.minCompatibility != null ||
     (f.interests?.length ?? 0) > 1 ||
@@ -82,6 +131,12 @@ type CandidateRow = {
   nationality: string | null;
   height_cm: number | null;
   weight_kg: number | null;
+  religion: string | null;
+  sect: string | null;
+  ethnicity: string | null;
+  boosted: boolean;
+  pref_religions: string[];
+  pref_sects: string[];
   show_location: boolean;
   distance_km: number | null;
 };
@@ -128,6 +183,8 @@ export class MatchingService {
         wantsChildren: p.wantsChildren,
         smoking: p.smoking,
         willingToRelocate: p.willingToRelocate,
+        religion: p.religion,
+        sect: p.sect,
       },
       prefs: {
         ageMin: pr.ageMin,
@@ -139,6 +196,8 @@ export class MatchingService {
         educationLevels: pr.educationLevels,
         occupations: pr.occupations,
         wantsChildren: pr.wantsChildren,
+        religions: pr.religions,
+        sects: pr.sects,
       },
     };
   }
@@ -157,6 +216,9 @@ export class MatchingService {
   async discover(viewerId: string, f: DiscoveryFilters) {
     const viewer = await this.member(viewerId);
     if (!viewer) throw new AppError(ErrorCode.VALIDATION, 'Complete your profile first');
+    if ((f.sects ?? []).some((x) => !isQualifiedSect(x) || ((f.religions?.length ?? 0) > 0 && !f.religions!.includes(x.split('.')[0])))) {
+      throw new AppError(ErrorCode.VALIDATION, 'Each sect must belong to one of the chosen religions');
+    }
 
     const ent = await this.entitlements.forUser(viewerId);
     const basic = new Set((await this.prisma.interest.findMany({ where: { isBasic: true }, select: { key: true } })).map((i) => i.key));
@@ -181,6 +243,7 @@ export class MatchingService {
     const scope = discoveryScope({
       homeCountry,
       requestedCountry: f.countryCode,
+      requestedCountries: [...(f.countryCodes ?? []), ...(f.countryGroups ?? []).flatMap((g) => (ref.countryGroups as Record<string, string[]>)[g] ?? [])],
       prefSameCountryOnly: viewer.prefs.sameCountryOnly,
       prefCountries: viewer.prefs.countryCodes,
       canSearchOutside: ent.searchOutsideCountry,
@@ -188,10 +251,15 @@ export class MatchingService {
     if (!scope.ok) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Searching outside your country requires Plus or Premium', { feature: 'searchOutsideCountry' });
     const countries = scope.countries;
     if (countries && countries.length === 0) return { items: [], weightsVersion: (await this.weights()).version };
+    // Regions narrow the searched country; one outside it can never match.
+    if (f.regions?.length && countries && f.regions.some((r) => !countries.includes(r.slice(0, 2)))) {
+      throw new AppError(ErrorCode.VALIDATION, 'Each region must be in the searched country', { field: 'regions' });
+    }
     const viewerBirth = vp.birthDate;
     const minPhotos = await this.settings.get('profile.minPhotos', 2);
     const cooldownH = await this.settings.get('matching.shownCooldownHours', 24);
     const pool = Math.min(400, f.limit * 20);
+    const search = searchFilterJson(f);
 
     const rows = await this.prisma.$queryRawUnsafe<CandidateRow[]>(
       CANDIDATES_SQL, // static SQL file; every value below is a bind parameter
@@ -206,6 +274,7 @@ export class MatchingService {
       pool,
       vp.latitude,
       vp.longitude,
+      JSON.stringify(search),
     );
 
     const candidates: Member[] = rows
@@ -216,6 +285,8 @@ export class MatchingService {
       .filter((r) => !f.occupation || r.occupation === f.occupation)
       .filter((r) => inRange(r.height_cm, f.heightMin, f.heightMax) && inRange(r.weight_kg, f.weightMin, f.weightMax))
       .filter((r) => !f.nationality || r.nationality === f.nationality)
+      .filter((r) => religionAccepted(f.religions ?? [], f.sects ?? [], r.religion, r.sect))
+      .filter((r) => !f.ethnicities?.length || (!!r.ethnicity && f.ethnicities.includes(r.ethnicity)))
       .map((r) => ({
         profile: {
           id: r.id,
@@ -232,6 +303,8 @@ export class MatchingService {
           wantsChildren: r.wants_children,
           smoking: r.smoking,
           willingToRelocate: r.willing_to_relocate,
+          religion: r.religion,
+          sect: r.sect,
         },
         prefs: {
           ageMin: r.age_min,
@@ -243,6 +316,8 @@ export class MatchingService {
           educationLevels: r.education_levels,
           occupations: r.occupations,
           wantsChildren: r.pref_wants_children,
+          religions: r.pref_religions,
+          sects: r.pref_sects,
         },
       }));
 
@@ -251,13 +326,29 @@ export class MatchingService {
     const rowById = new Map(rows.map((r) => [r.id, r]));
     const scored = rankCandidates(viewer, candidates, { weights, minScore: f.minCompatibility, dayKey: dayWindow(today, tz).dayKey });
     const sortMode = f.sort ?? (await this.settings.get<string>('matching.defaultSort', 'nearest'));
-    const ranked = (
+    const sorted = (
       sortMode === 'best'
         ? scored
         : sortNearest(
             scored.map((x) => ({ item: x, score: x.result.score, distanceKm: rowById.get(x.member.profile.id)?.distance_km ?? null, countryCode: x.member.profile.countryCode })),
             homeCountry,
           ).map((p) => p.item)
+    );
+    // Fair exposure: boosted now → within their daily share → over it (order kept inside each tier).
+    const exposureIds = sorted.map((x) => x.member.profile.id);
+    const since = new Date(today.getTime() - 24 * 3_600_000);
+    const shownRows = exposureIds.length
+      ? await this.prisma.discoveryHistory.groupBy({ by: ['candidateId'], where: { candidateId: { in: exposureIds }, action: 'SHOWN', createdAt: { gt: since } }, _count: { _all: true } })
+      : [];
+    const ranked = applyExposure(
+      sorted,
+      (x) => x.member.profile.id,
+      {
+        boosted: new Set(rows.filter((r) => r.boosted).map((r) => r.id)),
+        shown24h: new Map(shownRows.map((r) => [r.candidateId, r._count._all])),
+        dailyShare: await this.entitlements.dailyExposure(exposureIds),
+      },
+      await this.settings.get<number>('boost.maxPerPage', 3),
     ).slice(0, f.limit);
     if (ranked.length === 0) return { items: [], weightsVersion: weights.version };
 

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ageOn } from '../../domain/security';
-import { isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
+import { activityBucket, isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
 
 /** Everything needed to render a profile; loaded with this include. */
 export const profileInclude = {
@@ -9,11 +9,12 @@ export const profileInclude = {
   photos: { where: { deletedAt: null }, orderBy: { position: 'asc' } },
   verifications: { where: { revokedAt: null }, select: { type: true } },
   privacy: true,
+  accountManager: { select: { managerName: true, relation: true, phoneHolder: true, ownerConsentAt: true, revokedAt: true } },
 } satisfies Prisma.UserInclude;
 
 export type UserWithProfile = Prisma.UserGetPayload<{ include: typeof profileInclude }>;
 
-type Variants = { thumb?: string; card?: string; full?: string; blur?: string };
+type Variants = { thumb?: string; card?: string; full?: string; blur?: string; video_hd?: string; video_sd?: string };
 
 /** How the viewer relates to the profile (drives privacy rules). */
 export interface ViewContext {
@@ -40,9 +41,12 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     .filter((ph) => ph.status === 'APPROVED')
     .map((ph) => {
       const v = (ph.variants ?? {}) as Variants;
-      return blurred
-        ? { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true }
-        : { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      // a video while photos are blurred: only the blurred poster, never the clip
+      if (blurred) return { id: ph.id, position: ph.position, kind: 'image', thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true };
+      const base = { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      return ph.kind === 'video' && v.video_hd
+        ? { ...base, kind: 'video', videoUrl: url(cdn, v.video_hd), videoSdUrl: url(cdn, v.video_sd ?? v.video_hd), durationMs: ph.durationMs }
+        : { ...base, kind: 'image' };
     });
   const badges = new Set(u.verifications.map((v) => v.type));
   return {
@@ -60,6 +64,18 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     occupation: p.occupation,
     heightCm: p.heightCm,
     weightKg: p.weightKg,
+    religion: p.religion === 'undisclosed' ? null : p.religion,
+    sect: p.religion === 'undisclosed' ? null : p.sect,
+    ethnicity: p.ethnicity === 'undisclosed' ? null : p.ethnicity,
+    // region follows the city's visibility; practice level follows the religion's
+    regionCode: p.showLocation ? p.regionCode ?? null : null,
+    languages: p.languages ?? [],
+    religiosity: p.religion === 'undisclosed' || p.religiosity === 'prefer_not' ? null : p.religiosity ?? null,
+    // family and lifestyle answers (null = not answered)
+    hasChildren: p.hasChildren,
+    wantsChildren: p.wantsChildren,
+    smoking: p.smoking,
+    willingToRelocate: p.willingToRelocate,
     marriageTimeline: p.marriageTimeline,
     bio: underReview ? null : p.bio,
     interests: u.interests.map((i) => i.interest.key),
@@ -71,8 +87,12 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     compatibility: extra.compatibility ?? null,
     photosBlurred: blurred,
     underReview,
+    // "Managed by her father": the relation only — never the manager's name or contact
+    managedBy: u.accountManager && !u.accountManager.revokedAt ? { relation: u.accountManager.relation } : null,
     // reciprocal presence; never a precise last-seen time
     online: isSelf ? null : isOnlineVisible(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
+    // coarse "active today / this week…" (same reciprocal rule; no exact time)
+    activity: isSelf ? null : activityBucket(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
   };
 }
 
@@ -86,11 +106,17 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
     timezone: u.timezone,
     phone: u.phoneE164, // owner only
     frozenAt: u.frozenAt,
+    // who runs this account on the owner's behalf (owner / manager only)
+    manager: u.accountManager && !u.accountManager.revokedAt
+      ? { managerName: u.accountManager.managerName, relation: u.accountManager.relation, phoneHolder: u.accountManager.phoneHolder, ownerConsentAt: u.accountManager.ownerConsentAt }
+      : null,
     privacy: { ...privacyOf(u.privacy), showCity: u.profile?.showLocation ?? true },
     profile: base && {
       ...base,
       countryCode: u.profile!.countryCode,
       city: u.profile!.city,
+      regionCode: u.profile!.regionCode ?? null, // the owner always sees their own
+      religiosity: u.profile!.religiosity ?? null,
       birthDate: u.profile!.birthDate.toISOString().slice(0, 10),
       hasChildren: u.profile!.hasChildren,
       wantsChildren: u.profile!.wantsChildren,
@@ -99,7 +125,7 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
       locationCountry: u.profile!.locationCountry, // owner only; coordinates are never returned
       photos: u.photos.map((ph) => {
         const v = (ph.variants ?? {}) as Variants;
-        return { id: ph.id, position: ph.position, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
+        return { id: ph.id, position: ph.position, kind: ph.kind, durationMs: ph.durationMs, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
       }),
     },
   };

@@ -72,4 +72,78 @@ void main() {
     await b.requestOtp('+971501234567');
     expect(() => b.verifyOtp('000000'), throwsA(isA<InvalidOtpFailure>()));
   });
+
+  test('a man sees only women and a woman only men', () async {
+    b.myGender = Gender.male;
+    expect((await b.profile('d1')).gender, Gender.female);
+    expect(() => b.profile('d5'), throwsA(isA<ServerFailure>()), reason: 'd5 is a man');
+    b.myGender = Gender.female;
+    expect((await b.profile('d5')).gender, Gender.male);
+    expect(() => b.profile('d1'), throwsA(isA<ServerFailure>()));
+  });
+
+  test('counselors can be sorted by rating or experience', () async {
+    final byRating = await b.counselors(null, null, null, null, sort: CounselorSort.rating);
+    for (var i = 1; i < byRating.length; i++) {
+      expect(byRating[i - 1].ratingAvg >= byRating[i].ratingAvg, isTrue);
+    }
+    final byYears = await b.counselors(null, null, null, null, sort: CounselorSort.experience);
+    for (var i = 1; i < byYears.length; i++) {
+      expect(byYears[i - 1].yearsExperience >= byYears[i].yearsExperience, isTrue);
+    }
+  });
+
+  test('who viewed my profile: count for everyone, people only with Premium', () async {
+    b.plan = PlanCode.free;
+    final free = await b.profileViewers();
+    expect(free.locked, isTrue);
+    expect(free.items, isEmpty);
+    expect(free.count, greaterThan(0));
+    b.plan = PlanCode.premium;
+    final premium = await b.profileViewers();
+    expect(premium.locked, isFalse);
+    expect(premium.items.length, premium.count);
+    expect(premium.items.length, lessThanOrEqualTo(30));
+    expect(premium.items.every((v) => v.profile.gender != b.myGender), isTrue);
+  });
+
+  test('ethnicity and religion filters narrow discovery', () async {
+    b.plan = PlanCode.premium;
+    b.myGender = Gender.female;
+    final persian = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80, ethnicities: {'persian'}));
+    expect(persian.map((p) => p.id), ['d8']);
+    b.myGender = Gender.male;
+    final christian = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80, religions: {'christianity'}, sects: {'christianity.greek_orthodox'}));
+    expect(christian.map((p) => p.id), ['d4']);
+  });
+
+  test('religion rule: a sect narrows only its own religion', () {
+    expect(religionAccepted({}, {}, null, null), isTrue);
+    expect(religionAccepted({'islam'}, {}, 'undisclosed', null), isFalse);
+    expect(religionAccepted({'islam', 'christianity'}, {'islam.sunni'}, 'christianity', 'maronite'), isTrue);
+    expect(religionAccepted({'islam'}, {'islam.sunni'}, 'islam', 'shia'), isFalse);
+  });
+
+  test('boosts: one to start, spent once, one boost at a time', () async {
+    b.plan = PlanCode.free;
+    final s0 = await b.boostStatus();
+    expect(s0.available, 1);
+    expect(s0.intervalHours, 48);
+    expect(s0.maxHeld, 2); // 72 h life / 48 h interval
+    final s1 = await b.startBoost();
+    expect(s1.isActive, isTrue);
+    expect(s1.available, 0);
+    expect(() => b.startBoost(), throwsA(isA<ServerFailure>()));
+  });
+
+  test('boost plans: Plus every 24 h (3 held), Premium every 12 h (6 held)', () async {
+    b.plan = PlanCode.plus;
+    expect((await b.boostStatus()).maxHeld, 3);
+    b.plan = PlanCode.premium;
+    final p = await b.boostStatus();
+    expect(p.intervalHours, 12);
+    expect(p.maxHeld, 6);
+    expect(p.dailyShare, 100);
+  });
 }
+

@@ -20,7 +20,11 @@ dependencies:
   go_router: ^14.8.1
   dio: ^5.8.0
   flutter_secure_storage: ^9.2.4
+  crypto: ^3.0.6 # SHA-256 of the device fingerprint before it leaves the phone
+  local_auth: ^2.3.0 # Face ID / fingerprint quick sign-in (OS prompt only; nothing biometric leaves the device)
+  smart_auth: ^1.1.1 # Android SMS User Consent API: the code fills in after one tap, no SMS permission
   cached_network_image: ^3.4.1
+  video_player: ^2.9.2 # profile videos (≤ 15 s): muted autoplay loop in Discover
   web_socket_channel: ^3.0.2
   freezed_annotation: ^2.4.4
   json_annotation: ^4.9.0
@@ -30,13 +34,25 @@ dependencies:
   flutter_timezone: ^3.0.1
   geolocator: ^13.0.2 # approximate location for "nearest first" (rounded to ~1 km)
   geocoding: ^3.0.0 # device-side country/city lookup
+  flutter_map: ^7.0.2 # location step: confirm the approximate place on a map (tiles from MAP_TILE_URL)
+  latlong2: ^0.9.1
   flutter_stripe: ^11.4.0 # consultation payments (person-to-person service, web payment)
   flutter_image_compress: ^2.3.0 # chat photos: ≤2048 px, q86, EXIF removed on device
   record: ^5.2.0 # voice notes: AAC-LC 48 kHz mono, ≤60 s
   just_audio: ^0.9.42 # voice-note playback + notification/message sounds
   path_provider: ^2.1.4
+  in_app_purchase: ^3.2.0 # App Store (StoreKit 2) / Google Play Billing; receipts are verified by the server
+  in_app_purchase_android: ^0.4.0
+  in_app_purchase_storekit: ^0.3.20
+  screen_protector: ^1.4.2 # members' photos: no screenshots / recordings (Android FLAG_SECURE, iOS secure layer + capture cover)
+  google_mlkit_face_detection: ^0.14.0 # selfie verification: on-device face checks (nothing is sent to Google)
+  file_picker: ^8.1.7 # support attachments: PDF files
+  package_info_plus: ^8.1.2 # Settings › About: version and build number of the installed app
+  in_app_update: ^4.2.3 # Google Play in-app updates (immediate when required, flexible otherwise); iOS opens the App Store
+  url_launcher: ^6.3.1 # payment history: manage subscription in App Store / Google Play
+  google_mobile_ads: ^8.0.0 # native ads in Discovery, Free plan only (AdMob); see docs/ADS.md
   # Phase 3 (needs Firebase project config files first):
-  # firebase_core, firebase_messaging, in_app_purchase
+  # firebase_core, firebase_messaging
 
 dev_dependencies:
   flutter_test:
@@ -51,18 +67,24 @@ flutter:
   generate: true
   assets:
     - assets/brand/
+    - assets/flags/
+    - assets/flags/cc/
     - assets/sounds/
   # Font files are fetched by scripts/fetch_fonts.sh (SIL OFL, from google/fonts).
   fonts:
-    - family: Tajawal
+    # Arabic: Rubik (Arabic + Latin, SIL OFL), static weights made from the
+    # upstream variable font by scripts/fetch_fonts.sh
+    - family: Rubik
       fonts:
-        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Rubik-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Tajawal-Medium.ttf
+        - asset: assets/fonts/Rubik-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Tajawal-Bold.ttf
+        - asset: assets/fonts/Rubik-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Rubik-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+        - asset: assets/fonts/Rubik-ExtraBold.ttf
           weight: 800
     - family: Montserrat
       fonts:

@@ -1,0 +1,90 @@
+# key (religion or religion.sect)	français
+islam	Islam
+islam.sunni	Sunnite
+islam.shia	Chiite (duodécimain)
+islam.ismaili	Ismaélien
+islam.zaidi	Zaïdite
+islam.ibadi	Ibadite
+islam.alawite	Alaouite
+islam.sufi	Soufi
+islam.just_muslim	Musulman, sans école particulière
+islam.other	Autre / je préfère ne pas préciser
+christianity	Christianisme
+christianity.coptic_orthodox	Copte orthodoxe
+christianity.greek_orthodox	Grec-orthodoxe (antiochien)
+christianity.syriac_orthodox	Syriaque orthodoxe
+christianity.armenian_orthodox	Arménien apostolique
+christianity.ethiopian_orthodox	Orthodoxe éthiopien Tewahedo
+christianity.eritrean_orthodox	Orthodoxe érythréen
+christianity.russian_orthodox	Orthodoxe russe / oriental
+christianity.assyrian_church_east	Église assyrienne de l’Orient
+christianity.catholic	Catholique romain (latin)
+christianity.maronite	Maronite
+christianity.melkite	Grec-catholique melkite
+christianity.coptic_catholic	Copte catholique
+christianity.syriac_catholic	Syriaque catholique
+christianity.armenian_catholic	Arménien catholique
+christianity.chaldean	Chaldéen catholique
+christianity.protestant	Protestant
+christianity.evangelical	Évangélique
+christianity.anglican	Anglican / épiscopalien
+christianity.lutheran	Luthérien
+christianity.presbyterian	Presbytérien
+christianity.baptist	Baptiste
+christianity.pentecostal	Pentecôtiste
+christianity.adventist	Adventiste du septième jour
+christianity.other	Autre / je préfère ne pas préciser
+judaism	Judaïsme
+judaism.orthodox	Orthodoxe
+judaism.conservative	Massorti (conservateur)
+judaism.reform	Réformé
+judaism.other	Autre / je préfère ne pas préciser
+druze	Druze
+hinduism	Hindouisme
+sikhism	Sikhisme
+buddhism	Bouddhisme
+yazidism	Yézidisme
+mandaeism	Mandéisme (Sabéens)
+zoroastrianism	Zoroastrisme
+bahai	Foi bahá’íe
+other	Autre
+undisclosed	Je préfère ne pas le dire
+islam.alevi	Alévi
+islam.bohra	Bohra dawoodi
+islam.ahmadi	Ahmadi
+islam.quranist	Coraniste
+christianity.malankara_orthodox	Orthodoxe malankare (Inde)
+christianity.ukrainian_catholic	Grec-catholique ukrainien
+christianity.syro_malabar	Catholique syro-malabar
+christianity.methodist	Méthodiste
+christianity.reformed	Réformé / calviniste
+christianity.nondenominational	Non confessionnel
+christianity.jehovahs_witness	Témoins de Jéhovah
+christianity.latter_day_saints	Saints des derniers jours
+judaism.modern_orthodox	Orthodoxe moderne
+judaism.haredi	Haredi
+judaism.reconstructionist	Reconstructionniste
+judaism.karaite	Karaïte
+judaism.traditional	Traditionaliste (massorti)
+judaism.secular	Laïque / culturel
+hinduism.vaishnava	Vishnouisme
+hinduism.shaiva	Shivaïsme
+hinduism.shakta	Shaktisme
+hinduism.smarta	Smartisme
+hinduism.other	Autre / je préfère ne pas le dire
+buddhism.theravada	Theravada
+buddhism.mahayana	Mahayana
+buddhism.vajrayana	Vajrayana (tibétain)
+buddhism.other	Autre / je préfère ne pas le dire
+sikhism.amritdhari	Amritdhari
+sikhism.keshdhari	Keshdhari
+sikhism.sahajdhari	Sahajdhari
+jainism	Jaïnisme
+shinto	Shinto
+taoism	Taoïsme
+confucianism	Confucianisme
+yarsanism	Yarsanisme (Ahl-e Haqq)
+samaritanism	Samaritanisme
+traditional_african	Religions traditionnelles africaines
+spiritual	Spirituel, sans religion
+non_religious	Sans religion

@@ -8,16 +8,23 @@ import { ENV, Env } from './config/env';
 import { AllExceptionsFilter, AuthGuard, Public, RequestContextMiddleware } from './common/http';
 import { InfraModule, PrismaService, REDIS } from './common/infra';
 import { AdminModule } from './modules/admin/admin.module';
+import { AppReleaseModule } from './modules/app/app-release.module';
+import { BoostsModule } from './modules/boosts/boosts.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { MatchingModule } from './modules/matching/matching.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ConsultationsModule } from './modules/consultations/consultations.module';
+import { IntegrityModule } from './modules/integrity/integrity.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { WalletModule } from './modules/wallet/wallet.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { CompatModule } from './modules/compat/compat.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { QuotasModule } from './modules/quotas/quotas.module';
 import { SafetyModule } from './modules/safety/safety.module';
+import { SupportModule } from './modules/support/support.module';
 import { VerificationModule } from './modules/verification/verification.module';
 
 @ApiTags('health')
@@ -53,16 +60,23 @@ export const bullConnection = {
     JwtModule.register({}),
     QuotasModule,
     NotificationsModule,
+    IntegrityModule,
     AuthModule,
     ProfilesModule,
     MediaModule,
     VerificationModule,
+    SupportModule,
     MatchingModule,
+    BoostsModule,
     MessagingModule,
+    CompatModule,
     ConsultationsModule,
     PaymentsModule,
+    WalletModule,
+    SubscriptionsModule,
     SafetyModule,
     AdminModule,
+    AppReleaseModule,
   ],
   controllers: [HealthController],
   providers: [

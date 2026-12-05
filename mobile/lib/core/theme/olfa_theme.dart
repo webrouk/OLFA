@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/motion.dart';
 import 'olfa_colors.dart';
 import 'olfa_spacing.dart';
 import 'olfa_typography.dart';
@@ -35,6 +36,7 @@ abstract final class OlfaTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: OlfaColors.white,
       fontFamily: type.family,
+      fontFamilyFallback: OlfaTypography.fallback,
       textTheme: type.toTextTheme(),
       splashFactory: InkSparkle.splashFactory,
       dividerTheme: const DividerThemeData(color: OlfaColors.gray, thickness: 1, space: 1),
@@ -78,7 +80,13 @@ abstract final class OlfaTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: OlfaColors.gray,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        // the field's name sits inside it, small at the top; the example/hint shows under it while empty
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+        labelStyle: type.bodyLarge.copyWith(color: OlfaColors.textMuted),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (s) => type.caption.copyWith(fontSize: 12.5, fontWeight: FontWeight.w500, color: s.contains(WidgetState.focused) || s.contains(WidgetState.error) ? OlfaColors.primary : OlfaColors.textMuted),
+        ),
         hintStyle: type.bodyLarge.copyWith(color: OlfaColors.textDisabled),
         border: inputBorder,
         enabledBorder: inputBorder,
@@ -122,7 +130,7 @@ abstract final class OlfaTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.android: OlfaPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),

@@ -24,6 +24,26 @@ export function isOnlineVisible(viewer: PrivacyPrefs, target: PrivacyPrefs, targ
   return now - targetLastActive.getTime() < ONLINE_WINDOW_MS;
 }
 
+export type ActivityBucket = 'today' | 'yesterday' | 'week' | 'month' | 'year' | 'older';
+
+/**
+ * How recently someone was active, as a coarse bucket — never a precise time.
+ * Same reciprocal rule as online status: both must keep "show activity" on.
+ * today < 24 h · yesterday < 48 h · week < 7 d · month < 30 d · year < 365 d ·
+ * older beyond that (still shown: the dot is red); unknown or not shared shows nothing.
+ * Apps colour it: online / today green · yesterday / week orange · month and older red.
+ */
+export function activityBucket(viewer: PrivacyPrefs, target: PrivacyPrefs, targetLastActive: Date | null | undefined, now = Date.now()): ActivityBucket | null {
+  if (!viewer.showOnline || !target.showOnline || !targetLastActive) return null;
+  const h = (now - targetLastActive.getTime()) / 3_600_000;
+  if (h < 0 || h < 24) return 'today';
+  if (h < 48) return 'yesterday';
+  if (h < 24 * 7) return 'week';
+  if (h < 24 * 30) return 'month';
+  if (h < 24 * 365) return 'year';
+  return 'older';
+}
+
 /** Reciprocal: read receipts flow only when both people keep them on. */
 export function readReceiptsVisible(sender: PrivacyPrefs, reader: PrivacyPrefs): boolean {
   return sender.readReceipts && reader.readReceipts;

@@ -2,9 +2,6 @@
   "@@locale": "en",
   "appName": "OLFA",
   "tagline": "Serious connections, made for marriage",
-  "skip": "Skip",
-  "next": "Next",
-  "getStarted": "Get started",
   "continueLabel": "Continue",
   "save": "Save",
   "saved": "Saved",
@@ -22,17 +19,8 @@
   "category": "Category",
   "today": "Today",
   "earlier": "Earlier",
-  "onboarding1Title": "Serious, with marriage in mind",
-  "onboarding1Body": "A community of people looking for a life partner — not a fling.",
-  "onboarding2Title": "Truly mutual compatibility",
-  "onboarding2Body": "Your profile is only shown to people who fit your preferences — and whose preferences you fit.",
-  "onboarding3Title": "Privacy and safety first",
-  "onboarding3Body": "Every profile is reviewed before it goes live, and you control what others see.",
   "languageTitle": "Choose your language",
   "languageBody": "You can change it later in Settings.",
-  "phoneTitle": "What's your phone number?",
-  "phoneBody": "We'll text you a code to confirm it's yours.",
-  "phoneLabel": "Phone number",
   "chooseCountry": "Choose country",
   "agreeTerms": "I agree to the Terms of Use and Privacy Policy",
   "phonePrivacyNote": "Your number is never shown on your profile.",
@@ -146,8 +134,8 @@
   "photoTip1": "Clear, recent face photo",
   "photoTip2": "No group photos or filters",
   "photoTip3": "Modest, appropriate clothing",
-  "selfieTitle": "Selfie verification",
-  "selfieBody": "Adds a \"Real person\" badge.",
+  "selfieTitle": "Verify it's really you",
+  "selfieBody": "Last step: a live selfie showing a hand gesture we pick at random. Our team compares it with your photos so every profile on OLFA belongs to a real person.",
   "selfieLater": "Selfie verification opens with the camera integration in Phase 3.",
   "photoRights": "I confirm these are my own photos and I have the right to use them",
   "photoPolicy": "I agree to the photo & content policy",
@@ -175,6 +163,22 @@
   "navLikes": "Likes",
   "navMatches": "Matches",
   "navMessages": "Messages",
+  "navMenu": "Menu",
+  "@navMenu": {
+    "description": "Bottom bar: the tab that opens the profile page and settings"
+  },
+  "navChat": "Chat",
+  "@navChat": {
+    "description": "Bottom bar: the messages tab"
+  },
+  "navExplore": "Explore",
+  "@navExplore": {
+    "description": "Bottom bar: the discover tab"
+  },
+  "navMarriage": "Marriage",
+  "@navMarriage": {
+    "description": "Bottom bar: the matches tab"
+  },
   "navProfile": "Profile",
   "likesLeftToday": "{count} likes left today",
   "@likesLeftToday": {
@@ -344,7 +348,7 @@
     }
   },
   "planPriority": "Priority visibility",
-  "autoRenewNote": "Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage them in your store settings.",
+  "autoRenewNote": "Payment is charged to your App Store or Google Play account when you confirm. Subscriptions renew automatically at the same price unless cancelled at least 24 hours before the period ends. Manage or cancel them in your store settings.",
   "restorePurchases": "Restore purchases",
   "restoredToast": "Purchases restored",
   "terms": "Terms of Use",
@@ -419,7 +423,7 @@
   "catPayment": "Payment",
   "catTechnical": "Technical",
   "contactSupport": "Contact support",
-  "contactSupportBody": "We usually reply within one business day.",
+  "contactSupportBody": "Replies arrive on this page and as a notification.",
   "ticketCreated": "Ticket {number} created. We'll get back to you soon.",
   "@ticketCreated": {
     "placeholders": {
@@ -899,8 +903,6 @@
   "signOutDevice": "Sign out",
   "signOutDeviceBody": "This device will be signed out of OLFA right away.",
   "signedInDevicesSub": "See and sign out devices",
-  "tickIdentity": "Personal details verified",
-  "tickPhoto": "Photo verified",
   "unblock": "Unblock",
   "unblockBody": "They'll be able to find and like you again if your preferences match.",
   "unblockTitle": "Unblock {name}?",
@@ -1012,21 +1014,6 @@
   "thisWeek": "This week",
   "noNotificationsHere": "Nothing here",
   "swipeToRemove": "Swipe a notification to remove it",
-  "agreeByContinuing": "By continuing you agree to the",
-  "and": "and",
-  "back": "Back",
-  "onboarding4Title": "Guidance when you need it",
-  "onboarding4Body": "Book licensed family counselors and psychologists in your language — private chat, secure payment.",
-  "proofSerious": "Marriage-minded members",
-  "proofOneAccount": "One verified phone, one account",
-  "proofMutual": "Shown only when it's mutual",
-  "proofNearest": "Nearest first",
-  "proofReviewed": "Every profile reviewed",
-  "proofTwoTicks": "Photo + details verified",
-  "proofCounselors": "Licensed counselors",
-  "proofPrivate": "Private by design",
-  "photoVerifiedShort": "Photo verified",
-  "detailsVerifiedShort": "Details verified",
   "subscriptions": "Subscriptions",
   "consultationsShort": "Consultations",
   "consultationPayment": "Consultation",
@@ -1053,5 +1040,2083 @@
   "confirmAndSchedule": "Confirm & schedule",
   "paidOn": "Paid",
   "edit": "Edit",
-  "deskFootnote": "Confirming opens a private chat — you can write first. Declining refunds the client in full. Amounts shown are before the platform fee."
+  "deskFootnote": "Confirming opens a private chat — you can write first. Declining refunds the client in full. Amounts shown are before the platform fee.",
+  "accountTypeTitle": "How will you use OLFA?",
+  "accountTypeBody": "Choose your account type. The steps, screens and features adapt to it.",
+  "accountTypeLocked": "You can’t change the account type after your profile is created. Contact support if you chose the wrong one.",
+  "typeMember": "Looking for marriage",
+  "typeMemberBody": "Find a compatible partner with serious intentions.",
+  "typeMemberP1": "Discover, likes and matches",
+  "typeMemberP2": "Partner preferences and filters",
+  "typePsychologist": "Register as a psychologist",
+  "typePsychologistBody": "Offer licensed psychological consultations to members.",
+  "typeFamilyCounselor": "Register as a family counselor",
+  "typeFamilyCounselorBody": "Offer marital and family consultations to members.",
+  "typeProP1": "Your own wallet, withdrawals to your bank",
+  "typeProP2": "Licence review before your profile goes live",
+  "bodyMetricsTitle": "Height and weight",
+  "bodyMetricsNote": "Optional. Shown on your profile and used in filters.",
+  "aboutYouProfessional": "Tell us about your practice",
+  "cityOfPractice": "City of practice",
+  "photosBodyProfessional": "A clear, professional photo of you. It is reviewed before your profile goes live.",
+  "professionalsRegisterNote": "Licensed professionals can register as a psychologist or family counselor when creating an account.",
+  "religion": "Religion",
+  "sect": "Sect / denomination",
+  "sectOptional": "Sect (optional)",
+  "sectsOf": "Sects of {religion}",
+  "@sectsOf": {
+    "placeholders": {
+      "religion": {
+        "type": "String"
+      }
+    }
+  },
+  "religionAny": "Any religion",
+  "religionFilterNote": "Leave the sect empty to include every sect of the chosen religions.",
+  "religionConsent": "I agree that OLFA uses my religion to show me compatible profiles. I can remove it at any time.",
+  "religionConsentRequired": "Please confirm your consent to save your religion.",
+  "acceptedReligions": "Partner’s religion",
+  "walletTitle": "Wallet",
+  "navWallet": "Wallet",
+  "navDesk": "Desk",
+  "walletAvailable": "Available to withdraw",
+  "walletAvailableAmount": "Available: {amount}",
+  "@walletAvailableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletPending": "{amount} pending — released {days} days after each session",
+  "@walletPending": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "walletMinimum": "Minimum withdrawal {amount}",
+  "@walletMinimum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "walletOnHold": "Withdrawals are paused while an account review is open. Your earnings are safe.",
+  "walletActivity": "Activity",
+  "walletEmpty": "Earnings from completed consultations will appear here.",
+  "availableOn": "Available on {date}",
+  "@availableOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "clientsPaid": "Clients paid",
+  "platformFee": "OLFA fee ({percent}%)",
+  "@platformFee": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "yourShare": "Your net earnings",
+  "commissionTitle": "What the 15% fee pays for",
+  "commissionBody": "OLFA keeps {percent}% of each consultation. The rest is yours and reaches your wallet once the client confirms the session and rates it.",
+  "@commissionBody": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "commissionDev": "Developing and running the platform",
+  "commissionMarketing": "Marketing OLFA to new members",
+  "commissionAds": "Advertising campaigns",
+  "commissionPromote": "Promoting your profile to clients",
+  "commissionYourNumbers": "Your numbers · {count} completed sessions",
+  "@commissionYourNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deskYouReceive": "You receive {amount} after the {percent}% OLFA fee",
+  "@deskYouReceive": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "deskCommissionNote": "Prices are what the client pays. OLFA keeps 15%; your net earnings go to your wallet.",
+  "withdraw": "Withdraw",
+  "requestWithdrawal": "Request withdrawal",
+  "withdrawNote": "Withdrawals are reviewed and sent within 3–5 business days. Bank or transfer fees may apply.",
+  "withdrawAmountError": "Enter an amount between the minimum and your available balance.",
+  "withdrawRequested": "Withdrawal requested",
+  "withdrawalHistory": "Withdrawals",
+  "noWithdrawals": "No withdrawals yet",
+  "payoutTo": "Send to",
+  "payoutMethods": "Payout methods",
+  "payoutMethodsHint": "Bank account (IBAN or SWIFT) or a supported international transfer service.",
+  "noPayoutMethods": "No payout method yet",
+  "addPayoutMethod": "Add payout method",
+  "addPayoutFirst": "Add a payout method first",
+  "payoutIban": "Bank account (IBAN)",
+  "payoutSwift": "Bank account (SWIFT)",
+  "payoutSecurity": "Account details are encrypted and only shown masked. They must be in your own name.",
+  "accountHolder": "Account holder name",
+  "accountNumber": "Account number",
+  "accountEmail": "Account email",
+  "bankNameOptional": "Bank name (optional)",
+  "invalidIban": "Check the IBAN",
+  "invalidBic": "Check the SWIFT/BIC code",
+  "invalidEmail": "Check the email",
+  "defaultLabel": "Default",
+  "makeDefault": "Make default",
+  "ledgerEarning": "Consultation earning",
+  "ledgerReversal": "Refund reversal",
+  "ledgerWithdrawal": "Withdrawal",
+  "ledgerReturn": "Withdrawal returned",
+  "ledgerAdjustment": "Adjustment",
+  "wdRequested": "Requested",
+  "wdProcessing": "Processing",
+  "wdPaid": "Paid",
+  "wdRejected": "Rejected",
+  "wdFailed": "Failed — returned to wallet",
+  "wdCancelled": "Cancelled",
+  "professionalPolicy": "Professional conduct policy",
+  "readProfessionalPolicy": "Read the full policy",
+  "acceptProfessionalPolicy": "I agree to the professional conduct policy",
+  "policySummaryTitle": "Before you register",
+  "policyPoint1": "OLFA keeps {percent}% of each consultation for development, marketing, advertising and promoting your profile.",
+  "@policyPoint1": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "policyPoint2": "All sessions, follow-ups and payments with clients you meet on OLFA stay on OLFA.",
+  "policyPoint3": "Moving clients off the platform to avoid the fee can lead to a permanent ban after a fair review in which you can respond.",
+  "policyPoint4": "Permanently banned professionals can’t register again.",
+  "integrityTitle": "Account review",
+  "integrityWarnedTitle": "Formal warning",
+  "integrityBodyRespond": "Some client feedback suggests sessions may be moving outside OLFA. Please give your account of it by {date}. Withdrawals are paused until the review ends.",
+  "@integrityBodyRespond": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityBodyReview": "Thank you for your response. Our team is reviewing the case and will tell you the outcome.",
+  "integrityRespondTitle": "Your response",
+  "integrityRespondBody": "Explain what happened. You can mention appointments, how clients reached you and anything we should know. A reviewer reads every response.",
+  "yourResponse": "Your response",
+  "responseTooShort": "Please write at least 30 characters.",
+  "sendResponse": "Send response",
+  "reviewRequiredBanner": "Please complete the short questionnaire about your last consultation before booking another.",
+  "reviewsWaiting": "{count, plural, =1{1 consultation to rate} other{{count} consultations to rate}}",
+  "@reviewsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewTitle": "Rate your consultation",
+  "reviewHeading": "How was your consultation?",
+  "reviewHeadingNamed": "How was your consultation with {name}?",
+  "@reviewHeadingNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewIntro": "It takes a minute and helps keep the service safe and of high quality.",
+  "reviewConfidential": "Your answers are confidential. The counselor sees only the overall rating, never your name or other answers.",
+  "reviewSessionQuality": "The session",
+  "qOverall": "Overall",
+  "qQuality": "How you were treated",
+  "qCommitment": "Punctuality and commitment",
+  "qEffectiveness": "How useful it was",
+  "qOutcome": "Did you get what you hoped for?",
+  "reviewNextSteps": "Next steps",
+  "qNextSession": "Did you agree on another session?",
+  "nsBookedInApp": "Yes, booked in OLFA",
+  "nsPlanInApp": "Yes, I’ll book it in OLFA",
+  "nsAgreedOutside": "Yes, arranged outside OLFA",
+  "nsNotDiscussed": "We didn’t discuss it",
+  "nsNo": "No",
+  "qNextChannel": "Where would a next session happen?",
+  "ncOlfa": "In OLFA",
+  "ncDirect": "Directly (phone, clinic)",
+  "ncOtherApp": "Another app",
+  "ncUndecided": "Not decided",
+  "reviewSafety": "Safety",
+  "qContactShared": "Were you asked for, or given, personal contact details?",
+  "qContactSharedHint": "Phone, WhatsApp, email or social media",
+  "qOffPlatformPayment": "Were you asked to pay outside OLFA?",
+  "qExternalChannel": "Were you invited to continue on another app or website?",
+  "qExternalChannelHint": "Including a clinic, a booking site or a messaging app",
+  "answerYes": "Yes",
+  "answerNo": "No",
+  "answerUnsure": "Not sure",
+  "reviewCommentHint": "Anything else you’d like to tell us (optional)",
+  "reviewWhyOlfa": "Sessions and payments inside OLFA are protected: refunds, a private chat and support if something goes wrong.",
+  "answerAllQuestions": "Please answer every question.",
+  "submitReview": "Submit",
+  "startReview": "Rate now",
+  "reviewPromptTitle": "Rate your session with {name}",
+  "@reviewPromptTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPromptBody": "A one-minute questionnaire. You can book again once it’s done.",
+  "errAccountBanned": "This account can’t be used on OLFA.",
+  "errAccountTypeLocked": "The account type can’t be changed after the profile is created.",
+  "errInsufficientBalance": "The amount is more than your available balance.",
+  "errReviewRequired": "Please rate your last consultation first.",
+  "errStoreVerification": "We couldn’t confirm the purchase with the store. You haven’t been charged twice — try Restore purchases.",
+  "errWrongAccountType": "This feature isn’t available for your account type.",
+  "respond": "Respond",
+  "remove": "Remove",
+  "currency": "Currency",
+  "reference": "Reference",
+  "max": "Max",
+  "purchasePending": "Payment pending — your plan starts as soon as the store approves it.",
+  "downgradeScheduled": "{plan} starts at your next renewal. You keep your current plan until then.",
+  "@downgradeScheduled": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "downgradeTo": "Switch to {plan} at renewal",
+  "@downgradeTo": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "changeScheduled": "Change scheduled",
+  "cancelInStore": "Cancel in the store",
+  "storeUnavailable": "The store isn’t available right now. Check that you’re signed in to the App Store / Google Play.",
+  "productUnavailable": "This plan isn’t available in your store region yet.",
+  "purchaseFailed": "The payment didn’t go through. You haven’t been charged.",
+  "nothingToRestore": "No previous subscriptions found for this store account.",
+  "restoring": "Restoring…",
+  "billingIssueBody": "We couldn’t renew your subscription. Update your payment method in the store to keep your plan.",
+  "billingIssueGrace": "Your payment didn’t go through. Your plan stays active until {date} — update your payment method in the store.",
+  "@billingIssueGrace": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "updatePayment": "Update",
+  "planChangesOn": "Your plan changes to {plan} on {date}.",
+  "@planChangesOn": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planEndsOn": "Auto-renew is off. Your plan ends on {date}.",
+  "@planEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "resubscribe": "Turn on",
+  "planChangeRules": "Upgrading starts the new plan now and the store credits unused time. Downgrading takes effect at your next renewal. Cancel any time in the store; you keep your plan until the end of the paid period.",
+  "closedPermanentTitle": "Account closed permanently",
+  "closedPermanentBody": "This account was closed for breaking the community policy. It cannot be reopened, and a new account cannot be created with the same details.",
+  "closedTemporaryTitle": "Account temporarily closed",
+  "closedTemporaryBody": "Your account is closed until {date}. It reopens by itself then — sign in again after that date.",
+  "@closedTemporaryBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "closedOpenEndedBody": "Your account is closed while our team reviews it. You can write to support below.",
+  "closedReason": "Reason",
+  "communityPolicy": "Community guidelines",
+  "appealTitle": "Write to support",
+  "appealHint": "Explain your situation. Our team reads every message and reviews your account.",
+  "appealSent": "Message sent to support",
+  "slotTaken": "This time was just booked. Please choose another one.",
+  "captureBlockedTitle": "Screen recording is on",
+  "captureBlockedBody": "To protect members' photos, OLFA is hidden while the screen is recorded or shared. Stop the recording to continue.",
+  "photosProtectedNote": "Photos are protected: screenshots and screen recordings are blocked.",
+  "selfieCriteriaTitle": "Verification criteria",
+  "critLive": "Taken now with the front camera in the app",
+  "critOneFace": "Only your face in the picture",
+  "critVisible": "Whole face visible and close, eyes open, nothing covering it",
+  "critStraight": "Looking straight at the camera",
+  "critQuality": "Sharp and well lit, no filters or edits",
+  "critGesture": "Showing the requested gesture",
+  "critSamePerson": "The same person as in your profile photos",
+  "critReal": "A real person — not a photo of a screen or a print",
+  "critCheckedAuto": "Checked automatically on your phone",
+  "critCheckedApp": "Ensured by the app (camera only, one-time gesture)",
+  "critCheckedTeam": "Checked by the verification team",
+  "critNotMet": "Not met",
+  "fixLive": "Take a new selfie in the app now — photos from the gallery cannot be used.",
+  "fixOneFace": "Make sure no one else is in the picture, including in the background.",
+  "fixVisible": "Hold the phone at arm's length with your whole face in the frame, eyes open; remove sunglasses, masks or anything covering your face.",
+  "fixStraight": "Hold the phone at eye level and look straight into the camera, head not tilted.",
+  "fixQuality": "Face a window or a light, keep still, and don't use filters or beauty mode.",
+  "fixGesture": "Show the gesture on the screen clearly, next to your face.",
+  "fixSamePerson": "Your profile photos must show you. Replace any photo that is not of you, then take the selfie again.",
+  "fixReal": "Take the selfie of yourself, live — not a photo of a picture or a screen.",
+  "selfiePrivacy": "Your selfie is private: only the verification team sees it, it is never shown on your profile, and it is deleted after the decision.",
+  "selfieFemaleReviewer": "A woman from the team reviews my selfie",
+  "selfieFemaleReviewerHint": "Optional — we honour this request.",
+  "selfieStart": "Start",
+  "selfieGestureTitle": "Show this gesture",
+  "selfieGestureBody": "Hold your hand next to your face and look at the camera.",
+  "selfieGestureHint": "Chosen at random for this selfie only",
+  "gestureThumbUp": "Thumb up",
+  "gestureVictory": "Two fingers (V sign)",
+  "gestureOpenPalm": "Open palm",
+  "gesturePointUp": "Index finger pointing up",
+  "gestureHandOnChin": "Hand under your chin",
+  "selfieExpiresIn": "This gesture is valid for {minutes} min",
+  "@selfieExpiresIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "selfieExpired": "Time is up — you'll get a new gesture.",
+  "selfieTipLight": "Face a window or a light",
+  "selfieTipFace": "Whole face in the frame, no sunglasses or mask",
+  "selfieTipAlone": "Only you in the picture",
+  "selfieOpenCamera": "Open the front camera",
+  "selfieChecking": "Checking your selfie…",
+  "selfieSending": "Sending securely…",
+  "selfieAnalyzeError": "We couldn't read this picture. Please take it again.",
+  "selfiePassedTitle": "Looks good",
+  "selfiePassedBody": "The automatic checks passed. Send it to the verification team — they confirm the gesture and that it's you.",
+  "selfieFailedTitle": "Let's take it again",
+  "selfieFailedBody": "Some criteria were not met:",
+  "selfieSend": "Send for verification",
+  "selfieRetake": "Retake the selfie",
+  "selfieRetakeCta": "Take a new selfie",
+  "selfieDemoNote": "Preview: nothing is uploaded.",
+  "selfieStatusPending": "Selfie received — the team is comparing it with your photos.",
+  "selfieStatusApproved": "Selfie verified — real person.",
+  "selfieStatusRejected": "The team asked for a new selfie.",
+  "selfieStatusMissing": "A verification selfie is needed.",
+  "selfieNextNote": "Next: a quick verification selfie. It stays private and is only used to confirm the photos are you.",
+  "catOther": "Other",
+  "ticketOpen": "Open",
+  "ticketAwaitingYou": "Replied — awaiting you",
+  "ticketResolved": "Resolved",
+  "ticketClosed": "Closed",
+  "newRequest": "New request",
+  "myRequests": "My requests",
+  "faqTitle": "Frequently asked questions",
+  "askSupport": "Ask support",
+  "subject": "Subject",
+  "errorSubjectShort": "Please add a short subject.",
+  "attachFile": "Attach",
+  "attachHint": "Images or PDF · up to 3 · 10 MB each",
+  "attachPhoto": "Photo from gallery",
+  "attachCamera": "Take a photo",
+  "attachPdf": "PDF file",
+  "supportMaxFiles": "Up to {count} files per message",
+  "@supportMaxFiles": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "supportFileTooLarge": "This file is larger than 10 MB.",
+  "supportPrivacy": "Only the OLFA support team can see your request and files. Never send passwords or card numbers.",
+  "supportThreadNote": "Replies from the support team appear on this page and as a notification.",
+  "supportTeam": "OLFA support",
+  "sending": "Sending…",
+  "closeRequest": "Mark as solved",
+  "closeRequestTitle": "Close this request?",
+  "closeRequestBody": "You can open a new request at any time.",
+  "requestClosedNote": "This request is closed.",
+  "escrowReviewNote": "Your payment is held safely. It reaches the counselor only after you confirm the consultation took place and rate it.",
+  "qSessionHappened": "Did the consultation take place?",
+  "sessionHappenedYes": "Yes, it took place",
+  "sessionHappenedNo": "No, it didn't happen",
+  "notHappenedReason": "What happened?",
+  "notHappenedHint": "e.g. the counselor did not join, the call kept failing…",
+  "notHappenedNote": "The fee stays held. Our support team reviews what happened and refunds you if the consultation did not take place.",
+  "reportNotHappened": "Report to support",
+  "notHappenedSent": "Thanks — support will review it. Your payment stays held meanwhile.",
+  "walletHeld": "Held",
+  "walletUnderReview": "Under review",
+  "walletSoon": "Available soon",
+  "walletSoonDays": "within {days} days",
+  "@walletSoonDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "walletSessionsCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@walletSessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletBreakdownA11y": "Available {available}, held until clients confirm {held}, under review {review}",
+  "@walletBreakdownA11y": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "held": {
+        "type": "String"
+      },
+      "review": {
+        "type": "String"
+      }
+    }
+  },
+  "escrowHowTitle": "How fees reach your wallet",
+  "escrowStep1Title": "The client pays — the fee is held",
+  "escrowStep1Body": "OLFA keeps the payment safe; neither side can lose it.",
+  "escrowStep2Title": "The consultation takes place",
+  "escrowStep2Body": "At the confirmed time, in OLFA.",
+  "escrowStep3Title": "The client confirms and rates",
+  "escrowStep3Body": "If the client reports it did not happen, support reviews it before any decision.",
+  "escrowStep4Title": "Your share is released",
+  "escrowStep4Body": "Your share after OLFA's commission becomes withdrawable.",
+  "escrowNoAutoRelease": "Fees are released only by the client's confirmation and rating, or by a support decision.",
+  "escrowAutoRelease": "If a client does not respond, the fee is released automatically {days} days after the session.",
+  "@escrowAutoRelease": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseTime": "Choose a time",
+  "noSlots": "No free times in the coming days. Please check again later.",
+  "slotsTimezoneNote": "Times are shown in your phone's time zone.",
+  "confirmPickedTime": "The client chose this time",
+  "proposeOtherTime": "Propose another time",
+  "clientPicked": "Client's choice",
+  "bookingsPaused": "Paused",
+  "myHours": "My hours",
+  "ratingsAndReviews": "Ratings & reviews",
+  "noRatingsYet": "No ratings yet",
+  "noRatingsBody": "Clients rate you after each completed consultation.",
+  "hoursNotSet": "Not set — add your hours",
+  "hoursDaysCount": "{count, plural, =1{1 day a week} other{{count} days a week}}",
+  "@hoursDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptingBookings": "Accepting bookings",
+  "acceptingBookingsOn": "Clients can book your free times.",
+  "acceptingBookingsOff": "Paused — no new bookings. Existing ones stay.",
+  "bookingsOpened": "Bookings are open",
+  "bookingsPausedToast": "Bookings paused",
+  "weeklyHours": "Weekly hours",
+  "timezoneLabel": "Time zone: {tz}",
+  "@timezoneLabel": {
+    "placeholders": {
+      "tz": {
+        "type": "String"
+      }
+    }
+  },
+  "unavailable": "Unavailable",
+  "more": "More",
+  "addPeriod": "Add a period",
+  "copyToAllDays": "Copy to every day",
+  "periodStart": "Starts at",
+  "periodEnd": "Ends at",
+  "periodEndAfterStart": "The end must be after the start.",
+  "hoursOverlap": "This period overlaps another one on the same day.",
+  "saveHours": "Save hours",
+  "bookingRules": "Booking rules",
+  "ruleBuffer": "Break between sessions",
+  "ruleNotice": "Minimum notice",
+  "ruleHorizon": "Book up to",
+  "hoursShort": "{h} h",
+  "@hoursShort": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "daysShort": "{d} days",
+  "@daysShort": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "saveRules": "Save rules",
+  "timeOff": "Time off",
+  "timeOffPick": "Choose the days you're away",
+  "noTimeOff": "No time off planned.",
+  "scheduleNote": "Clients only see times inside your hours that are free, after the break and the minimum notice. Two clients can never book the same time.",
+  "replyToReview": "Reply publicly",
+  "replyToReviewHint": "Shown under the review on your profile. Contact details are not allowed.",
+  "yourReply": "Your reply",
+  "publishReply": "Publish reply",
+  "reply": "Reply",
+  "editReply": "Edit reply",
+  "latestReviews": "Latest reviews",
+  "escrowHeldTag": "Fee held — waiting for the client's rating",
+  "escrowReleasedTag": "Released to your wallet",
+  "escrowDisputedTag": "Under review by support",
+  "escrowRefundedTag": "Refunded to the client",
+  "recordVoiceHint": "Hold to record, release to send — or tap to record hands-free",
+  "slideToCancel": "Slide to cancel",
+  "voiceTooShort": "Hold a little longer to record a voice message.",
+  "deleteRecording": "Delete recording",
+  "listenBeforeSending": "Listen before sending",
+  "stopAndListen": "Stop and listen",
+  "msgQueued": "Waiting for network",
+  "msgQueuedNote": "Saved on your phone — it sends by itself when you're back online",
+  "msgSent": "Sent",
+  "msgDelivered": "Delivered",
+  "msgRead": "Read",
+  "deleteUnsent": "Delete (not sent)",
+  "adSponsored": "Sponsored",
+  "adRemove": "Remove ads",
+  "adContinue": "Continue",
+  "filters": "Filters",
+  "counselorsFound": "{count, plural, =0{No counselors} =1{1 counselor} other{{count} counselors}}",
+  "@counselorsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearFilters": "Clear filters",
+  "startingFrom": "Starting from",
+  "services": "Services",
+  "noOfferingsYet": "No prices set yet.",
+  "navBadgeCount": "{count, plural, =1{1 new} other{{count} new}}",
+  "@navBadgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discardChangesTitle": "Discard your changes?",
+  "discardChangesBody": "Your changes haven’t been saved.",
+  "discard": "Discard",
+  "viewAsOthers": "See your profile as others do",
+  "sectionAboutMe": "My profile",
+  "sectionSubscription": "Subscription",
+  "sectionAccount": "Account",
+  "draftRestored": "We kept your answers — continue where you left off.",
+  "filtersCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@filtersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "infoSectionBasics": "The basics",
+  "infoSectionBackground": "Background",
+  "infoSectionIntentions": "About you and marriage",
+  "completeHighlighted": "Please complete the highlighted fields.",
+  "verifiedFull": "Selfie and ID verified",
+  "verifiedSelfieOnly": "Selfie verified · ID not yet verified",
+  "verifiedIdOnly": "ID verified · selfie not yet verified",
+  "compatTitle": "Compatibility questions",
+  "compatShort": "Compatibility",
+  "compatIntro": "A few questions about money, the future, family roles, lifestyle and marriage. You each answer on your own; the result appears in this chat only when you both finish.",
+  "compatStart": "Start",
+  "compatContinue": "Continue",
+  "compatView": "View",
+  "compatMyProgress": "You: {answered}/{total}",
+  "@compatMyProgress": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compatPeerNotStarted": "{name} hasn't started",
+  "@compatPeerNotStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPeerAnswering": "{name} is answering",
+  "@compatPeerAnswering": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPeerDone": "{name} finished",
+  "@compatPeerDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatWaiting": "Done. The result appears in the chat when {name} finishes.",
+  "@compatWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPrivate": "Your answers are never shown to the other person, only the shared result.",
+  "compatResultTitle": "Your compatibility",
+  "compatAgreed": "{count, plural, =0{No identical answers} =1{Same answer on 1 question} other{Same answer on {count} questions}}",
+  "@compatAgreed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTalkAbout": "{count, plural, =1{1 topic worth talking about} other{{count} topics worth talking about}}",
+  "@compatTalkAbout": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatDomainFinance": "Money",
+  "compatDomainFuture": "Future plans",
+  "compatDomainFamily": "Family roles",
+  "compatDomainLifestyle": "Lifestyle",
+  "compatDomainMarriage": "Marriage expectations",
+  "compatResultPreview": "Compatibility result",
+  "compatOff": "Compatibility questions are not available right now.",
+  "compatQuestionOf": "Question {index} of {total}",
+  "@compatQuestionOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "consultDeletesBanner": "{days, plural, =0{This chat is deleted for both of you today.} =1{This chat is deleted for both of you tomorrow ({date}).} other{This chat is deleted for both of you on {date}, in {days} days.}} A new message restarts the {retention} days.",
+  "@consultDeletesBanner": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      },
+      "retention": {
+        "type": "int"
+      }
+    }
+  },
+  "consultDaysLeft": "{days, plural, =0{Deleted today} =1{Deleted tomorrow} other{Deleted in {days} days}}",
+  "@consultDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "consultActive": "Active",
+  "consultEnded": "Ended",
+  "consultArchived": "Archive",
+  "consultSearchHint": "Search by name or message",
+  "consultFilterStatus": "Session status",
+  "consultEmptyActive": "No active consultations",
+  "consultEmptyActiveBody": "Confirmed sessions appear here with their chat.",
+  "consultEmptyEnded": "No ended consultations",
+  "consultEmptyEndedBody": "After a session ends, its chat stays here for 30 days, then it is deleted for both sides.",
+  "consultEmptyArchive": "Nothing archived",
+  "consultEmptyArchiveBody": "Archive a consultation chat to keep your list tidy. Archived chats follow the same 30-day rule.",
+  "consultRetentionNote": "Consultation chats are deleted for both sides 30 days after the session ends or after the last message.",
+  "consultArchiveAction": "Archive",
+  "consultRestoreAction": "Move back",
+  "consultSessionOn": "Session {date}",
+  "@consultSessionOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paySheetTitle": "Complete payment",
+  "payMethodTitle": "Payment method",
+  "payMethodCard": "Card, Apple Pay or Google Pay",
+  "payMethodCardSub": "Secure checkout. OLFA never sees your card number.",
+  "payNowAmount": "Pay {amount}",
+  "@payNowAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payProcessing": "Processing your payment…",
+  "paySuccessTitle": "Payment received",
+  "paySuccessBody": "Your request has been sent. The counselor will confirm the time, and the chat will appear in Messages.",
+  "payFailedTitle": "Payment didn't go through",
+  "payCancelledTitle": "Payment cancelled",
+  "payKeptUntil": "Your booking and its time are kept until {time}. You can try again.",
+  "@payKeptUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payViewConsultations": "My consultations",
+  "payCompleteAction": "Complete payment",
+  "payWindowClosed": "The payment window has closed. Please book again.",
+  "continueToPayment": "Continue to payment",
+  "accountForTitle": "Who is this account for?",
+  "accountForMe": "For me",
+  "accountForMeSub": "I'll run my own profile.",
+  "accountForSomeone": "For a family member",
+  "accountForSomeoneSub": "A parent, sibling or trusted person creates and runs the account for its owner, with the owner's agreement.",
+  "managerSectionTitle": "About you, the manager",
+  "managerNameLabel": "Your name",
+  "managerRelationLabel": "Your relation to the account owner",
+  "managerPhoneQ": "Whose phone number signs in to this account?",
+  "managerPhoneOwner": "The owner's number",
+  "managerPhoneManager": "My number",
+  "managerConsent": "The account owner knows about this account and agrees that I manage it.",
+  "managerOwnerNote": "The profile, photos and details you add describe the owner, not you.",
+  "managerPublicNote": "Others only see your relation (for example \"Managed by: Father\"). Your name stays private.",
+  "managedBy": "Managed by: {relation}",
+  "@managedBy": {
+    "placeholders": {
+      "relation": {
+        "type": "String"
+      }
+    }
+  },
+  "managedByBody": "A family member runs this account on the owner's behalf. The profile describes the owner.",
+  "accountManagement": "Account management",
+  "accountManagementSelf": "You run this account yourself.",
+  "accountManagementAdd": "A family member manages it",
+  "managerRevoke": "Stop the management arrangement",
+  "managerRevokeBody": "The \"Managed by\" notice disappears from the profile at once. The account and its data stay as they are.",
+  "managerConsentRequired": "The owner's agreement is required.",
+  "relFather": "Father",
+  "relMother": "Mother",
+  "relBrother": "Brother",
+  "relSister": "Sister",
+  "relGrandparent": "Grandparent",
+  "relUncle": "Uncle",
+  "relAunt": "Aunt",
+  "relLegalGuardian": "Legal guardian",
+  "relRelative": "Another relative",
+  "relFriend": "Trusted friend",
+  "profileSectionBasics": "The basics",
+  "profileSectionAbout": "About",
+  "profileSectionBackground": "Background",
+  "profileSectionMarriage": "Marriage & family",
+  "profileSectionInterests": "Interests",
+  "profileSectionTrust": "Trust & verification",
+  "photoOf": "Photo {index} of {total}",
+  "@photoOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSectionPhotos": "Photos",
+  "navRequests": "Requests",
+  "@navRequests": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "navChats": "Chats",
+  "@navChats": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "navPerformance": "Performance",
+  "@navPerformance": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "screenProPerformance": "Performance & visibility",
+  "@screenProPerformance": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "screenProPlans": "Counselor plans",
+  "@screenProPlans": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlansBody": "Counselor accounts never show ads. Pick a plan to raise your profile in the counselor directory and see how it is doing.",
+  "@proPlansBody": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlansTileSub": "Higher in the directory, a Featured badge and profile insights",
+  "@proPlansTileSub": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanTopPriority": "Top placement in the counselor directory",
+  "@proPlanTopPriority": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanPriority": "Priority placement in the counselor directory",
+  "@proPlanPriority": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanStandardListing": "Standard placement in the directory, by rating",
+  "@proPlanStandardListing": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanFeatured": "A “Featured counselor” badge on your card and profile",
+  "@proPlanFeatured": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanInsights": "Profile insights: views, visitors and requests over 30 days",
+  "@proPlanInsights": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "proPlanCore": "Requests, sessions, chats and wallet in full",
+  "@proPlanCore": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "last30Days": "Last 30 days",
+  "@last30Days": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growTitle": "What helps clients choose you",
+  "@growTitle": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growProfile": "Complete your profile, services and prices",
+  "@growProfile": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growProfileSub": "A clear bio and services in your languages",
+  "@growProfileSub": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growHours": "Publish your hours",
+  "@growHours": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growHoursSub": "Clients book open times directly",
+  "@growHoursSub": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growReply": "Confirm requests quickly",
+  "@growReply": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "growReplySub": "Quick replies build trust",
+  "@growReplySub": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "insightsPrivacyNote": "We never show who visited your profile; each member counts once a day.",
+  "@insightsPrivacyNote": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "visibilityTop": "Your profile appears at the top of the counselor directory.",
+  "@visibilityTop": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "visibilityPriority": "Your profile appears ahead of standard profiles.",
+  "@visibilityPriority": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "visibilityStandard": "Your profile appears in the directory by rating.",
+  "@visibilityStandard": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "featuredCounselor": "Featured counselor",
+  "@featuredCounselor": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "seeProPlans": "See counselor plans",
+  "@seeProPlans": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "manageProPlan": "Manage plan",
+  "@manageProPlan": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "statViews": "Profile views",
+  "@statViews": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "statVisitors": "Unique visitors",
+  "@statVisitors": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "statRequests": "Paid requests",
+  "@statRequests": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "statConversion": "Visitors who requested",
+  "@statConversion": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "insightsLockedTitle": "See how your profile is doing",
+  "@insightsLockedTitle": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "insightsLockedBody": "With counselor Plus or Premium you see views, visitors and requests, and your profile is placed higher.",
+  "@insightsLockedBody": {
+    "description": "Counselor account: bottom bar, performance page or counselor plans"
+  },
+  "yourProPlan": "Your plan: {plan}",
+  "@yourProPlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "periodWeek": "week",
+  "@periodWeek": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodMonth": "month",
+  "@periodMonth": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodYear": "year",
+  "@periodYear": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallCancelled": "The purchase wasn’t completed and nothing was charged.",
+  "@paywallCancelled": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallSuccessBody": "Your new features are on now, on all your devices.",
+  "@paywallSuccessBody": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallContinue": "Continue",
+  "@paywallContinue": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallPendingTitle": "Waiting for the payment",
+  "@paywallPendingTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallProcessing": "Confirming payment…",
+  "@paywallProcessing": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLater": "Maybe later",
+  "@paywallLater": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLikesTitle": "You’re out of likes for today",
+  "@paywallLikesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallMessagesTitle": "You’re out of conversation starters today",
+  "@paywallMessagesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallUndosTitle": "No undo left",
+  "@paywallUndosTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallComplimentsTitle": "You’re out of compliments this month",
+  "@paywallComplimentsTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodDays": "{days} days",
+  "@periodDays": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallSuccessTitle": "{plan} is on",
+  "@paywallSuccessTitle": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallLikesBody": "You’ve used your {count} daily likes on {plan}. They renew at {time}, or get more now.",
+  "@paywallLikesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMessagesBody": "You’ve used your {count} daily conversation starters on {plan}. They renew at {time}; your draft is kept.",
+  "@paywallMessagesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosBody": "You’ve used your {count} daily undos on {plan}. They renew at {time}.",
+  "@paywallUndosBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosLocked": "Undoing your last swipe isn’t part of {plan}.",
+  "@paywallUndosLocked": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallComplimentsBody": "You’ve used this month’s {count} compliments on {plan}. They renew on {date}.",
+  "@paywallComplimentsBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallTopPlan": "You’re on the top plan; your limits renew at {time}.",
+  "@paywallTopPlan": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "navConsultations": "Advice",
+  "@navConsultations": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "myActivity": "My activity",
+  "@myActivity": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityNote": "The last 30 people you liked or passed. Only you see this.",
+  "@activityNote": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityLiked": "Liked",
+  "@activityLiked": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityPassed": "Passed",
+  "@activityPassed": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityMatched": "Match",
+  "@activityMatched": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityEmptyTitle": "Nothing here yet",
+  "@activityEmptyTitle": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "activityEmptyBody": "People you like or pass in Explore show up here.",
+  "@activityEmptyBody": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "searchCounselorHint": "Search by counselor name",
+  "@searchCounselorHint": {
+    "description": "Bottom bar / heart page / consultations search"
+  },
+  "whatHelp": "What do you need help with?",
+  "@whatHelp": {
+    "description": "Consultations page (members)"
+  },
+  "nextSession": "Your next session",
+  "@nextSession": {
+    "description": "Consultations page (members)"
+  },
+  "sortBy": "Sort",
+  "@sortBy": {
+    "description": "Consultations page (members)"
+  },
+  "sortRecommended": "Best match",
+  "@sortRecommended": {
+    "description": "Consultations page (members)"
+  },
+  "sortRating": "Highest rated",
+  "@sortRating": {
+    "description": "Consultations page (members)"
+  },
+  "sortExperience": "Most experienced",
+  "@sortExperience": {
+    "description": "Consultations page (members)"
+  },
+  "noCounselorsFiltered": "Try another name or fewer filters.",
+  "@noCounselorsFiltered": {
+    "description": "Consultations page (members)"
+  },
+  "consultNotEmergency": "Consultations aren’t emergency care; in an emergency, contact local emergency services.",
+  "@consultNotEmergency": {
+    "description": "Consultations page (members)"
+  },
+  "ethnicity": "Ethnicity",
+  "@ethnicity": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityOptional": "Ethnicity (optional)",
+  "@ethnicityOptional": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsent": "I agree that OLFA keeps my ethnicity on my profile, shown there and used only as a filter others choose — never in compatibility. I can remove it at any time.",
+  "@ethnicityConsent": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsentRequired": "Please confirm your consent to save your ethnicity, or choose “Prefer not to say”.",
+  "@ethnicityConsentRequired": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityAny": "Any ethnicity",
+  "@ethnicityAny": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityFilterNote": "Members who didn’t share theirs are left out while an ethnicity is chosen.",
+  "@ethnicityFilterNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "notSpecified": "Not specified",
+  "@notSpecified": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "nSelected": "{count} selected",
+  "@nSelected": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyN": "Apply ({count})",
+  "@applyN": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewedYou": "Viewed you",
+  "@viewedYou": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyTitle": "No visitors yet",
+  "@viewersEmptyTitle": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyBody": "When someone opens your profile they appear here. Only the last 30 visitors are kept.",
+  "@viewersEmptyBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersNote": "The last 30 people who opened your profile, newest first. People browsing in incognito don’t appear here.",
+  "@viewersNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersCount": "{count, plural, =1{1 person viewed your profile} other{{count} people viewed your profile}}",
+  "@viewersCount": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewersPremiumBody": "See who viewed your profile (the last 30) with Premium.",
+  "@viewersPremiumBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersUpgrade": "Upgrade to Premium",
+  "@viewersUpgrade": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "planSeeViewers": "See who viewed your profile (last 30)",
+  "@planSeeViewers": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "boost": "Boost",
+  "@boost": {
+    "description": "Boosts & exposure"
+  },
+  "boostActiveShort": "Boost running",
+  "@boostActiveShort": {
+    "description": "Boosts & exposure"
+  },
+  "boostAvailableN": "{count, plural, =1{1 boost available} other{{count} boosts available}}",
+  "@boostAvailableN": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostNoneLeft": "No boost available right now",
+  "@boostNoneLeft": {
+    "description": "Boosts & exposure"
+  },
+  "boostNextIn": "Next boost in {time}",
+  "@boostNextIn": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostHeld": "{count, plural, =0{No boosts held} =1{1 boost held} other{{count} boosts held}}",
+  "@boostHeld": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostAlreadyActive": "A boost is already running",
+  "@boostAlreadyActive": {
+    "description": "Boosts & exposure"
+  },
+  "boostIncognito": "Turn incognito off to boost your profile",
+  "@boostIncognito": {
+    "description": "Boosts & exposure"
+  },
+  "boostNeedsApproval": "You can boost once your profile is approved",
+  "@boostNeedsApproval": {
+    "description": "Boosts & exposure"
+  },
+  "planBoostEvery": "A profile boost every {hours} h",
+  "@planBoostEvery": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durDaysHours": "{days}d {hours}h",
+  "@durDaysHours": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durHoursMinutes": "{hours}h {minutes}m",
+  "@durHoursMinutes": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "activeToday": "Active today",
+  "@activeToday": {
+    "description": "v0.26 screens"
+  },
+  "activeYesterday": "Active a day ago",
+  "@activeYesterday": {
+    "description": "v0.26 screens"
+  },
+  "activeThisWeek": "Active this week",
+  "@activeThisWeek": {
+    "description": "v0.26 screens"
+  },
+  "activeThisMonth": "Active this month",
+  "@activeThisMonth": {
+    "description": "v0.26 screens"
+  },
+  "activeThisYear": "Active this year",
+  "@activeThisYear": {
+    "description": "v0.26 screens"
+  },
+  "infoBody": "What you share here appears on your profile and helps us suggest the right people. Your phone number is never shown.",
+  "@infoBody": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBasicsSub": "Your name as shown, where you live and your nationality",
+  "@infoSectionBasicsSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBackgroundSub": "Marital status, education and work",
+  "@infoSectionBackgroundSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaith": "Faith & origin",
+  "@infoSectionFaith": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaithSub": "Saved only with your consent; you can choose “Prefer not to say”",
+  "@infoSectionFaithSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionIntentionsSub": "When you plan to marry, a few words about you and your interests",
+  "@infoSectionIntentionsSub": {
+    "description": "v0.26 screens"
+  },
+  "unreadFilter": "Unread",
+  "@unreadFilter": {
+    "description": "v0.26 screens"
+  },
+  "expiringFilter": "Deleting soon",
+  "@expiringFilter": {
+    "description": "v0.26 screens"
+  },
+  "noConversationsFiltered": "No conversations with this filter",
+  "@noConversationsFiltered": {
+    "description": "v0.26 screens"
+  },
+  "showAll": "Show all",
+  "@showAll": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearTitle": "The nearest first",
+  "@locPromiseNearTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearBody": "You see people near you first, then the rest of your country.",
+  "@locPromiseNearBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxTitle": "Approximate only",
+  "@locPromiseApproxTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxBody": "We round to about 1 km; others only ever see an approximate distance.",
+  "@locPromiseApproxBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlTitle": "You’re in control",
+  "@locPromiseControlTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlBody": "You confirm the place on a map before it’s saved, and can hide the distance or change it later.",
+  "@locPromiseControlBody": {
+    "description": "v0.26 screens"
+  },
+  "locConfirmTitle": "Confirm your location",
+  "@locConfirmTitle": {
+    "description": "v0.26 screens"
+  },
+  "locMapLabel": "Map: move it to correct your place",
+  "@locMapLabel": {
+    "description": "v0.26 screens"
+  },
+  "locDragHint": "Move the map to put the pin in your area; the circle is the precision we keep (~1 km).",
+  "@locDragHint": {
+    "description": "v0.26 screens"
+  },
+  "locRecenter": "My current location",
+  "@locRecenter": {
+    "description": "v0.26 screens"
+  },
+  "zoomIn": "Zoom in",
+  "@zoomIn": {
+    "description": "v0.26 screens"
+  },
+  "zoomOut": "Zoom out",
+  "@zoomOut": {
+    "description": "v0.26 screens"
+  },
+  "locChosenPlace": "Chosen place",
+  "@locChosenPlace": {
+    "description": "v0.26 screens"
+  },
+  "locLooking": "Finding the place…",
+  "@locLooking": {
+    "description": "v0.26 screens"
+  },
+  "locConfirm": "Confirm this location",
+  "@locConfirm": {
+    "description": "v0.26 screens"
+  },
+  "childSafetyStandards": "Child safety standards",
+  "signUpTitle": "Create your OLFA account",
+  "signUpBody": "Sign up with your mobile number. We'll text you a 6-digit code to confirm it's yours, then set up your profile step by step.",
+  "signInTitle": "Sign in",
+  "signInBody": "Enter the mobile number on your account and we'll text you a one-time sign-in code.",
+  "mobileNumberLabel": "Mobile number",
+  "signInSendCode": "Send sign-in code",
+  "haveAccountSignIn": "Already have an account? Sign in",
+  "noAccountCreate": "New to OLFA? Create an account",
+  "signUpPointCode": "A code by text message — no password to remember.",
+  "signUpPointOneAccount": "One account per number, for a real and safe community.",
+  "signInPointCode": "The code arrives in seconds and is valid for a few minutes.",
+  "signInPointNoPassword": "No password — your number is the key to your account.",
+  "signInAgree": "By continuing you confirm you agree to the Terms of Use and Privacy Policy.",
+  "otpSignInTitle": "Enter your sign-in code",
+  "signInNewNumber": "There's no account on this number yet — let's create yours.",
+  "welcomeBackExisting": "You already have an account on this number — welcome back.",
+  "sortExplore": "Explore order",
+  "sortNearest": "Nearest first",
+  "sortBestMatch": "Best match first",
+  "yes": "Yes",
+  "no": "No",
+  "photos": "Photos",
+  "region": "Region / emirate / state",
+  "anyRegion": "All regions",
+  "languagesSpoken": "Languages spoken",
+  "anyLanguage": "Any language",
+  "fieldOfWork": "Field of work",
+  "anyField": "All fields",
+  "religiosity": "Religious practice",
+  "relVeryPracticing": "Very practicing",
+  "relPracticing": "Practicing",
+  "relModerate": "Moderate",
+  "relNotPracticing": "Not practicing",
+  "relPreferNot": "Prefer not to say",
+  "religiosityFilterNote": "Only members who shared their practice are shown.",
+  "secBasics": "Basics & location",
+  "secBasicsSub": "Name, where you live and nationality.",
+  "secFamily": "Marital status & family",
+  "secFamilySub": "Your status, and children now and in future.",
+  "secWork": "Education & work",
+  "secWorkSub": "Qualification, occupation and languages.",
+  "secFaith": "Faith & origin",
+  "secFaithSub": "Optional, with your consent; never part of the score.",
+  "secLifestyle": "Appearance & lifestyle",
+  "secLifestyleSub": "Height and weight, smoking and moving.",
+  "secAbout": "About you & intentions",
+  "secAboutSub": "Marriage timeline, your bio and interests.",
+  "hasChildrenQ": "Have children?",
+  "wantsChildrenQ": "Want children?",
+  "smokingQ": "Smoking",
+  "smoker": "Smoker",
+  "nonSmoker": "Non-smoker",
+  "relocateQ": "Open to moving after marriage?",
+  "cityOrArea": "City or area",
+  "savePhotos": "Save photos",
+  "profileCompleteTitle": "Your profile is complete",
+  "profileCompleteBody": "Complete profiles are trusted more and get more accurate matches.",
+  "profileStrengthTitle": "Profile strength",
+  "profileStrengthBody": "Complete “{section}” to make your profile clearer.",
+  "profileSections": "Profile sections",
+  "fsPlace": "Place",
+  "fsPlaceSub": "Range, country, region and city",
+  "fsBasics": "Age & appearance",
+  "fsBasicsSub": "Age range, height and weight",
+  "fsFaithSub": "Religion and sect, practice, origin, nationality",
+  "fsWorkSub": "Education, field, occupation and languages",
+  "fsFamily": "Status & interests",
+  "fsFamilySub": "Marital status and shared interests",
+  "fsMatch": "Compatibility",
+  "fsMatchSub": "Minimum compatibility",
+  "clearSection": "Clear this section",
+  "@profileStrengthBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "createAccount": "Create a new account",
+  "faceId": "Face ID",
+  "fingerprint": "fingerprint",
+  "biometrics": "biometrics",
+  "signInWith": "Sign in with {method}",
+  "bioOfferTitle": "Use {method} next time?",
+  "bioOfferBody": "Sign in with a glance, without waiting for a text code. The check happens only on your device — your face or fingerprint is never sent to us. Turn it off any time in Settings.",
+  "bioTurnOn": "Turn on {method}",
+  "bioOn": "{method} sign-in is on for this device.",
+  "bioOff": "{method} sign-in is off.",
+  "bioReason": "Confirm it's you to sign in to OLFA",
+  "bioExpired": "Biometric sign-in has lapsed on this device. Sign in with the text code, then turn it on again.",
+  "bioSettingSub": "On this device only. The first sign-in on a new device always uses the text code.",
+  "orUseCode": "or with a text code",
+  "@signInWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOfferTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioTurnOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOff": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "accountForBody": "Choose who will use the account. If a family member runs it for its owner, we ask for their details right here.",
+  "compliment": "Compliment",
+  "otpAutoFilled": "Code filled in automatically",
+  "otpWaiting": "Waiting for the text… the code will fill in by itself",
+  "boostReadyTitle": "Boost your profile",
+  "boostEmptyTitle": "No boosts right now",
+  "boostLiveTitle": "You're at the front",
+  "boostReadyLine": "First in Explore for {minutes} minutes.",
+  "boostLiveLine": "{time} left · shown {shown} times",
+  "boostNowShort": "Boost now",
+  "boostRunningShort": "Boost running",
+  "boostMoreShort": "More boosts with {plan}",
+  "@boostReadyLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@boostLiveLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "@boostMoreShort": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeChosenCountries": "Countries I choose",
+  "chooseCountries": "Choose one or more countries",
+  "nCountries": "{n, plural, =1{1 country} other{{n} countries}}",
+  "countriesToSearch": "Countries",
+  "countryGroupsHint": "Pick a whole language group, or individual countries.",
+  "searchCountry": "Search for a country",
+  "inChosenGroup": "In the chosen group",
+  "searchInNCountries": "Search in {n, plural, =1{1 country} other{{n} countries}}",
+  "@nCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@searchInNCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneLanguage": "Phone language",
+  "setAccount": "Account",
+  "setAccountSub": "Profile, partner preferences, sign-in",
+  "setSubscriptionSub": "Plan and payments",
+  "setPrivacySafety": "Privacy & safety",
+  "setPrivacySafetySub": "Visibility, blocked people, devices",
+  "setPrivacySub": "Who sees your profile and photos",
+  "setPrivacyNote": "Your phone number is never shown to members, and your exact location is never shared.",
+  "setNotifSounds": "Notifications & sounds",
+  "setNotifOn": "{n} of {total} on",
+  "setNotifNote": "Important safety and account messages always reach you, even with these off.",
+  "setHelpSupport": "Help & support",
+  "setHelpSub": "FAQ and contact us",
+  "setLegal": "Policies & terms",
+  "setLegalSub": "Terms, privacy, community, child safety",
+  "setSignIn": "Biometric sign-in",
+  "setSearch": "Search settings",
+  "setNoMatch": "No setting by that name",
+  "setAccountActions": "Account actions",
+  "setViewProfile": "View my profile",
+  "deleteHowTitle": "How account deletion works",
+  "@setNotifOn": {
+    "description": "Settings: notification switches on",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelReply": "Cancel reply",
+  "quoteDeleted": "Deleted message",
+  "photo": "Photo",
+  "messageInfo": "Message info",
+  "msgSentAt": "Sent",
+  "msgDeliveredAt": "Delivered",
+  "msgReadAt": "Read",
+  "seen": "Seen",
+  "seenAt": "Seen {time}",
+  "notYet": "Not yet",
+  "readReceiptsNote": "The read time shows only when you both keep read receipts on (Privacy).",
+  "secureChatTitle": "Your chat is safe",
+  "secureChatBody": "Talk with peace of mind: messages are sent encrypted, your phone number stays hidden, and you can report or block at any time.",
+  "secureEncrypted": "Sent encrypted",
+  "securePhoneHidden": "Number hidden",
+  "secureNoScreenshots": "No screenshots",
+  "recordingHidden": "The chat is hidden while the screen is recorded or mirrored",
+  "screenshotNote": "Chats are private — please don't share screenshots of them",
+  "@seenAt": {
+    "description": "Chat: under my newest read message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statTitle": "My activity",
+  "statResets": "Renews daily",
+  "statLikesLeft": "Likes today",
+  "statStartersLeft": "Chat starters",
+  "statComplimentsLeft": "Compliments this month",
+  "statBoosts": "Boosts",
+  "statBoostLive": "Live",
+  "statViews24h": "Views in 24 h",
+  "statLikesReceived": "Likes for me",
+  "statMatches": "Matches",
+  "statShown24h": "Shown in Explore",
+  "planComplimentsMonth": "{count} compliments a month",
+  "planOtherCountries": "Search other countries and language groups",
+  "planChatsKept": "{count} conversations kept",
+  "planUnlimitedChats": "Unlimited conversations",
+  "planUnlimitedVoice": "Unlimited voice notes",
+  "planIncognito": "Incognito browsing",
+  "planNoAds": "No ads",
+  "welcomeUntil": "Welcome perks until {date}",
+  "@planComplimentsMonth": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@planChatsKept": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@welcomeUntil": {
+    "description": "Free welcome period",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFaceTitle": "Your face, clearly",
+  "ruleFaceBody": "Good light, your whole face straight on — no sunglasses or mask.",
+  "ruleAloneTitle": "Only you",
+  "ruleAloneBody": "One person in the photo — the same as in your profile photos.",
+  "ruleGestureTitle": "The gesture, right now",
+  "ruleGestureBody": "Make the hand sign we ask for and take the photo live with the front camera.",
+  "selfieReviewedByTeam": "Our team reviews the photo by hand; your account is shown to members only once approved.",
+  "vsStepProfile": "Profile sent",
+  "vsStepSelfie": "Verification selfie sent",
+  "vsStepReview": "Reviewed by the OLFA team",
+  "vsStepVisible": "Your account is shown to members",
+  "vsNow": "Now",
+  "vsPendingTitle": "Your account is under review",
+  "vsPendingBody": "We’re checking your photo and details so every account is real. You’ll be notified once approved — then you can like and connect.",
+  "vsSelfieTitle": "One step left",
+  "vsSelfieBody": "Take your verification selfie so our team can review your account.",
+  "vsRejectedTitle": "We need a small fix",
+  "vsRejectedBody": "We couldn’t approve it yet. See why, fix it, and we’ll review again.",
+  "vsBrowseNote": "You can browse Explore now; filters, likes and messages unlock once verified.",
+  "vsTakeSelfie": "Take the selfie",
+  "vsFix": "See why and fix",
+  "vsGotIt": "Got it",
+  "vsDetails": "Verification details",
+  "apptUpcoming": "Upcoming",
+  "apptPast": "Past",
+  "apptLater": "Later",
+  "apptNext": "Your next session",
+  "apptNoneUpcoming": "No upcoming sessions. Book one with a counselor whenever you need.",
+  "apptStepBooked": "Booked",
+  "apptStepPaid": "Paid",
+  "apptStepConfirmed": "Confirmed",
+  "apptStepSession": "Session",
+  "apptTimeToBeSet": "Time to be set by the counselor",
+  "apptNow": "It’s time",
+  "apptInDays": "{n, plural, =1{in 1 day} other{in {n} days}}",
+  "apptInHours": "{n, plural, =1{in 1 hour} other{in {n} hours}}",
+  "apptInMinutes": "{n, plural, =1{in 1 minute} other{in {n} minutes}}",
+  "apptYourTimeZone": "Your local time ({tz})",
+  "@apptInDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptInHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@apptYourTimeZone": {
+    "placeholders": {
+      "tz": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPrevious": "Previous",
+  "reviewStepOf": "Step {n} of {total}",
+  "rateWord1": "Poor",
+  "rateWord2": "Fair",
+  "rateWord3": "Good",
+  "rateWord4": "Very good",
+  "rateWord5": "Excellent",
+  "@reviewStepOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "proPlanCommission": "Platform commission only {n}% per session",
+  "@proPlanCommission": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "unreadCount": "{n, plural, =1{1 unread message} other{{n} unread messages}}",
+  "newMessagesDivider": "New messages",
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "newBelow": "{n, plural, =1{1 new message} other{{n} new messages}}",
+  "msgFromYou": "You",
+  "@unreadCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@newBelow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "errDeviceLimit": "A new account can’t be created on this device: it has reached the allowed number of accounts. Sign in with your existing number, or contact support.",
+  "errLocationRejected": "This location couldn’t be accepted. Turn off any app that changes your location and try again.",
+  "errSpamSuspected": "You sent the same message to several people in a short time. Write each person their own message.",
+  "errUnderReview": "Your account is being reviewed by our safety team after reports. You can continue your current chats; likes and compliments return after the review.",
+  "ayChapterOf": "Part {n} of {total}",
+  "ayOptional": "Optional",
+  "ayMinutes": "{n, plural, =1{1 min} other{{n} min}}",
+  "ayQBasics": "Let’s start with the basics",
+  "ayWhyBasics": "The name members will see and where you live, so we can suggest people near you.",
+  "ayQFamily": "Tell us about your family situation",
+  "ayWhyFamily": "Being clear here from the start saves you and the other person a lot.",
+  "ayQWork": "Your studies and work",
+  "ayWhyWork": "It helps us understand your way of life and suggest people who fit it.",
+  "ayQFaith": "Faith and values",
+  "ayWhyFaith": "Shown only with your consent — you can always choose “Prefer not to say”.",
+  "ayQLifestyle": "Your lifestyle",
+  "ayWhyLifestyle": "All optional, but they make suggestions more accurate.",
+  "ayQAbout": "Now the best part: you",
+  "ayWhyAbout": "When you hope to marry, a few lines about you and your interests — the first thing an interested person reads.",
+  "ayTipBasics": "Your phone number is never shown, and distance is only approximate.",
+  "ayTipFamily": "You can change these answers later from My profile at any time.",
+  "ayTipWork": "The languages you speak help suggest people you can talk with easily.",
+  "ayTipFaith": "Religion and ethnicity never count in the compatibility score.",
+  "ayTipLifestyle": "Not now? Continue and finish later from your profile.",
+  "ayTipAbout": "Write simply and honestly: what makes you you, and what you’re looking for. No phone numbers or accounts.",
+  "ayLeft": "{n, plural, =1{Nice! 1 part left} other{Nice! {n} parts left}}",
+  "ayLastOne": "Last part — almost there!",
+  "ayPrevious": "Previous part",
+  "aySkipForNow": "Skip for now",
+  "ayReview": "Review your profile",
+  "ayAllGood": "All good, continue",
+  "ayReviewTitle": "A last look at your profile",
+  "ayReviewBody": "Check your answers and tap any part to change it. You can finish the rest later.",
+  "ayReviewGreat": "An almost complete profile — it improves your chances of being shown to the right people.",
+  "ayNotAnswered": "Not answered yet",
+  "@ayChapterOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSettingsTitle": "Chat settings",
+  "chatSetOthersSee": "What others see",
+  "chatSetThisPhone": "On this phone",
+  "chatSetEnterSend": "Enter to send",
+  "chatSetEnterSendSub": "The keyboard's return key sends instead of starting a new line",
+  "chatSetPreviews": "Message previews in the list",
+  "chatSetPreviewsSub": "When off, the list shows “New message” instead of the text",
+  "chatSetSounds": "In-app message sounds",
+  "chatSetTextSize": "Chat text size",
+  "chatSizeSmall": "Small",
+  "chatSizeNormal": "Normal",
+  "chatSizeLarge": "Large",
+  "chatSizeSample": "This is how your messages will look 👋",
+  "chatSetMorePrivacy": "More in Privacy & security",
+  "seeAllMatches": "See all",
+  "newMatchTag": "new match",
+  "chatPreviewHidden": "Message",
+  "chatPreviewHiddenNew": "New message",
+  "errorPhoneLength": "A mobile number in {country} has {digits} digits, like {example}",
+  "errorPhoneMobile": "This doesn't look like a mobile number in {country}. Example: {example}",
+  "@errorPhoneLength": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@errorPhoneMobile": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "lockTitle": "OLFA is locked",
+  "lockBody": "Open it with a glance or a touch — no SMS code. You stay signed in until you sign out yourself.",
+  "lockUnlockWith": "Unlock with {method}",
+  "lockSignOut": "Not your account? Sign out",
+  "lockReason": "Unlock OLFA",
+  "lockSetting": "Lock the app with {method}",
+  "lockSettingSub": "Asked when the app opens and after a minute away. Nothing of your face or fingerprint is sent.",
+  "changePhoneTitle": "Change mobile number",
+  "changePhoneBody": "We’ll send a code to the new number. Your current number keeps working until you confirm it.",
+  "currentNumber": "Current number",
+  "newNumberLabel": "New number",
+  "sendCodeToNew": "Send a code to the new number",
+  "confirmNewNumber": "Confirm the new number",
+  "phoneSameAsNow": "This is already your number.",
+  "changePhoneNote": "After the change you sign in with the new number and your other devices are signed out. Your number is never shown to members.",
+  "phoneChanged": "Your mobile number has been changed.",
+  "resendCode": "Resend code",
+  "appVersion": "App version",
+  "lastUpdated": "Updated {date}",
+  "upToDate": "You have the latest version",
+  "updateAvailableVersion": "Version {version} is available",
+  "updateRequiredShort": "Update required",
+  "updateNow": "Update now",
+  "checkForUpdates": "Check for updates",
+  "updateCheckFailed": "Couldn’t check right now. Try again later.",
+  "updateRequiredTitle": "Update OLFA to continue",
+  "updateRequiredBody": "This version is no longer supported. Install {version} to continue safely — your account and chats stay as they are.",
+  "@lockUnlockWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lockSetting": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateAvailableVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateRequiredBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "activeLongAgo": "Active over a year ago",
+  "addVideo": "Video from gallery",
+  "recordVideo": "Record a video",
+  "addPhotoOrVideo": "Add a photo or video",
+  "videoLimit": "Up to {seconds} s · showing you",
+  "videoBadge": "{seconds}s",
+  "videoTip": "A short video of you, up to 15 s (trimmed automatically); in the first slot it plays by itself in Discover",
+  "nextProfile": "Next profile",
+  "previousProfile": "Previous profile",
+  "@videoLimit": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@videoBadge": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -14,12 +14,8 @@ T fromApiEnum<T extends Enum>(List<T> values, Object? api, T fallback) {
 }
 
 abstract final class ApiMappers {
-  static ProfilePhoto photo(Map<String, dynamic> j) => ProfilePhoto(
-        id: j['id'] as String,
-        thumbUrl: j['thumbUrl'] as String?,
-        cardUrl: j['cardUrl'] as String?,
-        fullUrl: j['fullUrl'] as String?,
-      );
+  /// A photo, or a short video (kind = video: HD + SD MP4, poster in the image URLs).
+  static ProfilePhoto photo(Map<String, dynamic> j) => ProfilePhoto.fromJson(j);
 
   /// Public profile (GET /profiles/:id, discovery items, match peers).
   static UserProfile profile(Map<String, dynamic> j) => UserProfile(
@@ -34,6 +30,9 @@ abstract final class ApiMappers {
         occupation: j['occupation'] as String? ?? '',
         heightCm: (j['heightCm'] as num?)?.toInt(),
         weightKg: (j['weightKg'] as num?)?.toInt(),
+        religion: j['religion'] as String?,
+        sect: j['sect'] as String?,
+        ethnicity: j['ethnicity'] as String?,
         timeline: fromApiEnum(MarriageTimeline.values, j['marriageTimeline'], MarriageTimeline.notSure),
         bio: j['bio'] as String? ?? '',
         interests: (j['interests'] as List? ?? const []).cast<String>(),
@@ -41,6 +40,7 @@ abstract final class ApiMappers {
         photosReviewed: j['isPhotosReviewed'] as bool? ?? false,
         livenessVerified: j['isLivenessVerified'] as bool? ?? false,
         identityVerified: j['isIdentityVerified'] as bool? ?? false,
+        managedBy: j['managedBy'] is Map ? fromApiEnum(ManagedRelation.values, (j['managedBy'] as Map)['relation'], ManagedRelation.relative) : null,
         compatibility: (j['compatibility'] as num?)?.toInt() ?? 0,
         completeness: (j['completeness'] as num?)?.toInt() ?? 0,
         showLocation: j['showLocation'] as bool? ?? true,
@@ -49,6 +49,14 @@ abstract final class ApiMappers {
         photosBlurred: j['photosBlurred'] == true,
         underReview: j['underReview'] == true,
         online: j['online'] == true, // reciprocal; computed by the server
+        activity: ActivityBucket.values.asNameMap()[j['activity']], // server sends 'today' | 'yesterday' | 'week' | 'month' | 'year'
+        regionCode: j['regionCode'] as String?,
+        languages: (j['languages'] as List? ?? const []).whereType<String>().toList(),
+        religiosity: ReligiosityApi.parse(j['religiosity']),
+        hasChildren: j['hasChildren'] as bool?,
+        wantsChildren: j['wantsChildren'] as bool?,
+        smoking: j['smoking'] as bool?,
+        willingToRelocate: j['willingToRelocate'] as bool?,
       );
 
   /// GET /me/entitlements
@@ -58,6 +66,7 @@ abstract final class ApiMappers {
     int n(Map<String, dynamic> x, String k) => (x[k] as num).toInt();
     return Entitlements(
       plan: fromApiEnum(PlanCode.values, j['plan'], PlanCode.free),
+      welcomeUntil: j['welcomeUntil'] is String ? DateTime.parse(j['welcomeUntil'] as String).toLocal() : null,
       dailyLikes: n(m('likes'), 'limit'),
       likesUsed: n(m('likes'), 'used'),
       dailyMessages: n(m('messages'), 'limit'),
@@ -74,6 +83,25 @@ abstract final class ApiMappers {
       complimentsUsed: j['compliments'] is Map ? n(m('compliments'), 'used') : 0,
       complimentsResetAt: j['compliments'] is Map && m('compliments')['resetsAt'] is String ? DateTime.tryParse(m('compliments')['resetsAt'] as String)?.toLocal() : null,
       accountActive: j['accountStatus'] == null || j['accountStatus'] == 'ACTIVE' || j['accountStatus'] == 'RESTRICTED',
+      ads: discoveryAds(j['ads'], j['plan']),
+    );
+  }
+
+  /// `ads` in GET /me/entitlements. Anything unexpected → no ads; a paid plan → no ads.
+  static DiscoveryAds discoveryAds(Object? raw, Object? plan) {
+    if (plan != 'FREE' || raw is! Map || raw['enabled'] != true) return DiscoveryAds.off;
+    int n(String k, int d) => raw[k] is num ? (raw[k] as num).toInt() : d;
+    final units = raw['units'] is Map ? raw['units'] as Map : const {};
+    return DiscoveryAds(
+      enabled: true,
+      firstAfter: n('firstAfter', 4),
+      interval: n('interval', 6),
+      maxPerSession: n('maxPerSession', 8),
+      preloadAhead: n('preloadAhead', 2),
+      personalized: raw['personalized'] == true,
+      maxAdContentRating: raw['maxAdContentRating'] is String ? raw['maxAdContentRating'] as String : 'PG',
+      androidUnitId: units['android'] is String ? units['android'] as String : '',
+      iosUnitId: units['ios'] is String ? units['ios'] as String : '',
     );
   }
 
@@ -90,15 +118,54 @@ abstract final class ApiMappers {
       advancedFilters: e['advanced_filters'] == true,
       seeWhoLikedYou: e['see_who_liked_you'] == true,
       priorityVisibility: e['priority_visibility'] == true,
+      seeProfileViewers: e['see_profile_viewers'] == true,
+      boostIntervalHours: n('boost_interval_hours'),
+      dailyExposure: n('daily_exposure'),
       storeProductId: products.isEmpty ? null : products.first['productId'] as String?,
+      // the shortest active period (products arrive sorted by duration)
+      durationDays: products.isEmpty ? 30 : (products.first['durationDays'] as num?)?.toInt() ?? 30,
+      referencePriceMinor: products.isEmpty ? null : (products.first['referencePriceMinor'] as num?)?.toInt(),
+      currency: products.isEmpty ? null : products.first['currency'] as String?,
+      highlight: j['highlight'] == true,
+      taglines: {
+        for (final (k, f) in [('ar', 'taglineAr'), ('en', 'taglineEn'), ('fr', 'taglineFr')])
+          if ((j[f] as String?)?.trim().isNotEmpty ?? false) k: (j[f] as String).trim(),
+      },
+      names: {
+        for (final (k, f) in [('ar', 'nameAr'), ('en', 'nameEn'), ('fr', 'nameFr')])
+          if ((j[f] as String?)?.trim().isNotEmpty ?? false) k: (j[f] as String).trim(),
+      },
+      monthlyCompliments: n('monthly_compliments'),
+      visibleConversations: (e['visible_conversations'] as num?)?.toInt() ?? 0,
+      voiceNotesPerConversation: (e['voice_notes_per_conversation'] as num?)?.toInt() ?? 0,
+      searchOutsideCountry: e['search_outside_country'] == true,
+      incognito: e['incognito'] == true,
+      showAds: e['show_ads'] == true,
+      directoryBoost: n('directory_boost').clamp(0, 2),
+      featuredBadge: e['featured_badge'] == true,
+      profileInsights: e['profile_insights'] == true,
+      commissionPercent: (e['commission_percent'] as num?)?.toInt(),
     );
   }
+
+  static ProInsights proInsights(Map<String, dynamic> j) => ProInsights(
+        available: j['available'] == true,
+        plan: fromApiEnum(PlanCode.values, j['plan'], PlanCode.free),
+        featured: j['featured'] == true,
+        boost: (j['boost'] as num?)?.toInt() ?? 0,
+        views: (j['views'] as num?)?.toInt() ?? 0,
+        uniqueVisitors: (j['uniqueVisitors'] as num?)?.toInt() ?? 0,
+        requests: (j['requests'] as num?)?.toInt() ?? 0,
+        conversion: (j['conversion'] as num?)?.toDouble() ?? 0,
+      );
 
   static ChatMessage message(Map<String, dynamic> j, String conversationId, String myId) {
     final receipts = (j['receipts'] as List? ?? const []).cast<Map>();
     final read = receipts.any((r) => r['readAt'] != null);
     final delivered = receipts.any((r) => r['deliveredAt'] != null);
+    DateTime? at(String k) => receipts.map((r) => r[k]).whereType<String>().map((x) => DateTime.parse(x).toLocal()).fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
     final mine = j['senderId'] == myId;
+    final rq = j['replyTo'] is Map ? Map<String, dynamic>.from(j['replyTo'] as Map) : null;
     return ChatMessage(
       id: j['id'] as String,
       clientId: j['clientMessageId'] as String,
@@ -107,8 +174,21 @@ abstract final class ApiMappers {
       body: j['body'] as String? ?? '',
       sentAt: DateTime.parse(j['createdAt'] as String).toLocal(),
       status: !mine ? MessageStatus.delivered : (read ? MessageStatus.read : (delivered ? MessageStatus.delivered : MessageStatus.sent)),
-      kind: switch (j['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, _ => MessageKind.text },
+      kind: switch (j['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+      compat: j['compat'] is Map ? compatResult(Map<String, dynamic>.from(j['compat'] as Map)) : null,
       containsPhone: j['containsPhone'] == true,
+      seq: (j['seq'] as num?)?.toInt(),
+      deliveredAt: mine ? at('deliveredAt') : null,
+      readAt: mine ? at('readAt') : null,
+      replyTo: rq == null
+          ? null
+          : MessageQuote(
+              id: rq['id'] as String,
+              fromMe: rq['senderId'] == myId,
+              kind: switch (rq['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+              body: rq['body'] as String? ?? '',
+              deleted: rq['deleted'] == true,
+            ),
       attachments: (j['attachments'] as List? ?? const [])
           .map((x) => Map<String, dynamic>.from(x as Map))
           .map((a) => ChatAttachment(
@@ -140,11 +220,55 @@ abstract final class ApiMappers {
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
 
   /// One row of GET /conversations (unlocked).
+  static Map<String, String> _i18n(Object? j) => j is Map ? j.map((k, v) => MapEntry(k as String, v as String)) : const {};
+
+  static CompatResult compatResult(Map<String, dynamic> j) => CompatResult(
+        score: (j['score'] as num?)?.toInt() ?? 0,
+        agreed: (j['agreed'] as num?)?.toInt() ?? 0,
+        talkAbout: (j['talkAbout'] as List? ?? const []).cast<String>(),
+        domains: (j['domains'] as List? ?? const [])
+            .map((d) => Map<String, dynamic>.from(d as Map))
+            .map((d) => CompatDomainScore(domain: fromApiEnum(CompatDomain.values, d['domain'], CompatDomain.lifestyle), score: (d['score'] as num).toInt()))
+            .toList(),
+      );
+
+  static CompatState compatState(Map<String, dynamic> j) {
+    final me = j['me'] as Map?;
+    final peer = j['peer'] as Map?;
+    return CompatState(
+      status: switch (j['status']) { 'RESULT' => CompatStatus.result, 'IN_PROGRESS' => CompatStatus.inProgress, _ => CompatStatus.notStarted },
+      enabled: j['enabled'] != false,
+      myAnswered: (me?['answered'] as num?)?.toInt() ?? 0,
+      myTotal: (me?['total'] as num?)?.toInt() ?? 0,
+      peerStarted: peer?['started'] == true,
+      peerCompleted: peer?['completed'] == true,
+      result: j['result'] is Map ? compatResult(Map<String, dynamic>.from(j['result'] as Map)) : null,
+      questions: (j['questions'] as List? ?? const []).map((q) => Map<String, dynamic>.from(q as Map)).map((q) => CompatQuestionItem(
+            id: q['id'] as String,
+            domain: fromApiEnum(CompatDomain.values, q['domain'], CompatDomain.lifestyle),
+            prompt: _i18n(q['prompt']),
+            answer: q['answer'] as String?,
+            options: (q['options'] as List? ?? const []).map((o) => Map<String, dynamic>.from(o as Map)).map((o) => CompatOptionItem(key: o['key'] as String, label: _i18n(o['label']))).toList(),
+          )).toList(),
+    );
+  }
+
+  static AccountManagerInfo? manager(Object? j) {
+    if (j is! Map) return null;
+    return AccountManagerInfo(
+      managerName: j['managerName'] as String? ?? '',
+      relation: fromApiEnum(ManagedRelation.values, j['relation'], ManagedRelation.relative),
+      phoneHolder: fromApiEnum(ManagedPhoneHolder.values, j['phoneHolder'], ManagedPhoneHolder.manager),
+      ownerConsentAt: _date(j['ownerConsentAt']),
+    );
+  }
+
   static Conversation conversation(Map<String, dynamic> j) {
     final last = j['lastMessage'] as Map?;
     final rm = j['rematch'] as Map?;
     final k = j['consultation'] as Map?;
     final c = k?['counselor'] as Map?;
+    final client = k?['client'] as Map?;
     return Conversation(
       id: j['id'] as String,
       section: fromApiEnum(ConversationSection.values, j['section'], ConversationSection.inbox),
@@ -153,12 +277,18 @@ abstract final class ApiMappers {
           ? null
           : CounselorChatInfo(
               consultationId: k['id'] as String,
-              name: c?['displayName'] as String? ?? '',
+              // member side: the counselor's name · counselor side: the client's first name
+              name: (c?['displayName'] ?? client?['displayName']) as String? ?? '',
+              counselorSide: c == null && client != null,
+              service: k['service'] == null ? null : fromApiEnum(ConsultationService.values, k['service'], ConsultationService.marital),
               status: fromApiEnum(ConsultationStatus.values, k['status'], ConsultationStatus.confirmed),
               scheduledAt: _date(k['scheduledAt']),
             ),
+      consultState: fromApiEnum(ConsultChatState.values, j['consultState'] == 'ARCHIVE' ? 'ARCHIVED' : j['consultState'], ConsultChatState.active),
       lastMessage: last?['body'] as String?,
-      lastMessageKind: switch (last?['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, _ => MessageKind.text },
+      lastMessageKind: switch (last?['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+      lastFromMe: last?['mine'] == true,
+      lastStatus: last?['mine'] == true ? switch (last?['status']) { 'READ' => MessageStatus.read, 'DELIVERED' => MessageStatus.delivered, _ => MessageStatus.sent } : null,
       lastAt: _date(j['lastMessageAt']),
       unread: (j['unread'] as num?)?.toInt() ?? 0,
       expiresAt: _date(j['expiresAt']),
@@ -195,10 +325,11 @@ abstract final class ApiMappers {
         ratingCount: (j['ratingCount'] as num?)?.toInt() ?? 0,
         reviews: (j['reviews'] as List? ?? const [])
             .map((x) => Map<String, dynamic>.from(x as Map))
-            .map((r) => CounselorReview(rating: (r['rating'] as num).toInt(), comment: r['comment'] as String?, by: r['by'] as String?, createdAt: _date(r['createdAt']) ?? DateTime.now()))
+            .map((r) => CounselorReview(rating: (r['rating'] as num).toInt(), comment: r['comment'] as String?, by: r['by'] as String?, reply: r['reply'] as String?, createdAt: _date(r['createdAt']) ?? DateTime.now()))
             .toList(),
         status: j['status'] == null ? null : fromApiEnum(CounselorStatus.values, j['status'], CounselorStatus.pending),
         rejectReason: j['rejectReason'] as String?,
+        featured: j['featured'] == true,
       );
 
   static Consultation consultation(Map<String, dynamic> j) {
@@ -222,6 +353,8 @@ abstract final class ApiMappers {
       conversationId: (j['conversation'] as Map?)?['id'] as String?,
       myRating: ((j['review'] as Map?)?['rating'] as num?)?.toInt(),
       declineReason: j['declineReason'] as String?,
+      preferredTime: _date(j['preferredTime']),
+      escrow: j['escrowStatus'] as String?,
     );
   }
 }

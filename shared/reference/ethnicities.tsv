@@ -1,0 +1,84 @@
+# Ethnicity / ethnic origin, grouped by region. Row kinds:
+#   G <tab> group_key <tab> english <tab> arabic <tab> french        (group heading)
+#   E <tab> key <tab> english <tab> arabic <tab> french              (ethnicity in the group above)
+# Optional, special-category data: stored only with explicit consent, never
+# used for compatibility scores, only as a filter the searcher chooses.
+# Keys are stable: add rows, never rename or remove a key.
+G	mena	Middle East & North Africa	الشرق الأوسط وشمال أفريقيا	Moyen-Orient et Afrique du Nord
+E	arab	Arab	عربي	Arabe
+E	amazigh	Amazigh (Berber)	أمازيغي	Amazigh (berbère)
+E	kurdish	Kurdish	كردي	Kurde
+E	turkmen	Turkmen	تركماني	Turkmène
+E	turkish	Turkish	تركي	Turc
+E	persian	Persian	فارسي	Perse
+E	azerbaijani	Azerbaijani	أذري	Azerbaïdjanais
+E	armenian	Armenian	أرمني	Arménien
+E	assyrian	Assyrian / Syriac	آشوري / سرياني	Assyrien / syriaque
+E	coptic	Copt	قبطي	Copte
+E	circassian	Circassian	شركسي	Circassien
+E	chechen	Chechen	شيشاني	Tchétchène
+E	nubian	Nubian	نوبي	Nubien
+E	baloch	Baloch	بلوشي	Baloutche
+E	other_mena	Other (Middle East & North Africa)	أخرى من الشرق الأوسط وشمال أفريقيا	Autre (Moyen-Orient et Afrique du Nord)
+G	africa	Sub-Saharan Africa	أفريقيا جنوب الصحراء	Afrique subsaharienne
+E	somali	Somali	صومالي	Somali
+E	afar	Afar	عفري	Afar
+E	oromo	Oromo	أورومي	Oromo
+E	amhara	Amhara	أمهري	Amhara
+E	tigrinya	Tigrinya / Tigrayan	تيغريني	Tigrinya / Tigréen
+E	beja	Beja	بجاوي	Bedja
+E	swahili	Swahili	سواحيلي	Swahili
+E	hausa	Hausa	هوسا	Haoussa
+E	fulani	Fulani	فولاني	Peul
+E	yoruba	Yoruba	يوروبا	Yoruba
+E	igbo	Igbo	إيغبو	Igbo
+E	other_african	Other African	أفريقي آخر	Autre (Afrique)
+G	south_asia	South Asia	جنوب آسيا	Asie du Sud
+E	punjabi	Punjabi	بنجابي	Pendjabi
+E	sindhi	Sindhi	سندي	Sindhi
+E	pashtun	Pashtun	بشتوني	Pachtoune
+E	urdu_speaking	Urdu-speaking (Muhajir)	ناطق بالأردية (مهاجر)	Ourdouphone (Mohajir)
+E	kashmiri	Kashmiri	كشميري	Cachemiri
+E	bengali	Bengali	بنغالي	Bengali
+E	gujarati	Gujarati	غوجاراتي	Gujarati
+E	hindustani	Hindi-speaking (North Indian)	ناطق بالهندية (شمال الهند)	Hindiphone (Inde du Nord)
+E	malayali	Malayali	مالايالي	Malayali
+E	tamil	Tamil	تاميلي	Tamoul
+E	telugu	Telugu	تيلوغو	Télougou
+E	sinhalese	Sinhalese	سنهالي	Cinghalais
+E	nepali	Nepali	نيبالي	Népalais
+E	other_south_asian	Other South Asian	أخرى من جنوب آسيا	Autre (Asie du Sud)
+G	central_asia	Central Asia	آسيا الوسطى	Asie centrale
+E	tajik	Tajik	طاجيكي	Tadjik
+E	uzbek	Uzbek	أوزبكي	Ouzbek
+E	hazara	Hazara	هزاري	Hazara
+E	kazakh	Kazakh	كازاخي	Kazakh
+E	kyrgyz	Kyrgyz	قرغيزي	Kirghize
+E	uyghur	Uyghur	أويغوري	Ouïghour
+E	tatar	Tatar	تتري	Tatar
+E	other_central_asian	Other Central Asian	أخرى من آسيا الوسطى	Autre (Asie centrale)
+G	east_asia	East & Southeast Asia	شرق وجنوب شرق آسيا	Asie de l’Est et du Sud-Est
+E	malay	Malay	ملايوي	Malais
+E	javanese	Javanese	جاوي	Javanais
+E	filipino	Filipino	فلبيني	Philippin
+E	chinese	Chinese	صيني	Chinois
+E	thai	Thai	تايلاندي	Thaï
+E	other_east_asian	Other East / Southeast Asian	أخرى من شرق وجنوب شرق آسيا	Autre (Asie de l’Est et du Sud-Est)
+G	europe	Europe	أوروبا	Europe
+E	western_european	Western European	أوروبي غربي	Européen de l’Ouest
+E	eastern_european	Eastern European	أوروبي شرقي	Européen de l’Est
+E	southern_european	Southern European	أوروبي جنوبي	Européen du Sud
+E	bosniak	Bosniak	بوشناقي	Bosniaque
+E	albanian	Albanian	ألباني	Albanais
+E	other_european	Other European	أوروبي آخر	Autre (Europe)
+G	americas	Americas & Oceania	الأمريكتان وأوقيانوسيا	Amériques et Océanie
+E	latin_american	Latin American	من أمريكا اللاتينية	Latino-américain
+E	african_american	African American	أمريكي من أصل أفريقي	Afro-américain
+E	caribbean	Caribbean	كاريبي	Caribéen
+E	indigenous_american	Indigenous American	من السكان الأصليين للأمريكتين	Autochtone des Amériques
+E	pacific_islander	Pacific Islander	من جزر المحيط الهادئ	Insulaire du Pacifique
+E	other_americas	Other (Americas & Oceania)	أخرى من الأمريكتين وأوقيانوسيا	Autre (Amériques et Océanie)
+G	mixed_other	Mixed & other	مختلط وأخرى	Métissé et autre
+E	mixed	Mixed heritage	أصول مختلطة	Origines mixtes
+E	other	Other	أخرى	Autre
+E	undisclosed	Prefer not to say	أفضّل عدم الإفصاح	Je préfère ne pas le dire

@@ -14,8 +14,11 @@ describe('proximity', () => {
     assert.ok(Math.abs(haversineKm(25.2, 55.27, 24.45, 54.38) - 122.6) < 1);
   });
   test('public distance is coarse and hidden when the candidate hides location', () => {
-    assert.equal(publicDistanceKm(0.2, true), 1);
-    assert.equal(publicDistanceKm(12.4, true), 12);
+    assert.equal(publicDistanceKm(0.2, true), 2);
+    assert.equal(publicDistanceKm(3.1, true), 5);
+    assert.equal(publicDistanceKm(12.4, true), 15);
+    assert.equal(publicDistanceKm(73, true), 80);
+    assert.equal(publicDistanceKm(260, true), 300);
     assert.equal(publicDistanceKm(12.4, false), null);
     assert.equal(publicDistanceKm(800, true), null);
   });
@@ -50,6 +53,11 @@ describe('country scope (free vs paid)', () => {
     assert.deepEqual(discoveryScope({ ...base, canSearchOutside: true }), { ok: true, countries: null });
     assert.deepEqual(discoveryScope({ ...base, canSearchOutside: true, requestedCountry: 'sa' }), { ok: true, countries: ['SA'] });
     assert.deepEqual(discoveryScope({ ...base, prefCountries: ['EG'], canSearchOutside: true, requestedCountry: 'SA' }), { ok: true, countries: [] });
+    // several countries / a language group (v0.30)
+    assert.deepEqual(discoveryScope({ ...base, canSearchOutside: true, requestedCountries: ['sa', 'EG', 'SA'] }), { ok: true, countries: ['SA', 'EG'] });
+    assert.deepEqual(discoveryScope({ ...base, prefCountries: ['EG', 'MA'], canSearchOutside: true, requestedCountries: ['MA', 'FR'] }), { ok: true, countries: ['MA'] });
+    assert.deepEqual(discoveryScope({ ...base, canSearchOutside: false, requestedCountries: ['AE', 'SA'] }), { ok: false, reason: 'outside_country_requires_plan' });
+    assert.deepEqual(discoveryScope({ ...base, canSearchOutside: false, requestedCountries: ['ae'] }), { ok: true, countries: ['AE'] });
   });
 });
 
@@ -93,5 +101,28 @@ describe('payments', () => {
     assert.equal(verifyStripeSignature(body, header, 'other', t + 10), false);
     assert.equal(verifyStripeSignature(body, header, secret, t + 3600), false);
     assert.equal(verifyStripeSignature(body, undefined, secret, t), false);
+  });
+});
+
+describe('reference: country language groups and occupations (v0.30)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const ref = require('../../src/reference/reference.json') as { countries: string[]; countryGroups: Record<string, string[]>; occupationCategories: Record<string, string> };
+  test('every grouped country is a real country, once', () => {
+    for (const [k, cs] of Object.entries(ref.countryGroups)) {
+      assert.ok(cs.length > 0, k);
+      assert.equal(new Set(cs).size, cs.length, k);
+      for (const c of cs) assert.ok(ref.countries.includes(c), `${k}:${c}`);
+    }
+  });
+  test('the Arabic group holds the 22 Arab League states', () => {
+    const league = 'AE BH DJ DZ EG IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TN YE'.split(' ');
+    for (const c of league) assert.ok(ref.countryGroups.ar.includes(c), c);
+    for (const c of ['GB', 'US', 'CA', 'AU', 'NZ', 'IE', 'IN', 'NG', 'ZA']) assert.ok(ref.countryGroups.en.includes(c), c);
+    for (const c of ['FR', 'BE', 'CH', 'CA', 'SN', 'CI', 'MA', 'TN', 'DZ', 'LB']) assert.ok(ref.countryGroups.fr.includes(c), c);
+  });
+  test('occupations cover the main sectors', () => {
+    const cats = new Set(Object.values(ref.occupationCategories));
+    for (const c of ['education', 'sports', 'industry', 'engineering', 'business', 'retail', 'law', 'government', 'health', 'tech']) assert.ok(cats.has(c), c);
+    assert.ok(Object.keys(ref.occupationCategories).length >= 500);
   });
 });
