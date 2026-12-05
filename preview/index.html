@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.44</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.45</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4377,9 +4377,9 @@ document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.c
 document.addEventListener('focusin',e=>{if(e.target&&e.target.closest&&e.target.closest('.foot'))upd43()});
 {const _r43=render;let lastScr=null;render=function(...a){const out=_r43.apply(this,a);
  if(S.screen!==lastScr||S.mode==='admin'){lastScr=S.screen;S._down43=false;S._typed43=false}
- document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('#scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43();return out}}
+ document.querySelectorAll('.scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('.scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43();return out}}
 /* every repaint of the screen (whatever path drew it) gets the same treatment */
-{let q43=0;const scr43=document.getElementById('scr')||document.body;new MutationObserver(()=>{if(q43)return;q43=requestAnimationFrame(()=>{q43=0;document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('#scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43()})}).observe(document.body,{childList:true,subtree:true})}
+{let q43=0;const scr43=document.getElementById('scr')||document.body;new MutationObserver(()=>{if(q43)return;q43=requestAnimationFrame(()=>{q43=0;document.querySelectorAll('.scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('.scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43()})}).observe(document.body,{childList:true,subtree:true})}
 /* chapter changes keep the same screen: the bar starts hidden again on a new chapter */
 {const _ag43=ACT.ayGo;if(_ag43)ACT.ayGo=(...a)=>{S._down43=false;S._typed43=false;return _ag43(...a)};const _an43=ACT.ayNext;if(_an43)ACT.ayNext=(...a)=>{const r=_an43(...a);S._down43=false;S._typed43=false;upd43();return r}}
 
@@ -4402,7 +4402,7 @@ html[dir=ltr] .fl44.ph44>.lbl,html:not([dir=rtl]) .fl44.ph44>.lbl{left:17px;righ
 /* phone row: the country button matches the taller field */
 .fl44.ph44 ~ .inp,.phrow44>.inp:not(.fl44 .inp){min-height:58px}
 /* Messages: no plan counter above the chats */
-#scr .quota{display:none!important}
+.scr .quota{display:none!important}
 /* a second choice is a word under the glass button, not another button */
 .foot.hs44{bottom:calc(var(--sab) + 50px)!important;margin-bottom:calc(var(--sab) + 50px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10),0 calc(var(--sab) + 50px) 0 calc(var(--sab) + 50px) #fff!important}
 .sec44{position:absolute;top:calc(100% + 4px);left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:1}
@@ -4410,26 +4410,26 @@ html[dir=ltr] .fl44.ph44>.lbl,html:not([dir=rtl]) .fl44.ph44>.lbl{left:17px;righ
 .sec44 .btn svg{display:none}
 .sec43{display:none!important}
 /* profile: pass · like · compliment pinned at the bottom in the same glass as the tab bar */
-#scr .sticky-foot.pdfoot{position:sticky!important;width:auto!important;bottom:calc(var(--sab) + 10px)!important;margin:0 14px calc(var(--sab) + 10px)!important;padding:7px 10px!important;border-radius:36px!important;
+.scr .sticky-foot.pdfoot{position:sticky!important;width:auto!important;bottom:calc(var(--sab) + 10px)!important;margin:0 14px calc(var(--sab) + 10px)!important;padding:7px 10px!important;border-radius:36px!important;
  background:rgba(26,26,26,.70)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;backdrop-filter:blur(18px) saturate(140%)!important;pointer-events:auto!important;z-index:6;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10),0 calc(var(--sab) + 10px) 0 calc(var(--sab) + 10px) #fff!important}
-#scr .sticky-foot.pdfoot .pdact{display:flex;justify-content:space-evenly;align-items:center;gap:0!important}
-#scr .pdfoot .pdb{transform:none!important}
-#scr .pdfoot .pdb.md{width:50px!important;height:50px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;box-shadow:none!important}
-#scr .pdfoot .pdb.lg{width:58px!important;height:58px!important;background:var(--p)!important;color:#fff!important;box-shadow:none!important}
+.scr .sticky-foot.pdfoot .pdact{display:flex;justify-content:space-evenly;align-items:center;gap:0!important}
+.scr .pdfoot .pdb{transform:none!important}
+.scr .pdfoot .pdb.md{width:50px!important;height:50px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;box-shadow:none!important}
+.scr .pdfoot .pdb.lg{width:58px!important;height:58px!important;background:var(--p)!important;color:#fff!important;box-shadow:none!important}
 .pdfoot .pdbad{border-color:#3a3a3a}
-@media (prefers-contrast:more){#scr .sticky-foot.pdfoot{background:#1A1A1A!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media (prefers-contrast:more){.scr .sticky-foot.pdfoot{background:#1A1A1A!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 `;document.head.appendChild(st)}
 document.querySelector('link[href*="fonts.googleapis"]')?.setAttribute('href','https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap');
 /* labels into their fields */
-const fl44=()=>{document.querySelectorAll('#scr .lbl').forEach(l=>{if(l.dataset.f44)return;l.dataset.f44=1;const n=l.nextElementSibling;if(!n)return;
+const fl44=()=>{document.querySelectorAll('.scr .lbl').forEach(l=>{if(l.dataset.f44)return;l.dataset.f44=1;const n=l.nextElementSibling;if(!n)return;
  // a link inside the label ("Use my location") moves under the field
  const lk=l.querySelector('button,a');if(lk){if(!n.matches('input.inp,select.inp,textarea.inp'))return;const box=document.createElement('div');box.className='lnk44';box.appendChild(lk);n.after(box)}
  if(n.matches('input.inp,select.inp,textarea.inp')){const w=document.createElement('div');w.className='fl44';l.parentNode.insertBefore(w,l);w.appendChild(l);w.appendChild(n);return}
  // phone row: country button + number field — the label goes into the number field
  const inp=n.matches('div')&&n.querySelector(':scope > input.inp');if(inp&&n.children.length<=3){const w=document.createElement('div');w.className='fl44 ph44';inp.parentNode.insertBefore(w,inp);w.appendChild(l);w.appendChild(inp);n.classList.add('phrow44')}})};
 /* the second choice goes under the glass button */
-const sec44=()=>{document.querySelectorAll('#scr .sec43').forEach(box=>{const f=box.nextElementSibling;if(!f||!f.classList.contains('foot'))return;box.className='sec44';f.appendChild(box);f.classList.add('hs44')})};
+const sec44=()=>{document.querySelectorAll('.scr .sec43').forEach(box=>{const f=box.nextElementSibling;if(!f||!f.classList.contains('foot'))return;box.className='sec44';f.appendChild(box);f.classList.add('hs44')})};
 /* reviews: a notification, not a banner on the consultation pages */
 const needRev44=()=>{try{return /data-act="rateBk"/.test(SC.myconsult())}catch(_){return false}};
 {const kill=h=>h.replace(/<div class="banner p"[^>]*>(?:(?!<\/div>)[\s\S])*?data-act="rateBk"[\s\S]*?<\/button><\/div>/g,'');
@@ -4439,6 +4439,14 @@ const needRev44=()=>{try{return /data-act="rateBk"/.test(SC.myconsult())}catch(_
   return /<div class="sec pad">[^<]*<\/div>/.test(h)?h.replace(/(<div class="sec pad">[^<]*<\/div>)/,`$1${card}`):h.replace(/(<\/div>\s*<div class="empty">)/,`$1`)}}
 {let q44=0;new MutationObserver(()=>{if(q44)return;q44=requestAnimationFrame(()=>{q44=0;fl44();sec44()})}).observe(document.body,{childList:true,subtree:true})}
 
+/* ═══════════ v0.45 — "All pages" shows every screen exactly as the single-page view ═══════════ */
+if(!document.getElementById('st45')){const st=document.createElement('style');st.id='st45';st.textContent=`
+/* gallery phones are pictures, not scroll views: the action bar and the profile actions sit at the bottom of each phone screen */
+.scr:not(#scr) .full{position:static!important}
+.scr:not(#scr) .foot:not(.pdfoot),.scr:not(#scr) .sticky-foot.pdfoot{position:absolute!important;left:14px!important;right:14px!important;bottom:calc(var(--sab) + 10px)!important;margin:0!important;transform:none!important;opacity:1!important}
+.scr:not(#scr) .foot.hs44{bottom:calc(var(--sab) + 50px)!important}
+.scr:not(#scr) .foot.hid43{transform:none!important;opacity:1!important;pointer-events:auto}
+`;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

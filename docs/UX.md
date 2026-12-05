@@ -328,3 +328,7 @@
 - **Second choices** ("Later", "Have an account? Sign in", "Change number", "Resend code", "Forgot…") are a plain word **under** the glass button, on the white band — never above it, never a button.
 - **Profile actions** (pass · like · compliment) are pinned at the bottom in the same glass capsule as the tab bar (`PinnedGlassBar`): white icons on the glass, the heart a brand-colour disc; the band around it is white, so nothing shows beside or under it.
 - **Fonts**: every style names Montserrat first and Rubik as its fallback, in all three languages — Arabic letters are Rubik, Latin words and all figures inside them are Montserrat (app `fontFamilyFallback`, preview / website / admin font stacks). Montserrat 800 is loaded in the preview.
+
+## v0.45 — "All pages" matches the single-page view
+
+- In the preview's **All pages** gallery each phone is a picture, not a scroll view: the glass action bar (and the profile's pass · like · compliment bar) now sits at the bottom of every phone screen, with the second choice as a word under it, the brand-colour icon on the button and the field names inside the fields — exactly as in the single-page view. (Before, the gallery skipped those touches and the bar could land in the middle of the screen.)
