@@ -62,7 +62,7 @@ test('activity bucket: coarse, never an exact time', () => {
   assert.equal(activityBucket(on, on, ago(24 * 5), now), 'week');
   assert.equal(activityBucket(on, on, ago(24 * 20), now), 'month');
   assert.equal(activityBucket(on, on, ago(24 * 200), now), 'year');
-  assert.equal(activityBucket(on, on, ago(24 * 400), now), null);
+  assert.equal(activityBucket(on, on, ago(24 * 400), now), 'older');
   assert.equal(activityBucket(on, on, null, now), null);
 });
 

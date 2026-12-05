@@ -491,7 +491,7 @@ class ConversationTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(children: [
           if (c.peer != null)
-            OlfaAvatar(size: 56, url: c.peer!.mainPhoto?.thumbUrl, online: c.peer!.online && !c.isUnmatched)
+            OlfaAvatar(size: 56, url: c.peer!.mainPhoto?.thumbUrl, online: c.peer!.online, activity: c.peer!.activity, showActivity: !c.isUnmatched)
           else
             Container(
               width: 56,

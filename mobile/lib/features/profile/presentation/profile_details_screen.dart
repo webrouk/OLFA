@@ -388,11 +388,11 @@ class _DetailsState extends ConsumerState<_Details> {
                           Text('${p.city} · ${countryLabel(context, p.countryIso)}', style: t.caption),
                           if (p.distanceKm != null) Text(' · ${l.kmAway(p.distanceKm!)}', style: t.caption),
                         ]),
-                      if (p.online && !widget.own)
+                      if (!widget.own && activityLevel(online: p.online, activity: p.activity) != null)
                         Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: OlfaColors.primary, shape: BoxShape.circle)),
+                          ActivityDot(level: activityLevel(online: p.online, activity: p.activity)!, size: 9, border: 0),
                           const SizedBox(width: 5),
-                          Text(l.onlineNow, style: t.caption),
+                          Text(activityLabel(l, online: p.online, activity: p.activity), style: t.caption),
                         ]),
                     ]),
                     if (widget.complete) ...[

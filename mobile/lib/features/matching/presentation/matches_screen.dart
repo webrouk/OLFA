@@ -104,7 +104,7 @@ class _MatchesScreenState extends ConsumerState<MatchesScreen> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           child: Row(children: [
-                            InkWell(onTap: () => context.pushOnce(Routes.profile(m.peer.id), extra: m.peer), child: OlfaAvatar(size: 52, url: m.peer.mainPhoto?.thumbUrl, online: m.peer.online)),
+                            InkWell(onTap: () => context.pushOnce(Routes.profile(m.peer.id), extra: m.peer), child: OlfaAvatar(size: 52, url: m.peer.mainPhoto?.thumbUrl, online: m.peer.online, activity: m.peer.activity)),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

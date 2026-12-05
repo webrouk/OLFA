@@ -192,7 +192,7 @@ class _ComplimentCard extends StatelessWidget {
         InkWell(
           onTap: () => context.pushOnce(Routes.profile(p.id), extra: p),
           child: Row(children: [
-            OlfaAvatar(size: 52, url: p.mainPhoto?.thumbUrl, online: p.online),
+            OlfaAvatar(size: 52, url: p.mainPhoto?.thumbUrl, online: p.online, activity: p.activity),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -248,7 +248,7 @@ class _LikeTile extends StatelessWidget {
               child: Stack(fit: StackFit.expand, children: [
                 OlfaImage(url: p.mainPhoto?.cardUrl ?? p.mainPhoto?.thumbUrl, blur: p.photosBlurred),
                 if (p.distanceKm != null) PositionedDirectional(top: 8, start: 8, child: OlfaTag(l.kmAway(p.distanceKm!), style: OlfaTagStyle.onImage, icon: Icons.near_me_outlined)),
-                if (p.online) const PositionedDirectional(top: 10, end: 10, child: _OnlineDot()),
+                if (activityLevel(online: p.online, activity: p.activity) case final lv?) PositionedDirectional(top: 10, end: 10, child: ActivityDot(level: lv)),
               ]),
             ),
           ),
@@ -270,16 +270,6 @@ class _LikeTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OnlineDot extends StatelessWidget {
-  const _OnlineDot();
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(color: OlfaColors.primary, shape: BoxShape.circle, border: Border.all(color: OlfaColors.white, width: 2)),
-      );
 }
 
 class _Upsell extends StatelessWidget {

@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.45</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.46</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4447,6 +4447,36 @@ if(!document.getElementById('st45')){const st=document.createElement('style');st
 .scr:not(#scr) .foot.hs44{bottom:calc(var(--sab) + 50px)!important}
 .scr:not(#scr) .foot.hid43{transform:none!important;opacity:1!important;pointer-events:auto}
 `;document.head.appendChild(st)}
+/* ═══════════ v0.46 — activity dot colours: green ≤ 24 h · orange > 1 day · red > 1 week ═══════════ */
+L8({act_older:['نشط منذ أكثر من سنة','Active over a year ago','Actif il y a plus d’un an']});
+// status hues are the one exception to the four brand colours: they are signals, not decoration
+if(!document.getElementById('st46')){const st=document.createElement('style');st.id='st46';st.textContent=`
+:root{--actG:#1FA463;--actO:#F08C00;--actR:#D92D20}
+.online,.online.lv-recent{background:var(--actG)!important}.online.lv-away{background:var(--actO)!important}.online.lv-inactive{background:var(--actR)!important}
+.gact i,.gact i.now,.gact i.lv-recent{background:var(--actG)!important}.gact i.lv-away{background:var(--actO)!important}.gact i.lv-inactive{background:var(--actR)!important}
+.pdact46{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(26,26,26,.45);padding:4px 10px;border-radius:999px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pdact46 i{width:8px;height:8px;border-radius:50%;flex:none}
+.hdact46{display:inline-flex;align-items:center;gap:5px}.hdact46 i{width:7px;height:7px;border-radius:50%}
+`;document.head.appendChild(st)}
+const lv46=(online,b)=>online||b==='today'?'recent':(b==='yesterday'||b==='week')?'away':(b==='month'||b==='year'||b==='older')?'inactive':null;
+const lvCol46=l=>({recent:'var(--actG)',away:'var(--actO)',inactive:'var(--actR)'})[l];
+const actOf46=pid=>S.priv&&S.priv.online===false?null:ACTV[pid]||null;
+const paint46=()=>{
+ // conversation rows: the dot follows the person's last activity
+ document.querySelectorAll('.scr [data-act="openConv"]').forEach(r=>{const c=(typeof convs==='function'?convs():[]).find(x=>x.id===r.dataset.a);const cav=r.querySelector('.cav');if(!c||!cav)return;
+  const lv=c.kind==='consult'||c.state!=='active'?null:lv46(c.online,S.priv&&S.priv.online===false?null:(c.act||actOf46(c.pid)));let d=cav.querySelector('.online');
+  if(!lv){if(d)d.remove();return}if(!d){d=document.createElement('span');d.className='online';cav.appendChild(d)}d.classList.remove('lv-recent','lv-away','lv-inactive');d.classList.add('lv-'+lv)});
+ // discover cards
+ document.querySelectorAll('.scr [data-pid]').forEach(el=>{const i=el.querySelector('.gact i');if(!i)return;const p=byId(+el.dataset.pid);const lv=lv46(p&&p.online,actOf46(+el.dataset.pid));i.className=lv?'lv-'+lv:''});
+ // profile: under the place line, the same dot with words
+ document.querySelectorAll('.scr .pdinfo').forEach(inf=>{if(inf.querySelector('.pdact46'))return;const id=S.detail;const p=byId(+id);const b=actOf46(+id);const lv=lv46(p&&p.online,b);if(!lv)return;
+  const cap=inf.querySelector('.cap');const tag=document.createElement('div');tag.className='pdact46';tag.innerHTML=`<i style="background:${lvCol46(lv)}"></i>${p&&p.online?t('onlineNow'):t('act_'+b)}`;(cap||inf).after(tag)});
+ // chat header: coloured dot before "online now / active …"
+ const cs=document.querySelector('#scr .bar .cap');if(cs&&S.screen==='chat'&&!cs.querySelector('.hdact46')){const c=convs().find(x=>x.id===S.cid)||convs()[0];if(c&&c.kind!=='consult'&&c.state==='active'){const b=actOf46(c.pid);const lv=lv46(c.online,b);if(lv&&/متصل|نشط|online|active|actif|en ligne/i.test(cs.textContent)){cs.innerHTML=`<span class="hdact46"><i style="background:${lvCol46(lv)}"></i>${cs.innerHTML}</span>`}}}};
+// demo: one of each — Sara online, Mariam a day ago, Heba weeks ago
+try{const L=convs();const c2=L.find(c=>c.id==='c2');if(c2)c2.online=false;const x0=L.find(c=>c.id==='x0');if(x0)x0.act='month'}catch(_){}
+{let q46=0;new MutationObserver(()=>{if(q46)return;q46=requestAnimationFrame(()=>{q46=0;paint46()})}).observe(document.body,{childList:true,subtree:true})}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

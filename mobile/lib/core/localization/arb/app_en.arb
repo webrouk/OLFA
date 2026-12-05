@@ -3095,5 +3095,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "activeLongAgo": "Active over a year ago"
 }

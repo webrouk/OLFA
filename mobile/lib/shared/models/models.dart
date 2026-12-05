@@ -34,7 +34,22 @@ enum VerificationLevel {
 /// Member plans (free / plus / premium) and counselor plans (proPlus /
 /// proPremium — licensed professionals only, with their own benefits).
 /// "Active today / a day ago / this week / this month / this year" — never an exact time.
-enum ActivityBucket { today, yesterday, week, month, year }
+enum ActivityBucket { today, yesterday, week, month, year, older }
+
+/// The colour of someone's activity dot: online or active in the last 24 h ·
+/// active more than a day ago (up to a week) · more than a week ago.
+enum ActivityLevel { recent, away, inactive }
+
+/// null = nothing to show (they don't share their activity, or it's unknown).
+ActivityLevel? activityLevel({required bool online, ActivityBucket? activity}) {
+  if (online) return ActivityLevel.recent;
+  return switch (activity) {
+    ActivityBucket.today => ActivityLevel.recent,
+    ActivityBucket.yesterday || ActivityBucket.week => ActivityLevel.away,
+    ActivityBucket.month || ActivityBucket.year || ActivityBucket.older => ActivityLevel.inactive,
+    null => null,
+  };
+}
 
 enum PlanCode {
   free,

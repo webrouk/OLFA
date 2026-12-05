@@ -332,3 +332,9 @@
 ## v0.45 — "All pages" matches the single-page view
 
 - In the preview's **All pages** gallery each phone is a picture, not a scroll view: the glass action bar (and the profile's pass · like · compliment bar) now sits at the bottom of every phone screen, with the second choice as a word under it, the brand-colour icon on the button and the field names inside the fields — exactly as in the single-page view. (Before, the gallery skipped those touches and the bar could land in the middle of the screen.)
+
+## v0.46 — Activity dot colours
+
+- The activity dot (on profile photos/avatars, the Discover card tag, the profile under the place line, the chat header) is coloured by how recently the person was active: **green** — online now or active in the last 24 hours · **orange** — more than a day ago, up to a week · **red** — more than a week ago. These three status hues (#1FA463, #F08C00, #D92D20) are the only colours outside the brand palette, as signals.
+- Nothing is shown when the person (or the viewer) doesn't share activity — reciprocal, as before — or for closed conversations and consultations.
+- Server: a new `older` bucket (more than a year) so a long-inactive member still shows red instead of nothing; still coarse buckets, never a precise time.

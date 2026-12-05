@@ -14,6 +14,13 @@ abstract final class OlfaColors {
   static final Color textDisabled = black.withValues(alpha: 0.40);
   static final Color scrim = black.withValues(alpha: 0.42);
 
+  /// Activity dots only — status signals, not brand colours (the one place
+  /// other hues are allowed): green = online / active in the last 24 h,
+  /// orange = more than a day ago, red = more than a week ago.
+  static const Color activeRecent = Color(0xFF1FA463);
+  static const Color activeAway = Color(0xFFF08C00);
+  static const Color activeInactive = Color(0xFFD92D20);
+
   /// Opaque grey for the partial verification mark (black 45% over white),
   /// so a white check stays readable on photos too.
   static final Color markGray = Color.alphaBlend(black.withValues(alpha: 0.45), white);

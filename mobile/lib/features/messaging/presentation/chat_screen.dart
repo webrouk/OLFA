@@ -204,7 +204,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onTap: conv.peer == null ? null : () => context.pushOnce(Routes.profile(conv.peer!.id), extra: conv.peer),
                 child: Row(children: [
                   if (conv.peer != null)
-                    OlfaAvatar(size: 40, url: conv.peer!.mainPhoto?.thumbUrl, online: conv.peer!.online && conv.canWrite)
+                    OlfaAvatar(size: 40, url: conv.peer!.mainPhoto?.thumbUrl, online: conv.peer!.online, activity: conv.peer!.activity, showActivity: conv.canWrite)
                   else
                     Container(
                       width: 40,
@@ -226,16 +226,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ? l.typing
                                 : conv.isConsultation
                                     ? l.consultationTag
-                                    : (conv.peer?.online ?? false)
-                                        ? l.onlineNow
-                                        : switch (conv.peer?.activity) {
-                                            ActivityBucket.today => l.activeToday,
-                                            ActivityBucket.yesterday => l.activeYesterday,
-                                            ActivityBucket.week => l.activeThisWeek,
-                                            ActivityBucket.month => l.activeThisMonth,
-                                            ActivityBucket.year => l.activeThisYear,
-                                            null => l.matchedRecently,
-                                          },
+                                    : activityLevel(online: conv.peer?.online ?? false, activity: conv.peer?.activity) == null
+                                        ? l.matchedRecently
+                                        : activityLabel(l, online: conv.peer?.online ?? false, activity: conv.peer?.activity),
                         style: t.caption.copyWith(color: typing ? OlfaColors.primary : null),
                       ),
                     ]),
