@@ -508,7 +508,7 @@ class _BubbleBody extends StatelessWidget {
                             return Text(
                               isolateNumbers(message.body),
                               textDirection: firstStrongDirection(message.body),
-                              style: base.copyWith(color: fg, height: 1.45, fontSize: (base.fontSize ?? 15) * scale, fontFamily: firstStrongDirection(message.body) == TextDirection.rtl ? 'Rubik' : null),
+                              style: base.copyWith(color: fg, height: 1.45, fontSize: (base.fontSize ?? 15) * scale),
                             );
                           },
                         ),

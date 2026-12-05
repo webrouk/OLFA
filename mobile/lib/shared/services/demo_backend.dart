@@ -1290,6 +1290,10 @@ class DemoBackend {
           n('n2', NotificationKind.like, 'لديك 3 إعجابات جديدة', 'You have 3 new likes', 'اطّلع على من أعجب بك', 'See who liked you', const Duration(hours: 1)),
           n('n6', NotificationKind.chatExpiring, 'محادثة ستُحذف قريبًا', 'A chat expires soon', 'أرسل رسالة لتبقى المحادثة', 'Send a message to keep it', const Duration(hours: 2)),
           n('n3', NotificationKind.verification, 'تم اعتماد ملفك وصورك', 'Your profile and photos were approved', 'ملفك ظاهر الآن لمن يناسبك', 'Your profile is now live', const Duration(hours: 3), read: true),
+          // after a finished, unrated session: the review prompt lives here, not as a banner on a page
+          if (_bookings.any((b) => b.status == ConsultationStatus.completed && b.myRating == null))
+            n('n8', NotificationKind.consultation, 'كيف كانت جلستك؟', 'How was your session?', 'أجب عن أسئلة التقييم القصيرة — تقييمك يحمي المجتمع', 'Answer the short review — it keeps the community safe', const Duration(minutes: 30),
+                data: {'_type': 'REVIEW_REQUIRED', 'consultationId': _bookings.firstWhere((b) => b.status == ConsultationStatus.completed && b.myRating == null).id}),
           n('n7', NotificationKind.consultation, 'تم تأكيد استشارتك', 'Consultation confirmed', 'يمكنك الآن التحدث مع الاستشاري', 'You can now chat with your counselor', const Duration(hours: 20), data: const {'conversationId': 'k-b1'}, read: true),
           n('n4', NotificationKind.message, 'رسالة جديدة من مريم', 'New message from Mariam', 'لديك رسالة جديدة', 'You have a new message', const Duration(days: 1), read: true),
           n('n5', NotificationKind.reminder, 'أكمل ملفك لزيادة فرص التوافق', 'Complete your profile to get better matches', 'أضف الطول والاهتمامات وصورة ثالثة', 'Add your height, interests and a third photo', const Duration(days: 4), read: true),

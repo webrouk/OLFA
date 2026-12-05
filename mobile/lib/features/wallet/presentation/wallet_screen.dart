@@ -385,9 +385,8 @@ Future<void> showWithdrawSheet(BuildContext context, WidgetRef ref, WalletBalanc
           const SizedBox(height: 4),
           Text(l.walletAvailableAmount(money(ctx, b.availableMinor, b.currency)), style: ctx.type.bodySmall.copyWith(color: OlfaColors.textMuted)),
           const SizedBox(height: 16),
-          Text(l.payoutTo, style: ctx.type.inputLabel),
-          const SizedBox(height: 8),
           DropdownButtonFormField<PayoutMethod>(
+            decoration: InputDecoration(labelText: l.payoutTo),
             value: method,
             isExpanded: true,
             items: [for (final m in methods) DropdownMenuItem(value: m, child: Text('${payoutKindLabel(l, m.kind)} · ${m.mask}', textDirection: TextDirection.ltr))],

@@ -371,11 +371,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                 onSubmitted: prefs.enterToSend ? (_) { if (canSend) _send(); } : null,
                                 enableSuggestions: true,
                                 autocorrect: true,
-                                // Rubik for Arabic, Montserrat for Latin (theme), roomy line height for long messages
+                                // Arabic in Rubik, Latin in Montserrat (theme fallback), roomy line height for long messages
                                 style: context.type.bodyMedium.copyWith(
                                   height: 1.45,
                                   fontSize: (context.type.bodyMedium.fontSize ?? 15) * prefs.textSize.scale,
-                                  fontFamily: typed == TextDirection.rtl ? 'Rubik' : 'Montserrat',
                                 ),
                                 textAlign: TextAlign.start,
                                 scrollPhysics: const ClampingScrollPhysics(),

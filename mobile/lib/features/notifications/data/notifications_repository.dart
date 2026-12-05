@@ -33,7 +33,7 @@ class ApiNotificationsRepository implements NotificationsRepository {
             kind: ApiMappers.notificationKind(j['type'] as String),
             title: title,
             body: body,
-            data: Map<String, dynamic>.from(j['data'] as Map? ?? const {}).map((k, v) => MapEntry(k, '$v')),
+            data: {...Map<String, dynamic>.from(j['data'] as Map? ?? const {}).map((k, v) => MapEntry(k, '$v')), '_type': j['type'] as String},
             createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
             read: j['readAt'] != null,
           );

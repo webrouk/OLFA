@@ -74,8 +74,15 @@ class OlfaGlass extends StatelessWidget {
 /// keyboard. Text buttons, outlined buttons and text inside turn light so they
 /// read on the dark glass; the primary button stays brand burgundy.
 class GlassActionBar extends StatelessWidget {
-  const GlassActionBar({super.key, required this.child});
+  const GlassActionBar({super.key, required this.child, this.secondary});
   final Widget child;
+
+  /// A quieter choice ("Later", "Have an account? Sign in"): a plain word
+  /// under the glass button, never a second button.
+  final Widget? secondary;
+
+  /// Height the [secondary] line takes under the capsule.
+  static const double secondaryHeight = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +91,8 @@ class GlassActionBar extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),
-      child: Padding(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+       Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
         child: OlfaGlass(
           radius: OlfaRadius.all(30),
@@ -102,7 +110,26 @@ class GlassActionBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
+       ),
+       if (secondary != null)
+        SizedBox(
+          height: secondaryHeight,
+          child: Center(
+            child: TextButtonTheme(
+              data: TextButtonThemeData(
+                style: TextButton.styleFrom(
+                  foregroundColor: OlfaColors.primary,
+                  minimumSize: const Size(44, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  textStyle: context.type.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                  overlayColor: OlfaColors.primary.withValues(alpha: 0.06),
+                ),
+              ),
+              child: secondary!,
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -117,11 +144,12 @@ class GlassActionBar extends StatelessWidget {
 /// page fits the screen, when [ready] is true (everything needed is filled
 /// in), with the keyboard open and for screen-reader / switch users.
 class GlassActionLayout extends StatefulWidget {
-  const GlassActionLayout({super.key, required this.builder, required this.action, this.ready = false});
+  const GlassActionLayout({super.key, required this.builder, required this.action, this.secondary, this.ready = false});
 
   /// Builds the scrollable content; apply the given bottom padding to it.
   final Widget Function(BuildContext context, double bottomPadding) builder;
   final Widget? action;
+  final Widget? secondary;
   final bool ready;
 
   @override
@@ -175,7 +203,7 @@ class _GlassActionLayoutState extends State<GlassActionLayout> {
     final reduce = mq.disableAnimations;
     // Below and beside the capsule the screen is solid white down to its edge, so
     // no content ever shows under the action bar (it only passes behind the glass).
-    final gap = mq.padding.bottom < 10 ? 10.0 : mq.padding.bottom;
+    final gap = (mq.padding.bottom < 10 ? 10.0 : mq.padding.bottom) + (widget.secondary == null ? 0 : GlassActionBar.secondaryHeight);
     return Stack(children: [
       Positioned.fill(
         child: NotificationListener<ScrollNotification>(
@@ -216,12 +244,34 @@ class _GlassActionLayoutState extends State<GlassActionLayout> {
             child: AnimatedOpacity(
               opacity: shown ? 1 : 0,
               duration: Duration(milliseconds: reduce ? 120 : 200),
-              child: KeyedSubtree(key: _barKey, child: GlassActionBar(child: widget.action!)),
+              child: KeyedSubtree(key: _barKey, child: GlassActionBar(secondary: widget.secondary, child: widget.action!)),
             ),
           ),
         ),
       ),
     ]);
+  }
+}
+
+/// A glass capsule pinned to the bottom of the screen (like the tab bar), with
+/// the band around it solid white down to the edge — for action rows that are
+/// not a form button (e.g. pass · like · compliment on a profile).
+class PinnedGlassBar extends StatelessWidget {
+  const PinnedGlassBar({super.key, required this.child, this.radius = 36});
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final gap = bottom < 10 ? 10.0 : bottom;
+    return CustomPaint(
+      painter: _AroundCapsule(gap: gap, side: 14, radius: radius),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 0, 14, gap),
+        child: OlfaGlass(radius: OlfaRadius.all(radius), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: child)),
+      ),
+    );
   }
 }
 

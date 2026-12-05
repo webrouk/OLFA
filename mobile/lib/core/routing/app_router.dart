@@ -105,7 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.unmatched, (_) => const UnmatchedScreen()),
       _root(Routes.chat, (s) => ChatScreen(conversationId: s.pathParameters['conversationId']!)),
       // F — Consultations (fixed paths before parameterised ones)
-      _root(Routes.myConsultations, (_) => const MyConsultationsScreen()),
+      _root(Routes.myConsultations, (s) => MyConsultationsScreen(rateId: s.uri.queryParameters['rate'])),
       _root(Routes.book, (s) => BookConsultationScreen(counselorId: s.pathParameters['id']!)),
       _root(Routes.counselor, (s) => CounselorDetailsScreen(counselorId: s.pathParameters['id']!)),
       _root(Routes.counselorApply, (_) => const CounselorApplyScreen()),

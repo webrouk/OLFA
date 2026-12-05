@@ -25,7 +25,7 @@ class FormPage extends StatelessWidget {
   final Widget? action;
 
   /// A quieter second choice ("Have an account? Sign in", "Later"): a plain
-  /// link at the end of the page, not a second button on the glass bar.
+  /// word right under the glass button, not a second button.
   final Widget? secondary;
 
   /// Everything needed is filled in: the action bar shows without scrolling.
@@ -49,14 +49,12 @@ class FormPage extends StatelessWidget {
               Expanded(
                 child: GlassActionLayout(
                   action: action,
+                  secondary: secondary,
                   ready: ready,
                   builder: (context, bottom) => SingleChildScrollView(
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      ...children,
-                      if (secondary != null) Padding(padding: const EdgeInsets.only(top: 8), child: Center(child: secondary!)),
-                    ]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
                   ),
                 ),
               ),

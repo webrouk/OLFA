@@ -48,8 +48,6 @@ class OlfaTextField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: context.type.inputLabel),
-          const SizedBox(height: 8),
           TextFormField(
             controller: controller,
             initialValue: controller == null ? initialValue : null,
@@ -62,6 +60,8 @@ class OlfaTextField extends StatelessWidget {
             autofillHints: autofillHints,
             style: context.type.bodyLarge,
             decoration: InputDecoration(
+              labelText: label,
+              alignLabelWithHint: maxLines > 1,
               hintText: hint,
               errorText: error,
               suffixIcon: suffix,
@@ -111,12 +111,12 @@ class PhoneInput extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: context.type.inputLabel),
-        const SizedBox(height: 8),
         Directionality(
           textDirection: TextDirection.ltr,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // the country button is exactly as tall as the number field (with its label inside)
+          child: IntrinsicHeight(
+           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Material(
                 color: OlfaColors.gray,
@@ -125,7 +125,6 @@ class PhoneInput extends StatelessWidget {
                   borderRadius: OlfaRadius.all(OlfaRadius.input),
                   onTap: () => _pick(context),
                   child: SizedBox(
-                    height: OlfaSize.inputHeight,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
@@ -152,12 +151,25 @@ class PhoneInput extends StatelessWidget {
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')), LengthLimitingTextInputFormatter((phonePlanOf(country.iso)?.maxLength ?? 12) + 8)],
                   style: const TextStyle(fontFamily: 'Montserrat', fontSize: 16, letterSpacing: 0.5),
                   // the example is a real-shaped mobile number of the chosen country
-                  decoration: InputDecoration(hintText: groupNational(phonePlanOf(country.iso)?.example ?? '501234567'), errorText: error, errorMaxLines: 2),
+                  // the label sits inside the field; the example appears once it's focused
+                  decoration: InputDecoration(
+                    labelText: label,
+                    labelStyle: context.type.bodyLarge.copyWith(color: OlfaColors.textMuted, fontFamily: Directionality.of(context) == TextDirection.rtl ? null : 'Montserrat'),
+                    hintText: groupNational(phonePlanOf(country.iso)?.example ?? '501234567'),
+                    // the red outline here, the words under the whole row
+                    error: error == null ? null : const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ],
+           ),
           ),
         ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
+            child: Text(error!, style: context.type.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w500)),
+          ),
       ],
     );
   }

@@ -6,7 +6,7 @@
 <title>OLFA — Live Preview</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--p:#8B0D2B;--k:#1A1A1A;--g:#E9E9E9;--w:#FFFFFF;
@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.43</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.44</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4382,6 +4382,62 @@ document.addEventListener('focusin',e=>{if(e.target&&e.target.closest&&e.target.
 {let q43=0;const scr43=document.getElementById('scr')||document.body;new MutationObserver(()=>{if(q43)return;q43=requestAnimationFrame(()=>{q43=0;document.querySelectorAll('#scr .foot:not(.pdfoot)').forEach(sec43);document.querySelectorAll('#scr .foot:not(.pdfoot) .btn:not(.ghost):not(.out)').forEach(ic43);upd43()})}).observe(document.body,{childList:true,subtree:true})}
 /* chapter changes keep the same screen: the bar starts hidden again on a new chapter */
 {const _ag43=ACT.ayGo;if(_ag43)ACT.ayGo=(...a)=>{S._down43=false;S._typed43=false;return _ag43(...a)};const _an43=ACT.ayNext;if(_an43)ACT.ayNext=(...a)=>{const r=_an43(...a);S._down43=false;S._typed43=false;upd43();return r}}
+
+/* ═══════════ v0.44 — labels inside fields · quieter Messages · reviews in notifications · second choices under the button · profile actions pinned in glass · fonts ═══════════ */
+L8({nRevT:['كيف كانت جلستك؟','How was your session?','Comment s’est passée votre séance ?'],nRevB:['أجب عن أسئلة التقييم القصيرة — تقييمك يحمي المجتمع','Answer the short review — it keeps the community safe','Répondez au court questionnaire — il protège la communauté']});
+if(!document.getElementById('st44')){const st=document.createElement('style');st.id='st44';st.textContent=`
+/* fonts: Latin letters and figures in Montserrat, Arabic letters in Rubik — in every language */
+html[lang=ar],html[lang=en],html[lang=fr]{--f:'Montserrat','Rubik',system-ui,sans-serif}
+/* the field's name sits inside the field, small at the top; the example shows under it */
+.fl44{position:relative;display:block;flex:1;min-width:0}
+.fl44>.lbl{position:absolute;top:8px;inset-inline-start:17px;inset-inline-end:42px;margin:0!important;padding:0!important;font-size:11.5px!important;font-weight:500!important;color:var(--k60)!important;line-height:1.3!important;pointer-events:none;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block!important}
+.fl44>.inp{padding-top:25px!important;padding-bottom:7px!important;height:auto!important;min-height:58px;line-height:1.4}
+.fl44>textarea.inp{padding-top:30px!important}
+.fl44:focus-within>.lbl{color:var(--p)!important}
+.fl44.ph44>.lbl{inset-inline-start:auto;inset-inline-end:auto}
+html[dir=rtl] .fl44.ph44>.lbl{right:17px;left:42px;text-align:right}
+html[dir=ltr] .fl44.ph44>.lbl,html:not([dir=rtl]) .fl44.ph44>.lbl{left:17px;right:42px}
+.phrow44>.inp:first-child,.phrow44>button{min-height:58px!important;height:58px!important}
+.lnk44{display:flex;justify-content:flex-end;margin:6px 2px 0}.lnk44 button{height:auto!important;padding:2px 0!important}
+/* phone row: the country button matches the taller field */
+.fl44.ph44 ~ .inp,.phrow44>.inp:not(.fl44 .inp){min-height:58px}
+/* Messages: no plan counter above the chats */
+#scr .quota{display:none!important}
+/* a second choice is a word under the glass button, not another button */
+.foot.hs44{bottom:calc(var(--sab) + 50px)!important;margin-bottom:calc(var(--sab) + 50px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10),0 calc(var(--sab) + 50px) 0 calc(var(--sab) + 50px) #fff!important}
+.sec44{position:absolute;top:calc(100% + 4px);left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:1}
+.foot:not(.pdfoot) .sec44 .btn.btn,.foot:not(.pdfoot) .sec44 .btn.btn *{width:auto!important;height:34px!important;min-height:0!important;padding:0 10px!important;background:none!important;box-shadow:none!important;color:var(--p)!important;font-weight:600!important;font-size:14px!important;border-radius:10px!important}
+.sec44 .btn svg{display:none}
+.sec43{display:none!important}
+/* profile: pass · like · compliment pinned at the bottom in the same glass as the tab bar */
+#scr .sticky-foot.pdfoot{position:sticky!important;width:auto!important;bottom:calc(var(--sab) + 10px)!important;margin:0 14px calc(var(--sab) + 10px)!important;padding:7px 10px!important;border-radius:36px!important;
+ background:rgba(26,26,26,.70)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;backdrop-filter:blur(18px) saturate(140%)!important;pointer-events:auto!important;z-index:6;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(26,26,26,.22),0 2px 6px rgba(26,26,26,.10),0 calc(var(--sab) + 10px) 0 calc(var(--sab) + 10px) #fff!important}
+#scr .sticky-foot.pdfoot .pdact{display:flex;justify-content:space-evenly;align-items:center;gap:0!important}
+#scr .pdfoot .pdb{transform:none!important}
+#scr .pdfoot .pdb.md{width:50px!important;height:50px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;box-shadow:none!important}
+#scr .pdfoot .pdb.lg{width:58px!important;height:58px!important;background:var(--p)!important;color:#fff!important;box-shadow:none!important}
+.pdfoot .pdbad{border-color:#3a3a3a}
+@media (prefers-contrast:more){#scr .sticky-foot.pdfoot{background:#1A1A1A!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+`;document.head.appendChild(st)}
+document.querySelector('link[href*="fonts.googleapis"]')?.setAttribute('href','https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap');
+/* labels into their fields */
+const fl44=()=>{document.querySelectorAll('#scr .lbl').forEach(l=>{if(l.dataset.f44)return;l.dataset.f44=1;const n=l.nextElementSibling;if(!n)return;
+ // a link inside the label ("Use my location") moves under the field
+ const lk=l.querySelector('button,a');if(lk){if(!n.matches('input.inp,select.inp,textarea.inp'))return;const box=document.createElement('div');box.className='lnk44';box.appendChild(lk);n.after(box)}
+ if(n.matches('input.inp,select.inp,textarea.inp')){const w=document.createElement('div');w.className='fl44';l.parentNode.insertBefore(w,l);w.appendChild(l);w.appendChild(n);return}
+ // phone row: country button + number field — the label goes into the number field
+ const inp=n.matches('div')&&n.querySelector(':scope > input.inp');if(inp&&n.children.length<=3){const w=document.createElement('div');w.className='fl44 ph44';inp.parentNode.insertBefore(w,inp);w.appendChild(l);w.appendChild(inp);n.classList.add('phrow44')}})};
+/* the second choice goes under the glass button */
+const sec44=()=>{document.querySelectorAll('#scr .sec43').forEach(box=>{const f=box.nextElementSibling;if(!f||!f.classList.contains('foot'))return;box.className='sec44';f.appendChild(box);f.classList.add('hs44')})};
+/* reviews: a notification, not a banner on the consultation pages */
+const needRev44=()=>{try{return /data-act="rateBk"/.test(SC.myconsult())}catch(_){return false}};
+{const kill=h=>h.replace(/<div class="banner p"[^>]*>(?:(?!<\/div>)[\s\S])*?data-act="rateBk"[\s\S]*?<\/button><\/div>/g,'');
+ const _mc44=SC.myconsult;SC.myconsult=()=>kill(_mc44());const _co44=SC.consult;SC.consult=()=>kill(_co44());
+ const _nf44=SC.notifs;SC.notifs=()=>{let h=_nf44();const raw=_mc44();const m=raw.match(/data-act="rateBk" data-a="([^"]+)"/);if(!m||!['all','cons','unread'].includes(S.nTab||'all'))return h;
+  const card=`<button class="ncard u" data-act="rateBk" data-a="${m[1]}"><span class="ni s">${I('star',20)}</span><span style="flex:1;min-width:0"><span style="display:flex;gap:8px"><b style="flex:1;font-weight:700">${t('nRevT')}</b><span class="cap ltr">30m</span></span><span class="bs mut" style="display:block;margin-top:3px">${t('nRevB')}</span></span><span style="width:9px;height:9px;border-radius:50%;background:var(--p);margin-top:6px;flex:none"></span></button>`;
+  return /<div class="sec pad">[^<]*<\/div>/.test(h)?h.replace(/(<div class="sec pad">[^<]*<\/div>)/,`$1${card}`):h.replace(/(<\/div>\s*<div class="empty">)/,`$1`)}}
+{let q44=0;new MutationObserver(()=>{if(q44)return;q44=requestAnimationFrame(()=>{q44=0;fl44();sec44()})}).observe(document.body,{childList:true,subtree:true})}
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

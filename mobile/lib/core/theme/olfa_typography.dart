@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'olfa_colors.dart';
 
-/// Typography system: Rubik for Arabic, Montserrat for English and French
-/// (figures are always Montserrat, see [number]).
+/// Typography system: Arabic letters in Rubik, Latin letters and figures in
+/// Montserrat — in every language. Every style names Montserrat first with
+/// Rubik as its fallback, so in an Arabic sentence the Arabic is drawn in
+/// Rubik while a Latin word, a price or a time inside it stays Montserrat
+/// (and an Arabic name in the English app is Rubik, not a system font).
 /// Weights: Regular 400 (body) · Medium 500 (subtitles) ·
 /// SemiBold 600 (buttons, emphasis) · Bold 700 (headings).
 class OlfaTypography {
@@ -11,7 +14,7 @@ class OlfaTypography {
 
   factory OlfaTypography.forLocale(Locale locale) {
     final ar = locale.languageCode == 'ar';
-    return OlfaTypography._(ar ? 'Rubik' : 'Montserrat', ar);
+    return OlfaTypography._('Montserrat', ar);
   }
 
   final String family;
@@ -21,9 +24,13 @@ class OlfaTypography {
   // Arabic steps are only half a point larger (Arabic needs a little more room).
   double _s(double ar, double en) => isArabic ? ar : en;
 
+  /// Arabic glyphs come from here (Montserrat has none).
+  static const fallback = <String>['Rubik'];
+
   TextStyle _t(double size, FontWeight w, {double h = 1.5, double ls = 0}) =>
       TextStyle(
         fontFamily: family,
+        fontFamilyFallback: fallback,
         fontSize: size,
         fontWeight: w,
         height: h,
@@ -46,7 +53,7 @@ class OlfaTypography {
   /// Numbers (counts, prices, ratings, timers) are always set in Montserrat,
   /// in every language, so figures line up the same way across the app.
   TextStyle number(double size, {FontWeight weight = FontWeight.w700, Color color = OlfaColors.black}) =>
-      TextStyle(fontFamily: 'Montserrat', fontSize: size, fontWeight: weight, height: 1.25, color: color);
+      TextStyle(fontFamily: 'Montserrat', fontFamilyFallback: fallback, fontSize: size, fontWeight: weight, height: 1.25, color: color);
 
   TextTheme toTextTheme() => TextTheme(
         displayLarge: display,

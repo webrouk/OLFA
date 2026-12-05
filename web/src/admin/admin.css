@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--mist); color: var(--ink); font: 400 15px/1.6 'Montserrat', 'Rubik', system-ui, sans-serif; }
-[dir='rtl'] body { font-family: 'Rubik', 'Montserrat', system-ui, sans-serif; font-size: 15.5px; }
+[dir='rtl'] body { font-family: 'Montserrat', 'Rubik', system-ui, sans-serif; font-size: 15.5px; } /* Arabic letters fall to Rubik; Latin and figures stay Montserrat */
 a { color: var(--wine); }
 h1, h2, h3 { margin: 0 0 .6em; line-height: 1.3; }
 h1 { font-size: 26px; font-weight: 800; }

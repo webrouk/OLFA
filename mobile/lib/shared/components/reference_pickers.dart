@@ -112,8 +112,6 @@ class _PickerField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: context.type.inputLabel),
-        const SizedBox(height: 8),
         Semantics(
           button: true,
           label: '$label: ${text ?? l.select}',
@@ -122,14 +120,14 @@ class _PickerField extends StatelessWidget {
             borderRadius: OlfaRadius.all(16),
             onTap: onTap,
             child: InputDecorator(
-              isEmpty: text == null,
               decoration: InputDecoration(
+                labelText: label,
                 errorText: error,
                 suffixIcon: Icon(locked ? Icons.lock_outline_rounded : Icons.expand_more_rounded, color: locked ? OlfaColors.primary : null),
               ),
               child: Row(children: [
                 if (leading != null) ...[CountryFlag.fromEmoji(leading!, width: 24), const SizedBox(width: 8)],
-                Expanded(child: Text(text ?? l.select, overflow: TextOverflow.ellipsis, style: context.type.bodyMedium.copyWith(color: text == null ? OlfaColors.textMuted : null))),
+                Expanded(child: Text(text ?? l.select, overflow: TextOverflow.ellipsis, style: context.type.bodyLarge.copyWith(color: text == null ? OlfaColors.textDisabled : null))),
               ]),
             ),
           ),
@@ -265,9 +263,8 @@ class BodyMetricsFields extends StatelessWidget {
     final l = AppLocalizations.of(context);
     Widget field(String label, int? value, List<int> range, String unit, ValueChanged<int?> onChanged) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: context.type.inputLabel),
-            const SizedBox(height: 8),
             DropdownButtonFormField<int?>(
+              decoration: InputDecoration(labelText: label),
               value: value,
               isExpanded: true,
               items: [
@@ -354,21 +351,17 @@ class ReligionSectFields extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l.religion, style: context.type.inputLabel),
-        const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: religion,
           isExpanded: true,
-          hint: Text(l.select),
-          decoration: InputDecoration(errorText: error),
+          decoration: InputDecoration(labelText: l.religion, errorText: error),
           items: [for (final r in kReligions) DropdownMenuItem(value: r.key, child: Text(r.label(lang)))],
           onChanged: onReligion,
         ),
         if (sects.isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text(l.sect, style: context.type.inputLabel),
-          const SizedBox(height: 8),
           DropdownButtonFormField<String?>(
+            decoration: InputDecoration(labelText: l.sect),
             // a sect from another religion is never kept (ProfileDraft.withReligion)
             value: sects.any((x) => x.key == sect) ? sect : null,
             isExpanded: true,

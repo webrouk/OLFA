@@ -504,16 +504,17 @@ class _DetailsState extends ConsumerState<_Details> {
             start: 0,
             end: 0,
             bottom: 0,
-            child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.only(top: 10, bottom: 12), child: actions)),
+            // pinned to the bottom in glass, like the tab bar — never floating over the middle of the profile
+            child: PinnedGlassBar(child: actions),
           ),
       ],
     );
   }
 }
 
-/// Pass · heart · compliment in one centred row, sized by importance
-/// (heart 68, pass and compliment 56). It floats over the profile with no bar
-/// behind it; each button carries its own shadow and its name as tooltip.
+/// Pass · heart · compliment in one row on the glass bar: pass and compliment
+/// are white icons on the glass, the heart is a brand-colour disc. Each has
+/// its name as tooltip and screen-reader label.
 class ProfileActionBar extends StatelessWidget {
   const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false});
   final VoidCallback onPass;
@@ -526,23 +527,40 @@ class ProfileActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    // floating straight over the profile: round buttons only (each has its own
-    // shadow); the names are their tooltips and screen-reader labels
-    Widget item(Widget button, String label) => Padding(padding: const EdgeInsets.symmetric(horizontal: 9), child: button);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        item(OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onPass), l.pass),
-        item(OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: 68, onPressed: busy ? null : onLike), likeLabel ?? l.like),
-        if (onCompliment != null)
-          item(
-            Stack(clipBehavior: Clip.none, children: [
-              OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onCompliment),
-              if (complimentsLeft != null) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
-            ]),
-            l.compliment,
+    Widget round(IconData icon, String tip, VoidCallback? onTap, {bool heart = false, Widget? badge}) => Tooltip(
+          message: tip,
+          child: Semantics(
+            button: true,
+            label: tip,
+            excludeSemantics: true,
+            child: PressScale(
+              enabled: onTap != null,
+              child: Material(
+                color: heart ? OlfaColors.primary : OlfaColors.white.withValues(alpha: 0.10),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onTap,
+                  child: SizedBox.square(
+                    dimension: heart ? 58 : 50,
+                    child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                      Icon(icon, size: heart ? 28 : 24, color: OlfaColors.white),
+                      if (badge != null) PositionedDirectional(top: -4, end: -4, child: badge),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ),
+        );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        round(Icons.close_rounded, l.pass, busy ? null : onPass),
+        round(Icons.favorite_rounded, likeLabel ?? l.like, busy ? null : onLike, heart: true),
+        if (onCompliment != null)
+          round(Icons.auto_awesome_rounded, l.sendCompliment, busy ? null : onCompliment,
+              badge: complimentsLeft == null ? null : CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
       ],
     );
   }

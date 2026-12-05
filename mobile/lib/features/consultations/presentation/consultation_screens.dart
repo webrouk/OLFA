@@ -927,7 +927,10 @@ class _BookConsultationScreenState extends ConsumerState<BookConsultationScreen>
 /// countdown and where it stands), then Upcoming / Past. Each booking keeps
 /// its actions — pay, cancel, open the chat, rate.
 class MyConsultationsScreen extends ConsumerStatefulWidget {
-  const MyConsultationsScreen({super.key});
+  const MyConsultationsScreen({super.key, this.rateId});
+
+  /// Opened from the "How was your session?" notification: the review opens at once.
+  final String? rateId;
   @override
   ConsumerState<MyConsultationsScreen> createState() => _MyConsultationsScreenState();
 }
@@ -938,7 +941,15 @@ bool _isUpcoming(Consultation k) =>
     (k.status == ConsultationStatus.awaitingPayment || k.status == ConsultationStatus.paid || k.status == ConsultationStatus.confirmed) && !k.canRate;
 
 class _MyConsultationsScreenState extends ConsumerState<MyConsultationsScreen> {
-  _ApptTab _tab = _ApptTab.upcoming;
+  late _ApptTab _tab = widget.rateId == null ? _ApptTab.upcoming : _ApptTab.past;
+  bool _rateOpened = false;
+
+  void _openRateOnce(List<Consultation> list) {
+    if (_rateOpened || widget.rateId == null) return;
+    final k = list.where((x) => x.id == widget.rateId && x.canRate).firstOrNull;
+    _rateOpened = true;
+    if (k != null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? showRateSheet(context, ref, k) : null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -958,21 +969,13 @@ class _MyConsultationsScreenState extends ConsumerState<MyConsultationsScreen> {
               final r = (b.canRate ? 1 : 0) - (a.canRate ? 1 : 0);
               return r != 0 ? r : (b.scheduledAt ?? DateTime(0)).compareTo(a.scheduledAt ?? DateTime(0));
             });
+          _openRateOnce(list);
           final next = upcoming.where((k) => k.status == ConsultationStatus.confirmed && k.scheduledAt != null).firstOrNull ?? upcoming.firstOrNull;
           final shown = _tab == _ApptTab.upcoming ? [for (final k in upcoming) if (k != next) k] : past;
           return RefreshIndicator(
             color: OlfaColors.primary,
             onRefresh: () => ref.refresh(myConsultationsProvider.future),
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), children: [
-              if (list.any((k) => k.canRate)) ...[
-                InfoBanner(
-                  text: l.reviewRequiredBanner,
-                  icon: Icons.rate_review_outlined,
-                  accent: true,
-                  trailing: _tab == _ApptTab.past ? null : TextButton(onPressed: () => setState(() => _tab = _ApptTab.past), child: Text(l.apptPast)),
-                ),
-                const SizedBox(height: 12),
-              ],
               SegmentedButton<_ApptTab>(
                 showSelectedIcon: false,
                 segments: [
@@ -1334,9 +1337,8 @@ class _CounselorApplyScreenState extends ConsumerState<CounselorApplyScreen> {
         OlfaTextField(label: l.experience, controller: _years, keyboardType: TextInputType.number, error: _submitted && int.tryParse(_years.text.trim()) == null ? l.errorValidation : null),
         OlfaTextField(label: l.licenseNumber, controller: _licNo, error: req(_licNo, 3)),
         OlfaTextField(label: l.licenseAuthority, controller: _licAuth, error: req(_licAuth, 3)),
-        Text(l.licenseCountry, style: t.inputLabel),
-        const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          decoration: InputDecoration(labelText: l.licenseCountry),
           value: _licCountry,
           isExpanded: true,
           items: [for (final c in kCountries) DropdownMenuItem(value: c.iso, child: Row(children: [CountryFlag(c.iso, width: 22), const SizedBox(width: 8), Expanded(child: Text(c.label(langOf(context)), overflow: TextOverflow.ellipsis))]))],

@@ -397,8 +397,6 @@ class _AgeScreenState extends ConsumerState<AgeScreen> {
           child: const Icon(Icons.verified_user_outlined, color: OlfaColors.primary, size: 30),
         ),
         PageHeading(l.ageTitle, body: l.ageBody),
-        Text(l.dateOfBirth, style: context.type.inputLabel),
-        const SizedBox(height: 8),
         InkWell(
           key: const Key('dobPicker'),
           borderRadius: OlfaRadius.all(OlfaRadius.input),
@@ -414,7 +412,7 @@ class _AgeScreenState extends ConsumerState<AgeScreen> {
             if (picked != null) setState(() => _dob = picked);
           },
           child: InputDecorator(
-            decoration: InputDecoration(errorText: under ? l.under18 : null, suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20)),
+            decoration: InputDecoration(labelText: l.dateOfBirth, errorText: under ? l.under18 : null, suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20)),
             child: Text(
               _dob == null ? l.selectDate : MaterialLocalizations.of(context).formatMediumDate(_dob!),
               style: context.type.bodyLarge.copyWith(color: _dob == null ? OlfaColors.textDisabled : null),

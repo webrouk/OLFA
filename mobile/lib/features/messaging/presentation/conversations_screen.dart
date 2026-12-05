@@ -136,7 +136,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                   color: OlfaColors.primary,
                   onRefresh: () => ref.refresh(conversationIndexProvider.future),
                   child: CustomScrollView(slivers: [
-                    SliverToBoxAdapter(child: _PlanMeter(index: ix)),
                     if (both) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.screenConsultations, top: 8))),
                     SliverList.builder(itemCount: consult.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(consult[i].id), conversation: consult[i])),
                     if (both) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.screenConversations, top: 12))),
@@ -405,39 +404,6 @@ class _HeaderShortcut extends StatelessWidget {
   }
 }
 
-/// "3/5 conversations on your plan" with a thin meter.
-class _PlanMeter extends ConsumerWidget {
-  const _PlanMeter({required this.index});
-  final ConversationIndex index;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final total = index.count(ConversationSection.inbox) + index.count(ConversationSection.archive);
-    final unlimited = index.visibleLimit < 0;
-    final used = unlimited ? total : total.clamp(0, index.visibleLimit);
-    final ratio = unlimited ? 1.0 : (index.visibleLimit == 0 ? 1.0 : (total / index.visibleLimit).clamp(0.0, 1.0).toDouble());
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: OlfaColors.white, border: Border.all(color: OlfaColors.gray), borderRadius: OlfaRadius.all(14)),
-        child: Row(children: [
-          const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: OlfaColors.primary),
-          const SizedBox(width: 8),
-          Text(l.conversationsOnPlan('$used', unlimited ? '∞' : '${index.visibleLimit}'), style: context.type.bodySmall.copyWith(fontWeight: FontWeight.w500)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: OlfaRadius.all(4),
-              child: LinearProgressIndicator(value: ratio, minHeight: 5, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
 
 /// One conversation row: who, when, the last message (with my ticks, or
 /// "typing…"), unread count and countdowns. Swipe toward the start to archive
