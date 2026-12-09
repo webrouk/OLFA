@@ -233,6 +233,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                     // boost: one credit per plan interval (48 / 24 / 12 h), kept 3 days
                     const BoostButton(),
                     const SizedBox(width: 8),
+                    // today's picks (free): a fixed set each day, new faces first
+                    OlfaIconButton(icon: Icons.auto_awesome_outlined, tooltip: l.dailyPicks, style: OlfaIconStyle.soft, onPressed: () {
+                      if (!_blockedWhilePending()) context.push(Routes.dailyPicks);
+                    }),
+                    const SizedBox(width: 8),
                     OlfaIconButton(icon: Icons.notifications_none_rounded, tooltip: l.screenNotifications, style: OlfaIconStyle.soft, onPressed: () => context.push(Routes.notifications)),
                     const SizedBox(width: 8),
                     Consumer(builder: (context, ref, _) {

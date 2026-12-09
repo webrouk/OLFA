@@ -12,15 +12,25 @@ import { StoreGateway } from './modules/subscriptions/store.gateway';
 import { StorePricesService } from './modules/subscriptions/store-prices.service';
 import { NotificationsService } from './modules/notifications/notifications.module';
 import { RETENTION_QUEUE, RetentionProcessor } from './modules/retention/retention.processor';
+import { AUTOMATION_QUEUE, AutomationProcessor } from './modules/automation/automation.processor';
+import { AccountRulesService, DailyPicksService, SuggestionsService } from './modules/automation/automation.service';
+import { MatchingService } from './modules/matching/matching.service';
+import { QuotasModule } from './modules/quotas/quotas.module';
 
-/** Background worker process: image processing / moderation scans, retention sweep. */
+/** Background worker process: image processing / moderation scans, retention sweep, automation. */
 @Module({
-  imports: [InfraModule, BullModule.forRootAsync(bullConnection), BullModule.registerQueue({ name: MEDIA_QUEUE }, { name: RETENTION_QUEUE })],
+  imports: [InfraModule, BullModule.forRootAsync(bullConnection), BullModule.registerQueue({ name: MEDIA_QUEUE }, { name: RETENTION_QUEUE }, { name: AUTOMATION_QUEUE }), QuotasModule],
   providers: [
     StorageService,
     MediaProcessor,
     NotificationsService,
     RetentionProcessor,
+    // automation: daily picks, new-member alerts, account rules
+    MatchingService,
+    DailyPicksService,
+    SuggestionsService,
+    AccountRulesService,
+    AutomationProcessor,
     StoreGateway,
     StorePricesService,
     RekognitionModerationProvider,

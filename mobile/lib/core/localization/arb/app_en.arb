@@ -3130,5 +3130,34 @@
   "profileHighlights": "At a glance",
   "glTimeline": "Marriage",
   "glMarital": "Status",
-  "glEducation": "Education"
+  "glEducation": "Education",
+  "notifMatches": "Matches",
+  "notifMatchesSub": "When you like each other the chat opens and you're told",
+  "notifMessagesSub": "One alert for a burst of messages in the same chat",
+  "notifSuggestions": "Picks & new members",
+  "notifSuggestionsSub": "Today's picks, and a new member who fits you — at most once a day",
+  "dailyPicks": "Today's picks",
+  "dailyPicksSub": "Chosen for you each day from people who fit what you look for — new faces first",
+  "dailyPicksNext": "New picks in {time}",
+  "dailyPicksEmptyTitle": "No picks today",
+  "dailyPicksEmptyBody": "No new people fit your preferences today. Widen them or come back tomorrow.",
+  "pickNew": "New",
+  "hoursMinutes": "{h} h {m} min",
+  "@dailyPicksNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@hoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  }
 }

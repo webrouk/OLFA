@@ -16,4 +16,8 @@ abstract interface class DiscoveryRepository {
 
   /// The last 30 members who opened my profile (identities with Premium only).
   Future<ProfileViewers> viewers();
+
+  /// Today's picks (prepared on the server once per local day; free).
+  Future<DailyPicks> dailyPicks();
+  Future<void> pickSeen(String userId);
 }

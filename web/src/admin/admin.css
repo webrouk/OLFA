@@ -219,3 +219,10 @@ details pre { background: #f6f6f6; padding: 10px; border-radius: 10px; overflow:
 fieldset.checks { border: 0; margin: 0; }
 fieldset.checks legend { font-weight: 700; margin-bottom: 6px; }
 .row.center { justify-content: center; }
+
+/* automation (v0.49): rules as label / value rows; links that look like text */
+.kv { display: grid; grid-template-columns: minmax(140px, 1fr) 1fr; gap: 0; margin: 0; }
+.kv dt, .kv dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--mist); }
+.kv dt { color: var(--muted); font-size: 13.5px; }
+.kv dd { font-weight: 600; text-align: end; }
+button.link { background: none; border: 0; padding: 0; color: var(--ink, #1a1a1a); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

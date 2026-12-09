@@ -141,6 +141,16 @@ type CandidateRow = {
   distance_km: number | null;
 };
 
+/** Internal callers (daily picks, new-member audience) — never the public endpoint. */
+export interface DiscoverOptions {
+  /** leave these members out (e.g. picked within the rotation window) */
+  exclude?: ReadonlySet<string>;
+  /** false: don't record the results as "shown" in Discover */
+  record?: boolean;
+  /** override matching.shownCooldownHours (0 = also people shown recently) */
+  cooldownHours?: number;
+}
+
 @Injectable()
 export class MatchingService {
   constructor(
@@ -213,7 +223,7 @@ export class MatchingService {
    * Discovery: SQL coarse filter → mutual hard filters → score → rank →
    * de-duplicate → record "shown" → public profiles.
    */
-  async discover(viewerId: string, f: DiscoveryFilters) {
+  async discover(viewerId: string, f: DiscoveryFilters, opts: DiscoverOptions = {}) {
     const viewer = await this.member(viewerId);
     if (!viewer) throw new AppError(ErrorCode.VALIDATION, 'Complete your profile first');
     if ((f.sects ?? []).some((x) => !isQualifiedSect(x) || ((f.religions?.length ?? 0) > 0 && !f.religions!.includes(x.split('.')[0])))) {
@@ -257,7 +267,7 @@ export class MatchingService {
     }
     const viewerBirth = vp.birthDate;
     const minPhotos = await this.settings.get('profile.minPhotos', 2);
-    const cooldownH = await this.settings.get('matching.shownCooldownHours', 24);
+    const cooldownH = opts.cooldownHours ?? (await this.settings.get('matching.shownCooldownHours', 24));
     const pool = Math.min(400, f.limit * 20);
     const search = searchFilterJson(f);
 
@@ -324,7 +334,9 @@ export class MatchingService {
     const weights = await this.weights();
     const tz = (await this.prisma.user.findUniqueOrThrow({ where: { id: viewerId }, select: { timezone: true } })).timezone;
     const rowById = new Map(rows.map((r) => [r.id, r]));
-    const scored = rankCandidates(viewer, candidates, { weights, minScore: f.minCompatibility, dayKey: dayWindow(today, tz).dayKey });
+    const ranked0 = rankCandidates(viewer, candidates, { weights, minScore: f.minCompatibility, dayKey: dayWindow(today, tz).dayKey });
+    // daily picks: people picked recently for this member are left out here (the rotation)
+    const scored = opts.exclude?.size ? ranked0.filter((x) => !opts.exclude!.has(x.member.profile.id)) : ranked0;
     const sortMode = f.sort ?? (await this.settings.get<string>('matching.defaultSort', 'nearest'));
     const sorted = (
       sortMode === 'best'
@@ -361,7 +373,8 @@ export class MatchingService {
           update: { score: r.result.score, breakdown: r.result.breakdown as unknown as Prisma.InputJsonValue, weightsVersion: weights.version, computedAt: today },
         }),
       ),
-      this.prisma.discoveryHistory.createMany({ data: ids.map((candidateId) => ({ viewerId, candidateId, action: 'SHOWN' as const })) }),
+      // picks are recorded in daily_picks; only Discover pages count as "shown"
+      ...(opts.record === false ? [] : [this.prisma.discoveryHistory.createMany({ data: ids.map((candidateId) => ({ viewerId, candidateId, action: 'SHOWN' as const })) })]),
     ]);
 
     const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, include: profileInclude });

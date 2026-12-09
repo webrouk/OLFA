@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.48</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.49</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4627,6 +4627,76 @@ section.pdcard.pd48>h3{font-size:16px;font-weight:700;margin:0 0 10px}
 .pdacts48 .cb48{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--p);color:#fff;font:700 10px Montserrat,sans-serif;border-radius:9px;padding:1px 5px;border:1.5px solid #fff}
 .ph.np48 .sil{animation:none!important}
 .vplay48{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(26,26,26,.45);color:#fff;z-index:3;cursor:pointer}
+`;document.head.appendChild(st)}
+/* ═══════════ v0.49 — automation: daily picks · chat opens on a mutual like · alerts without repeats · account rules ═══════════ */
+L8({picksT:['ترشيحات اليوم',"Today's picks",'Suggestions du jour'],
+ picksSub:['مختارون لك يوميًا من أشخاص يناسبون تفضيلاتك، والوجوه الجديدة أولًا','Chosen for you each day from people who fit what you look for — new faces first','Choisis pour vous chaque jour parmi les personnes qui vous correspondent — nouveaux visages d’abord'],
+ picksNext:['ترشيحات جديدة بعد {t}','New picks in {t}','Nouvelles suggestions dans {t}'],pickNew:['جديد','New','Nouveau'],
+ picksRule:['لا يتكرر أحد قبل 30 يومًا · مجاني في كل الخطط','Nobody repeats within 30 days · free on every plan','Personne ne revient avant 30 jours · gratuit pour toutes les offres'],
+ nMatchesT:['التوافقات','Matches','Affinités'],nMatchesD:['عند إعجابكما ببعض تُفتح المحادثة ويصلك تنبيه','When you like each other the chat opens and you’re told','Quand vous vous plaisez, la conversation s’ouvre et vous êtes prévenu(e)'],
+ nMsgT:['الرسائل','Messages','Messages'],nMsgD:['تنبيه واحد لعدة رسائل متتالية في نفس المحادثة','One alert for a burst of messages in the same chat','Une alerte pour plusieurs messages d’affilée dans la même conversation'],
+ nSugT:['الترشيحات والأعضاء الجدد','Picks & new members','Suggestions et nouveaux membres'],nSugD:['ترشيحات اليوم، وعضو جديد يناسبك — مرة في اليوم على الأكثر','Today’s picks, and a new member who fits you — at most once a day','Suggestions du jour et nouveau membre qui vous correspond — une fois par jour au plus'],
+ ncP:['ترشيحات اليوم جاهزة','Today’s picks are ready','Vos suggestions du jour'],ncPb:['اخترنا لك أشخاصًا جددًا يناسبون تفضيلاتك','New people who fit what you are looking for','De nouvelles personnes qui correspondent à vos critères'],
+ ncS:['عضو جديد يناسبك','Someone new for you','Quelqu’un de nouveau pour vous'],ncSb:['انضم شخص يطابق تفضيلاتك — اطّلع على ملفه','A new member matches what you are looking for','Un nouveau membre correspond à vos critères'],
+ matchOpenD:['أعجب كلٌّ منكما بالآخر — المحادثة مفتوحة الآن لكما، قل مرحبًا','You both liked each other — your chat is already open, say hello','Vous vous plaisez mutuellement — la conversation est déjà ouverte, dites bonjour'],
+ sayHi:['اكتب رسالة','Write a message','Écrire un message'],
+ a_auto:['الأتمتة والقواعد','Automation & rules','Automatisation et règles']});
+S.nset.msg=S.nset.msg!==false;S.nset.sug=S.nset.sug!==false;S.pickSeen=S.pickSeen||[];
+// ── daily picks (prepared once per local day at 09:00; rotation: nobody again within 30 days) ──
+const picks49=()=>opp().filter(p=>!(S.likedIds||[]).includes(p.id)).slice(0,7);
+const nextPicks49=()=>{const n=new Date(),x=new Date(n);x.setHours(9,0,0,0);if(x<=n)x.setDate(x.getDate()+1);const m=Math.round((x-n)/60000);return AR()?`${Math.floor(m/60)} س ${m%60} د`:`${Math.floor(m/60)} h ${m%60} min`};
+SC.picks=()=>{const L=picks49();
+ return `<div>${bar(t('picksT'))}<div class="pad">
+ <div class="pk49hd"><span class="pk49ic">${I('starf',19)}</span><div style="flex:1;min-width:0"><div class="bs">${t('picksSub')}</div><div class="cap" style="color:var(--p);font-weight:600;margin-top:2px">${tf('picksNext',{t:`<span class="ltr">${nextPicks49()}</span>`})}</div></div></div>
+ <div class="g2">${L.map(p=>{const fresh=!S.pickSeen.includes(p.id);return `<button class="lcard pk49" style="border:0;padding:0" data-act="pickOpen" data-a="${p.id}" aria-label="${pn(p)}، ${p.age}${fresh?' · '+t('pickNew'):''}">${ph()}${fresh?`<span class="tag p pk49new">${t('pickNew')}</span>`:''}${p.vid?`<span class="pk49v">${I('vcam',16)}</span>`:''}<span class="pk49lb"><b>${pn(p)}${AR()?'، ':', '}${p.age} ${vm(p,16)}</b><span class="pk49c ltr">${p.cmp}%</span></span></button>`}).join('')}</div>
+ <p class="cap" style="text-align:center;margin:16px 0 8px">${t('picksRule')}</p></div></div>`};
+ACT.pickOpen=id=>{if(!S.pickSeen.includes(+id))S.pickSeen.push(+id);ACT.openDetail(id)};
+// the picks button in the Discover header, before notifications
+const _disc49=SC.discover;SC.discover=()=>{const h=_disc49();const k='<button class="ib soft" data-go="notifs"';return h.includes(k)?h.replace(k,`<button class="ib soft" data-go="picks" aria-label="${t('picksT')}">${I('starf',20)}</button>`+k):h};
+// ── notifications: two new kinds; the match one says the chat is open ──
+const _nf49=SC.notifs;SC.notifs=()=>{let h=_nf49();const f=S.nTab||'all';if(!['all','unread','people'].includes(f))return h;
+ const card=(id,ic,k,tm,to)=>{const u=!S.nRead.includes(id);if(S.nGone.includes(id)||(f==='unread'&&!u))return '';return `<button class="ncard ${u?'u':''}" data-act="nOpen" data-a="${id}:${to}"><span class="ni s">${I(ic,20)}</span><span style="flex:1;min-width:0"><span style="display:flex;gap:8px"><b style="flex:1;font-weight:${u?700:500}">${t(k)}</b><span class="cap ltr">${tm}</span></span><span class="bs mut" style="display:block;margin-top:3px">${t(k+'b')}</span></span>${u?'<span style="width:9px;height:9px;border-radius:50%;background:var(--p);margin-top:6px;flex:none"></span>':''}</button>`};
+ const add=card('n8','starf','ncP','40m','picks')+card('n9','user','ncS','3h','sug49');
+ const i=h.indexOf('<button class="ncard');return i<0||!add?h:h.slice(0,i)+add+h.slice(i)};
+L8({nc2b:['أعجب كلٌّ منكما بالآخر — المحادثة مفتوحة الآن','You both liked each other — your chat is open','Vous vous plaisez — la conversation est ouverte']});
+ACT.sug49=()=>{};
+{const _go49=go;go=function(to,...r){if(to==='sug49'){S.detail=opp()[2]?.id||opp()[0].id;return _go49('details',...r)}return _go49(to,...r)}}
+// ── a mutual like: the chat is already open for both ──
+matchOverlay=function(){const p=byId(S.matchWith);return `<div class="match"><div style="opacity:.9">${LOGO(56,null,'#FFFFFF')}</div><div class="display">${t('matchT')}</div><p class="bm" style="opacity:.85;max-width:300px">${t('matchOpenD')}</p><div class="avs">${av(null,96)}${av(p,96)}</div><div style="width:100%;display:grid;gap:10px;max-width:320px"><button class="btn wh" data-act="matchChat">${I('chat',18)} ${t('sayHi')}</button><button class="btn ghost" style="color:var(--w)" data-act="closeMatch">${t('keep')}</button></div></div>`};
+// ── settings › notifications: four switches kept on the server ──
+const _ss49=SC.setsec;SC.setsec=()=>{let h=_ss49();if(S.setSec!=='notif')return h;
+ h=h.replace(/<div class="t1">[^<]*<\/div><\/span><button class="tg[^"]*" data-act="nset:m"/,m=>m.replace(/<div class="t1">[^<]*<\/div>/,`<div class="t1">${t('nMatchesT')}</div><div class="t2">${t('nMatchesD')}</div>`));
+ const k='data-act="nset:l"',i=h.indexOf(k);if(i<0)return h;const j=h.indexOf('</div>',h.indexOf('</button>',i))+0;const end=h.indexOf('</button>',i)+9;const rowEnd=h.indexOf('</div>',end)+6;
+ return h.slice(0,rowEnd)+row('chat',t('nMsgT'),t('nMsgD'),{right:tg(S.nset.msg,'nset:msg')})+row('starf',t('nSugT'),t('nSugD'),{right:tg(S.nset.sug,'nset:sug')})+h.slice(rowEnd)};
+const _set49=SC.settings;SC.settings=()=>{const h=_set49();const on=[S.nset.m,S.nset.l,S.nset.msg,S.nset.sug,S.sounds!==false].filter(Boolean).length;
+ return h.replace(/(data-act="setSec" data-a="notif"[\s\S]*?<div class="t2">)[^<]*(<\/div>)/,`$1${tf('setNotifOn',{n:on,t:5})}$2`)};
+// ── admin: Automation & rules ──
+ASEC.splice(ASEC.findIndex(a=>a[0]==='rep')+1,0,['auto','refresh']);{const g=AGROUPS.find(g=>g[0]==='safe');if(g&&!g[2].includes('auto'))g[2].push('auto')}
+S.flags=S.flags||[{id:'f1',u:5,k:'BANNED_DEVICE',hold:true,at:'09:35',st:'OPEN'},{id:'f2',u:6,k:'DUPLICATE_PHOTO',hold:true,at:pick('أمس 22:35','Yesterday 22:35'),st:'OPEN'},{id:'f3',u:7,k:'DUPLICATE_DEVICE',hold:false,at:pick('أمس 14:35','Yesterday 14:35'),st:'OPEN'}];S.flagTab=S.flagTab||'OPEN';
+const FK49={BANNED_DEVICE:[pick('جهاز حساب محظور','Banned account’s device'),pick('سجّل الدخول على جهاز استخدمه حساب محظور','Signed in on a device a banned account used')],DUPLICATE_PHOTO:[pick('صورة مكررة','Duplicate photo'),pick('صورة مطابقة لصورة في حساب أقدم','A photo identical to one on an older account')],DUPLICATE_DEVICE:[pick('حسابات على جهاز واحد','Accounts sharing a device'),pick('3 حسابات على الجهاز نفسه','3 accounts on the same device')]};
+AS.auto=()=>{const F=S.flags.filter(f=>f.st===S.flagTab),open=S.flags.filter(f=>f.st==='OPEN');
+ const stat=(lab,v)=>`<div class="pnl" style="padding:14px 16px"><div class="cap">${lab}</div><div class="h2 ltr" style="text-align:start;margin-top:4px">${v}</div></div>`;
+ const kv=rows=>`<div class="kv49">${rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+ return `<div class="banner p" style="margin-bottom:14px">${I('refresh',18)}<span>${pick('ما يعمل تلقائيًا: القواعد المطبّقة، وما فعلته خلال آخر يوم، والحسابات التي علّمتها لمراجعتك. رفض علامة وضعت حسابًا قيد التعليق يرفع التعليق؛ التأكيد يُبقيه. لا يُحظر أو يُحذف أي حساب تلقائيًا.','What runs on its own: the rules in force, what they did in the last day, and the accounts they flagged for you. Dismissing a flag that put an account on hold lifts the hold; confirming keeps it. Nothing is banned or deleted automatically.')}</span></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:14px">${stat(pick('علامات مفتوحة','Open flags'),open.length)}${stat(pick('معلّقة تلقائيًا','On hold automatically'),open.filter(f=>f.hold).length)}${stat(pick('معلّقة بسبب البلاغات','On hold after reports'),4)}${stat(pick('غير نشطين (مخفيون)','Inactive (hidden)'),'1,284')}${stat(pick('ترشيحات أُعدّت (24 س)','Picks prepared (24 h)'),'61,940')}${stat(pick('تنبيهات مكررة لم تُرسل','Repeat alerts held back'),'18,302')}</div>
+ <div class="cols"><div class="pnl"><div class="h3" style="margin-bottom:6px">${pick('التوافق والإشعارات','Matching & notifications')}</div>${kv([[pick('فتح المحادثة عند الإعجاب المتبادل','Open the chat on a mutual like'),pick('مفعّل','On')],[pick('ترشيحات اليوم','Daily picks'),pick('7 يوميًا، 9:00 بتوقيت العضو، بلا تكرار 30 يومًا','7 a day at 9:00 member time, no repeat for 30 days')],[pick('«عضو جديد يناسبك»','"Someone new for you"'),pick('مرة كل 24 ساعة على الأكثر','at most once every 24 h')],[pick('رسائل المحادثة نفسها','Messages in one chat'),pick('تنبيه واحد كل 60 ثانية','one alert per 60 s')],[pick('الإعجابات','Likes'),pick('تنبيه واحد كل 30 دقيقة','one alert per 30 min')]])}</div>
+ <div class="pnl"><div class="h3" style="margin-bottom:6px">${pick('إدارة الحسابات','Account management')}</div>${kv([[pick('إخفاء غير النشطين','Hide inactive accounts'),pick('بعد 60 يومًا، ويعود عند الزيارة','after 60 days, back on the next visit')],[pick('البلاغات المتكررة','Repeated reports'),pick('تعليق فوري (البلاغات)','immediate hold (Reports)')],[pick('أكثر من حساب على جهاز','Several accounts on one device'),pick('علامة عند تجاوز 2','flag above 2')],[pick('جهاز حساب محظور','Banned account’s device'),pick('تعليق + علامة','hold + flag')],[pick('صورة منسوخة','Copied photo'),pick('تعليق + علامة','hold + flag')]])}</div></div>
+ <div class="h3" style="margin:18px 0 10px">${pick('الحسابات المعلَّمة','Flagged accounts')}</div>
+ <div style="display:flex;gap:8px;margin-bottom:10px">${[['OPEN',pick('مفتوحة','Open')],['CONFIRMED',pick('مؤكَّدة','Confirmed')],['DISMISSED',pick('مرفوضة','Dismissed')]].map(([k,l])=>`<button class="chip sm ${S.flagTab===k?'on':''}" data-adm-act="flagTab" data-a="${k}">${l}</button>`).join('')}</div>
+ <div class="pnl">${F.length?tbl([t('user'),pick('النوع','Kind'),pick('ما فعلته القاعدة','What the rule did'),pick('الوقت','When'),t('actions')],F.map(f=>{const p=byId(f.u)||opp()[0];return `<tr><td>${ucell(p)}</td><td><b>${FK49[f.k][0]}</b><div class="cap">${FK49[f.k][1]}</div></td><td>${f.hold?`<span class="tag p">${pick('علّقت الحساب','Put on hold')}</span>`:`<span class="tag">${pick('علامة فقط','Flag only')}</span>`}</td><td class="ltr">${f.at}</td><td>${f.st==='OPEN'?`<div style="display:flex;gap:6px"><button class="btn sm ghost" data-adm-act="flagRes" data-a="${f.id}:DISMISSED">${f.hold?pick('رفض ورفع التعليق','Dismiss & lift hold'):pick('رفض','Dismiss')}</button><button class="btn sm" data-adm-act="flagRes" data-a="${f.id}:CONFIRMED">${pick('تأكيد','Confirm')}</button></div>`:`<span class="cap">${f.st==='CONFIRMED'?pick('مؤكَّدة','Confirmed'):pick('مرفوضة','Dismissed')}</span>`}</td></tr>`})):`<p class="cap" style="text-align:center;padding:24px">${pick('لا شيء هنا','Nothing here')}</p>`}</div>`};
+AACT.flagTab=a=>{S.flagTab=a;render()};
+AACT.flagRes=a=>{const[id,d]=a.split(':');const f=S.flags.find(x=>x.id===id);if(f){f.st=d;toast(d==='DISMISSED'&&f.hold?pick('رُفضت العلامة ورُفع التعليق','Flag dismissed — hold lifted'):pick('تم الحفظ','Saved'))}render()};
+if(!document.getElementById('st49')){const st=document.createElement('style');st.id='st49';st.textContent=`
+.pk49hd{display:flex;gap:12px;align-items:center;margin:4px 0 14px}
+.pk49ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(139,13,43,.08);color:var(--p);flex:none}
+.lcard.pk49{border-radius:18px;overflow:hidden;position:relative}
+.lcard.pk49 .pk49new{position:absolute;top:10px;inset-inline-start:10px;z-index:2}
+.lcard.pk49 .pk49v{position:absolute;top:10px;inset-inline-end:10px;z-index:2;color:#fff}
+.pk49lb{position:absolute;inset-inline:0;bottom:0;padding:40px 12px 12px;color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;background:linear-gradient(to bottom,rgba(26,26,26,0),rgba(26,26,26,.6));z-index:2}
+.pk49lb b{font-size:14px;display:flex;gap:5px;align-items:center}.pk49lb small{font-size:12px;opacity:.9}
+.pk49c{margin-top:5px;font:700 11px Montserrat,sans-serif;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 8px}
+.kv49>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--g);font-size:13.5px}.kv49>div:last-child{border-bottom:0}
+.kv49 span{color:var(--k60)}.kv49 b{text-align:end}
 `;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

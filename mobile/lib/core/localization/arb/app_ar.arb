@@ -1581,5 +1581,17 @@
   "profileHighlights": "لمحة سريعة",
   "glTimeline": "موعد الزواج",
   "glMarital": "الحالة",
-  "glEducation": "التعليم"
+  "glEducation": "التعليم",
+  "notifMatches": "التوافقات",
+  "notifMatchesSub": "عند إعجابكما ببعض تُفتح المحادثة ويصلك تنبيه",
+  "notifMessagesSub": "تنبيه واحد لعدة رسائل متتالية في نفس المحادثة",
+  "notifSuggestions": "الترشيحات والأعضاء الجدد",
+  "notifSuggestionsSub": "ترشيحات اليوم، وعضو جديد يناسبك — مرة في اليوم على الأكثر",
+  "dailyPicks": "ترشيحات اليوم",
+  "dailyPicksSub": "مختارون لك يوميًا من أشخاص يناسبون تفضيلاتك، والوجوه الجديدة أولًا",
+  "dailyPicksNext": "ترشيحات جديدة بعد {time}",
+  "dailyPicksEmptyTitle": "لا ترشيحات اليوم",
+  "dailyPicksEmptyBody": "لم نجد اليوم أشخاصًا جددًا يناسبون تفضيلاتك. وسّع تفضيلاتك أو عد غدًا.",
+  "pickNew": "جديد",
+  "hoursMinutes": "{h} س {m} د"
 }

@@ -55,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: 'reports', key: 'nav.reports', perm: 'reports.manage' },
       { path: 'integrity', key: 'nav.integrity', perm: 'integrity.manage' },
+      { path: 'automation', key: 'nav.automation', perm: 'reports.manage' },
     ],
   },
   {

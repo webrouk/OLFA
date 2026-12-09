@@ -38,12 +38,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationKind.chatExpiring => (Icons.schedule_rounded, false),
         NotificationKind.account => (Icons.workspace_premium_outlined, false),
         NotificationKind.reminder => (Icons.lightbulb_outline_rounded, false),
+        NotificationKind.suggestion => (Icons.person_add_alt_rounded, true),
+        NotificationKind.picks => (Icons.auto_awesome_rounded, true),
       };
 
   bool _matches(AppNotification n) => switch (_filter) {
         _Filter.all => true,
         _Filter.unread => !n.read,
-        _Filter.people => const {NotificationKind.match, NotificationKind.like, NotificationKind.compliment, NotificationKind.rematch}.contains(n.kind),
+        _Filter.people => const {NotificationKind.match, NotificationKind.like, NotificationKind.compliment, NotificationKind.rematch, NotificationKind.suggestion, NotificationKind.picks}.contains(n.kind),
         _Filter.messages => n.kind == NotificationKind.message || n.kind == NotificationKind.chatExpiring,
         _Filter.consultations => n.kind == NotificationKind.consultation,
         _Filter.account => n.kind == NotificationKind.verification || n.kind == NotificationKind.account || n.kind == NotificationKind.reminder,
@@ -62,6 +64,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationKind.verification => Routes.myProfile,
       NotificationKind.account => Routes.plans,
       NotificationKind.reminder => Routes.editProfile,
+      // a suitable new member: their profile; today's picks: the picks
+      NotificationKind.suggestion => n.data['userId'] != null ? Routes.profile(n.data['userId']!) : Routes.dailyPicks,
+      NotificationKind.picks => Routes.dailyPicks,
     };
   }
 

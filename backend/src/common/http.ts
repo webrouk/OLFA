@@ -250,7 +250,8 @@ export class AuthGuard implements CanActivate {
     // Presence: at most one write per user per 2 minutes (cheap at scale).
     const seen = session.user.lastActiveAt?.getTime() ?? 0;
     if (!session.user.frozenAt && Date.now() - seen > 120_000) {
-      void this.prisma.user.updateMany({ where: { id: payload.sub }, data: { lastActiveAt: new Date() } }).catch(() => undefined);
+      // back after a long absence: visible in Discover again (automation hid it as dormant)
+      void this.prisma.user.updateMany({ where: { id: payload.sub }, data: { lastActiveAt: new Date(), dormantAt: null } }).catch(() => undefined);
     }
   }
 

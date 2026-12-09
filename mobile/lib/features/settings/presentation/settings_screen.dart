@@ -29,14 +29,25 @@ import '../../../shared/utils/text_fold.dart';
 import '../../profile/application/profile_controllers.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
 
-/// Notification preferences kept locally for the UI phase (synced in Phase 3).
-class NotificationPrefs extends Notifier<({bool matches, bool likes})> {
+/// Push switches, saved on the server (it decides what to send); shown at once,
+/// put back if the save fails.
+class NotificationPrefs extends Notifier<NotifPrefs> {
   @override
-  ({bool matches, bool likes}) build() => (matches: true, likes: true);
-  void set({bool? matches, bool? likes}) => state = (matches: matches ?? state.matches, likes: likes ?? state.likes);
+  NotifPrefs build() {
+    ref.read(settingsRepositoryProvider).notificationPrefs().then((p) => state = p).catchError((_) {});
+    return const NotifPrefs();
+  }
+
+  void set({bool? matches, bool? likes, bool? messages, bool? suggestions}) {
+    final before = state;
+    state = state.copyWith(matches: matches, likes: likes, messages: messages, suggestions: suggestions);
+    ref.read(settingsRepositoryProvider).setNotificationPrefs(state).then((p) => state = p).catchError((_) {
+      state = before;
+    });
+  }
 }
 
-final notificationPrefsProvider = NotifierProvider<NotificationPrefs, ({bool matches, bool likes})>(NotificationPrefs.new);
+final notificationPrefsProvider = NotifierProvider<NotificationPrefs, NotifPrefs>(NotificationPrefs.new);
 
 /// Settings, in focused sections (v0.31). The hub shows who you are and your
 /// plan, a search over every setting, one row per section with a live summary
@@ -115,10 +126,14 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
     _Entry(SettingsSection.privacy, l.blockedUsers, 'block blocked', OlfaListTile(icon: Icons.block_rounded, title: l.blockedUsers, onTap: () => context.push(Routes.blockedUsers))),
     _Entry(SettingsSection.privacy, l.signedInDevices, 'devices sessions', OlfaListTile(icon: Icons.devices_rounded, title: l.signedInDevices, subtitle: l.signedInDevicesSub, onTap: () => context.push(Routes.devices))),
     // notifications & sounds
-    _Entry(SettingsSection.notifications, l.notifMatchesMessages, 'push messages matches',
-        OlfaListTile(icon: Icons.chat_bubble_outline_rounded, title: l.notifMatchesMessages, onTap: () => ref.read(notificationPrefsProvider.notifier).set(matches: !np.matches), trailing: sw(np.matches, (v) => ref.read(notificationPrefsProvider.notifier).set(matches: v)))),
+    _Entry(SettingsSection.notifications, l.notifMatches, 'push matches mutual',
+        OlfaListTile(icon: Icons.chat_bubble_outline_rounded, title: l.notifMatches, subtitle: l.notifMatchesSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(matches: !np.matches), trailing: sw(np.matches, (v) => ref.read(notificationPrefsProvider.notifier).set(matches: v)))),
     _Entry(SettingsSection.notifications, l.notifLikes, 'push likes',
         OlfaListTile(icon: Icons.favorite_border_rounded, title: l.notifLikes, onTap: () => ref.read(notificationPrefsProvider.notifier).set(likes: !np.likes), trailing: sw(np.likes, (v) => ref.read(notificationPrefsProvider.notifier).set(likes: v)))),
+    _Entry(SettingsSection.notifications, l.notifMessages, 'push messages chat',
+        OlfaListTile(icon: Icons.mark_chat_unread_outlined, title: l.notifMessages, subtitle: l.notifMessagesSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(messages: !np.messages), trailing: sw(np.messages, (v) => ref.read(notificationPrefsProvider.notifier).set(messages: v)))),
+    _Entry(SettingsSection.notifications, l.notifSuggestions, 'push picks suggestions new members',
+        OlfaListTile(icon: Icons.auto_awesome_outlined, title: l.notifSuggestions, subtitle: l.notifSuggestionsSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(suggestions: !np.suggestions), trailing: sw(np.suggestions, (v) => ref.read(notificationPrefsProvider.notifier).set(suggestions: v)))),
     _Entry(
         SettingsSection.notifications,
         l.inAppSounds,
@@ -163,7 +178,7 @@ String _summary(BuildContext context, WidgetRef ref, SettingsSection s) {
     SettingsSection.account => l.setAccountSub,
     SettingsSection.subscription => plan == null ? l.setSubscriptionSub : '${l.currentPlan}: ${l.planLabel(plan)}',
     SettingsSection.privacy => l.setPrivacySafetySub,
-    SettingsSection.notifications => l.setNotifOn([np.matches, np.likes, sounds].where((x) => x).length, 3),
+    SettingsSection.notifications => l.setNotifOn(np.onCount + (sounds ? 1 : 0), 5),
     SettingsSection.media => ref.watch(mediaPrefsProvider).autoplay ? l.autoplayOn : l.autoplayOff,
     SettingsSection.language => kNativeLanguageNames[lang] ?? 'English',
     SettingsSection.help => l.setHelpSub,

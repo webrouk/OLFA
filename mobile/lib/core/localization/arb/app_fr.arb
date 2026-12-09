@@ -1581,5 +1581,17 @@
   "profileHighlights": "En bref",
   "glTimeline": "Mariage",
   "glMarital": "Situation",
-  "glEducation": "Études"
+  "glEducation": "Études",
+  "notifMatches": "Affinités",
+  "notifMatchesSub": "Quand vous vous plaisez, la conversation s'ouvre et vous êtes prévenu(e)",
+  "notifMessagesSub": "Une alerte pour plusieurs messages d'affilée dans la même conversation",
+  "notifSuggestions": "Suggestions et nouveaux membres",
+  "notifSuggestionsSub": "Suggestions du jour et nouveau membre qui vous correspond — une fois par jour au plus",
+  "dailyPicks": "Suggestions du jour",
+  "dailyPicksSub": "Choisis pour vous chaque jour parmi les personnes qui vous correspondent — nouveaux visages d'abord",
+  "dailyPicksNext": "Nouvelles suggestions dans {time}",
+  "dailyPicksEmptyTitle": "Pas de suggestions aujourd'hui",
+  "dailyPicksEmptyBody": "Personne de nouveau ne correspond à vos critères aujourd'hui. Élargissez-les ou revenez demain.",
+  "pickNew": "Nouveau",
+  "hoursMinutes": "{h} h {m} min"
 }

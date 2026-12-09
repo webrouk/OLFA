@@ -213,6 +213,8 @@ abstract final class ApiMappers {
         'CONSULTATION_REQUEST' || 'CONSULTATION_CONFIRMED' || 'CONSULTATION_DECLINED' || 'CONSULTATION_COMPLETED' => NotificationKind.consultation,
         'REMATCH_REQUEST' || 'REMATCH_ACCEPTED' => NotificationKind.rematch,
         'CONVERSATION_EXPIRING' => NotificationKind.chatExpiring,
+        'NEW_SUGGESTION' => NotificationKind.suggestion,
+        'DAILY_PICKS' => NotificationKind.picks,
         'SUBSCRIPTION' || 'SYSTEM' => NotificationKind.account,
         _ => NotificationKind.reminder,
       };

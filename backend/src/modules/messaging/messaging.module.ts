@@ -321,6 +321,12 @@ export class MessagingService {
     }
     const members = await this.prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
     this.events.emit('conversation', { conversationId, userIds: members.map((m) => m.userId), section: accept ? 'INBOX' : 'UNMATCHED' });
+    // the invitation was accepted: the person who asked hears it (once)
+    if (status === 'ACCEPTED') {
+      for (const m of members.filter((x) => x.userId !== userId)) {
+        await this.notifications.notify(m.userId, 'REMATCH_ACCEPTED', 'push.rematch_accepted', { conversationId }, undefined, { dedupe: { key: `rematch:${conversationId}`, seconds: 86_400 } }).catch(() => undefined);
+      }
+    }
     return { status };
   }
 
@@ -432,6 +438,10 @@ export class MessagingService {
     await this.antiSpam(userId, conversationId, body, kind);
     const policy = await this.settings.get<string>('chat.messagesConsumeCredit', 'start_only');
     const contLimit = await this.settings.get('chat.continuationDailyLimit', 200);
+    // A chat the server opened on a mutual like: the first message is the "start",
+    // and spends the start credit exactly as pressing "start a chat" used to.
+    const conv = await this.prisma.conversation.findUnique({ where: { id: conversationId }, select: { autoOpened: true, lastSeq: true } });
+    const firstOfAutoChat = kind === 'MATCH' && policy !== 'every_message' && !!conv?.autoOpened && conv.lastSeq === 0n;
 
     let msg;
     try {
@@ -439,6 +449,10 @@ export class MessagingService {
         // counter key "msg:<conversationId>" fits varchar(40) exactly
         await this.quotas.consume(userId, `msg:${conversationId}`, contLimit, { type: 'message', id: conversationId }, tx);
         // Paid consultation chats never consume dating message credits.
+        if (firstOfAutoChat) {
+          const ent = await this.entitlements.forUser(userId);
+          await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'conversation_start', id: conversationId }, tx);
+        }
         if (policy === 'every_message' && kind === 'MATCH') {
           const ent = await this.entitlements.forUser(userId);
           await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'message', id: conversationId }, tx);
@@ -475,7 +489,9 @@ export class MessagingService {
       await this.integrity.fromCounselorMessage(userId, consultationId, body).catch(() => undefined);
     }
     this.events.emit('message', { conversationId, userIds: [userId, peerId], message: out });
-    await this.notifications.push(peerId, type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : 'push.new_message', { conversationId });
+    // A burst of messages in one chat makes one alert (the chat itself shows every message live).
+    const gap = await this.settings.get('notifications.messageGapSeconds', 60);
+    await this.notifications.push(peerId, type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : 'push.new_message', { conversationId }, gap > 0 ? { dedupe: { key: `msg:${conversationId}`, seconds: gap } } : {});
     return out;
   }
 

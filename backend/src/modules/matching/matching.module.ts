@@ -13,6 +13,7 @@ import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 import { NotificationsService } from '../notifications/notifications.module';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
 import { MatchingService } from './matching.service';
+import { ChatEvents, MessagingModule } from '../messaging/messaging.module';
 
 import ref from '../../reference/reference.json';
 
@@ -78,7 +79,31 @@ export class LikesService {
     private readonly notifications: NotificationsService,
     private readonly settings: SettingsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly events: ChatEvents,
   ) {}
+
+  /**
+   * Mutual interest: the conversation opens by itself, for both, the moment the
+   * second like lands. Nothing is spent here — the daily "start a chat" credit
+   * is taken from whoever sends the first message (messaging.send).
+   */
+  async openMatchChat(matchId: string, by: string): Promise<string | null> {
+    const m = await this.prisma.match.findUnique({ where: { id: matchId }, select: { userAId: true, userBId: true, status: true, conversation: { select: { id: true } } } });
+    if (!m || m.status !== 'ACTIVE') return null;
+    if (m.conversation) return m.conversation.id;
+    try {
+      const c = await this.prisma.conversation.create({
+        data: { matchId, startedBy: by, autoOpened: true, members: { create: [{ userId: m.userAId }, { userId: m.userBId }] } },
+        select: { id: true },
+      });
+      this.events.emit('conversation', { conversationId: c.id, userIds: [m.userAId, m.userBId], section: 'INBOX' });
+      return c.id;
+    } catch (e) {
+      // the other like's request opened it a moment earlier (unique match_id)
+      if (fromPgError(e)?.code === ErrorCode.CONFLICT) return (await this.prisma.conversation.findUnique({ where: { matchId }, select: { id: true } }))?.id ?? null;
+      throw e;
+    }
+  }
 
   /**
    * 1 account (SQL) · 2 quota (SQL, atomic) · 3 preferences (engine) ·
@@ -112,19 +137,25 @@ export class LikesService {
       throw fromPgError(e) ?? e;
     }
 
+    let conversationId: string | null = null;
     if (row.match_id) {
       await this.prisma.match.update({ where: { id: row.match_id }, data: { score: pair.score } });
+      conversationId = (await this.settings.get('matching.autoOpenChat', true)) ? await this.openMatchChat(row.match_id, fromId) : null;
+      const data = { matchId: row.match_id, ...(conversationId ? { conversationId } : {}) };
+      // one alert per match and person, even if a request is retried
+      const dedupe = { key: `match:${row.match_id}`, seconds: 7 * 86_400 };
       await Promise.all([
-        this.notifications.notify(fromId, 'NEW_MATCH', 'push.new_match', { matchId: row.match_id }),
-        this.notifications.notify(toId, 'NEW_MATCH', 'push.new_match', { matchId: row.match_id }),
+        this.notifications.notify(fromId, 'NEW_MATCH', 'push.new_match', data, undefined, { dedupe }),
+        this.notifications.notify(toId, 'NEW_MATCH', 'push.new_match', data, undefined, { dedupe }),
       ]);
     } else {
       // The liked person learns *that* someone liked them; identity is gated by plan —
       // except for compliments, which always arrive with the sender.
       if (text) await this.notifications.notify(toId, 'NEW_COMPLIMENT', 'push.new_compliment', { fromUserId: fromId });
-      else await this.notifications.notify(toId, 'NEW_LIKE', 'push.new_like');
+      // plain likes: at most one alert per window (the Likes tab lists them all)
+      else await this.notifications.notify(toId, 'NEW_LIKE', 'push.new_like', {}, undefined, { dedupe: { key: 'like', seconds: 60 * (await this.settings.get('notifications.likeGapMinutes', 30)) } });
     }
-    return { matched: !!row.match_id, matchId: row.match_id, likesRemaining: row.likes_remaining, complimentsRemaining };
+    return { matched: !!row.match_id, matchId: row.match_id, conversationId, likesRemaining: row.likes_remaining, complimentsRemaining };
   }
 
   async pass(fromId: string, toId: string) {
@@ -387,7 +418,7 @@ export class MatchingController {
   }
 }
 
-@Module({ controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
+@Module({ imports: [MessagingModule], controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
 export class MatchingModule {}
 
 /** Pending accounts browse the default feed: only paging survives, every filter is dropped. */

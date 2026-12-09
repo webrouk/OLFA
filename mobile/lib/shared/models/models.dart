@@ -786,6 +786,15 @@ class LikesInbox {
   final String? nextCursor;
 }
 
+/// Today's picks: a fixed set prepared once per local day, in a rotation that
+/// never repeats someone within 30 days (server rules). Free on every plan.
+class DailyPicks {
+  const DailyPicks({required this.items, required this.refreshIn, this.seen = const {}});
+  final List<UserProfile> items;
+  final Duration refreshIn;
+  final Set<String> seen;
+}
+
 class MatchItem {
   const MatchItem({required this.id, required this.peer, required this.createdAt, this.conversationId, this.isNew = false, this.paused = false});
 
@@ -1277,7 +1286,7 @@ class BookingIntent {
   final String? clientSecret;
 }
 
-enum NotificationKind { match, like, compliment, message, verification, consultation, rematch, chatExpiring, account, reminder }
+enum NotificationKind { match, like, compliment, message, verification, consultation, rematch, chatExpiring, account, reminder, suggestion, picks }
 
 class AppNotification {
   const AppNotification({required this.id, required this.kind, required this.title, required this.createdAt, this.body, this.data = const {}, this.read = false});

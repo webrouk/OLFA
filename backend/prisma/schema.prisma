@@ -219,6 +219,8 @@ enum NotificationType {
   SUPPORT_REPLY
   ESCROW_RELEASED
   ACCOUNT_RESTRICTED
+  DAILY_PICKS
+  NEW_SUGGESTION
 
   @@map("notification_type")
 }
@@ -311,6 +313,8 @@ model User {
   termsVersion        String?       @map("terms_version") @db.VarChar(20)
   termsAcceptedAt     DateTime?     @map("terms_accepted_at") @db.Timestamptz
   lastActiveAt        DateTime?     @map("last_active_at") @db.Timestamptz
+  /// hidden from Discover after a long absence (automation.accounts.inactiveDays); cleared on the next visit
+  dormantAt           DateTime?     @map("dormant_at") @db.Timestamptz
   deletionRequestedAt DateTime?     @map("deletion_requested_at") @db.Timestamptz
   /// Put on hold for review after several reports (or one "underage" report): hidden from Explore, no likes.
   moderationHoldAt     DateTime?     @map("moderation_hold_at") @db.Timestamptz
@@ -361,6 +365,11 @@ model User {
   reportsAgainst       Report[]             @relation("Reported")
   violations           UserViolation[]
   deviceLinks          DeviceLink[]
+  dailyPicks           DailyPick[]            @relation("PickOwner")
+  pickedIn             DailyPick[]            @relation("PickCandidate")
+  notificationPrefs    NotificationPreference?
+  notificationThrottle NotificationThrottle[]
+  accountFlags         AccountFlag[]
   blocksMade           BlockedUser[]        @relation("Blocker")
   blocksReceived       BlockedUser[]        @relation("Blocked")
   tickets              SupportTicket[]
@@ -622,6 +631,8 @@ model Conversation {
   /// Sequence of the latest message (messages are numbered 1, 2, 3 … per conversation by the DB).
   lastSeq       BigInt               @default(0) @map("last_seq")
   kind          ConversationKind     @default(MATCH)
+  /// opened by the server when the like became mutual (the first message spends the start credit)
+  autoOpened    Boolean              @default(false) @map("auto_opened")
   consultationId String?             @unique @map("consultation_id") @db.Uuid
   match         Match?               @relation(fields: [matchId], references: [id], onDelete: Cascade)
   consultation  Consultation?        @relation(fields: [consultationId], references: [id], onDelete: Cascade)
@@ -887,6 +898,7 @@ model AdminUser {
   ticketsAssigned      SupportTicket[]
   settingsUpdated      SystemSetting[]
   counselorsReviewed   CounselorProfile[]
+  accountFlagsResolved AccountFlag[]
 
   @@map("admin_users")
 }
@@ -1994,4 +2006,66 @@ model UserViolation {
 
   @@index([userId, createdAt(sort: Desc)], map: "user_violations_user_idx")
   @@map("user_violations")
+}
+
+// ───────────────────────── automation (v0.49) ─────────────────────────
+
+/// Today's suggestions for a member, prepared once per local day (rotation: no repeat within matching.picks.rotationDays).
+model DailyPick {
+  userId      String    @map("user_id") @db.Uuid
+  dayKey      DateTime  @map("day_key") @db.Date
+  candidateId String    @map("candidate_id") @db.Uuid
+  position    Int       @db.SmallInt
+  score       Int       @default(0) @db.SmallInt
+  seenAt      DateTime? @map("seen_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user        User      @relation("PickOwner", fields: [userId], references: [id], onDelete: Cascade)
+  candidate   User      @relation("PickCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dayKey, candidateId])
+  @@index([userId, candidateId, dayKey(sort: Desc)], map: "daily_picks_rotation_idx")
+  @@map("daily_picks")
+}
+
+/// Which pushes a member wants (the in-app list keeps everything).
+model NotificationPreference {
+  userId      String   @id @map("user_id") @db.Uuid
+  matches     Boolean  @default(true)
+  likes       Boolean  @default(true)
+  messages    Boolean  @default(true)
+  suggestions Boolean  @default(true)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+/// Last time an alert of a kind went to a member (repeats inside the window are dropped).
+model NotificationThrottle {
+  userId     String   @map("user_id") @db.Uuid
+  key        String   @db.VarChar(80)
+  lastSentAt DateTime @default(now()) @map("last_sent_at") @db.Timestamptz
+  suppressed Int      @default(0)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("notification_throttle")
+}
+
+/// What the automatic account rules found, for a person to confirm or dismiss.
+model AccountFlag {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  kind       String     @db.VarChar(24)
+  details    Json       @default("{}")
+  autoAction String     @default("NONE") @map("auto_action") @db.VarChar(12)
+  status     String     @default("OPEN") @db.VarChar(12)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt DateTime?  @map("resolved_at") @db.Timestamptz
+  resolvedBy String?    @map("resolved_by") @db.Uuid
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resolver   AdminUser? @relation(fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)], map: "account_flags_queue_idx")
+  @@map("account_flags")
 }
