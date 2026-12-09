@@ -11,6 +11,7 @@ import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/profile_video.dart';
+import '../../../core/media/media_prefs.dart';
 import '../../settings/presentation/report_sheet.dart';
 import '../../../shared/models/models.dart';
 import '../../discovery/application/discover_controller.dart';
@@ -271,23 +272,31 @@ class _DetailsState extends ConsumerState<_Details> {
       _Section.trust: Icons.verified_user_outlined,
     };
 
-    Widget card(_Section s, List<Widget> children) => Padding(
+    // One section: its heading (icon tile + title) above a white card.
+    Widget card(_Section s, List<Widget> children, {EdgeInsets padding = const EdgeInsets.fromLTRB(16, 14, 16, 14)}) => Padding(
           key: _keys[s],
-          padding: const EdgeInsets.only(top: 14),
-          child: OlfaCard(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Semantics(
-                header: true,
-                child: Row(children: [
-                  if (icons[s] != null) ...[ExcludeSemantics(child: Icon(icons[s], size: 20, color: OlfaColors.primary)), const SizedBox(width: 8)],
-                  Expanded(child: Text(sections[s]!, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
-                ]),
-              ),
-              const SizedBox(height: 10),
-              ...children,
-            ]),
-          ),
+          padding: const EdgeInsets.only(top: 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Semantics(
+              header: true,
+              child: Row(children: [
+                if (icons[s] != null) ...[
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(9)),
+                      child: Icon(icons[s], size: 17, color: OlfaColors.primary),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(child: Text(sections[s]!, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            OlfaCard(padding: padding, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+          ]),
         );
 
     // The decision buttons float over the profile (no bar behind them) and stay
@@ -300,7 +309,7 @@ class _DetailsState extends ConsumerState<_Details> {
               SliverToBoxAdapter(
                 child: AspectRatio(
                   key: _keys[_Section.photos],
-                  aspectRatio: 4 / 5,
+                  aspectRatio: 3 / 4, // photo first: most of the first screen
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -316,7 +325,7 @@ class _DetailsState extends ConsumerState<_Details> {
                         // The card-size photo (already cached from Discovery) shows until the full one loads.
                         // a video plays here in HD (muted, looping) while its page is shown
                         itemBuilder: (_, i) => photos.isNotEmpty && photos[i].isVideo
-                            ? ProfileVideo(url: photos[i].videoUrl!, posterUrl: photos[i].cardUrl, active: i == _page)
+                            ? ProfileVideo(url: (ref.watch(mediaPrefsProvider.select((m) => m.dataSaver)) ? photos[i].videoSdUrl : null) ?? photos[i].videoUrl!, posterUrl: photos[i].cardUrl, active: i == _page)
                             : OlfaImage(url: photos.isEmpty ? null : photos[i].fullUrl, placeholderUrl: photos.isEmpty ? null : photos[i].cardUrl),
                       ),
                       // the first part reads like the Explore card: name, age, faith… on the photo
@@ -400,10 +409,13 @@ class _DetailsState extends ConsumerState<_Details> {
                         ]),
                     ]),
                     if (widget.complete) ...[
-                      const SizedBox(height: 12),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        if (!widget.own && p.compatibility > 0) OlfaTag(l.compatibility(p.compatibility), style: OlfaTagStyle.accent, icon: Icons.people_alt_outlined),
-                        OlfaTag(l.timelineLabel(p.timeline), icon: Icons.event_outlined),
+                      const SizedBox(height: 14),
+                      // at a glance: the four answers most people look for first
+                      _Highlights(items: [
+                        if (!widget.own && p.compatibility > 0) (Icons.people_alt_outlined, '${p.compatibility}%', l.compatShort),
+                        (Icons.event_outlined, l.timelineLabel(p.timeline), l.glTimeline),
+                        (Icons.favorite_border_rounded, l.maritalLabel(p.maritalStatus), l.glMarital),
+                        (Icons.school_outlined, l.educationLabel(p.education), l.glEducation),
                       ]),
                       if (p.managedBy != null) ...[
                         const SizedBox(height: 12),
@@ -425,7 +437,7 @@ class _DetailsState extends ConsumerState<_Details> {
                 ),
               SliverPadding(
                 // room at the end for the floating decision buttons
-                padding: EdgeInsets.fromLTRB(20, 0, 20, actions != null ? 132 + MediaQuery.paddingOf(context).bottom : 28),
+                padding: EdgeInsets.fromLTRB(20, 0, 20, actions is ProfileActionBar ? 220 + MediaQuery.paddingOf(context).bottom : actions != null ? 132 + MediaQuery.paddingOf(context).bottom : 28),
                 sliver: SliverList.list(
                   children: [
                     if (!widget.complete) ...const [
@@ -449,15 +461,15 @@ class _DetailsState extends ConsumerState<_Details> {
                           Wrap(spacing: 8, runSpacing: 8, children: [for (final k in p.interests) OlfaTag(interestLabel(context, k))]),
                         ],
                       ]),
-                      card(_Section.basics, [_KeyValueGrid(items: basics)]),
-                      card(_Section.family, [_KeyValueGrid(items: family)]),
-                      card(_Section.work, [_KeyValueGrid(items: work)]),
-                      if (faith.isNotEmpty) card(_Section.faith, [_KeyValueGrid(items: faith)]),
-                      if (lifestyle.isNotEmpty) card(_Section.lifestyle, [_KeyValueGrid(items: lifestyle)]),
-                      card(_Section.marriage, [
-                        _KeyValueGrid(items: [(l.marriageTimeline, l.timelineLabel(p.timeline))]),
+                      card(_Section.basics, [_FactList(items: basics)], padding: _rowPad),
+                      card(_Section.family, [_FactList(items: family)], padding: _rowPad),
+                      card(_Section.work, [_FactList(items: work)], padding: _rowPad),
+                      if (faith.isNotEmpty) card(_Section.faith, [_FactList(items: faith)], padding: _rowPad),
+                      if (lifestyle.isNotEmpty) card(_Section.lifestyle, [_FactList(items: lifestyle)], padding: _rowPad),
+                      card(_Section.marriage, padding: _rowPad, [
+                        _FactList(items: [(l.marriageTimeline, l.timelineLabel(p.timeline))]),
                         if (!widget.own && p.compatibility > 0) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 4),
                           Row(children: [
                             Expanded(
                               child: ClipRRect(
@@ -468,6 +480,7 @@ class _DetailsState extends ConsumerState<_Details> {
                             const SizedBox(width: 10),
                             Text(l.compatibility(p.compatibility), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600)),
                           ]),
+                          const SizedBox(height: 12),
                         ],
                       ]),
                       card(_Section.trust, [
@@ -503,12 +516,20 @@ class _DetailsState extends ConsumerState<_Details> {
             ],
           ),
         ),
-        if (actions != null)
+        if (actions is ProfileActionBar)
+          // like Discover: the decision buttons in a column on the reading-start
+          // side (right in Arabic), the heart lowest, nearest the thumb
+          PositionedDirectional(
+            start: 12,
+            bottom: 16 + MediaQuery.paddingOf(context).bottom,
+            child: actions,
+          )
+        else if (actions != null)
           PositionedDirectional(
             start: 0,
             end: 0,
             bottom: 0,
-            // pinned to the bottom in glass, like the tab bar — never floating over the middle of the profile
+            // one action (open the chat): pinned to the bottom in glass, like the tab bar
             child: PinnedGlassBar(child: actions),
           ),
       ],
@@ -516,9 +537,9 @@ class _DetailsState extends ConsumerState<_Details> {
   }
 }
 
-/// Pass · heart · compliment in one row on the glass bar: pass and compliment
-/// are white icons on the glass, the heart is a brand-colour disc. Each has
-/// its name as tooltip and screen-reader label.
+/// The profile's decisions, the same column as on the Discover card:
+/// compliment · pass · heart (the heart lowest and largest, a brand-colour
+/// disc). Each has its name as tooltip and screen-reader label.
 class ProfileActionBar extends StatelessWidget {
   const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false});
   final VoidCallback onPass;
@@ -531,40 +552,19 @@ class ProfileActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    Widget round(IconData icon, String tip, VoidCallback? onTap, {bool heart = false, Widget? badge}) => Tooltip(
-          message: tip,
-          child: Semantics(
-            button: true,
-            label: tip,
-            excludeSemantics: true,
-            child: PressScale(
-              enabled: onTap != null,
-              child: Material(
-                color: heart ? OlfaColors.primary : OlfaColors.white.withValues(alpha: 0.10),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onTap,
-                  child: SizedBox.square(
-                    dimension: heart ? 58 : 50,
-                    child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                      Icon(icon, size: heart ? 28 : 24, color: OlfaColors.white),
-                      if (badge != null) PositionedDirectional(top: -4, end: -4, child: badge),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        round(Icons.close_rounded, l.pass, busy ? null : onPass),
-        round(Icons.favorite_rounded, likeLabel ?? l.like, busy ? null : onLike, heart: true),
-        if (onCompliment != null)
-          round(Icons.auto_awesome_rounded, l.sendCompliment, busy ? null : onCompliment,
-              badge: complimentsLeft == null ? null : CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
+        if (onCompliment != null) ...[
+          Stack(clipBehavior: Clip.none, children: [
+            OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 48, onPressed: busy ? null : onCompliment),
+            if (complimentsLeft != null) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
+          ]),
+          const SizedBox(height: 12),
+        ],
+        OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onPass),
+        const SizedBox(height: 12),
+        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: 62, onPressed: busy ? null : onLike),
       ],
     );
   }
@@ -613,33 +613,70 @@ class _JumpBar extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_JumpBar old) => old.current != current || old.items.length != items.length || old.top != top;
 }
 
-class _KeyValueGrid extends StatelessWidget {
-  const _KeyValueGrid({required this.items});
+const EdgeInsets _rowPad = EdgeInsets.fromLTRB(16, 2, 16, 2);
+
+/// A section's answers as rows: the question in grey on the reading side,
+/// the answer in bold on the other, thin lines between them.
+class _FactList extends StatelessWidget {
+  const _FactList({required this.items});
   final List<(String, String)> items;
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = (c.maxWidth - 10) / 2;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (k, v) in items)
-              Container(
-                width: w,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(14)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(k, style: t.caption), const SizedBox(height: 2), Text(v, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600))],
+    return Column(children: [
+      for (var i = 0; i < items.length; i++) ...[
+        if (i > 0) const Divider(height: 1, thickness: 1, color: OlfaColors.gray),
+        MergeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 5, child: Text(items[i].$1, style: t.bodySmall.copyWith(color: OlfaColors.textMuted))),
+              const SizedBox(width: 12),
+              Expanded(flex: 6, child: Text(items[i].$2, textAlign: TextAlign.end, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// "At a glance": up to four key answers side by side — icon, answer, question.
+class _Highlights extends StatelessWidget {
+  const _Highlights({required this.items});
+  final List<(IconData, String, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    return Semantics(
+      label: AppLocalizations.of(context).profileHighlights,
+      container: true,
+      child: OlfaCard(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+        child: IntrinsicHeight(
+          child: Row(children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const VerticalDivider(width: 1, thickness: 1, color: OlfaColors.gray),
+              Expanded(
+                child: MergeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Column(children: [
+                      Icon(items[i].$1, size: 20, color: OlfaColors.primary),
+                      const SizedBox(height: 6),
+                      Text(items[i].$2, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.bodySmall.copyWith(fontWeight: FontWeight.w700, color: OlfaColors.black)),
+                      const SizedBox(height: 2),
+                      Text(items[i].$3, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption.copyWith(fontSize: 11)),
+                    ]),
+                  ),
                 ),
               ),
-          ],
-        );
-      },
+            ],
+          ]),
+        ),
+      ),
     );
   }
 }

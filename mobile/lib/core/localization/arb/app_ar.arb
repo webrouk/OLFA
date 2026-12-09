@@ -1569,5 +1569,17 @@
   "videoBadge": "{seconds} ث",
   "videoTip": "فيديو قصير لك حتى ١٥ ثانية (يُقصّ تلقائيًا)؛ في الخانة الأولى يعمل وحده في الاستكشاف",
   "nextProfile": "الملف التالي",
-  "previousProfile": "الملف السابق"
+  "previousProfile": "الملف السابق",
+  "setMedia": "الوسائط والبيانات",
+  "autoplayVideos": "تشغيل الفيديو تلقائيًا",
+  "autoplayVideosSub": "مقاطع الملفات تعمل وحدها بلا صوت وتتكرر",
+  "autoplayOn": "التشغيل التلقائي مفعّل",
+  "autoplayOff": "التشغيل التلقائي متوقف",
+  "dataSaver": "توفير البيانات",
+  "dataSaverSub": "فيديو بدقة أخف في كل مكان، وتحميل صور أقل مسبقًا",
+  "playVideo": "تشغيل الفيديو",
+  "profileHighlights": "لمحة سريعة",
+  "glTimeline": "موعد الزواج",
+  "glMarital": "الحالة",
+  "glEducation": "التعليم"
 }

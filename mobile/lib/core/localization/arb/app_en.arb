@@ -1671,7 +1671,7 @@
   "verifiedSelfieOnly": "Selfie verified · ID not yet verified",
   "verifiedIdOnly": "ID verified · selfie not yet verified",
   "compatTitle": "Compatibility questions",
-  "compatShort": "Compatibility",
+  "compatShort": "Match",
   "compatIntro": "A few questions about money, the future, family roles, lifestyle and marriage. You each answer on your own; the result appears in this chat only when you both finish.",
   "compatStart": "Start",
   "compatContinue": "Continue",
@@ -3118,5 +3118,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "setMedia": "Media & data",
+  "autoplayVideos": "Autoplay videos",
+  "autoplayVideosSub": "Profile videos play by themselves, muted and looping",
+  "autoplayOn": "Autoplay on",
+  "autoplayOff": "Autoplay off",
+  "dataSaver": "Data saver",
+  "dataSaverSub": "Lighter video everywhere and fewer photos loaded ahead",
+  "playVideo": "Play video",
+  "profileHighlights": "At a glance",
+  "glTimeline": "Marriage",
+  "glMarital": "Status",
+  "glEducation": "Education"
 }

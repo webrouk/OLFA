@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/media/media_prefs.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/olfa_spacing.dart';
@@ -56,9 +57,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
     super.dispose();
   }
 
-  Future<void> _animateTo(Offset target) async {
+  Future<void> _animateTo(Offset target, {Duration duration = const Duration(milliseconds: 260)}) async {
     _flight = Tween(begin: _drag, end: target).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic));
-    _anim.duration = motion(context, const Duration(milliseconds: 260));
+    _anim.duration = motion(context, duration);
     await _anim.forward(from: 0);
     _flight = null;
   }
@@ -84,6 +85,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
     if (text == null || !mounted) return;
     if (_animating) return;
     _animating = true;
+    _axis = Axis.horizontal; // buttons fly the card sideways, even right after a vertical browse
     final w = MediaQuery.sizeOf(context).width;
     await _animateTo(Offset(w * 1.3, _drag.dy + 30));
     await _swipeAndCount(SwipeKind.like, compliment: text);
@@ -104,6 +106,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
       return;
     }
     _animating = true;
+    _axis = Axis.horizontal; // buttons fly the card sideways, even right after a vertical browse
     final w = MediaQuery.sizeOf(context).width;
     await _animateTo(Offset((kind == SwipeKind.like ? 1 : -1) * w * 1.3, _drag.dy + 30));
     await _swipeAndCount(kind);
@@ -111,21 +114,27 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
     _animating = false;
   }
 
-  /// Up: the next profile slides in from below. Down: the previous one comes
-  /// back from above. Neither counts against any plan.
+  /// Card height (one "page") — the vertical browse moves exactly one page.
+  double _pageH = 600;
+  static const double _pageGap = 14;
+
+  /// Up: the next profile follows the finger in from below, like a page.
+  /// Down: the previous one comes back from above. Quick (≈ 200 ms) and free
+  /// on every plan. A light flick is enough; a slow pull needs ~12 % of the card.
   Future<void> _browse({required bool next}) async {
     if (_animating) return;
     final ctrl = ref.read(discoverControllerProvider.notifier);
     final s = ref.read(discoverControllerProvider).valueOrNull;
-    final h = MediaQuery.sizeOf(context).height;
     if (s == null || (next ? s.next == null : s.previous == null)) {
-      await _animateTo(Offset.zero); // nothing there: spring back
+      await _animateTo(Offset.zero, duration: const Duration(milliseconds: 180)); // nothing there: spring back
       return;
     }
     _animating = true;
+    _axis = Axis.vertical; // buttons / screen-reader actions use the same page motion
     HapticFeedback.selectionClick();
-    await _animateTo(Offset(0, next ? -h : h));
+    await _animateTo(Offset(0, (next ? -1 : 1) * (_pageH + _pageGap)), duration: const Duration(milliseconds: 200));
     if (!mounted) return;
+    // same frame: the neighbour that was sliding in becomes the card on top, in place
     next ? ctrl.browseNext() : ctrl.browsePrevious();
     setState(() => _drag = Offset.zero);
     _animating = false;
@@ -140,7 +149,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
   void _prefetch(List<UserProfile> queue) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final w = ((MediaQuery.sizeOf(context).width - 16) * dpr).round();
-    for (final p in queue.skip(1).take(3)) {
+    // data saver: only the very next card's photo ahead
+    for (final p in queue.skip(1).take(ref.read(mediaPrefsProvider).dataSaver ? 1 : 3)) {
       final url = p.mainPhoto?.cardUrl;
       if (url == null || !_prefetched.add(url)) continue;
       precacheImage(ResizeImage(CachedNetworkImageProvider(url), width: w), context).ignore();
@@ -304,20 +314,28 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                         // pulling down with nothing above: a short rubber band only
                         final dy = vertical ? (_drag.dy > 0 && s.previous == null ? _drag.dy * 0.25 : _drag.dy) : _drag.dy * 0.15;
                         final w = c.maxWidth;
-                        final h = c.maxHeight;
-                        final progress = vertical ? (dy.abs() / (h * 0.4)).clamp(0.0, 1.0).toDouble() : (dx.abs() / (w * 0.3)).clamp(0.0, 1.0).toDouble();
-                        // under the card: the previous profile while pulling down, otherwise the next
-                        final under = vertical && dy > 0 ? s.previous : s.next;
+                        final h = c.maxHeight - 18; // the card (padding 6 + 12)
+                        _pageH = h;
+                        final progress = (dx.abs() / (w * 0.3)).clamp(0.0, 1.0).toDouble();
+                        // vertical: the neighbour is a full page that moves with the finger
+                        // (next from below, previous from above); sideways: the next waits behind.
+                        final neighbour = vertical ? (dy > 0 ? s.previous : (dy < 0 ? s.next : null)) : s.next;
                         return Padding(
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
                           child: Stack(
+                            clipBehavior: vertical ? Clip.hardEdge : Clip.none,
                             children: [
-                              if (under != null)
+                              if (neighbour != null)
                                 Positioned.fill(
-                                  child: Transform.scale(
-                                    scale: 0.95 + 0.05 * progress,
-                                    child: ExcludeSemantics(child: ProfileCard(key: ValueKey('under-${under.id}'), profile: under, actionsInset: _kActionsInset)),
-                                  ),
+                                  child: vertical
+                                      ? Transform.translate(
+                                          offset: Offset(0, dy + (dy > 0 ? -1 : 1) * (h + _pageGap)),
+                                          child: ExcludeSemantics(child: ProfileCard(key: ValueKey(neighbour.id), profile: neighbour, actionsInset: _kActionsInset)),
+                                        )
+                                      : Transform.scale(
+                                          scale: 0.95 + 0.05 * progress,
+                                          child: ExcludeSemantics(child: ProfileCard(key: ValueKey('next-${neighbour.id}'), profile: neighbour, actionsInset: _kActionsInset)),
+                                        ),
                                 ),
                               Positioned.fill(
                                 child: Semantics(
@@ -341,12 +359,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                                       : (d) {
                                           final v = d.velocity.pixelsPerSecond;
                                           if (vertical) {
-                                            if (dy < -h * 0.18 || v.dy < -800) {
+                                            if (dy < -h * 0.12 || v.dy < -500) {
                                               _browse(next: true);
-                                            } else if (dy > h * 0.18 || v.dy > 800) {
+                                            } else if (dy > h * 0.12 || v.dy > 500) {
                                               _browse(next: false);
                                             } else {
-                                              _animateTo(Offset.zero);
+                                              _animateTo(Offset.zero, duration: const Duration(milliseconds: 180));
                                             }
                                           } else if (dx.abs() > w * 0.28 || v.dx.abs() > 900) {
                                             _decide((dx + v.dx / 10) > 0 ? SwipeKind.like : SwipeKind.pass);

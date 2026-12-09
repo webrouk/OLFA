@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.47</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.48</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4495,21 +4495,41 @@ const m47pick=v=>{const i=S.mslot;S.sheet=null;if(i!=null)S.photos[i]=v;render()
 ACT.m47ph=()=>m47pick(true);ACT.m47vg=()=>m47pick('v');ACT.m47vr=()=>m47pick('v');
 SHEETS.media47=()=>`<div class="h3" style="margin-bottom:12px">${t('m47T')}</div><div class="list">${row('img47',t('m47Ph'),t('m47PhD'),{act:'m47ph',p:true})}${row('vlib',t('m47Vg'),t('m47Lim'),{act:'m47vg',p:true})}${row('vcam',t('m47Vr'),t('m47Lim'),{act:'m47vr',p:true})}</div>`;
 // free browsing: up = next profile, down = back to the one scrolled past (no like, pass or undo spent)
-const m47go=next=>{const c=document.querySelector('#topcard');const list=opp();
- if(next?S.deck>=list.length-1:!S.browsed.length){if(c){c.style.transition='transform .22s ease';c.style.transform=''}return}
- if(c){c.style.transition='transform .26s ease-in';c.style.transform=`translateY(${next?-120:120}%)`}
- setTimeout(()=>{if(next){S.browsed.push(S.deck);S.deck++}else S.deck=S.browsed.pop();S.in47=next?'up':'down';render()},240)};
+// v0.48 — page-style browsing: the next profile follows the finger in from below, the previous one from
+// above; ~200 ms, a light flick is enough. Free on every plan (no like, pass or undo spent).
+const nb48=(deck,dir)=>dir<0?deck.querySelector('.card.back'):deck.querySelector('.card.prev48');
+function pg48(c,dy,dir,anim){const deck=c.parentElement,h=c.offsetHeight+14,tr=anim?'transform .2s cubic-bezier(.2,.8,.2,1)':'none';
+ deck.classList.add('vdrag48');c.style.transition=tr;c.style.transform=`translateY(${dy}px)`;
+ [['back',-1],['prev48',1]].forEach(([k,d])=>{const n=deck.querySelector('.card.'+k);if(!n)return;
+  if(d===dir){n.style.transition=tr;n.style.visibility='visible';n.style.transform=`translateY(${dy+(d<0?h:-h)}px)`}else{n.style.transition='none';n.style.visibility='hidden'}})}
+function rest48(deck){if(!deck)return;deck.classList.remove('vdrag48');deck.querySelectorAll('.card').forEach(n=>{n.style.transition='';n.style.transform='';n.style.visibility=''})}
+let busy48=false;const P48={down:false,x:0,y:0,t:0};
+document.addEventListener('pointerdown',e=>{Object.assign(P48,{down:true,x:e.clientX,y:e.clientY,t:performance.now()})},true);
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{setTimeout(()=>{P48.down=false},0)},true));
+const m47go=(next,c0)=>{const c=c0||document.querySelector('#scr #topcard');if(!c||busy48)return;const deck=c.parentElement,dir=next?-1:1,n=nb48(deck,dir);
+ const ok=next?S.deck<opp().length-1&&n:S.browsed.length&&n;
+ if(!ok){pg48(c,0,dir,true);setTimeout(()=>rest48(deck),210);return}
+ busy48=true;if(!c0){pg48(c,0,dir,false);void c.offsetHeight}
+ const h=c.offsetHeight+14;pg48(c,next?-h:h,dir,true);
+ setTimeout(()=>{busy48=false;if(next){S.browsed.push(S.deck);S.deck++}else S.deck=S.browsed.pop();render()},200)};
 ACT.m47next=()=>m47go(true);ACT.m47prev=()=>m47go(false);
+const _undo48=ACT.undo;ACT.undo=()=>{_undo48();S.browsed=S.browsed.filter(i=>i<S.deck)};
 const _swipe47=swipe;swipe=function(){_swipe47();const c=document.querySelector('#topcard');if(!c||c.dataset.v47)return;c.dataset.v47=1;
- const d=c.onpointerdown,mv=c.onpointermove,u=c.onpointerup;let sx=0,sy=0,ax=null,dy=0;const back=c.parentElement.querySelector('.card.back');
- c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;ax=null;dy=0;c.style.transition='';d&&d(e)};
- c.onpointermove=e=>{const ddx=e.clientX-sx,ddy=e.clientY-sy;if(ax===null&&Math.hypot(ddx,ddy)>12)ax=Math.abs(ddy)>Math.abs(ddx)*1.2?'v':'h';
-  if(ax==='v'){dy=ddy>0&&!S.browsed.length?ddy*.25:ddy;c.style.transform=`translateY(${dy}px)`;if(back)back.style.visibility=dy>0?'hidden':'';return}mv&&mv(e)};
- c.onpointerup=e=>{if(ax!=='v'){u&&u(e);return}u&&u(e);if(back)back.style.visibility='';const h=c.offsetHeight||500;
-  if(dy<-h*.18)m47go(true);else if(dy>h*.18)m47go(false);else{c.style.transition='transform .22s ease';c.style.transform=''}ax=null;dy=0}};
+ const d=c.onpointerdown,mv=c.onpointermove,u=c.onpointerup;let ax=null,dy=0;
+ c.onpointerdown=e=>{if(busy48)return;ax=null;dy=0;c.style.transition='';d&&d(e)};
+ c.onpointermove=e=>{if(!P48.down||busy48)return mv&&mv(e); // hover (no finger / button down) is never a drag
+  const sx=P48.x,sy=P48.y,t0=P48.t;const ddx=e.clientX-sx,ddy=e.clientY-sy;if(ax===null&&Math.hypot(ddx,ddy)>10)ax=Math.abs(ddy)>Math.abs(ddx)*1.2?'v':'h';
+  if(ax==='v'){const dir=ddy<0?-1:1,has=dir<0?S.deck<opp().length-1:S.browsed.length;dy=has?ddy:ddy*.25;pg48(c,dy,dir,false);return}mv&&mv(e)};
+ c.onpointerup=e=>{if(ax!=='v'){u&&u(e);return}u&&u(e);const h=c.offsetHeight||500,v=dy/Math.max(1,performance.now()-P48.t);
+  if(dy<-h*.12||(v<-.5&&dy<-24))m47go(true,c);else if(dy>h*.12||(v>.5&&dy>24))m47go(false,c);else{pg48(c,0,dy<0?-1:1,true);setTimeout(()=>rest48(c.parentElement),210)}ax=null;dy=0}};
 let w47=0;document.addEventListener('wheel',e=>{const c=document.querySelector('#scr #topcard');if(!c||!c.contains(e.target)&&!e.target.closest('#scr .deck'))return;
- e.preventDefault();if(Math.abs(e.deltaY)<30||Date.now()-w47<650)return;w47=Date.now();m47go(e.deltaY>0)},{passive:false});
-const _disc47=SC.discover;SC.discover=()=>{let h=_disc47();const i=h.indexOf('id="topcard"');if(i<0)return h;
+ e.preventDefault();if(Math.abs(e.deltaY)<20||Date.now()-w47<380)return;w47=Date.now();m47go(e.deltaY>0)},{passive:false});
+// the previous profile is in the deck too (hidden), so pulling down shows it coming back
+const _disc48=SC.discover;
+const _disc47=_disc48;SC.discover=()=>{let h=_disc47();const i=h.indexOf('id="topcard"');if(i<0)return h;
+ if(S.browsed.length&&!(S.adShow&&typeof adsLive==='function'&&adsLive())){const keep=S.deck;S.deck=S.browsed[S.browsed.length-1];let ph='';
+  try{const tp=document.createElement('template');tp.innerHTML=_disc47();const pc=tp.content.querySelector('#topcard');if(pc){pc.removeAttribute('id');pc.classList.add('prev48');pc.setAttribute('aria-hidden','true');pc.querySelectorAll('.stamp').forEach(x=>x.remove());ph=pc.outerHTML}}finally{S.deck=keep}
+  if(ph)h=h.replace('<div class="card " id="topcard"',ph+'<div class="card " id="topcard"')}
  // screen readers / switch access: the same as swiping up or down
  return h.replace('id="topcard"',`id="topcard" aria-roledescription="${t('m47Next')} ↑ · ${t('m47Prev')} ↓"`)};
 function paint47(){
@@ -4535,9 +4555,78 @@ if(!document.getElementById('st47')){const st=document.createElement('style');st
 .deck #topcard.in47up{animation:in47u .3s ease-out}.deck #topcard.in47down{animation:in47d .3s ease-out}
 @keyframes in47u{from{transform:translateY(40%);opacity:.4}}@keyframes in47d{from{transform:translateY(-100%)}}
 .deck #topcard{touch-action:none}
+.deck .card.prev48{visibility:hidden}
+.deck.vdrag48{overflow:hidden}.deck.vdrag48 .card{will-change:transform}
 .slot.vs47 .play47{position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(26,26,26,.45);color:#fff}
 .slot.vs47 .vt47{position:absolute;top:8px;inset-inline-start:8px;display:inline-flex;gap:4px;align-items:center;background:rgba(26,26,26,.45);color:#fff;border:0}
 @media (prefers-reduced-motion:reduce){.ph.vid47 .sil,.deck #topcard.in47up,.deck #topcard.in47down{animation:none}}
+`;document.head.appendChild(st)}
+/* ═══════════ v0.48 — a clearer profile page (at a glance · sections as rows · actions in the Discover column) · Media & data settings ═══════════ */
+L8({glance48:['لمحة سريعة','At a glance','En bref'],glTl:['موعد الزواج','Marriage','Mariage'],glMs:['الحالة','Status','Situation'],glEd:['التعليم','Education','Études'],compatS48:['التوافق','Match','Affinité'],
+ setMedia:['الوسائط والبيانات','Media & data','Médias et données'],autoV:['تشغيل الفيديو تلقائيًا','Autoplay videos','Lecture automatique des vidéos'],
+ autoVD:['مقاطع الملفات تعمل وحدها بلا صوت وتتكرر','Profile videos play by themselves, muted and looping','Les vidéos des profils se lisent seules, sans son, en boucle'],
+ autoOn:['التشغيل التلقائي مفعّل','Autoplay on','Lecture auto activée'],autoOff:['التشغيل التلقائي متوقف','Autoplay off','Lecture auto désactivée'],
+ dSaver:['توفير البيانات','Data saver','Économiseur de données'],dSaverD:['فيديو بدقة أخف في كل مكان، وتحميل صور أقل مسبقًا','Lighter video everywhere and fewer photos loaded ahead','Vidéo plus légère partout et moins de photos préchargées'],
+ playV:['تشغيل الفيديو','Play video','Lire la vidéo']});
+P.edu48='<path d="M2.5 9.5 12 5l9.5 4.5L12 14Z"/><path d="M6.5 11.6V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.4"/><path d="M21.5 9.5V14"/>';
+S.autoplay=true;S.dataSaver=false;S.vtap=null;
+SETSEC.splice(SETSEC.findIndex(x=>x[0]==='lang'),0,['media','play','setMedia']);
+const mediaRows48=()=>[row('play',t('autoV'),t('autoVD'),{right:tg(S.autoplay,'autoV48')}),row('download',t('dSaver'),t('dSaverD'),{right:tg(S.dataSaver,'dSaver48')})];
+ACT.autoV48=()=>{S.autoplay=!S.autoplay;S.vtap=null;render()};ACT.dSaver48=()=>{S.dataSaver=!S.dataSaver;render()};
+const _set48=SC.settings;SC.settings=()=>{let h=_set48();if(S.setQ.trim())return h;const k='data-act="setSec" data-a="notif"',i=h.indexOf(k);if(i<0)return h;const j=h.indexOf('</button>',i)+9;
+ return h.slice(0,j)+row('play',t('setMedia'),S.autoplay?t('autoOn'):t('autoOff'),{act:'setSec'}).replace('data-act="setSec"','data-act="setSec" data-a="media"')+h.slice(j)};
+const _ss48=SC.setsec;SC.setsec=()=>S.setSec!=='media'?_ss48():`<div>${bar(t('setMedia'))}<div class="pad"><div class="list" style="margin-top:6px">${mediaRows48().join('')}</div><div style="height:30px"></div></div></div>`;
+const _det48=SC.details;SC.details=()=>{const p=byId(S.detail)||opp()[0];const h=_det48();const tp=document.createElement('template');tp.innerHTML=h;const R=tp.content;
+ // at a glance: four key answers side by side, in place of the two tags
+ const tags=R.querySelector('.pad > div[style*="flex-wrap:wrap"]');
+ const hl=[[`users`,`<span class="ltr">${p.cmp}%</span>`,t('compatS48')],['cal',t(p.tl),t('glTl')],['heart',t(p.m),t('glMs')],['edu48',t(p.edu),t('glEd')]];
+ if(tags)tags.outerHTML=`<div class="pdhl48" role="group" aria-label="${t('glance48')}">${hl.map(([ic,v,k])=>`<div><span class="pdhli">${I(ic,20)}</span><b>${v}</b><small>${k}</small></div>`).join('')}</div>`;
+ // each section: its heading (icon tile + title) above a white card of rows
+ R.querySelectorAll('section.pdcard').forEach(sec=>{const h3=sec.querySelector('h3');if(!h3||sec.querySelector('.pdbody48'))return;const body=document.createElement('div');body.className='pdbody48';
+  [...sec.childNodes].forEach(n=>{if(n!==h3)body.appendChild(n)});sec.appendChild(body);sec.classList.add('pd48');const ic=h3.querySelector('span');if(ic)ic.className='pdhic48'});
+ // the decisions: the same column as on the Discover card, on the reading-start side
+ const foot=R.querySelector('.sticky-foot.pdfoot');
+ if(foot&&foot.querySelector('.pdact')){const left=Math.max(0,COMPL_LIM()-S.complUsed);
+  foot.outerHTML=`<div class="pdcolw48"><div class="acts pdacts48" role="group" aria-label="${t('like')}"><button class="s" data-act="detCompl" data-a="${p.id}" aria-label="${t('compl')}" style="color:var(--p);position:relative">${I('compl',23)}<span class="cb48 ltr">${left}</span></button><button class="l" data-act="detailAct" data-a="pass" aria-label="${t('pass')}">${I('close',28,2.2)}</button><button class="l lk" data-act="detailAct" data-a="like" aria-label="${t('like')}">${I('heartf',28)}</button></div></div>`;
+  const last=R.querySelector('.pad[style*="padding-top:0"]');if(last)last.classList.add('pdend48')}
+ return tp.innerHTML};
+function paint48(){
+ // autoplay off: the video waits on its first frame with a play button; a tap plays it
+ document.querySelectorAll('.scr .ph.vid47').forEach(ph=>{const card=ph.closest('[data-pid]'),pid=card?card.dataset.pid:'d'+(S.detail||'');const stop=!S.autoplay&&S.vtap!==pid;
+  ph.classList.toggle('np48',stop);let b=ph.querySelector('.vplay48');
+  if(stop&&!b){ph.insertAdjacentHTML('beforeend',`<button class="vplay48" aria-label="${t('playV')}">${I('play',30)}</button>`);b=ph.querySelector('.vplay48');
+   const stopEv=e=>e.stopPropagation();b.addEventListener('pointerdown',stopEv);b.addEventListener('pointerup',stopEv);b.addEventListener('click',e=>{e.stopPropagation();S.vtap=pid;paint48()})}
+  if(!stop&&b)b.remove()});
+}
+{let q48=0;new MutationObserver(()=>{if(q48)return;q48=requestAnimationFrame(()=>{q48=0;paint48()})}).observe(document.body,{childList:true,subtree:true})}
+if(!document.getElementById('st48')){const st=document.createElement('style');st.id='st48';st.textContent=`
+.pd-photo{aspect-ratio:3/4}
+#scr .pdjump{top:var(--sat,0px)}
+.pdhl48{display:flex;background:var(--w);border-radius:18px;box-shadow:0 0 0 1px var(--g);padding:14px 4px;margin:4px 0 2px}
+.pdhl48>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:0 6px}
+.pdhl48>div+div{border-inline-start:1px solid var(--g)}
+.pdhl48 .pdhli{color:var(--p);display:grid;margin-bottom:3px}
+.pdhl48 b{font-size:13px;font-weight:700;line-height:1.3;color:var(--k);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pdhl48 small{font-size:11px;color:var(--k60);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+section.pdcard.pd48{background:none;border:0;box-shadow:none;padding:0;margin:22px 0 0}
+section.pdcard.pd48>h3{font-size:16px;font-weight:700;margin:0 0 10px}
+.pdhic48{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(139,13,43,.08);color:var(--p)}
+.pdbody48{background:var(--w);border-radius:18px;box-shadow:0 0 0 1px var(--g);padding:14px 16px}
+.pdbody48>.list{margin:0;box-shadow:none;border:0}
+.pdbody48 .pdkv{display:block;margin:-6px 0}
+.pdbody48 .pdkv>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:none;border-radius:0;padding:13px 0;margin:0}
+.pdbody48 .pdkv>div+div{border-top:1px solid var(--g)}
+.pdbody48 .pdkv small{font-size:13px;color:var(--k60);flex:5;margin:0}
+.pdbody48 .pdkv b{font-size:14px;font-weight:600;flex:6;text-align:end}
+.pdend48{padding-bottom:230px!important}
+.pdcolw48{position:sticky;bottom:calc(var(--sab,0px) + 16px);height:0;z-index:8;pointer-events:none}
+.scr:not(#scr) .pdcolw48{position:absolute;inset-inline:0;bottom:24px}
+.pdacts48{position:absolute;bottom:0;inset-inline-start:12px;flex-direction:column;gap:12px;padding:0;direction:inherit;pointer-events:auto}
+.pdacts48 button{box-shadow:0 4px 14px rgba(26,26,26,.22)}
+.pdacts48 .s{width:48px;height:48px}.pdacts48 .l{width:56px;height:56px}.pdacts48 .lk{width:62px;height:62px}
+.pdacts48 .cb48{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--p);color:#fff;font:700 10px Montserrat,sans-serif;border-radius:9px;padding:1px 5px;border:1.5px solid #fff}
+.ph.np48 .sil{animation:none!important}
+.vplay48{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(26,26,26,.45);color:#fff;z-index:3;cursor:pointer}
 `;document.head.appendChild(st)}
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

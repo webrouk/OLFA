@@ -1037,7 +1037,7 @@
   "verifiedSelfieOnly": "Selfie vérifié · identité pas encore vérifiée",
   "verifiedIdOnly": "Identité vérifiée · selfie pas encore vérifié",
   "compatTitle": "Questions de compatibilité",
-  "compatShort": "Compatibilité",
+  "compatShort": "Affinité",
   "compatIntro": "Quelques questions sur l’argent, l’avenir, les rôles familiaux, le mode de vie et le mariage. Chacun répond de son côté ; le résultat apparaît ici seulement quand vous avez terminé tous les deux.",
   "compatStart": "Commencer",
   "compatContinue": "Continuer",
@@ -1569,5 +1569,17 @@
   "videoBadge": "{seconds} s",
   "videoTip": "Une courte vidéo de vous, 15 s max (coupée automatiquement) ; en première place, elle se lit seule dans Découvrir",
   "nextProfile": "Profil suivant",
-  "previousProfile": "Profil précédent"
+  "previousProfile": "Profil précédent",
+  "setMedia": "Médias et données",
+  "autoplayVideos": "Lecture automatique des vidéos",
+  "autoplayVideosSub": "Les vidéos des profils se lisent seules, sans son, en boucle",
+  "autoplayOn": "Lecture auto activée",
+  "autoplayOff": "Lecture auto désactivée",
+  "dataSaver": "Économiseur de données",
+  "dataSaverSub": "Vidéo plus légère partout et moins de photos préchargées",
+  "playVideo": "Lire la vidéo",
+  "profileHighlights": "En bref",
+  "glTimeline": "Mariage",
+  "glMarital": "Situation",
+  "glEducation": "Études"
 }

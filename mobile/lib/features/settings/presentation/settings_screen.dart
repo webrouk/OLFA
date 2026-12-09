@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/routing/routes.dart';
+import '../../../core/media/media_prefs.dart';
 import '../../../core/sound/sound_service.dart';
 import '../../../core/theme/olfa_colors.dart';
 import '../../../core/theme/olfa_spacing.dart';
@@ -42,7 +43,7 @@ final notificationPrefsProvider = NotifierProvider<NotificationPrefs, ({bool mat
 /// of what is set inside it, then the account actions (sign out · take a break ·
 /// delete). Each section opens its own short page, so nothing competes for
 /// attention; search shows the matching settings in place and they work there.
-enum SettingsSection { account, subscription, privacy, notifications, language, help, legal }
+enum SettingsSection { account, subscription, privacy, notifications, media, language, help, legal }
 
 /// One setting: where it lives, how to find it, and its tile.
 class _Entry {
@@ -58,6 +59,7 @@ IconData _sectionIcon(SettingsSection s) => switch (s) {
       SettingsSection.subscription => Icons.workspace_premium_outlined,
       SettingsSection.privacy => Icons.shield_outlined,
       SettingsSection.notifications => Icons.notifications_none_rounded,
+      SettingsSection.media => Icons.play_circle_outline_rounded,
       SettingsSection.language => Icons.language_rounded,
       SettingsSection.help => Icons.help_outline_rounded,
       SettingsSection.legal => Icons.gavel_rounded,
@@ -68,6 +70,7 @@ String _sectionTitle(AppLocalizations l, SettingsSection s) => switch (s) {
       SettingsSection.subscription => l.sectionSubscription,
       SettingsSection.privacy => l.setPrivacySafety,
       SettingsSection.notifications => l.setNotifSounds,
+      SettingsSection.media => l.setMedia,
       SettingsSection.language => l.language,
       SettingsSection.help => l.setHelpSupport,
       SettingsSection.legal => l.setLegal,
@@ -81,6 +84,7 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
   final pro = ref.watch(accountTypeProvider)?.isProfessional ?? false;
   final plan = ref.watch(entitlementsProvider).valueOrNull?.plan;
   final sounds = ref.watch(soundsEnabledProvider);
+  final media = ref.watch(mediaPrefsProvider);
   final langName = ref.read(localeProvider.notifier).choice == LanguageChoice.system
       ? '${l.languageSystem} · ${kNativeLanguageNames[lang] ?? 'English'}'
       : (kNativeLanguageNames[lang] ?? 'English');
@@ -129,6 +133,11 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
             sw(sounds, (v) => ref.read(soundsEnabledProvider.notifier).set(v)),
           ]),
         )),
+    // media & data
+    _Entry(SettingsSection.media, l.autoplayVideos, 'video autoplay play',
+        OlfaListTile(icon: Icons.play_circle_outline_rounded, title: l.autoplayVideos, subtitle: l.autoplayVideosSub, onTap: () => ref.read(mediaPrefsProvider.notifier).setAutoplay(!media.autoplay), trailing: sw(media.autoplay, (v) => ref.read(mediaPrefsProvider.notifier).setAutoplay(v)))),
+    _Entry(SettingsSection.media, l.dataSaver, 'data saver mobile data video quality',
+        OlfaListTile(icon: Icons.data_saver_on_rounded, title: l.dataSaver, subtitle: l.dataSaverSub, onTap: () => ref.read(mediaPrefsProvider.notifier).setDataSaver(!media.dataSaver), trailing: sw(media.dataSaver, (v) => ref.read(mediaPrefsProvider.notifier).setDataSaver(v)))),
     // language
     _Entry(SettingsSection.language, l.language, 'language arabic english french', OlfaListTile(icon: Icons.translate_rounded, title: l.language, subtitle: langName, onTap: () => context.push(Routes.languageSettings))),
     // help
@@ -155,6 +164,7 @@ String _summary(BuildContext context, WidgetRef ref, SettingsSection s) {
     SettingsSection.subscription => plan == null ? l.setSubscriptionSub : '${l.currentPlan}: ${l.planLabel(plan)}',
     SettingsSection.privacy => l.setPrivacySafetySub,
     SettingsSection.notifications => l.setNotifOn([np.matches, np.likes, sounds].where((x) => x).length, 3),
+    SettingsSection.media => ref.watch(mediaPrefsProvider).autoplay ? l.autoplayOn : l.autoplayOff,
     SettingsSection.language => kNativeLanguageNames[lang] ?? 'English',
     SettingsSection.help => l.setHelpSub,
     SettingsSection.legal => l.setLegalSub,
@@ -226,7 +236,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 6),
             for (final group in const [
               [SettingsSection.account, SettingsSection.subscription, SettingsSection.privacy],
-              [SettingsSection.notifications, SettingsSection.language],
+              [SettingsSection.notifications, SettingsSection.media, SettingsSection.language],
               [SettingsSection.help, SettingsSection.legal],
             ]) ...[
               const SizedBox(height: 14),
