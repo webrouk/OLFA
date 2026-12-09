@@ -6,6 +6,7 @@ import { PrismaService, SettingsService } from '../../common/infra';
 import { NotificationsService } from '../notifications/notifications.module';
 import { StorageService } from '../media/storage.service';
 import { StorePricesService } from '../subscriptions/store-prices.service';
+import { schedulesOf } from '../ops/schedules';
 
 export const RETENTION_QUEUE = 'retention';
 
@@ -36,9 +37,8 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
   }
 
   async onApplicationBootstrap() {
-    await this.queue.upsertJobScheduler('sweep', { pattern: '7 * * * *' }, { name: 'sweep' });
-    // the stores adjust non-base storefront prices for exchange rates and taxes: mirror them daily
-    await this.queue.upsertJobScheduler('store-prices', { pattern: '23 4 * * *' }, { name: 'store-prices' });
+    // sweep hourly; store prices daily (the stores adjust non-base storefront prices) — see ops/schedules.ts
+    for (const s of schedulesOf(RETENTION_QUEUE)) await this.queue.upsertJobScheduler(s.id, { pattern: s.pattern }, { name: s.id });
   }
 
   private async sweepSubscriptions() {

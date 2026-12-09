@@ -1,4 +1,4 @@
-import { CopyObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, HeadBucketCommand } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable } from '@nestjs/common';
@@ -49,6 +49,11 @@ export class StorageService {
   /** Short-lived link for moderators to see a private object. */
   signedPrivateUrl(key: string, seconds = 300) {
     return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.env.S3_PRIVATE_BUCKET, Key: key }), { expiresIn: seconds });
+  }
+
+  /** Health check: the private bucket answers (no object is read). */
+  async ping() {
+    await this.s3.send(new HeadBucketCommand({ Bucket: this.env.S3_PRIVATE_BUCKET }));
   }
 
   /** Copies an approved variant to the public (CDN) bucket. */

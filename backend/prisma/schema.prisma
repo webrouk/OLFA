@@ -370,6 +370,8 @@ model User {
   notificationPrefs    NotificationPreference?
   notificationThrottle NotificationThrottle[]
   accountFlags         AccountFlag[]
+  casesFiled           CaseTriage[]           @relation("CaseMember")
+  casesAbout           CaseTriage[]           @relation("CaseSubject")
   blocksMade           BlockedUser[]        @relation("Blocker")
   blocksReceived       BlockedUser[]        @relation("Blocked")
   tickets              SupportTicket[]
@@ -899,6 +901,7 @@ model AdminUser {
   settingsUpdated      SystemSetting[]
   counselorsReviewed   CounselorProfile[]
   accountFlagsResolved AccountFlag[]
+  casesAssigned        CaseTriage[]
 
   @@map("admin_users")
 }
@@ -2068,4 +2071,83 @@ model AccountFlag {
 
   @@index([status, createdAt(sort: Desc)], map: "account_flags_queue_idx")
   @@map("account_flags")
+}
+
+// ───────────────────────── operations (v0.50) ─────────────────────────
+
+/// Triage of a complaint (support request, member report or consultation dispute): kind, severity, SLA, route.
+model CaseTriage {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source          String     @db.VarChar(8)
+  sourceId        String     @map("source_id") @db.Uuid
+  memberId        String?    @map("member_id") @db.Uuid
+  subjectUserId   String?    @map("subject_user_id") @db.Uuid
+  kind            String     @db.VarChar(24)
+  severity        String     @db.VarChar(8)
+  route           String     @db.VarChar(6)
+  autoAnswer      String?    @map("auto_answer") @db.VarChar(32)
+  reasons         Json       @default("[]")
+  slaDueAt        DateTime   @map("sla_due_at") @db.Timestamptz
+  firstResponseAt DateTime?  @map("first_response_at") @db.Timestamptz
+  escalations     Int        @default(0) @db.SmallInt
+  assignedTo      String?    @map("assigned_to") @db.Uuid
+  status          String     @default("OPEN") @db.VarChar(8)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @default(now()) @map("updated_at") @db.Timestamptz
+  member          User?      @relation("CaseMember", fields: [memberId], references: [id], onDelete: SetNull)
+  subjectUser     User?      @relation("CaseSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  assignee        AdminUser? @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  @@unique([source, sourceId])
+  @@index([status, route, severity, slaDueAt], map: "case_triage_queue_idx")
+  @@map("case_triage")
+}
+
+/// Incidents (a health check went bad), maintenance runs, error reports, restarts.
+model OpsEvent {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       String    @db.VarChar(12)
+  checkName  String?   @map("check_name") @db.VarChar(40)
+  status     String    @default("OPEN") @db.VarChar(10)
+  severity   String?   @db.VarChar(10)
+  title      String    @db.VarChar(200)
+  details    Json      @default("{}")
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
+
+  @@index([kind, startedAt(sort: Desc)], map: "ops_events_recent_idx")
+  @@map("ops_events")
+}
+
+/// Server errors grouped per hour by place and kind.
+model ErrorEvent {
+  fingerprint String   @db.Char(8)
+  hour        DateTime @db.Timestamptz
+  route       String   @db.VarChar(160)
+  message     String   @db.VarChar(300)
+  count       Int      @default(1)
+  lastSeen    DateTime @default(now()) @map("last_seen") @db.Timestamptz
+
+  @@id([fingerprint, hour])
+  @@map("error_events")
+}
+
+/// Audit entries older than maintenance.auditArchiveDays, moved here (same columns).
+model AuditLogArchive {
+  id         BigInt    @id
+  actorType  ActorType @map("actor_type")
+  actorId    String?   @map("actor_id") @db.Uuid
+  action     String    @db.VarChar(80)
+  entityType String    @map("entity_type") @db.VarChar(40)
+  entityId   String    @map("entity_id") @db.VarChar(80)
+  before     Json?
+  after      Json?
+  reason     String?   @db.VarChar(300)
+  ipHash     String?   @map("ip_hash") @db.Char(64)
+  requestId  String?   @map("request_id") @db.VarChar(64)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  archivedAt DateTime  @default(now()) @map("archived_at") @db.Timestamptz
+
+  @@index([entityType, entityId, createdAt(sort: Desc)], map: "audit_logs_archive_entity_idx")
+  @@map("audit_logs_archive")
 }

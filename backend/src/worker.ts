@@ -16,10 +16,18 @@ import { AUTOMATION_QUEUE, AutomationProcessor } from './modules/automation/auto
 import { AccountRulesService, DailyPicksService, SuggestionsService } from './modules/automation/automation.service';
 import { MatchingService } from './modules/matching/matching.service';
 import { QuotasModule } from './modules/quotas/quotas.module';
+import { AlertsService } from './modules/ops/alerts.service';
+import { HealthService } from './modules/ops/health.service';
+import { MaintenanceService } from './modules/ops/maintenance.service';
+import { OpsProcessor } from './modules/ops/ops.processor';
+import { QUEUES } from './modules/ops/schedules';
+import { TriageService } from './modules/ops/triage.service';
+import { startWatchdog } from './modules/ops/watchdog';
+import { PrismaService, REDIS } from './common/infra';
 
 /** Background worker process: image processing / moderation scans, retention sweep, automation. */
 @Module({
-  imports: [InfraModule, BullModule.forRootAsync(bullConnection), BullModule.registerQueue({ name: MEDIA_QUEUE }, { name: RETENTION_QUEUE }, { name: AUTOMATION_QUEUE }), QuotasModule],
+  imports: [InfraModule, BullModule.forRootAsync(bullConnection), BullModule.registerQueue({ name: MEDIA_QUEUE }, { name: RETENTION_QUEUE }, { name: AUTOMATION_QUEUE }, { name: QUEUES.ops }), QuotasModule],
   providers: [
     StorageService,
     MediaProcessor,
@@ -31,6 +39,12 @@ import { QuotasModule } from './modules/quotas/quotas.module';
     SuggestionsService,
     AccountRulesService,
     AutomationProcessor,
+    // operations: health monitor, complaint sweep, nightly maintenance, daily error report
+    AlertsService,
+    HealthService,
+    MaintenanceService,
+    TriageService,
+    OpsProcessor,
     StoreGateway,
     StorePricesService,
     RekognitionModerationProvider,
@@ -47,6 +61,9 @@ class WorkerModule {}
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(WorkerModule);
   app.enableShutdownHooks();
+  const env = app.get<Env>(ENV);
+  // heartbeat (health monitor + container healthcheck) and exit-for-restart when DB/Redis stay unreachable
+  startWatchdog({ label: 'worker', prisma: app.get(PrismaService), redis: app.get(REDIS), aliveFile: env.WORKER_ALIVE_FILE });
   Logger.log('OLFA worker started', 'Worker');
 }
 bootstrap();

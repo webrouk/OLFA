@@ -2,6 +2,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { AccountRulesService, DailyPicksService, SuggestionsService } from './automation.service';
+import { schedulesOf } from '../ops/schedules';
 
 export const AUTOMATION_QUEUE = 'automation';
 
@@ -24,9 +25,7 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationBoot
   }
 
   async onApplicationBootstrap() {
-    await this.queue.upsertJobScheduler('picks', { pattern: '5 * * * *' }, { name: 'picks' });
-    await this.queue.upsertJobScheduler('suggestions', { pattern: '20 * * * *' }, { name: 'suggestions' });
-    await this.queue.upsertJobScheduler('accounts', { pattern: '35 * * * *' }, { name: 'accounts' });
+    for (const s of schedulesOf(AUTOMATION_QUEUE)) await this.queue.upsertJobScheduler(s.id, { pattern: s.pattern }, { name: s.id });
   }
 
   async process(job: { name: string }) {

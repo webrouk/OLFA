@@ -5,6 +5,7 @@
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment: { POSTGRES_USER: olfa, POSTGRES_PASSWORD: olfa, POSTGRES_DB: olfa }
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
@@ -12,11 +13,13 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports: ["6379:6379"]
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
 
   minio:
     image: minio/minio:latest
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     environment: { MINIO_ROOT_USER: olfa-local, MINIO_ROOT_PASSWORD: olfa-local-secret }
     ports: ["9000:9000", "9001:9001"]
@@ -30,17 +33,41 @@ services:
       mc mb -p local/olfa-private local/olfa-public &&
       mc anonymous set download local/olfa-public && echo buckets ready"
 
+  # Self-healing (v0.50): every service restarts when it stops; API and worker exit on
+  # their own after 3 min without database/Redis (watchdog) and are started again;
+  # the optional "autoheal" profile also restarts a container that stays unhealthy.
   api:
     build: ./backend
+    restart: unless-stopped
     env_file: .env
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
     ports: ["3000:3000"]
+    labels: [autoheal=true]
 
   worker:
     build: ./backend
+    restart: unless-stopped
     command: ["node", "dist/worker.js"]
     env_file: .env
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+    labels: [autoheal=true]
+    # alive = the watchdog touched its file in the last 2 minutes
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('fs').statSync(process.env.WORKER_ALIVE_FILE||'/tmp/olfa-worker-alive');process.exit(Date.now()-s.mtimeMs<120000?0:1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Optional: restarts containers labelled autoheal=true that stay unhealthy (Docker alone
+  # only restarts containers that exit). It needs the Docker socket — enable deliberately:
+  #   docker compose --profile autoheal up -d
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    profiles: [autoheal]
+    restart: unless-stopped
+    environment: { AUTOHEAL_CONTAINER_LABEL: autoheal, AUTOHEAL_INTERVAL: "30", AUTOHEAL_START_PERIOD: "120" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
 
 volumes:
   pgdata:

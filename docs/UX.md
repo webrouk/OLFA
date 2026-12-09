@@ -370,3 +370,7 @@
 5. **Dynamic notifications without repeats.** New: "Someone new for you" (when a new member is approved, the active members they mutually fit hear it, each at most once a day), "Today's picks". Repeats are dropped atomically per member and kind (`notification_throttle`): one alert per chat per 60 s, one like alert per 30 min, one match alert per match. Push switches are now saved on the server — Matches · Likes · Messages · Picks & new members — and the server respects them (the in-app list keeps everything). Settings: `notifications.messageGapSeconds`, `likeGapMinutes`, `suggestionGapHours`, `newMemberAlerts`, `newMemberAudience`.
 
 Jobs (worker, queue `automation`, hourly, idempotent): picks :05 · new-member alerts :20 · account rules :35.
+
+## v0.50 — Operations: nightly maintenance, complaints triage, system health
+
+See `docs/OPERATIONS.md`. In the app: a simple support question gets a ready answer at once, marked "Automatic answer" with "Didn't solve it? Reply and a member of our team will take over." Dashboard: **Complaints center** (Support) and **System health** (System).

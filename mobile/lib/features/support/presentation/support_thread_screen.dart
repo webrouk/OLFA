@@ -339,9 +339,9 @@ class _Bubble extends StatelessWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 4, bottom: 3),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.support_agent_rounded, size: 14, color: OlfaColors.primary),
+                  Icon(m.automatic ? Icons.auto_awesome_rounded : Icons.support_agent_rounded, size: 14, color: OlfaColors.primary),
                   const SizedBox(width: 4),
-                  Text(l.supportTeam, style: context.type.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
+                  Text(m.automatic ? l.supportAutoAnswer : l.supportTeam, style: context.type.caption.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
                 ]),
               ),
             Container(
@@ -353,6 +353,11 @@ class _Bubble extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final f in m.files) Padding(padding: const EdgeInsets.only(bottom: 8), child: _FileView(f: f, onDark: mine)),
                 if (m.body.isNotEmpty) SelectableText(m.body, style: context.type.bodyMedium.copyWith(color: mine ? OlfaColors.white : OlfaColors.black)),
+                // a ready answer: the member knows a person is one message away
+                if (m.automatic) ...[
+                  const SizedBox(height: 8),
+                  Text(l.supportAutoHint, style: context.type.caption),
+                ],
               ]),
             ),
             const SizedBox(height: 3),

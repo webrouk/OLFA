@@ -1593,5 +1593,7 @@
   "dailyPicksEmptyTitle": "لا ترشيحات اليوم",
   "dailyPicksEmptyBody": "لم نجد اليوم أشخاصًا جددًا يناسبون تفضيلاتك. وسّع تفضيلاتك أو عد غدًا.",
   "pickNew": "جديد",
-  "hoursMinutes": "{h} س {m} د"
+  "hoursMinutes": "{h} س {m} د",
+  "supportAutoAnswer": "ردّ تلقائي",
+  "supportAutoHint": "لم تحلّ مشكلتك؟ اكتب ردًّا وسيتابع معك أحد أعضاء فريقنا."
 }

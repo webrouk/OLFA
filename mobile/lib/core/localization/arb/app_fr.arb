@@ -1593,5 +1593,7 @@
   "dailyPicksEmptyTitle": "Pas de suggestions aujourd'hui",
   "dailyPicksEmptyBody": "Personne de nouveau ne correspond à vos critères aujourd'hui. Élargissez-les ou revenez demain.",
   "pickNew": "Nouveau",
-  "hoursMinutes": "{h} h {m} min"
+  "hoursMinutes": "{h} h {m} min",
+  "supportAutoAnswer": "Réponse automatique",
+  "supportAutoHint": "Pas résolu ? Répondez et un membre de l'équipe prendra le relais."
 }

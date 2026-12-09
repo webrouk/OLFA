@@ -1,3 +1,5 @@
+import { OpsModule } from '../ops/ops.module';
+import { TriageService } from '../ops/triage.service';
 import { Body, Controller, Delete, Get, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ReportReason, ReportTarget } from '@prisma/client';
@@ -27,6 +29,7 @@ export class SafetyService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly cipher: MessageCipher,
+    private readonly triage: TriageService,
   ) {}
 
   /**
@@ -81,6 +84,7 @@ export class SafetyService {
     const report = recent ?? (await this.prisma.report.create({
       data: { reporterId: userId, reportedUserId: dto.userId, reason: dto.reason, targetType: dto.targetType ?? 'USER', targetId: dto.targetId, details, priority: PRIORITY[dto.reason] ?? 10 },
     }));
+    if (!recent) await this.triage.onReport(report.id).catch(() => undefined); // severity + SLA + reviewer; critical ones alert the team
     if (dto.block ?? true) await this.block(userId, dto.userId);
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'report.create', entityType: 'user', entityId: dto.userId, after: { reason: dto.reason, reportId: report.id } });
     return { reportId: report.id, blocked: dto.block ?? true };
@@ -114,5 +118,5 @@ export class SafetyController {
   }
 }
 
-@Module({ controllers: [SafetyController], providers: [SafetyService] })
+@Module({ imports: [OpsModule], controllers: [SafetyController], providers: [SafetyService] })
 export class SafetyModule {}

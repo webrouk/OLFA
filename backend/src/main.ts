@@ -9,6 +9,8 @@ import Redis from 'ioredis';
 import type { ServerOptions } from 'socket.io';
 import { AppModule } from './app.module';
 import { ENV, Env } from './config/env';
+import { PrismaService, REDIS } from './common/infra';
+import { startWatchdog } from './modules/ops/watchdog';
 
 /** Socket.IO across instances through Redis pub/sub. */
 class RedisIoAdapter extends IoAdapter {
@@ -54,6 +56,10 @@ async function bootstrap() {
   }
 
   await app.listen(env.PORT, '0.0.0.0');
+  // exits after 3 min without database / Redis so the platform restarts the API
+  startWatchdog({ label: 'api', prisma: app.get(PrismaService), redis: app.get(REDIS) });
+  // last resort: an unexpected crash is logged and the process restarted cleanly, not left half-alive
+  process.on('unhandledRejection', (e) => Logger.error(`unhandled rejection: ${String(e)}`, 'Process'));
   Logger.log(`OLFA API listening on :${env.PORT} (${env.NODE_ENV})`, 'Bootstrap');
 }
 bootstrap();

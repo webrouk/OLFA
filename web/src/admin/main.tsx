@@ -10,6 +10,7 @@ import { OtpPage } from './pages/otp';
 import { PlansPage } from './pages/plans';
 import { ReleasesPage } from './pages/releases';
 import { AutomationPage } from './pages/automation';
+import { CasesPage, HealthPage } from './pages/ops';
 import { CompatPage } from './pages/compat';
 import { Counselors, Integrity } from './pages/counselors';
 import { FaqPage, Settings } from './pages/config';
@@ -97,6 +98,12 @@ function App() {
       break;
     case 'automation':
       page = <AutomationPage />;
+      break;
+    case 'health':
+      page = <HealthPage />;
+      break;
+    case 'cases':
+      page = <CasesPage />;
       break;
     case 'otp':
       page = <OtpPage />;

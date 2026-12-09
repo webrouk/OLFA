@@ -35,6 +35,10 @@ const schema = z.object({
 
   MODERATION_PROVIDER: z.enum(['rekognition', 'manual']).default('manual'),
   FCM_CREDENTIALS_JSON: z.string().optional(), // service account JSON
+  /// Operations alerts (incidents, recoveries, daily error report): a Slack / Teams / Discord-style incoming webhook. Optional.
+  ALERT_WEBHOOK_URL: z.string().url().optional(),
+  /// Where the worker writes its liveness file (docker healthcheck reads it).
+  WORKER_ALIVE_FILE: z.string().default('/tmp/olfa-worker-alive'),
 
   // Consultations are a person-to-person service: paid on the web gateway
   // (App Store guideline 3.1.3(d) / Play policy allow this for real-time 1:1 services).

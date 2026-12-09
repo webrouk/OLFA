@@ -13,6 +13,7 @@ import { BoostsModule } from './modules/boosts/boosts.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { MatchingModule } from './modules/matching/matching.module';
 import { AutomationModule } from './modules/automation/automation.module';
+import { OpsModule } from './modules/ops/ops.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ConsultationsModule } from './modules/consultations/consultations.module';
@@ -69,6 +70,7 @@ export const bullConnection = {
     SupportModule,
     MatchingModule,
     AutomationModule,
+    OpsModule,
     BoostsModule,
     MessagingModule,
     CompatModule,

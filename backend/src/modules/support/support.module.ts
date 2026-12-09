@@ -11,6 +11,8 @@ import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, Public, R
 import { AuditService, PrismaService } from '../../common/infra';
 import { asLocale } from '../../domain/locale';
 import { MediaModule } from '../media/media.module';
+import { OpsModule } from '../ops/ops.module';
+import { TriageService } from '../ops/triage.service';
 import { StorageService } from '../media/storage.service';
 import { ChatEvents, MessagingModule } from '../messaging/messaging.module';
 import { NotificationsService } from '../notifications/notifications.module';
@@ -68,6 +70,7 @@ export class SupportService {
     private readonly events: ChatEvents,
     private readonly jwt: JwtService,
     @Inject(ENV) private readonly env: Env,
+    private readonly triage: TriageService,
   ) {}
 
   /**
@@ -148,6 +151,8 @@ export class SupportService {
         return ticket;
       }),
     );
+    // classify now: a simple question gets its answer in the same thread, an urgent one an acknowledgement
+    await this.triage.onTicket(t.id).catch(() => undefined); // the 10-minute sweep retries if this fails
     return this.thread(userId, t.id);
   }
 
@@ -159,7 +164,7 @@ export class SupportService {
       select: { id: true, category: true, subject: true, status: true, createdAt: true, lastMessageAt: true, userLastReadAt: true, messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, authorType: true, createdAt: true } } },
     });
     // unread = staff replies after the user last opened the thread
-    const unread = await Promise.all(rows.map((r) => this.prisma.ticketMessage.count({ where: { ticketId: r.id, authorType: 'ADMIN', ...(r.userLastReadAt ? { createdAt: { gt: r.userLastReadAt } } : {}) } })));
+    const unread = await Promise.all(rows.map((r) => this.prisma.ticketMessage.count({ where: { ticketId: r.id, authorType: { in: ['ADMIN', 'SYSTEM'] }, ...(r.userLastReadAt ? { createdAt: { gt: r.userLastReadAt } } : {}) } })));
     return rows.map(({ messages, userLastReadAt: _r, ...r }, i) => ({ ...r, last: messages[0] ?? null, unread: unread[i] }));
   }
 
@@ -180,6 +185,7 @@ export class SupportService {
     if (t.status === 'CLOSED') throw new AppError(ErrorCode.INVALID_STATE, 'This request is closed — open a new one');
     const m = await this.wrap(this.prisma.$transaction((tx) => this.addMessage(tx, id, { type: 'USER', id: userId }, dto)));
     await this.prisma.supportTicket.update({ where: { id }, data: { userLastReadAt: new Date() } });
+    await this.triage.onTicketReply(id).catch(() => undefined); // after a ready answer: a person takes it now
     return this.signMessage(m);
   }
 
@@ -238,6 +244,7 @@ export class SupportService {
         return msg;
       }),
     );
+    await this.triage.onStaffReply('TICKET', id).catch(() => undefined);
     const out = await this.signMessage(m);
     this.events.emit('support', { userId: t.userId, ticketId: id, message: out });
     await this.notifications.push(t.userId, 'push.support_reply', { ticketId: id });
@@ -382,7 +389,7 @@ export class SupportAdminController {
 }
 
 @Module({
-  imports: [JwtModule.register({}), MediaModule, MessagingModule],
+  imports: [JwtModule.register({}), MediaModule, MessagingModule, OpsModule],
   controllers: [SupportController, SupportAdminController],
   providers: [SupportService],
 })

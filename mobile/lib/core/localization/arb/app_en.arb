@@ -3159,5 +3159,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "supportAutoAnswer": "Automatic answer",
+  "supportAutoHint": "Didn't solve it? Reply and a member of our team will take over."
 }

@@ -26,9 +26,12 @@ class TicketFile {
 }
 
 class TicketMessage {
-  const TicketMessage({required this.id, required this.fromStaff, required this.body, required this.createdAt, this.files = const [], this.sending = false, this.failed = false});
+  const TicketMessage({required this.id, required this.fromStaff, required this.body, required this.createdAt, this.files = const [], this.sending = false, this.failed = false, this.automatic = false});
   final String id;
   final bool fromStaff;
+
+  /// A ready answer the system sent at once (simple questions); writing again brings a person.
+  final bool automatic;
   final String body;
   final DateTime createdAt;
   final List<TicketFile> files;
@@ -92,7 +95,8 @@ class ApiSupportRepository implements SupportRepository {
 
   TicketMessage _msg(Map<String, dynamic> m) => TicketMessage(
         id: m['id'] as String,
-        fromStaff: m['authorType'] == 'ADMIN',
+        fromStaff: m['authorType'] == 'ADMIN' || m['authorType'] == 'SYSTEM',
+        automatic: m['authorType'] == 'SYSTEM',
         body: (m['body'] as String?) ?? '',
         createdAt: DateTime.parse(m['createdAt'] as String).toLocal(),
         files: [
@@ -111,7 +115,7 @@ class ApiSupportRepository implements SupportRepository {
       lastMessageAt: DateTime.parse((t['lastMessageAt'] ?? t['createdAt']) as String).toLocal(),
       unread: (t['unread'] as num?)?.toInt() ?? 0,
       lastBody: last?['body'] as String?,
-      lastFromStaff: last?['authorType'] == 'ADMIN',
+      lastFromStaff: last?['authorType'] == 'ADMIN' || last?['authorType'] == 'SYSTEM',
       messages: [for (final m in (t['messages'] as List? ?? const [])) _msg(Map<String, dynamic>.from(m as Map))],
     );
   }

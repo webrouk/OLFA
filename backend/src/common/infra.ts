@@ -1,6 +1,7 @@
 import { Global, Inject, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
+import { errorFingerprint } from '../domain/health';
 import { ENV, Env, loadEnv } from '../config/env';
 import { AppError, ErrorCode } from './errors';
 import { isSealed, MasterKeys, openBody, parseMasterKeys, sealBody } from '../domain/message-crypto';
@@ -155,6 +156,27 @@ export class MessageCipher {
 export const SECURITY_CODES = new Set(['UNAUTHORIZED', 'FORBIDDEN', 'WRONG_ACCOUNT_TYPE', 'NOT_FOUND', 'VALIDATION', 'RATE_LIMITED', 'OTP_INVALID', 'OTP_LOCKED']);
 
 @Injectable()
+/**
+ * Server errors (5xx) grouped by place and kind per hour, for the health page
+ * and the daily report. Route + message only — never bodies or personal data.
+ */
+@Injectable()
+export class ErrorTracker {
+  constructor(private readonly prisma: PrismaService) {}
+  async record(route: string, message: string) {
+    try {
+      const hour = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+      const msg = message.replace(/\s+/g, ' ').slice(0, 300);
+      await this.prisma.$executeRaw`
+        INSERT INTO error_events (fingerprint, hour, route, message) VALUES (${errorFingerprint(route, msg)}, ${hour}, ${route.slice(0, 160)}, ${msg})
+        ON CONFLICT (fingerprint, hour) DO UPDATE SET count = error_events.count + 1, last_seen = now()`;
+    } catch {
+      /* tracking never breaks a response */
+    }
+  }
+}
+
+@Injectable()
 export class SecurityMonitor {
   private readonly log = new Logger('Security');
   constructor(
@@ -204,7 +226,8 @@ export class SecurityMonitor {
     MessageCipher,
     SettingsService,
     AuditService,
+    ErrorTracker,
   ],
-  exports: [ENV, PrismaService, REDIS, RateLimiter, SettingsService, AuditService, SecurityMonitor, MessageCipher],
+  exports: [ENV, PrismaService, REDIS, RateLimiter, SettingsService, AuditService, SecurityMonitor, MessageCipher, ErrorTracker],
 })
 export class InfraModule {}

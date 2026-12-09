@@ -22,7 +22,9 @@ import { ENV, Env } from '../config/env';
 import { restrictionDetails, restrictionOf } from '../domain/restriction';
 import { hashIp } from '../domain/security';
 import { AppError, ErrorCode, fromPgError } from './errors';
-import { PrismaService, RateLimiter, SecurityMonitor } from './infra';
+import Redis from 'ioredis';
+import { recordRequest } from './metrics';
+import { ErrorTracker, PrismaService, RateLimiter, REDIS, SecurityMonitor } from './infra';
 
 // ───────────── request context ─────────────
 
@@ -51,7 +53,7 @@ export interface OlfaRequest extends Request {
 @Injectable()
 export class RequestContextMiddleware implements NestMiddleware {
   private readonly log = new Logger('HTTP');
-  constructor(@Inject(ENV) private readonly env: Env) {}
+  constructor(@Inject(ENV) private readonly env: Env, @Optional() @Inject(REDIS) private readonly redis?: Redis) {}
 
   use(req: OlfaRequest, res: Response, next: NextFunction) {
     req.requestId = (req.headers['x-request-id'] as string) || randomUUID();
@@ -70,6 +72,8 @@ export class RequestContextMiddleware implements NestMiddleware {
           u: req.user?.id,
         }),
       );
+      // health metrics (error rate, p95) — probes themselves are not counted
+      if (this.redis && !req.path.startsWith('/health')) void recordRequest(this.redis, res.statusCode, Date.now() - start).catch(() => undefined);
     });
     next();
   }
@@ -80,7 +84,7 @@ export class RequestContextMiddleware implements NestMiddleware {
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly log = new Logger('Error');
-  constructor(@Optional() private readonly security?: SecurityMonitor) {}
+  constructor(@Optional() private readonly security?: SecurityMonitor, @Optional() private readonly errors?: ErrorTracker) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
@@ -100,7 +104,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       err = new AppError(code, Array.isArray(body?.message) ? body.message.join('; ') : body?.message ?? exception.message);
     } else {
       err = fromPgError(exception) ?? new AppError(ErrorCode.INTERNAL, 'Internal error');
-      if (err.code === ErrorCode.INTERNAL) this.log.error(`[${req?.requestId}] ${(exception as Error)?.stack ?? exception}`);
+      if (err.code === ErrorCode.INTERNAL) {
+        this.log.error(`[${req?.requestId}] ${(exception as Error)?.stack ?? exception}`);
+        void this.errors?.record(`${req?.method ?? ''} ${req?.route?.path ?? req?.path ?? '?'}`, (exception as Error)?.message ?? String(exception));
+      }
     }
     if (req && this.security) {
       void this.security.observe({
