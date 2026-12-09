@@ -1619,5 +1619,17 @@
   "compatNextOn": "Prochain tour le {date}",
   "compatStartRound": "Commencer le tour {round}",
   "compatNoRepeat": "Aucune question déjà répondue ne revient.",
-  "compatThem": "L’autre personne"
+  "compatThem": "L’autre personne",
+  "compatFactTime": "Environ 3 minutes",
+  "compatFactCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "compatFactPrivate": "Vos réponses n’apparaissent que dans le rapport commun",
+  "compatIntroShort": "Des questions courtes pour voir où vous êtes d’accord et ce qui mérite d’en parler — avant de décider.",
+  "compatBack": "Précédent",
+  "compatSkipAhead": "Suivant",
+  "compatDoneTitle": "Vous avez terminé",
+  "compatReview": "Revoir mes réponses",
+  "compatByDomain": "Par domaine",
+  "compatTabDiscuss": "À discuter",
+  "compatTabDiffer": "Différent",
+  "compatTabAgree": "D’accord"
 }

@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.51</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.52</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4845,7 +4845,7 @@ Object.assign(ACT,{
  cqAns:a=>{cqSync();const c=cc(),q=S.cq[c.id];if(!q||q.res)return;const[id,v]=a.split('|');q.mine[id]=+v;
   if(cqDone(q)&&!q.finishing){q.finishing=true;setTimeout(()=>{ // the other person finishes a little later: mostly agreeing, a step apart on some
    cqUse(q.pk);const mt={};cqMine().forEach(x=>mt[x.t]=q.mine[x.id]);cqPeerSet().forEach((x,i)=>{const vs=x.o.map(o=>o[0]);let v=mt[x.t]??vs[0];if((i+q.round)%3===2){const j=vs.indexOf(v);v=vs[j+1<vs.length?j+1:Math.max(0,j-1)]}q.peer[x.id]=v});
-   q.peerDone=true;q.peerStarted=true;q.res=cqScore51(q.mine,q.peer,q.round);S.chat.push({s:'th',x:`⟦CQR:${c.id}:${q.round}⟧`,tm:'9:24'});if(S.sheet==='compat')S.sheet=null;render();toast(t('cqReady'));const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight},3000)}
+   q.peerDone=true;q.peerStarted=true;q.res=cqScore51(q.mine,q.peer,q.round);S.chat.push({s:'th',x:`⟦CQR:${c.id}:${q.round}⟧`,tm:'9:24'});S.cqRep=null;S.cqTab=null;render();toast(t('cqReady'));const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight},3000)}
   render()}
 });
 /* admin: packs (release dates), tier and pack per question, rounds and how scores move */
@@ -4859,6 +4859,89 @@ AS.compat=()=>{const keep=[...CQ];CQ.splice(0,CQ.length,...CQ_ALL);let h;try{h=_
   <div class="cols" style="margin-bottom:16px"><div class="pnl"><h3>${t('acqRounds')}</h3>${bars([[tf('cqRound',{n:1}),862],[tf('cqRound',{n:2}),41]],862)}</div><div class="pnl"><h3>${t('acqRoundAvg')}</h3>${bars([[tf('cqRound',{n:1}),74,'%'],[tf('cqRound',{n:2}),77,'%']],100)}<p class="cap" style="margin-top:10px">${t('acqChange')}: <b class="ltr">+3</b></p></div></div>`;
  const k=h.indexOf('<div class="cols">');return k<0?h+packs:h.slice(0,k)+packs+h.slice(k)};
 ACT.acqPackNew=()=>flash(t('saved'));
+/* ── v0.52 — calmer, simpler compatibility: a short intro, one question at a time, a compact result card, one report with three tabs ── */
+L8({
+ cqIntroS:['أسئلة قصيرة تكشف ما تتفقان عليه وما يستحق الحديث، قبل أن تقرّرا.','Short questions that show where you agree and what is worth talking about — before you decide.','Des questions courtes pour voir où vous êtes d’accord et ce qui mérite d’en parler — avant de décider.'],
+ cqFactTime:['نحو 3 دقائق','About 3 minutes','Environ 3 minutes'],cqFactPriv:['إجاباتك لا تظهر إلا في التقرير المشترك','Your answers show only in the shared report','Vos réponses n’apparaissent que dans le rapport commun'],
+ cqBack:['السابق','Back','Précédent'],cqNextQ:['التالي','Next','Suivant'],cqDoneT:['أنهيت أسئلتك','You’re done','Vous avez terminé'],cqReview:['مراجعة إجاباتي','Review my answers','Revoir mes réponses'],
+ cqByDom:['حسب المجال','By area','Par domaine'],cqTabD:['للنقاش','To discuss','À discuter'],cqTabF:['اختلاف','Different','Différent'],cqTabA:['اتفاق','Agree','D’accord']
+});
+const cqCount=n=>S.lang==='ar'?(n>=3&&n<=10?`${n} أسئلة`:`${n} سؤالًا`):`${n} questions`;
+const cqMini=(label,v,strong)=>`<div class="cq52mb"><span>${label}</span><span class="tr"><i style="width:${v??0}%;${strong?'':'background:var(--k)'}"></i></span><b class="ltr">${v==null?'—':v+'%'}</b></div>`;
+cqCard=function(r){return `<div class="cq52card" role="group" aria-label="${t('cqResT')}: ${r.score}%"><div class="in"><div class="hd"><span style="color:var(--p)">${I('join',16)}</span><span style="flex:1">${t('cqResT')}</span>${r.round>1?`<span class="tag p" style="font-size:11px">${tf('cqRound',{n:r.round})}</span>`:''}</div>
+ <b class="big ltr">${r.score}%</b><div class="bars">${cqMini(t('cqCore'),r.core,true)}${cqMini(t('cqSec'),r.sec)}</div>
+ ${r.talk?`<div class="talk">${tf('cqTalk',{n:r.talk})}</div>`:''}</div><button class="go" data-act="cqRep" data-a="${r.round}">${t('cqRepOpen')}${Ix('fwd',16)}</button></div>`};
+const cqFirstOpen=q=>{const m=cqMine();const i=m.findIndex(x=>q.mine[x.id]==null);return i<0?0:i};
+function cqReportHtml(q,round){const hs=cqAllRes(q);const r=hs.find(x=>x.round===round)||hs[hs.length-1];if(!r)return '';const L=LI();const i=hs.indexOf(r);const tr=i>0?r.score-hs[i-1].score:null;
+ const g={discuss:r.items.filter(x=>x.v==='discuss'),differ:r.items.filter(x=>x.v==='differ'),agree:r.items.filter(x=>x.v==='agree')};
+ const tab=S.cqTab&&g[S.cqTab]?S.cqTab:(g.discuss.length?'discuss':g.differ.length?'differ':'agree');
+ const xs=g[tab].slice().sort((a,b)=>(b.c-a.c)||(a.ag-b.ag));const nx=r===hs[hs.length-1]?cqNext(q):null;
+ return `<div class="h2">${t('cqRepT')}</div>
+ ${hs.length>1?`<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin-top:12px">${hs.map(h=>`<button class="chip sm ${h===r?'on':''}" data-act="cqRound" data-a="${h.round}">${tf('cqRound',{n:h.round})} · <span class="ltr">${h.score}%</span></button>`).join('')}</div>`:''}
+ <div class="cq52hero"><div class="cqring" style="--v:${r.score}"><span class="ltr">${r.score}%</span></div><div style="flex:1;min-width:0">${cqMini(t('cqCore'),r.core,true)}${cqMini(t('cqSec'),r.sec)}${tr!=null?`<div class="cap" style="font-weight:700;margin-top:6px;color:${tr<0?'var(--k)':'var(--p)'}">${cqTrend(tr)}</div>`:''}</div></div>
+ <div class="ktabs" role="tablist" style="margin:18px 0 0">${[['discuss','cqTabD'],['differ','cqTabF'],['agree','cqTabA']].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="cqTab" data-a="${k}">${t(l)} · <span class="ltr">${g[k].length}</span></button>`).join('')}</div>
+ ${tab==='discuss'?`<p class="cap" style="margin:10px 0 0">${t('cqDiscH')}</p>`:''}
+ <div style="margin-top:12px">${xs.length?xs.map(x=>`<div class="cq52it"><div class="top"><span style="color:var(--k60)">${I(CQIC[x.d],14)}</span><span class="cap" style="flex:1">${t('cq_'+x.d)}</span>${x.c?`<span class="tag p" style="font-size:11px">${t('cqCoreTag')}</span>`:''}</div>
+  <div class="q">${x.p[L]}</div><div class="a me"><span>${t('cqYou')}</span><b>${x.mine[L]}</b></div><div class="a"><span>${t('cqThem')}</span><b>${x.theirs[L]}</b></div></div>`).join(''):`<p class="bs mut" style="text-align:center;padding:18px 0">${t('cqNone')}</p>`}</div>
+ <details class="cq52dom"><summary>${t('cqByDom')}${I('down',18)}</summary>${r.dom.map(([d,v])=>`<div style="display:flex;gap:8px;align-items:center"><span style="color:var(--k60);flex:none">${I(CQIC[d],15)}</span><div style="flex:1">${cqMini(t('cq_'+d),v,true)}</div></div>`).join('')}</details>
+ <p class="cap" style="margin-top:6px">${t('cqRepNote')}</p><p class="cap" style="margin-top:4px">${t('cqCoreHint')}</p>
+ ${nx&&nx.ready?`<div style="margin-top:22px"><div class="bm" style="font-weight:600">${tf('cqNextReady',{t:nx.ti[L]})}</div><div class="cap" style="margin:2px 0 12px">${t('cqNoRep')}</div><button class="btn" data-act="cqStart">${tf('cqStartR',{n:q.round+1})}</button></div>`
+  :nx?`<div class="banner" style="margin-top:22px">${I('cal',18)}<span>${tf('cqNextOn',{d:cqDate(nx.at)})}</span></div>`:''}`}
+SHEETS.compat=()=>{cqSync();const c=cc();const q=S.cq[c.id];const pn2=peerName(c);const L=LI();
+ if(q&&(q.res||(S.cqRep&&S.sheet==='compat'&&cqAllRes(q).length)))return cqReportHtml(q,S.cqRep||null);
+ if(!q)return `<div style="text-align:center;padding-top:4px"><div class="cq52ic">${I('join',30)}</div><div class="h2" style="margin-top:16px">${t('cqT')}</div><p class="bm mut" style="margin:8px 0 22px">${t('cqIntroS')}</p></div>
+  ${[['clock',t('cqFactTime')],['doc',cqCount(cqMine().length)],['lock',t('cqFactPriv')]].map(([ic,x])=>`<div class="cq52fact"><span style="color:var(--p)">${I(ic,20)}</span><span class="bm">${x}</span></div>`).join('')}
+  <div class="chips" style="justify-content:center;margin:8px 0 26px">${['fin','fut','fam','life','mar'].map(d=>`<span class="tag" style="display:inline-flex;gap:4px;align-items:center">${I(CQIC[d],13)}${t('cq_'+d)}</span>`).join('')}</div>
+  <button class="btn" data-act="cqStart">${t('cqStart')}</button>`;
+ const mine=cqMine(),n=mine.length,a=Object.keys(q.mine).length;
+ const peer=q.peerDone?tf('cqPeerDone',{p:pn2}):q.peerStarted?tf('cqPeerIn',{p:pn2}):tf('cqPeerNo',{p:pn2});
+ if(cqDone(q)&&!S.cqReview)return `<div style="text-align:center;padding-top:20px"><div class="cq52ic">${I('check',30,2.4)}</div><div class="h2" style="margin-top:16px">${t('cqDoneT')}</div><p class="bm mut" style="margin:8px 0 14px">${tf('cqWait',{p:pn2})}</p><span class="tag">${peer}</span></div>
+  <button class="btn out" style="margin-top:28px" data-act="cqReviewGo">${I('edit',18)} ${t('cqReview')}</button><p class="cap" style="text-align:center;margin-top:14px">${t('cqPriv')}</p>`;
+ const i=Math.min(Math.max(S.cqI||0,0),n-1),x=mine[i],sel=q.mine[x.id];const anim=S.cqAnim;S.cqAnim=null;
+ return `<div class="cq52step"><span class="cqprog" style="height:4px"><i style="width:${a/n*100}%"></i></span>
+ <div class="cq52meta"><span style="color:var(--k60)">${I(CQIC[x.d],15)}</span><span style="flex:1">${t('cq_'+x.d)}</span>${q.round>1?`<span class="tag p" style="font-size:11px">${tf('cqRound',{n:q.round})}</span>`:''}<b class="ltr">${i+1} / ${n}</b></div>
+ <div class="cq52q ${anim?'in-'+anim:''}">${x.c?`<span class="tag p" style="font-size:11px">${t('cqCoreTag')}</span>`:''}<div class="h2" style="margin:10px 0 22px">${x.p[L]}</div>
+ ${x.o.map(([v,l])=>`<button class="cq52opt ${sel===v?'on':''}" aria-pressed="${sel===v}" data-act="cqAns" data-a="${x.id}|${v}"><span>${l[L]}</span><i>${sel===v?I('check',14,2.8):''}</i></button>`).join('')}</div>
+ <div class="cq52nav"><button data-act="cqGo" data-a="${i-1}" ${i?'':'disabled'}>${Ix('back',18)}${t('cqBack')}</button><span class="cap">${peer}</span><button data-act="cqGo" data-a="${i+1}" ${sel!=null&&i<n-1?'':'disabled'}>${t('cqNextQ')}${Ix('fwd',18)}</button></div></div>`};
+SHEETS.cqrep=()=>cqReportHtml(cqCur(),S.cqRep);
+const _ans52=ACT.cqAns,_open52=ACT.cqOpen,_start52=ACT.cqStart;
+Object.assign(ACT,{
+ cqOpen:()=>{S.cqRep=null;S.cqTab=null;S.cqReview=false;const q=cqCur();if(q){cqSync();S.cqI=cqFirstOpen(q)}_open52()},
+ cqStart:()=>{S.cqRep=null;S.cqTab=null;S.cqReview=false;S.cqI=0;_start52()},
+ cqRep:a=>{S.cqRep=+a;S.cqTab=null;S.sheet='cqrep';render()},
+ cqRound:a=>{S.cqRep=+a;S.cqTab=null;render()},
+ cqTab:a=>{S.cqTab=a;render()},
+ cqGo:a=>{const i=+a;S.cqAnim=i>(S.cqI||0)?'f':'b';S.cqI=i;render()},
+ cqReviewGo:()=>{S.cqReview=true;S.cqI=0;S.cqAnim='f';render()},
+ cqAns:a=>{const q=cqCur();const was=q?{...q.mine}:{};_ans52(a);if(!q||q.res)return;const[id]=a.split('|');
+  setTimeout(()=>{if(S.sheet!=='compat'||q.res)return;cqSync();const m=cqMine();const cur=m.findIndex(x=>x.id===id);let nx=m.findIndex((x,j)=>j>cur&&q.mine[x.id]==null);if(nx<0)nx=m.findIndex(x=>q.mine[x.id]==null);
+   if(nx>=0){S.cqAnim='f';S.cqI=nx}else if(S.cqReview&&cur<m.length-1&&was[id]!=null){S.cqAnim='f';S.cqI=cur+1}else S.cqReview=false;render()},220)}
+});
+const st52=document.createElement('style');st52.id='st52';st52.textContent=`
+.cq52card{flex:none;margin:12px auto;max-width:300px;width:calc(100% - 24px);border:1px solid var(--g);border-radius:20px;background:var(--w);overflow:hidden;text-align:start}
+.cq52card .in{padding:14px 16px 12px}.cq52card .hd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--k60)}
+.cq52card .big{display:block;margin-top:8px;font:700 40px/1.1 Montserrat,sans-serif;color:var(--p);text-align:start}[dir=rtl] .cq52card .big{direction:ltr;text-align:end}.cq52card .bars{margin-top:10px}
+.cq52card .talk{margin-top:10px;font-size:13px;font-weight:600;color:var(--p)}
+.cq52card .go{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;height:46px;border:0;border-top:1px solid var(--g);background:none;font:700 13.5px Rubik,Montserrat,sans-serif;color:var(--p);cursor:pointer}
+.cq52mb{display:grid;grid-template-columns:62px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:3px 0}.cq52mb .tr{height:5px;border-radius:3px;background:var(--g);overflow:hidden}.cq52mb .tr i{display:block;height:100%;background:var(--p);border-radius:3px}.cq52mb b{text-align:end;font-size:12px}
+.cq52hero{display:flex;gap:18px;align-items:center;margin-top:18px}.cq52hero .cqring{margin:0;flex:none;width:84px;height:84px;font-size:21px}.cq52hero .cqring span{width:70px;height:70px}
+.cq52it{border:1px solid var(--g);border-radius:16px;padding:12px 14px;margin-bottom:10px}.cq52it .top{display:flex;align-items:center;gap:6px}.cq52it .q{font-weight:600;font-size:14.5px;margin:6px 0 4px}
+.cq52it .a{display:grid;grid-template-columns:84px 1fr;gap:8px;font-size:13px;margin-top:6px}.cq52it .a span{font-size:12px;font-weight:600;color:var(--k60)}.cq52it .a.me span{color:var(--p)}.cq52it .a b{font-weight:400}
+.cq52dom{margin-top:14px;border-top:1px solid var(--g);padding-top:4px}.cq52dom summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;cursor:pointer}.cq52dom summary::-webkit-details-marker{display:none}.cq52dom[open] summary svg{transform:rotate(180deg)}.cq52dom .cq52mb{grid-template-columns:110px 1fr 40px}
+.cq52ic{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--p8);color:var(--p)}
+.cq52fact{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.cq52step{display:flex;flex-direction:column;min-height:100%}.cq52step>.cqprog{display:block;flex:none}
+.cq52meta{display:flex;align-items:center;gap:6px;margin:10px 0 18px;font-size:12.5px}.cq52meta b{font-size:12.5px}
+.cq52opt{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 14px 12px 16px;margin-bottom:10px;border:1px solid var(--g);border-radius:16px;background:var(--w);font:400 15px Rubik,Montserrat,sans-serif;color:var(--k);text-align:start;cursor:pointer;transition:border-color .16s,background .16s}
+.cq52opt span{flex:1}.cq52opt i{width:22px;height:22px;border-radius:50%;border:1.5px solid #8d8d8d;flex:none;display:grid;place-items:center;color:#fff;transition:background .16s,border-color .16s}
+.cq52opt.on{border:1.4px solid var(--p);background:var(--p8);font-weight:600}.cq52opt.on i{background:var(--p);border-color:var(--p)}.cq52opt:active{transform:scale(.99)}
+.cq52nav{position:sticky;bottom:0;margin-top:auto;display:flex;align-items:center;gap:8px;padding:10px 0 4px;background:var(--w);border-top:1px solid var(--g)}
+.cq52nav .cap{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cq52nav button{display:flex;align-items:center;gap:2px;min-height:44px;padding:0 6px;border:0;background:none;font:600 14px Rubik,Montserrat,sans-serif;color:var(--p);cursor:pointer}.cq52nav button:disabled{color:var(--k40,#999);cursor:default}
+@keyframes cq52f{from{opacity:0;transform:translateX(calc(var(--dx,1)*18px))}to{opacity:1;transform:none}}
+.cq52q.in-f{--dx:1;animation:cq52f .24s ease-out}.cq52q.in-b{--dx:-1;animation:cq52f .24s ease-out}[dir=rtl] .cq52q.in-f{--dx:-1}[dir=rtl] .cq52q.in-b{--dx:1}
+@media (prefers-reduced-motion:reduce){.cq52q{animation:none!important}.cq52opt{transition:none}}
+`;document.head.appendChild(st52);
 const st51=document.createElement('style');st51.id='st51';st51.textContent=`
 .cq51cs{display:flex;gap:8px;margin:4px 0 2px}.cq51cs>div{flex:1;background:var(--g);border-radius:12px;padding:7px 8px;text-align:center}.cq51cs>div.on{background:var(--p8)}.cq51cs b{display:block;font:700 17px Montserrat,sans-serif}.cq51cs .on b{color:var(--p)}.cq51cs small{font-size:11.5px;color:var(--k60)}
 .cq51h{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0 2px;text-align:start}.cq51h .flip,.cq51h>svg{color:var(--p)}

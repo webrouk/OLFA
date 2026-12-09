@@ -389,3 +389,11 @@ See `docs/OPERATIONS.md`. In the app: a simple support question gets a ready ans
 6. **Dashboard › Compatibility questions:** tier and pack per question, **Question packs** (title, release date, core/secondary counts, rounds started), rounds finished per round, average score per round and the average change between consecutive rounds. Still totals only — no one's answers.
 
 The preview opens the next pack right after a result so the flow can be tried; the server waits for the gap and the release date.
+
+## v0.52 — Compatibility, calmer and simpler
+
+- **Intro:** one icon, one sentence, three facts (about 3 minutes · N questions · your answers show only in the shared report), the five areas as small tags, one button.
+- **One question at a time** instead of a long list: a thin progress line, the area and "2 / 15" above, the question large, the answers as full-width rows with a round check. Tapping an answer saves it and moves to the next unanswered question after a short pause (~220 ms, no motion with reduced-motion on). Back / Next stay at the bottom with the other person's status between them.
+- **Done:** a check, "You're done", the waiting line and the other person's status; "Review my answers" walks through them again.
+- **Result card in the chat:** one big number, core and secondary as two thin bars, "N topics worth talking about", and one "View report" row — the five areas moved into the report.
+- **One report** (the sheet turns into it as soon as the result arrives): round chips when there are several (with each score), the ring with core/secondary and the change since last round, three tabs — **To discuss · Different · Agree** with counts (opens on the first non-empty, To discuss first) — each topic with both answers, "By area" folded away, then the next round (button, or its date). The separate overview with history rows is gone; the round chips replace it.

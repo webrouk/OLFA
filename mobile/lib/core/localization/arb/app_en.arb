@@ -3227,5 +3227,24 @@
     }
   },
   "compatNoRepeat": "No question you already answered comes back.",
-  "compatThem": "The other person"
+  "compatThem": "The other person",
+  "compatFactTime": "About 3 minutes",
+  "compatFactCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@compatFactCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatFactPrivate": "Your answers show only in the shared report",
+  "compatIntroShort": "Short questions that show where you agree and what is worth talking about — before you decide.",
+  "compatBack": "Back",
+  "compatSkipAhead": "Next",
+  "compatDoneTitle": "You’re done",
+  "compatReview": "Review my answers",
+  "compatByDomain": "By area",
+  "compatTabDiscuss": "To discuss",
+  "compatTabDiffer": "Different",
+  "compatTabAgree": "Agree"
 }

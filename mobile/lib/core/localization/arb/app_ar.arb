@@ -1619,5 +1619,17 @@
   "compatNextOn": "جولة جديدة بتاريخ {date}",
   "compatStartRound": "ابدأ الجولة {round}",
   "compatNoRepeat": "لا يتكرر أي سؤال سبق أن أجبتما عنه.",
-  "compatThem": "الطرف الآخر"
+  "compatThem": "الطرف الآخر",
+  "compatFactTime": "نحو 3 دقائق",
+  "compatFactCount": "{count, plural, =1{سؤال واحد} =2{سؤالان} few{{count} أسئلة} many{{count} سؤالًا} other{{count} سؤال}}",
+  "compatFactPrivate": "إجاباتك لا تظهر إلا في التقرير المشترك",
+  "compatIntroShort": "أسئلة قصيرة تكشف ما تتفقان عليه وما يستحق الحديث، قبل أن تقرّرا.",
+  "compatBack": "السابق",
+  "compatSkipAhead": "التالي",
+  "compatDoneTitle": "أنهيت أسئلتك",
+  "compatReview": "مراجعة إجاباتي",
+  "compatByDomain": "حسب المجال",
+  "compatTabDiscuss": "للنقاش",
+  "compatTabDiffer": "اختلاف",
+  "compatTabAgree": "اتفاق"
 }

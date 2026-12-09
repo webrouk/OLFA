@@ -136,9 +136,11 @@ class _StripShell extends StatelessWidget {
   }
 }
 
-/// The questionnaire, inside the chat (a sheet over the conversation, which
-/// stays loaded underneath). Every answer is saved as it is chosen.
-Future<void> showCompatSheet(BuildContext context, {required String conversationId, required String peerName}) => showModalBottomSheet<void>(
+/// One sheet for everything, chosen by where the pair is: a short intro, one
+/// question at a time, a calm "done" while the other person answers, then the
+/// shared report (which also holds the round history and the next round).
+/// [reportRound] opens the report of that round directly.
+Future<void> showCompatSheet(BuildContext context, {required String conversationId, required String peerName, int? reportRound}) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -149,26 +151,39 @@ Future<void> showCompatSheet(BuildContext context, {required String conversation
         initialChildSize: 0.92,
         minChildSize: 0.5,
         maxChildSize: 0.95,
-        builder: (context, scroll) => _CompatSheetBody(conversationId: conversationId, peerName: peerName, scroll: scroll),
+        builder: (context, scroll) => _CompatSheetBody(conversationId: conversationId, peerName: peerName, scroll: scroll, reportRound: reportRound),
       ),
     );
 
+/// The shared report of one round (from the result card in the thread).
+Future<void> showCompatReport(BuildContext context, {required String conversationId, int? round, String peerName = ''}) =>
+    showCompatSheet(context, conversationId: conversationId, peerName: peerName, reportRound: round ?? 0);
+
 class _CompatSheetBody extends ConsumerStatefulWidget {
-  const _CompatSheetBody({required this.conversationId, required this.peerName, required this.scroll});
+  const _CompatSheetBody({required this.conversationId, required this.peerName, required this.scroll, this.reportRound});
   final String conversationId;
   final String peerName;
   final ScrollController scroll;
+  final int? reportRound;
   @override
   ConsumerState<_CompatSheetBody> createState() => _CompatSheetBodyState();
 }
 
 class _CompatSheetBodyState extends ConsumerState<_CompatSheetBody> {
   bool _starting = false;
+  int? _reportRound;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportRound = widget.reportRound;
+  }
 
   Future<void> _start() async {
     setState(() => _starting = true);
     try {
       await ref.read(compatControllerProvider(widget.conversationId).notifier).start();
+      if (mounted) setState(() => _reportRound = null); // the new round's first question
     } on Failure catch (e) {
       if (mounted) showToast(context, failureMessage(context, e));
     } finally {
@@ -176,12 +191,139 @@ class _CompatSheetBodyState extends ConsumerState<_CompatSheetBody> {
     }
   }
 
-  Future<void> _answer(String q, String o) async {
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final async = ref.watch(compatControllerProvider(widget.conversationId));
+    return async.when(
+      skipLoadingOnReload: true,
+      loading: () => const Center(child: CircularProgressIndicator(color: OlfaColors.primary)),
+      error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(compatControllerProvider(widget.conversationId))),
+      data: (s) {
+        if (!s.enabled) return Padding(padding: const EdgeInsets.all(24), child: Text(l.compatOff, style: t.bodyMedium));
+        if (_reportRound != null || s.status == CompatStatus.result) {
+          return _ReportView(
+            conversationId: widget.conversationId,
+            state: s,
+            initialRound: (_reportRound ?? 0) > 0 ? _reportRound : null,
+            scroll: widget.scroll,
+            starting: _starting,
+            onStart: _start,
+          );
+        }
+        if (s.status == CompatStatus.notStarted) {
+          return _Intro(state: s, scroll: widget.scroll, starting: _starting, onStart: _start);
+        }
+        return _Stepper(conversationId: widget.conversationId, peerName: widget.peerName, state: s, scroll: widget.scroll);
+      },
+    );
+  }
+}
+
+// ───────────── intro ─────────────
+
+class _Intro extends StatelessWidget {
+  const _Intro({required this.state, required this.scroll, required this.starting, required this.onStart});
+  final CompatState state;
+  final ScrollController scroll;
+  final bool starting;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    Widget fact(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(children: [
+            Icon(icon, size: 20, color: OlfaColors.primary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: t.bodyMedium)),
+          ]),
+        );
+    return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(24, 4, 24, 24), children: [
+      Center(
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: OlfaColors.primaryTint(), shape: BoxShape.circle),
+          child: const Icon(Icons.join_inner_rounded, size: 30, color: OlfaColors.primary),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(l.compatTitle, textAlign: TextAlign.center, style: t.h2),
+      const SizedBox(height: 8),
+      Text(l.compatIntroShort, textAlign: TextAlign.center, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
+      const SizedBox(height: 24),
+      fact(Icons.schedule_rounded, l.compatFactTime),
+      fact(Icons.format_list_numbered_rounded, l.compatFactCount(state.myTotal > 0 ? state.myTotal : 15)),
+      fact(Icons.lock_outline_rounded, l.compatFactPrivate),
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+        for (final d in CompatDomain.values) OlfaTag(compatDomainLabel(l, d), icon: compatDomainIcon(d)),
+      ]),
+      const SizedBox(height: 28),
+      PrimaryButton(label: l.compatStart, loading: starting, onPressed: starting ? null : onStart),
+    ]);
+  }
+}
+
+// ───────────── one question at a time ─────────────
+
+class _Stepper extends ConsumerStatefulWidget {
+  const _Stepper({required this.conversationId, required this.peerName, required this.state, required this.scroll});
+  final String conversationId;
+  final String peerName;
+  final CompatState state;
+  final ScrollController scroll;
+  @override
+  ConsumerState<_Stepper> createState() => _StepperState();
+}
+
+class _StepperState extends ConsumerState<_Stepper> {
+  late int _i;
+  bool _review = false;
+  bool _forward = true;
+
+  List<CompatQuestionItem> get _qs => widget.state.questions;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = _qs.indexWhere((q) => q.answer == null);
+    _i = first < 0 ? 0 : first;
+  }
+
+  void _go(int i) {
+    if (i < 0 || i >= _qs.length) return;
+    setState(() {
+      _forward = i > _i;
+      _i = i;
+    });
+  }
+
+  Future<void> _pick(CompatQuestionItem q, String key) async {
     HapticFeedback.selectionClick();
     try {
-      await ref.read(compatControllerProvider(widget.conversationId).notifier).answer(q, o);
+      await ref.read(compatControllerProvider(widget.conversationId).notifier).answer(q.id, key);
     } on Failure catch (e) {
       if (mounted) showToast(context, failureMessage(context, e));
+      return;
+    }
+    if (!mounted) return;
+    // a short pause so the choice is seen, then the next unanswered question
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    if (!mounted) return;
+    final qs = _qs;
+    var next = qs.indexWhere((x) => x.answer == null && x.id != q.id, _i + 1);
+    if (next < 0) next = qs.indexWhere((x) => x.answer == null && x.id != q.id);
+    if (next >= 0) {
+      _go(next);
+    } else if (_i < qs.length - 1 && _review) {
+      _go(_i + 1);
+    } else {
+      setState(() => _review = false);
     }
   }
 
@@ -190,154 +332,159 @@ class _CompatSheetBodyState extends ConsumerState<_CompatSheetBody> {
     final l = AppLocalizations.of(context);
     final t = context.type;
     final lang = Localizations.localeOf(context).languageCode;
-    final async = ref.watch(compatControllerProvider(widget.conversationId));
-    return async.when(
-      skipLoadingOnReload: true,
-      loading: () => const Center(child: CircularProgressIndicator(color: OlfaColors.primary)),
-      error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(compatControllerProvider(widget.conversationId))),
-      data: (s) {
-        if (!s.enabled) return Padding(padding: const EdgeInsets.all(24), child: Text(l.compatOff, style: t.bodyMedium));
-        if (s.status == CompatStatus.notStarted) {
-          return ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(24, 0, 24, 24), children: [
-            Text(l.compatTitle, style: t.h2),
-            const SizedBox(height: 10),
-            Text(l.compatIntro, style: t.bodyMedium),
-            const SizedBox(height: 18),
-            for (final d in CompatDomain.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(children: [
-                  Icon(compatDomainIcon(d), size: 20, color: OlfaColors.primary),
-                  const SizedBox(width: 12),
-                  Text(compatDomainLabel(l, d), style: t.bodyMedium),
-                ]),
-              ),
-            const SizedBox(height: 8),
-            InfoBanner(icon: Icons.lock_outline_rounded, text: l.compatPrivate),
-            const SizedBox(height: 20),
-            PrimaryButton(label: l.compatStart, loading: _starting, onPressed: _starting ? null : _start),
-          ]);
-        }
-        if (s.status == CompatStatus.result && s.result != null) {
-          return _CompatOverview(state: s, conversationId: widget.conversationId, scroll: widget.scroll, starting: _starting, onStart: _start);
-        }
-        // grouped by domain, in the order the server gave
-        final groups = <CompatDomain, List<CompatQuestionItem>>{};
-        for (final q in s.questions) {
-          groups.putIfAbsent(q.domain, () => []).add(q);
-        }
-        var index = 0;
-        return Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text(l.compatTitle, style: t.h3)),
-                if (s.round > 1) OlfaTag(l.compatRound(s.round), style: OlfaTagStyle.accent),
-              ]),
-              if (s.packTitle.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(s.packTitle[lang] ?? s.packTitle['ar'] ?? '', style: t.caption),
-              ],
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: OlfaRadius.all(4),
-                    child: LinearProgressIndicator(
-                      value: s.myTotal == 0 ? 0 : s.myAnswered / s.myTotal,
-                      minHeight: 6,
-                      color: OlfaColors.primary,
-                      backgroundColor: OlfaColors.gray,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(l.compatMyProgress(s.myAnswered, s.myTotal), style: t.caption),
-              ]),
-              const SizedBox(height: 4),
-              Text(
-                s.peerCompleted ? l.compatPeerDone(widget.peerName) : (s.peerStarted ? l.compatPeerAnswering(widget.peerName) : l.compatPeerNotStarted(widget.peerName)),
-                style: t.caption,
-              ),
-            ]),
+    final s = widget.state;
+    if (_qs.isEmpty) return const SizedBox.shrink();
+    final peer = s.peerCompleted ? l.compatPeerDone(widget.peerName) : (s.peerStarted ? l.compatPeerAnswering(widget.peerName) : l.compatPeerNotStarted(widget.peerName));
+
+    if (s.iCompleted && !_review) {
+      return ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(24, 24, 24, 24), children: [
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: OlfaColors.primaryTint(), shape: BoxShape.circle),
+            child: const Icon(Icons.check_rounded, size: 32, color: OlfaColors.primary),
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView(
-              controller: widget.scroll,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              children: [
-                if (s.iCompleted && s.status != CompatStatus.result)
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: InfoBanner(accent: true, icon: Icons.hourglass_top_rounded, text: l.compatWaiting(widget.peerName))),
-                for (final g in groups.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-                    child: Row(children: [
-                      Icon(compatDomainIcon(g.key), size: 18, color: OlfaColors.primary),
-                      const SizedBox(width: 8),
-                      Text(compatDomainLabel(l, g.key), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-                  for (final q in g.value)
-                    _QuestionCard(
-                      number: ++index,
-                      total: s.myTotal,
-                      question: q,
-                      lang: lang,
-                      locked: s.status == CompatStatus.result,
-                      onPick: (key) => _answer(q.id, key),
-                    ),
-                ],
-                const SizedBox(height: 8),
-                Text(l.compatPrivate, textAlign: TextAlign.center, style: t.caption),
-              ],
+        ),
+        const SizedBox(height: 16),
+        Text(l.compatDoneTitle, textAlign: TextAlign.center, style: t.h2),
+        const SizedBox(height: 8),
+        Text(l.compatWaiting(widget.peerName), textAlign: TextAlign.center, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted)),
+        const SizedBox(height: 16),
+        Center(child: OlfaTag(peer, icon: s.peerCompleted ? Icons.check_rounded : Icons.more_horiz_rounded)),
+        const SizedBox(height: 28),
+        SecondaryButton(label: l.compatReview, icon: Icons.edit_outlined, onPressed: () => setState(() {
+              _review = true;
+              _i = 0;
+            })),
+        const SizedBox(height: 14),
+        Text(l.compatPrivate, textAlign: TextAlign.center, style: t.caption),
+      ]);
+    }
+
+    final i = _i.clamp(0, _qs.length - 1);
+    final q = _qs[i];
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: OlfaRadius.all(3),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: s.myTotal == 0 ? 0 : s.myAnswered / s.myTotal),
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+              builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 4, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
             ),
           ),
-        ]);
-      },
-    );
+          const SizedBox(height: 10),
+          Row(children: [
+            Icon(compatDomainIcon(q.domain), size: 16, color: OlfaColors.textMuted),
+            const SizedBox(width: 6),
+            Expanded(child: Text(compatDomainLabel(l, q.domain), style: t.caption)),
+            if (s.round > 1) ...[OlfaTag(l.compatRound(s.round), style: OlfaTagStyle.accent), const SizedBox(width: 8)],
+            Text('${i + 1} / ${_qs.length}', textDirection: TextDirection.ltr, style: t.caption.copyWith(fontWeight: FontWeight.w600)),
+          ]),
+        ]),
+      ),
+      Expanded(
+        // one scroll view (the sheet drags through it); only its content changes per question
+        child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(24, 28, 24, 16), children: [
+          AnimatedSwitcher(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+          transitionBuilder: (child, a) {
+            final dir = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+            final dx = (child.key == ValueKey(q.id) ? 0.08 : -0.08) * dir * (_forward ? 1 : -1);
+            return FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(a), child: child));
+          },
+          layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.topStart, children: [...previous, if (current != null) current]),
+          child: Column(
+            key: ValueKey(q.id),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (q.core)
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: Align(alignment: AlignmentDirectional.centerStart, child: OlfaTag(l.compatCoreTag, style: OlfaTagStyle.accent))),
+              Semantics(header: true, child: Text(q.text(lang), style: t.h2)),
+              const SizedBox(height: 22),
+              for (final o in q.options)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _OptionRow(label: o.text(lang), selected: q.answer == o.key, onTap: () => _pick(q, o.key)),
+                ),
+            ],
+          ),
+          ),
+        ]),
+      ),
+      const Divider(height: 1),
+      Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+        child: Row(children: [
+          TextButton.icon(
+            onPressed: i > 0 ? () => _go(i - 1) : null,
+            icon: const Icon(Icons.chevron_left_rounded), // mirrors in RTL
+            label: Text(l.compatBack),
+          ),
+          Expanded(child: Text(peer, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption)),
+          TextButton(
+            onPressed: q.answer != null && i < _qs.length - 1 ? () => _go(i + 1) : null,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [Text(l.compatSkipAhead), const Icon(Icons.chevron_right_rounded)]),
+          ),
+        ]),
+      ),
+    ]);
   }
 }
 
-class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({required this.number, required this.total, required this.question, required this.lang, required this.locked, required this.onPick});
-  final int number;
-  final int total;
-  final CompatQuestionItem question;
-  final String lang;
-  final bool locked;
-  final ValueChanged<String> onPick;
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final t = context.type;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: OlfaCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        borderColor: question.answer == null ? OlfaColors.gray : OlfaColors.primaryTint(0.6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(l.compatQuestionOf(number, total), style: t.caption)),
-            if (question.core) OlfaTag(l.compatCoreTag, style: OlfaTagStyle.accent),
-          ]),
-          const SizedBox(height: 4),
-          Text(question.text(lang), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final o in question.options)
-              OlfaChoice(label: o.text(lang), selected: question.answer == o.key, small: true, onTap: locked ? () {} : () => onPick(o.key)),
-          ]),
-        ]),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? OlfaColors.primaryTint() : OlfaColors.white,
+        shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(16), side: BorderSide(color: selected ? OlfaColors.primary : OlfaColors.gray, width: selected ? 1.4 : 1)),
+        child: InkWell(
+          customBorder: RoundedRectangleBorder(borderRadius: OlfaRadius.all(16)),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 14, 12),
+              child: Row(children: [
+                Expanded(child: Text(label, style: t.bodyMedium.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w400))),
+                const SizedBox(width: 10),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? OlfaColors.primary : OlfaColors.white,
+                    border: Border.all(color: selected ? OlfaColors.primary : OlfaColors.markGray, width: 1.5),
+                  ),
+                  child: selected ? const Icon(Icons.check_rounded, size: 15, color: OlfaColors.white) : null,
+                ),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// The result, as its own card in the middle of the conversation — not a
-/// message bubble: score, the five areas, and what is worth talking about.
+// ───────────── the result in the thread ─────────────
+
+/// The result in the middle of the conversation: one number, core and
+/// secondary, and the way into the report. Everything else is in the report.
 class CompatResultCard extends StatelessWidget {
   const CompatResultCard({super.key, required this.result, this.conversationId});
   final CompatResult result;
@@ -349,64 +496,47 @@ class CompatResultCard extends StatelessWidget {
     final t = context.type;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
+        constraints: const BoxConstraints(maxWidth: 320),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 10),
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-          decoration: BoxDecoration(color: OlfaColors.white, borderRadius: OlfaRadius.all(20), border: Border.all(color: OlfaColors.primary, width: 1.2)),
+          decoration: BoxDecoration(color: OlfaColors.white, borderRadius: OlfaRadius.all(20), border: Border.all(color: OlfaColors.gray)),
           child: Semantics(
             container: true,
             label: '${l.compatResultTitle}: ${result.score}%',
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.join_inner_rounded, size: 18, color: OlfaColors.primary),
-                const SizedBox(width: 6),
-                Text(l.compatResultTitle, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-                if (result.round > 1) ...[const SizedBox(width: 8), OlfaTag(l.compatRound(result.round), style: OlfaTagStyle.accent)],
-              ]),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: 96,
-                height: 96,
-                child: Stack(alignment: Alignment.center, children: [
-                  SizedBox.expand(child: CircularProgressIndicator(value: result.score / 100, strokeWidth: 7, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
-                  Text('${result.score}%', style: t.number(26)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Icon(Icons.join_inner_rounded, size: 16, color: OlfaColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(l.compatResultTitle, style: t.caption.copyWith(fontWeight: FontWeight.w600))),
+                    if (result.round > 1) OlfaTag(l.compatRound(result.round), style: OlfaTagStyle.accent),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text('${result.score}%', textDirection: TextDirection.ltr, style: t.number(40, color: OlfaColors.primary)),
+                  const SizedBox(height: 10),
+                  _MiniBar(label: l.compatCore, value: result.core, strong: true),
+                  const SizedBox(height: 6),
+                  _MiniBar(label: l.compatSecondary, value: result.secondary),
+                  if (result.talkAbout.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(l.compatTalkAbout(result.talkAbout.length), style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
+                  ],
                 ]),
               ),
-              if (result.core != null || result.secondary != null) ...[
-                const SizedBox(height: 12),
-                _CoreSecondary(result: result),
-              ],
-              const SizedBox(height: 14),
-              for (final d in result.domains)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(children: [
-                    Icon(compatDomainIcon(d.domain), size: 16, color: OlfaColors.textMuted),
-                    const SizedBox(width: 8),
-                    SizedBox(width: 118, child: Text(compatDomainLabel(l, d.domain), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall)),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: OlfaRadius.all(3),
-                        child: LinearProgressIndicator(value: d.score / 100, minHeight: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(width: 36, child: Text('${d.score}%', textAlign: TextAlign.end, style: t.caption.copyWith(fontWeight: FontWeight.w600))),
-                  ]),
-                ),
-              const Divider(height: 18),
-              Text(l.compatAgreed(result.agreed), style: t.bodySmall),
-              if (result.talkAbout.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(l.compatTalkAbout(result.talkAbout.length), style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w600)),
-              ],
               if (conversationId != null) ...[
-                const SizedBox(height: 12),
-                SecondaryButton(
-                  label: l.compatOpenReport,
-                  icon: Icons.fact_check_outlined,
-                  onPressed: () => showCompatReport(context, conversationId: conversationId!, round: result.round),
+                const Divider(height: 1),
+                InkWell(
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+                  onTap: () => showCompatReport(context, conversationId: conversationId!, round: result.round),
+                  child: SizedBox(
+                    height: 46,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(l.compatOpenReport, style: t.bodySmall.copyWith(color: OlfaColors.primary, fontWeight: FontWeight.w700)),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: OlfaColors.primary),
+                    ]),
+                  ),
                 ),
               ],
             ]),
@@ -417,245 +547,218 @@ class CompatResultCard extends StatelessWidget {
   }
 }
 
-/// Core and secondary agreement side by side (core = 70 % of the score).
-class _CoreSecondary extends StatelessWidget {
-  const _CoreSecondary({required this.result});
-  final CompatResult result;
+class _MiniBar extends StatelessWidget {
+  const _MiniBar({required this.label, required this.value, this.strong = false});
+  final String label;
+  final int? value;
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final t = context.type;
-    Widget cell(String label, int? v, bool strong) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-            decoration: BoxDecoration(color: strong ? OlfaColors.primaryTint() : OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
-            child: Column(children: [
-              Text(v == null ? '—' : '$v%', style: t.number(18).copyWith(color: strong ? OlfaColors.primary : OlfaColors.black)),
-              Text(label, style: t.caption),
-            ]),
-          ),
-        );
-    return Semantics(
-      label: '${l.compatCore} ${result.core ?? '-'}%, ${l.compatSecondary} ${result.secondary ?? '-'}%',
-      child: ExcludeSemantics(
-        child: Row(children: [cell(l.compatCore, result.core, true), const SizedBox(width: 8), cell(l.compatSecondary, result.secondary, false)]),
+    return Row(children: [
+      SizedBox(width: 64, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption)),
+      Expanded(
+        child: ClipRRect(
+          borderRadius: OlfaRadius.all(3),
+          child: LinearProgressIndicator(value: (value ?? 0) / 100, minHeight: 5, color: strong ? OlfaColors.primary : OlfaColors.black, backgroundColor: OlfaColors.gray),
+        ),
       ),
-    );
+      const SizedBox(width: 8),
+      SizedBox(width: 38, child: Text(value == null ? '—' : '$value%', textAlign: TextAlign.end, textDirection: TextDirection.ltr, style: t.caption.copyWith(fontWeight: FontWeight.w700))),
+    ]);
   }
 }
 
 String _trendText(AppLocalizations l, int d) => d > 0 ? l.compatTrendUp(d) : (d < 0 ? l.compatTrendDown(-d) : l.compatTrendSame);
 
-/// The sheet once a round has its result: latest score, every round so far
-/// (how it changed), the next round, and the shared report.
-class _CompatOverview extends StatelessWidget {
-  const _CompatOverview({required this.state, required this.conversationId, required this.scroll, required this.starting, required this.onStart});
-  final CompatState state;
-  final String conversationId;
-  final ScrollController scroll;
-  final bool starting;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.type;
-    final lang = Localizations.localeOf(context).languageCode;
-    final s = state;
-    final next = s.next;
-    return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-      Text(l.compatTitle, style: t.h2),
-      const SizedBox(height: 6),
-      CompatResultCard(result: s.result!, conversationId: conversationId),
-      if (s.trend != null)
-        Center(
-          child: Text(_trendText(l, s.trend!),
-              style: t.bodySmall.copyWith(fontWeight: FontWeight.w700, color: s.trend! < 0 ? OlfaColors.black : OlfaColors.primary)),
-        ),
-      if (s.history.length > 1) ...[
-        const SizedBox(height: 18),
-        Text(l.compatHistoryTitle, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        for (final (i, h) in s.history.indexed)
-          _HistoryRow(result: h, previous: i == 0 ? null : s.history[i - 1], onTap: () => showCompatReport(context, conversationId: conversationId, round: h.round)),
-        if (s.overall != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: InfoBanner(icon: Icons.layers_outlined, text: '${l.compatOverall}: ${s.overall!.score}%  ·  ${l.compatCore} ${s.overall!.core ?? '—'}%  ·  ${l.compatSecondary} ${s.overall!.secondary ?? '—'}%'),
-          ),
-      ],
-      const SizedBox(height: 16),
-      if (next != null && next.ready) ...[
-        InfoBanner(accent: true, icon: Icons.auto_awesome_rounded, text: '${l.compatNextReady(next.title[lang] ?? next.title['ar'] ?? '')}\n${l.compatNoRepeat}'),
-        const SizedBox(height: 12),
-        PrimaryButton(label: l.compatStartRound(s.round + 1), loading: starting, onPressed: starting ? null : onStart),
-      ] else if (next != null)
-        InfoBanner(icon: Icons.event_outlined, text: l.compatNextOn(MaterialLocalizations.of(context).formatMediumDate(next.availableAt))),
-      const SizedBox(height: 12),
-      Text(l.compatCoreHint, textAlign: TextAlign.center, style: t.caption),
-    ]);
-  }
-}
-
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.result, required this.previous, required this.onTap});
-  final CompatResult result;
-  final CompatResult? previous;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.type;
-    final d = previous == null ? null : result.score - previous!.score;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: OlfaRadius.all(12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(children: [
-          SizedBox(width: 74, child: Text(l.compatRound(result.round), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600))),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: OlfaRadius.all(3),
-              child: LinearProgressIndicator(value: result.score / 100, minHeight: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(width: 40, child: Text('${result.score}%', textAlign: TextAlign.end, style: t.bodySmall.copyWith(fontWeight: FontWeight.w700))),
-          SizedBox(
-            width: 44,
-            child: Text(d == null ? '' : (d > 0 ? '+$d' : (d < 0 ? '−${-d}' : '=')), textAlign: TextAlign.end, style: t.caption.copyWith(color: (d ?? 0) > 0 ? OlfaColors.primary : OlfaColors.textMuted)),
-          ),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: OlfaColors.primary),
-        ]),
-      ),
-    );
-  }
-}
+// ───────────── the shared report ─────────────
 
 final _compatReportProvider = FutureProvider.autoDispose.family<CompatReport, (String, int?)>(
   (ref, k) => ref.watch(messagingRepositoryProvider).compatReport(k.$1, round: k.$2),
 );
 
-/// The shared report of one round: where you agree, the differences and the
-/// topics worth talking about — both answers side by side. The server only
-/// builds it once both of you finished the round.
-Future<void> showCompatReport(BuildContext context, {required String conversationId, int? round}) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: OlfaColors.white,
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.92,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (context, scroll) => _CompatReportBody(conversationId: conversationId, round: round, scroll: scroll),
-      ),
-    );
-
-class _CompatReportBody extends ConsumerWidget {
-  const _CompatReportBody({required this.conversationId, required this.round, required this.scroll});
+/// One round's report: the number, three tabs (to discuss · different ·
+/// agree) with both answers, the areas, the rounds so far and the next round.
+/// The server builds it only once both finished the round.
+class _ReportView extends ConsumerStatefulWidget {
+  const _ReportView({required this.conversationId, required this.state, required this.initialRound, required this.scroll, required this.starting, required this.onStart});
   final String conversationId;
-  final int? round;
+  final CompatState state;
+  final int? initialRound;
   final ScrollController scroll;
-
+  final bool starting;
+  final VoidCallback onStart;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = context.type;
-    final key = (conversationId, round);
-    return ref.watch(_compatReportProvider(key)).when(
-          loading: () => const Center(child: CircularProgressIndicator(color: OlfaColors.primary)),
-          error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(_compatReportProvider(key))),
-          data: (r) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), children: [
-            Row(children: [
-              Expanded(child: Text(l.compatReportTitle, style: t.h2)),
-              OlfaTag(l.compatRound(r.result.round), style: OlfaTagStyle.accent),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
-              SizedBox(
-                width: 76,
-                height: 76,
-                child: Stack(alignment: Alignment.center, children: [
-                  SizedBox.expand(child: CircularProgressIndicator(value: r.result.score / 100, strokeWidth: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
-                  Text('${r.result.score}%', style: t.number(20)),
-                ]),
-              ),
-              const SizedBox(width: 14),
-              Expanded(child: _CoreSecondary(result: r.result)),
-            ]),
-            if (r.trend != null) ...[
-              const SizedBox(height: 8),
-              Text(_trendText(l, r.trend!), style: t.bodySmall.copyWith(fontWeight: FontWeight.w700, color: r.trend! < 0 ? OlfaColors.black : OlfaColors.primary)),
-            ],
-            const SizedBox(height: 12),
-            InfoBanner(icon: Icons.visibility_outlined, text: l.compatReportNote),
-            _ReportSection(title: l.compatDiscussTitle, hint: l.compatDiscussHint, icon: Icons.forum_outlined, items: r.discuss, accent: true),
-            _ReportSection(title: l.compatDifferencesTitle, icon: Icons.compare_arrows_rounded, items: r.differences),
-            _ReportSection(title: l.compatAgreementsTitle, icon: Icons.check_circle_outline_rounded, items: r.agreements),
-            const SizedBox(height: 10),
-            Text(l.compatCoreHint, textAlign: TextAlign.center, style: t.caption),
-          ]),
-        );
-  }
+  ConsumerState<_ReportView> createState() => _ReportViewState();
 }
 
-class _ReportSection extends StatelessWidget {
-  const _ReportSection({required this.title, required this.icon, required this.items, this.hint, this.accent = false});
-  final String title;
-  final String? hint;
-  final IconData icon;
-  final List<CompatTopicView> items;
-  final bool accent;
+class _ReportViewState extends ConsumerState<_ReportView> {
+  int? _round;
+  CompatVerdict? _tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _round = widget.initialRound;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.type;
-    final lang = Localizations.localeOf(context).languageCode;
-    String tx(Map<String, String> m) => m[lang] ?? m['ar'] ?? m.values.firstOrNull ?? '';
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Semantics(
-          header: true,
-          child: Row(children: [
-            Icon(icon, size: 19, color: OlfaColors.primary),
-            const SizedBox(width: 8),
-            Expanded(child: Text(title, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700))),
-            OlfaTag('${items.length}', style: accent ? OlfaTagStyle.primary : OlfaTagStyle.neutral),
-          ]),
-        ),
-        if (hint != null) ...[const SizedBox(height: 4), Text(hint!, style: t.caption)],
-        const SizedBox(height: 8),
-        if (items.isEmpty) Text(l.compatNoneHere, style: t.bodySmall.copyWith(color: OlfaColors.textMuted)),
-        for (final it in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: OlfaCard(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              borderColor: accent ? OlfaColors.primaryTint(0.6) : OlfaColors.gray,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(compatDomainIcon(it.domain), size: 15, color: OlfaColors.textMuted),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(compatDomainLabel(l, it.domain), style: t.caption)),
-                  if (it.core) OlfaTag(l.compatCoreTag, style: OlfaTagStyle.accent),
-                  const SizedBox(width: 6),
-                  Text('${it.agreement}%', style: t.caption.copyWith(fontWeight: FontWeight.w700)),
-                ]),
-                const SizedBox(height: 6),
-                Text(tx(it.prompt), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
-                _AnswerLine(who: l.compatYou, text: tx(it.mine), mine: true),
-                const SizedBox(height: 4),
-                _AnswerLine(who: l.compatThem, text: tx(it.theirs), mine: false),
+    final s = widget.state;
+    final key = (widget.conversationId, _round);
+    return ref.watch(_compatReportProvider(key)).when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(child: CircularProgressIndicator(color: OlfaColors.primary)),
+          error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(_compatReportProvider(key))),
+          data: (r) {
+            final groups = {CompatVerdict.discuss: r.discuss, CompatVerdict.differ: r.differences, CompatVerdict.agree: r.agreements};
+            final tab = _tab ?? (r.discuss.isNotEmpty ? CompatVerdict.discuss : (r.differences.isNotEmpty ? CompatVerdict.differ : CompatVerdict.agree));
+            final items = groups[tab]!;
+            final next = s.next;
+            final latest = s.history.isEmpty || r.result.round == s.history.last.round;
+            return ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), children: [
+              Text(l.compatReportTitle, style: t.h2),
+              if (s.history.length > 1) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 40,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final h in s.history)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: OlfaChoice(
+                          small: true,
+                          selected: h.round == r.result.round,
+                          label: '${l.compatRound(h.round)} · ${h.score}%',
+                          onTap: () => setState(() {
+                            _round = h.round;
+                            _tab = null;
+                          }),
+                        ),
+                      ),
+                  ]),
+                ),
+              ],
+              const SizedBox(height: 18),
+              // the number, core and secondary
+              Row(children: [
+                SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: Stack(alignment: Alignment.center, children: [
+                    SizedBox.expand(child: CircularProgressIndicator(value: r.result.score / 100, strokeWidth: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray)),
+                    Text('${r.result.score}%', textDirection: TextDirection.ltr, style: t.number(22)),
+                  ]),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _MiniBar(label: l.compatCore, value: r.result.core, strong: true),
+                    const SizedBox(height: 8),
+                    _MiniBar(label: l.compatSecondary, value: r.result.secondary),
+                    if (r.trend != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_trendText(l, r.trend!), style: t.caption.copyWith(fontWeight: FontWeight.w700, color: r.trend! < 0 ? OlfaColors.black : OlfaColors.primary)),
+                    ],
+                  ]),
+                ),
               ]),
+              const SizedBox(height: 20),
+              _Tabs(
+                selected: tab,
+                counts: {for (final e in groups.entries) e.key: e.value.length},
+                onSelect: (v) => setState(() => _tab = v),
+              ),
+              if (tab == CompatVerdict.discuss) ...[
+                const SizedBox(height: 10),
+                Text(l.compatDiscussHint, style: t.caption),
+              ],
+              const SizedBox(height: 12),
+              if (items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 18), child: Text(l.compatNoneHere, textAlign: TextAlign.center, style: t.bodySmall.copyWith(color: OlfaColors.textMuted))),
+              for (final it in items) _TopicCard(item: it),
+              const SizedBox(height: 4),
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  title: Text(l.compatByDomain, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  children: [
+                    for (final d in r.result.domains)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(children: [
+                          Icon(compatDomainIcon(d.domain), size: 16, color: OlfaColors.textMuted),
+                          const SizedBox(width: 8),
+                          Expanded(child: _MiniBar(label: compatDomainLabel(l, d.domain), value: d.score, strong: true)),
+                        ]),
+                      ),
+                  ],
+                ),
+              ),
+              Text(l.compatReportNote, style: t.caption),
+              const SizedBox(height: 4),
+              Text(l.compatCoreHint, style: t.caption),
+              if (latest && next != null && s.status == CompatStatus.result) ...[
+                const SizedBox(height: 22),
+                if (next.ready) ...[
+                  Text(l.compatNextReady(next.title[Localizations.localeOf(context).languageCode] ?? next.title['ar'] ?? ''), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(l.compatNoRepeat, style: t.caption),
+                  const SizedBox(height: 12),
+                  PrimaryButton(label: l.compatStartRound(s.round + 1), loading: widget.starting, onPressed: widget.starting ? null : widget.onStart),
+                ] else
+                  InfoBanner(icon: Icons.event_outlined, text: l.compatNextOn(MaterialLocalizations.of(context).formatMediumDate(next.availableAt))),
+              ],
+            ]);
+          },
+        );
+  }
+}
+
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.selected, required this.counts, required this.onSelect});
+  final CompatVerdict selected;
+  final Map<CompatVerdict, int> counts;
+  final ValueChanged<CompatVerdict> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    String label(CompatVerdict v) => switch (v) {
+          CompatVerdict.discuss => l.compatTabDiscuss,
+          CompatVerdict.differ => l.compatTabDiffer,
+          CompatVerdict.agree => l.compatTabAgree,
+        };
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(22)),
+      child: Row(children: [
+        for (final v in CompatVerdict.values.reversed) // discuss · differ · agree
+          Expanded(
+            child: Semantics(
+              selected: v == selected,
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(v),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: v == selected ? OlfaColors.white : Colors.transparent, borderRadius: OlfaRadius.all(19)),
+                  child: Text(
+                    '${label(v)} · ${counts[v] ?? 0}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodySmall.copyWith(fontWeight: v == selected ? FontWeight.w700 : FontWeight.w500, color: v == selected ? OlfaColors.primary : OlfaColors.black),
+                  ),
+                ),
+              ),
             ),
           ),
       ]),
@@ -663,28 +766,42 @@ class _ReportSection extends StatelessWidget {
   }
 }
 
-class _AnswerLine extends StatelessWidget {
-  const _AnswerLine({required this.who, required this.text, required this.mine});
-  final String who;
-  final String text;
-  final bool mine;
+class _TopicCard extends StatelessWidget {
+  const _TopicCard({required this.item});
+  final CompatTopicView item;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final t = context.type;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        width: 8,
-        height: 8,
-        margin: const EdgeInsetsDirectional.only(top: 6, end: 8),
-        decoration: BoxDecoration(color: mine ? OlfaColors.primary : OlfaColors.black, shape: BoxShape.circle),
+    final lang = Localizations.localeOf(context).languageCode;
+    String tx(Map<String, String> m) => m[lang] ?? m['ar'] ?? m.values.firstOrNull ?? '';
+    Widget answer(String who, String text, bool mine) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 84, child: Text(who, style: t.caption.copyWith(color: mine ? OlfaColors.primary : OlfaColors.textMuted, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(text, style: t.bodySmall)),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: OlfaCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        borderColor: OlfaColors.gray,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(compatDomainIcon(item.domain), size: 14, color: OlfaColors.textMuted),
+            const SizedBox(width: 6),
+            Expanded(child: Text(compatDomainLabel(l, item.domain), style: t.caption)),
+            if (item.core) OlfaTag(l.compatCoreTag, style: OlfaTagStyle.accent),
+          ]),
+          const SizedBox(height: 6),
+          Text(tx(item.prompt), style: t.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          answer(l.compatYou, tx(item.mine), true),
+          answer(l.compatThem, tx(item.theirs), false),
+        ]),
       ),
-      Expanded(
-        child: Text.rich(TextSpan(children: [
-          if (who.isNotEmpty) TextSpan(text: '$who: ', style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: text),
-        ]), style: t.bodySmall),
-      ),
-    ]);
+    );
   }
 }
