@@ -226,6 +226,10 @@ abstract final class ApiMappers {
 
   static CompatResult compatResult(Map<String, dynamic> j) => CompatResult(
         score: (j['score'] as num?)?.toInt() ?? 0,
+        round: (j['round'] as num?)?.toInt() ?? 1,
+        core: (j['core'] as num?)?.toInt(),
+        secondary: (j['secondary'] as num?)?.toInt(),
+        at: _date(j['computedAt']),
         agreed: (j['agreed'] as num?)?.toInt() ?? 0,
         talkAbout: (j['talkAbout'] as List? ?? const []).cast<String>(),
         domains: (j['domains'] as List? ?? const [])
@@ -233,6 +237,28 @@ abstract final class ApiMappers {
             .map((d) => CompatDomainScore(domain: fromApiEnum(CompatDomain.values, d['domain'], CompatDomain.lifestyle), score: (d['score'] as num).toInt()))
             .toList(),
       );
+
+  static CompatReport compatReport(Map<String, dynamic> j) {
+    List<CompatTopicView> topics(String k) => [
+          for (final x in (j[k] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)))
+            CompatTopicView(
+              domain: fromApiEnum(CompatDomain.values, x['domain'], CompatDomain.lifestyle),
+              verdict: switch (x['verdict']) { 'AGREE' => CompatVerdict.agree, 'DIFFER' => CompatVerdict.differ, _ => CompatVerdict.discuss },
+              agreement: (x['agreement'] as num?)?.toInt() ?? 0,
+              core: x['tier'] == 'CORE',
+              prompt: _i18n(x['prompt']),
+              mine: _i18n(x['mine']),
+              theirs: _i18n(x['theirs']),
+            ),
+        ];
+    return CompatReport(
+      result: compatResult(j),
+      agreements: topics('agreements'),
+      differences: topics('differences'),
+      discuss: topics('discuss'),
+      trend: ((j['trend'] as Map?)?['score'] as num?)?.toInt(),
+    );
+  }
 
   static CompatState compatState(Map<String, dynamic> j) {
     final me = j['me'] as Map?;
@@ -245,8 +271,17 @@ abstract final class ApiMappers {
       peerStarted: peer?['started'] == true,
       peerCompleted: peer?['completed'] == true,
       result: j['result'] is Map ? compatResult(Map<String, dynamic>.from(j['result'] as Map)) : null,
+      round: (j['round'] as num?)?.toInt() ?? 0,
+      packTitle: (j['pack'] as Map?)?['title'] == null ? const {} : _i18n((j['pack'] as Map)['title']),
+      history: [for (final h in (j['history'] as List? ?? const [])) compatResult(Map<String, dynamic>.from(h as Map))],
+      overall: j['overall'] is Map ? compatResult(Map<String, dynamic>.from(j['overall'] as Map)) : null,
+      trend: ((j['trend'] as Map?)?['score'] as num?)?.toInt(),
+      next: j['next'] is Map
+          ? CompatNext(ready: (j['next'] as Map)['ready'] == true, availableAt: DateTime.parse((j['next'] as Map)['availableAt'] as String).toLocal(), title: _i18n((j['next'] as Map)['title']))
+          : null,
       questions: (j['questions'] as List? ?? const []).map((q) => Map<String, dynamic>.from(q as Map)).map((q) => CompatQuestionItem(
             id: q['id'] as String,
+            core: q['tier'] == 'CORE',
             domain: fromApiEnum(CompatDomain.values, q['domain'], CompatDomain.lifestyle),
             prompt: _i18n(q['prompt']),
             answer: q['answer'] as String?,

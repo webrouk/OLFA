@@ -65,4 +65,24 @@ void main() {
     expect(far.score, 0);
     expect(far.talkAbout.length, 3);
   });
+
+  test('demo rounds: core and secondary apart, verdicts, packs without repeated topics', () {
+    final men = demoQuestionsFor(Gender.male, pack: 2), women = demoQuestionsFor(Gender.female, pack: 2);
+    expect(men.length, 10);
+    final pack1 = {for (final q in demoCompatBank.where((q) => q.pack == 1)) q.topic};
+    expect(men.any((q) => pack1.contains(q.topic)), isFalse); // a new round never repeats a topic
+    // agree on every core topic, opposite ends on every secondary one
+    final cmp = demoCompare(
+      {for (final q in men) q.id: 'o${q.options.first.$1}'},
+      {for (final q in women) q.id: 'o${(q.core ? q.options.first : q.options.last).$1}'},
+      round: 2,
+    );
+    expect(cmp.result.core, 100);
+    expect(cmp.result.secondary, 0);
+    expect(cmp.result.score, 70); // 70 % core + 30 % secondary
+    expect(cmp.result.round, 2);
+    expect(cmp.topics.where((t) => t.core).every((t) => t.verdict == CompatVerdict.agree), isTrue);
+    expect(cmp.topics.where((t) => !t.core).every((t) => t.verdict == CompatVerdict.discuss), isTrue);
+    expect(cmp.topics.first.core, isTrue); // core topics first
+  });
 }

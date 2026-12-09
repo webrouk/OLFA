@@ -16,8 +16,12 @@ type Question = {
   scoring: 'SCALE' | 'MATCH';
   active: boolean;
   sortOrder: number;
+  tier: Tier;
+  pack: number;
   _count?: { answers: number };
 };
+type Tier = 'CORE' | 'SECONDARY';
+type Pack = { id: number; title: I18n; releasedAt: string; released: boolean; core: number; secondary: number; rounds: number };
 type Domain = 'FINANCE' | 'FUTURE' | 'FAMILY_ROLES' | 'LIFESTYLE' | 'MARRIAGE';
 type Stats = {
   enabled: boolean;
@@ -28,6 +32,8 @@ type Stats = {
   last30Days: { started: number; finished: number };
   distribution: { bucket: string; count: number }[];
   domains: { domain: Domain; averageScore: number | null }[];
+  rounds: { round: number; finished: number; avg: number | null }[];
+  averageChange: number | null;
 };
 
 const DOMAINS: Domain[] = ['FINANCE', 'FUTURE', 'FAMILY_ROLES', 'LIFESTYLE', 'MARRIAGE'];
@@ -47,6 +53,8 @@ const blank = (): Question => ({
   scoring: 'SCALE',
   active: true,
   sortOrder: 0,
+  tier: 'SECONDARY',
+  pack: 1,
 });
 
 /** What is wrong with a question before it is sent (the server and the database check again). */
@@ -65,11 +73,14 @@ export function CompatPage() {
   const { t, lang } = useT();
   const stats = useLoad(() => GET<Stats>('compat/stats'));
   const list = useLoad(() => GET<Question[]>('compat/questions'));
+  const packs = useLoad(() => GET<Pack[]>('compat/packs'));
   const act = useAction();
   const [edit, setEdit] = useState<Question | null>(null);
+  const [editPack, setEditPack] = useState<Pack | null>(null);
   const reload = () => {
     stats.reload();
     list.reload();
+    packs.reload();
   };
 
   return (
@@ -109,7 +120,67 @@ export function CompatPage() {
                 <Bars rows={s.domains.map((d) => ({ label: t(('cd.' + d.domain) as Key), value: d.averageScore ?? 0, suffix: d.averageScore == null ? '—' : '%' }))} max={100} />
               </div>
             </div>
+            {s.rounds.length > 0 && (
+              <div className="grid-2">
+                <div>
+                  <h3>{t('cq.rounds')}</h3>
+                  <Bars rows={s.rounds.map((r) => ({ label: `${t('cq.round')} ${r.round}`, value: r.finished }))} max={Math.max(1, ...s.rounds.map((r) => r.finished))} />
+                </div>
+                <div>
+                  <h3>{t('cq.roundAvg')}</h3>
+                  <Bars rows={s.rounds.map((r) => ({ label: `${t('cq.round')} ${r.round}`, value: r.avg ?? 0, suffix: r.avg == null ? '—' : '%' }))} max={100} />
+                  <p className="muted small">
+                    {t('cq.avgChange')}: <b dir="ltr">{s.averageChange == null ? '—' : `${s.averageChange > 0 ? '+' : ''}${s.averageChange}`}</b>
+                  </p>
+                </div>
+              </div>
+            )}
             <p className="muted small">{t('cq.privacy')}</p>
+          </div>
+        )}
+      </View>
+      <View load={packs}>
+        {(ps) => (
+          <div className="panel">
+            <div className="row wrap" style={{ justifyContent: 'space-between' }}>
+              <h2>{t('cq.packs')}</h2>
+              <Btn kind="ghost" onClick={() => setEditPack({ id: Math.max(0, ...ps.map((p) => p.id)) + 1, title: { ar: '', en: '', fr: '' }, releasedAt: new Date(Date.now() + 14 * 86400000).toISOString(), released: false, core: 0, secondary: 0, rounds: 0 })}>
+                {t('cq.newPack')}
+              </Btn>
+            </div>
+            <p className="muted small">{t('cq.packsIntro')}</p>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{t('cq.packTitle')}</th>
+                  <th>{t('cq.releasedAt')}</th>
+                  <th>{t('cq.core')}</th>
+                  <th>{t('cq.secondary')}</th>
+                  <th>{t('cq.rounds')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {ps.map((p) => (
+                  <tr key={p.id}>
+                    <td dir="ltr">{p.id}</td>
+                    <td>{p.title[lang as Lang]}</td>
+                    <td>
+                      <span dir="ltr">{p.releasedAt.slice(0, 10)}</span> {p.released ? <Badge tone="ink">{t('cq.released')}</Badge> : <Badge tone="mist">{t('cq.scheduled')}</Badge>}
+                    </td>
+                    <td>{p.core}</td>
+                    <td>{p.secondary}</td>
+                    <td>{p.rounds}</td>
+                    <td>
+                      <Btn kind="ghost" onClick={() => setEditPack(structuredClone(p))}>
+                        {t('edit')}
+                      </Btn>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </View>
@@ -127,6 +198,8 @@ export function CompatPage() {
                       <tr>
                         <th>{t('cq.question')}</th>
                         <th>{t('cq.audience')}</th>
+                        <th>{t('cq.tier')}</th>
+                        <th>{t('cq.pack')}</th>
                         <th>{t('cq.weight')}</th>
                         <th>{t('cq.answers')}</th>
                         <th>{t('cq.state')}</th>
@@ -144,6 +217,8 @@ export function CompatPage() {
                             <span className="muted small">· {q.options.length} {t('cq.optionsShort')}</span>
                           </td>
                           <td>{t(('aud.' + q.audience) as Key)}</td>
+                          <td>{q.tier === 'CORE' ? <Badge tone="ink">{t('cq.core')}</Badge> : <span className="muted">{t('cq.secondary')}</span>}</td>
+                          <td dir="ltr">{q.pack}</td>
                           <td>{q.weight}</td>
                           <td>{q._count?.answers ?? 0}</td>
                           <td>
@@ -174,7 +249,8 @@ export function CompatPage() {
           </>
         )}
       </View>
-      {edit && <QuestionDialog q={edit} onClose={() => setEdit(null)} onSaved={reload} />}
+      {edit && <QuestionDialog q={edit} packs={packs.data ?? []} onClose={() => setEdit(null)} onSaved={reload} />}
+      {editPack && <PackDialog p={editPack} onClose={() => setEditPack(null)} onSaved={reload} />}
     </Page>
   );
 }
@@ -197,7 +273,7 @@ function Bars({ rows, max }: { rows: { label: string; value: number; suffix?: st
   );
 }
 
-function QuestionDialog({ q: initial, onClose, onSaved }: { q: Question; onClose: () => void; onSaved: () => void }) {
+function QuestionDialog({ q: initial, packs, onClose, onSaved }: { q: Question; packs: Pack[]; onClose: () => void; onSaved: () => void }) {
   const { t } = useT();
   const act = useAction();
   const [q, setQ] = useState<Question>(initial);
@@ -239,6 +315,21 @@ function QuestionDialog({ q: initial, onClose, onSaved }: { q: Question; onClose
           <select value={q.scoring} onChange={(e) => setQ({ ...q, scoring: e.target.value as Question['scoring'] })}>
             <option value="SCALE">{t('cq.scale')}</option>
             <option value="MATCH">{t('cq.match')}</option>
+          </select>
+        </Field>
+        <Field label={t('cq.tier')} hint={t('cq.tierHint')}>
+          <select value={q.tier} onChange={(e) => setQ({ ...q, tier: e.target.value as Tier })}>
+            <option value="CORE">{t('cq.core')}</option>
+            <option value="SECONDARY">{t('cq.secondary')}</option>
+          </select>
+        </Field>
+        <Field label={t('cq.pack')} hint={t('cq.packHint')}>
+          <select value={q.pack} disabled={answered} onChange={(e) => setQ({ ...q, pack: Number(e.target.value) })}>
+            {(packs.length ? packs.map((p) => p.id) : [q.pack]).map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label={t('cq.order')}>
@@ -296,9 +387,53 @@ function QuestionDialog({ q: initial, onClose, onSaved }: { q: Question; onClose
               scoring: q.scoring,
               sortOrder: q.sortOrder,
               active: q.active,
+              tier: q.tier,
+              pack: q.pack,
             };
             const ok = await act.run(() => (q.id ? PUT(`compat/questions/${q.id}`, body) : POST('compat/questions', body)), t('saved'));
             if (ok) {
+              onSaved();
+              onClose();
+            }
+          }}
+        >
+          {t('save')}
+        </Btn>
+      </div>
+    </Dialog>
+  );
+}
+
+function PackDialog({ p: initial, onClose, onSaved }: { p: Pack; onClose: () => void; onSaved: () => void }) {
+  const { t } = useT();
+  const act = useAction();
+  const [p, setP] = useState<Pack>(initial);
+  const langs: Lang[] = ['ar', 'en', 'fr'];
+  const ok = langs.every((l) => p.title[l].trim()) && !Number.isNaN(Date.parse(p.releasedAt));
+  return (
+    <Dialog title={t('cq.packs')} onClose={onClose}>
+      <div className="row wrap">
+        <Field label="#">
+          <input dir="ltr" type="number" min={1} max={999} value={p.id} disabled={!!initial.rounds} onChange={(e) => setP({ ...p, id: Math.trunc(Number(e.target.value)) })} />
+        </Field>
+        <Field label={t('cq.releasedAt')} hint={t('cq.releaseHint')}>
+          <input dir="ltr" type="date" value={p.releasedAt.slice(0, 10)} onChange={(e) => setP({ ...p, releasedAt: new Date(e.target.value + 'T08:00:00Z').toISOString() })} />
+        </Field>
+      </div>
+      {langs.map((l) => (
+        <Field key={l} label={`${t('cq.packTitle')} (${l.toUpperCase()})`}>
+          <input dir={l === 'ar' ? 'rtl' : 'ltr'} value={p.title[l]} maxLength={120} onChange={(e) => setP({ ...p, title: { ...p.title, [l]: e.target.value } })} />
+        </Field>
+      ))}
+      <div className="row end">
+        <Btn kind="ghost" onClick={onClose}>
+          {t('cancel')}
+        </Btn>
+        <Btn
+          disabled={!ok || act.busy}
+          onClick={async () => {
+            const done = await act.run(() => PUT('compat/packs', { id: p.id, title: { ar: p.title.ar.trim(), en: p.title.en.trim(), fr: p.title.fr.trim() }, releasedAt: p.releasedAt }), t('saved'));
+            if (done) {
               onSaved();
               onClose();
             }

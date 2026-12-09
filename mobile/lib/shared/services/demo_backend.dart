@@ -484,16 +484,39 @@ class DemoBackend {
 
   // ───────────── in-chat compatibility (demo: the other person answers a few seconds after you) ─────────────
 
-  final _compat = <String, _DemoCompat>{};
+  final _compat = <String, List<_DemoCompat>>{}; // rounds, oldest first
 
   Gender get _peerGender => myGender == Gender.male ? Gender.female : Gender.male;
 
   CompatState _compatState(String id) {
-    final c = _compat[id];
-    if (c == null) return const CompatState(status: CompatStatus.notStarted);
-    final mine = demoQuestionsFor(myGender);
+    final rounds = _compat[id] ?? const <_DemoCompat>[];
+    // demo: the next pack opens as soon as a round has its result (the server waits compat.roundGapDays)
+    final nextPack = rounds.length + 1;
+    final next = rounds.isEmpty || rounds.last.result == null
+        ? null
+        : demoCompatPackTitles.containsKey(nextPack)
+            ? CompatNext(ready: true, availableAt: DateTime.now(), title: demoCompatPackTitles[nextPack]!)
+            // the server's third pack is released later: shown as a date only
+            : nextPack == 3
+                ? CompatNext(ready: false, availableAt: DateTime(2026, 12, 23, 9), title: const {'ar': 'المستقبل معًا', 'en': 'The future together', 'fr': 'L’avenir ensemble'})
+                : null;
+    final history = [for (final r in rounds) if (r.result != null) r.result!];
+    if (rounds.isEmpty) return const CompatState(status: CompatStatus.notStarted);
+    final c = rounds.last;
+    final mine = demoQuestionsFor(myGender, pack: c.pack);
+    final all = <String, String>{}, allPeer = <String, String>{};
+    for (final r in rounds.where((r) => r.result != null)) {
+      all.addAll(r.mine);
+      allPeer.addAll(r.peer);
+    }
     return CompatState(
       status: c.result != null ? CompatStatus.result : CompatStatus.inProgress,
+      round: rounds.length,
+      packTitle: demoCompatPackTitles[c.pack] ?? const {},
+      history: history,
+      overall: history.length > 1 ? scoreDemoCompat(all, allPeer, round: 0) : null,
+      trend: history.length > 1 ? history.last.score - history[history.length - 2].score : null,
+      next: next,
       myAnswered: c.mine.length,
       myTotal: mine.length,
       peerStarted: c.peerStarted,
@@ -504,6 +527,7 @@ class DemoBackend {
           CompatQuestionItem(
             id: q.id,
             domain: q.domain,
+            core: q.core,
             prompt: q.prompt,
             answer: c.mine[q.id],
             options: [for (final o in q.options) CompatOptionItem(key: 'o${o.$1}', label: o.$2)],
@@ -514,10 +538,28 @@ class DemoBackend {
 
   Future<CompatState> compat(String id) => _call(() => _compatState(id), ms: 250);
 
+  Future<CompatReport> compatReport(String id, {int? round}) => _call(() {
+        final rounds = (_compat[id] ?? const <_DemoCompat>[]).where((r) => r.result != null).toList();
+        if (rounds.isEmpty) throw const ServerFailure('not_found');
+        final r = round == null ? rounds.last : rounds.firstWhere((x) => x.result!.round == round, orElse: () => rounds.last);
+        final cmp = demoCompare(r.mine, r.peer, round: r.result!.round);
+        final i = rounds.indexOf(r);
+        return CompatReport(
+          result: r.result!,
+          agreements: cmp.topics.where((t) => t.verdict == CompatVerdict.agree).toList(),
+          differences: cmp.topics.where((t) => t.verdict == CompatVerdict.differ).toList(),
+          discuss: cmp.topics.where((t) => t.verdict == CompatVerdict.discuss).toList(),
+          trend: i > 0 ? r.result!.score - rounds[i - 1].result!.score : null,
+        );
+      }, ms: 250);
+
   Future<CompatState> startCompat(String id) => _call(() {
         if (_conv[id]?.section == ConversationSection.unmatched) throw const ServerFailure('conversation_closed');
-        if (!_compat.containsKey(id)) {
-          final c = _compat[id] = _DemoCompat();
+        final rounds = _compat.putIfAbsent(id, () => []);
+        final canStart = rounds.isEmpty || (rounds.last.result != null && demoCompatPackTitles.containsKey(rounds.length + 1));
+        if (canStart) {
+          final c = _DemoCompat(pack: rounds.length + 1);
+          rounds.add(c);
           Timer(const Duration(seconds: 3), () {
             c.peerStarted = true;
             _events.add(ChatEvent.compatChanged(id));
@@ -527,26 +569,27 @@ class DemoBackend {
       });
 
   Future<CompatState> answerCompat(String id, Map<String, String> answers) => _call(() {
-        final c = _compat[id] ?? (throw const ServerFailure('invalid_state'));
+        final rounds = _compat[id];
+        final c = (rounds == null || rounds.isEmpty) ? (throw const ServerFailure('invalid_state')) : rounds.last;
         if (c.result != null) throw const ServerFailure('invalid_state');
         c.mine.addAll(answers);
-        final total = demoQuestionsFor(myGender).length;
+        final total = demoQuestionsFor(myGender, pack: c.pack).length;
         if (c.mine.length >= total && c.peer.isEmpty && !c.finishing) {
           c.finishing = true;
           // the sample person finishes a little later, mostly agreeing
           Timer(const Duration(seconds: 4), () {
             final mineByTopic = {for (final q in demoCompatBank) if (c.mine[q.id] != null) q.topic: c.mine[q.id]!};
             var i = 0;
-            for (final q in demoQuestionsFor(_peerGender)) {
+            for (final q in demoQuestionsFor(_peerGender, pack: c.pack)) {
               final keys = [for (final o in q.options) 'o${o.$1}'];
               final same = mineByTopic[q.topic];
-              final shift = (id.hashCode + i++) % 3; // 0,1: agree · 2: one step apart
+              final shift = (id.hashCode + i++ + c.pack) % 3; // 0,1: agree · 2: one step apart
               final at = same == null ? 0 : keys.indexOf(same).clamp(0, keys.length - 1);
               c.peer[q.id] = keys[shift < 2 || keys.length < 2 ? at : (at + 1 < keys.length ? at + 1 : at - 1)];
             }
-            c.result = scoreDemoCompat(c.mine, c.peer);
+            c.result = scoreDemoCompat(c.mine, c.peer, round: rounds.length);
             final card = ChatMessage(
-              id: 'compat-$id', clientId: 'compat-$id', conversationId: id, fromMe: false, body: '', sentAt: DateTime.now(),
+              id: 'compat-$id-${c.pack}', clientId: 'compat-$id-${c.pack}', conversationId: id, fromMe: false, body: '', sentAt: DateTime.now(),
               status: MessageStatus.read, kind: MessageKind.compat, compat: c.result,
             );
             _messages.putIfAbsent(id, () => []).add(card);
@@ -1451,6 +1494,8 @@ final demoBackendProvider = Provider<DemoBackend>((ref) {
 
 /// Per-conversation lifecycle state kept by the demo server.
 class _DemoCompat {
+  _DemoCompat({this.pack = 1});
+  final int pack;
   final mine = <String, String>{};
   final peer = <String, String>{};
   bool peerStarted = false;

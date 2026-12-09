@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.50</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.51</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -4744,6 +4744,130 @@ AS.health=()=>{const ok=(n,d,s='ok')=>({n,d,s});const C=[ok('database','8 ms · 
  <div class="pnl"><div class="h3" style="margin-bottom:8px">${pick('الصيانة والتقارير','Maintenance & reports')}</div>${tbl([pick('النوع','Kind'),pick('ما حدث','What happened'),pick('الوقت','When')],ev.map(r=>`<tr><td><span class="tag">${r[0]}</span></td><td class="cap">${r[1]}</td><td class="cap ltr">${r[2]}</td></tr>`))}<div style="text-align:end;margin-top:10px"><button class="btn sm" data-adm-act="hlMaint">${pick('تشغيل الصيانة الآن','Run maintenance now')}</button></div></div></div>`};
 AACT.hlSim=()=>{S.hl.redisDown=!S.hl.redisDown;toast(S.hl.redisDown?pick('🔴 redis متوقف — أُرسل تنبيه لقناة الفريق','🔴 redis DOWN — the team’s channel was alerted'):pick('🟢 redis تعافى — أُغلق الحادث','🟢 redis recovered — incident closed'));render()};
 AACT.hlMaint=()=>{toast(pick('أُضيفت الصيانة إلى قائمة التنفيذ','Maintenance queued'));render()};
+
+/* ═══════════ v0.51 — compatibility rounds: core (70%) and secondary (30%) weights, a shared report after both finish (agreements · differences · topics to discuss, both answers), new packs without repeated questions, history and trend ═══════════ */
+{
+const CQCORE=new Set(['fin_contribution','fut_children','fut_work','fam_decisions','fam_inlaws','life_religion','mar_timeline']);
+CQ.forEach(q=>{q.pk=1;q.c=CQCORE.has(q.t)});
+const CQ_ALL=[...CQ,...[{"id":"p2q1","t":"fin_debt","d":"fin","a":"A","w":4,"c":true,"pk":2,"p":["ما رأيك في القروض والديون؟","How do you feel about loans and debt?","Que pensez-vous des prêts et des dettes ?"],"o":[[0,["أتجنبها تمامًا","I avoid them completely","Je les évite totalement"]],[1,["فقط للبيت","Only for a home","Seulement pour un logement"]],[2,["عند الحاجة فقط","Only when really needed","Seulement en cas de besoin"]],[3,["لا مانع منها","I’m fine with them","Cela ne me dérange pas"]]]},{"id":"p2q2","t":"fin_parents_support","d":"fin","a":"A","w":5,"c":true,"pk":2,"p":["دعم الأهل ماليًا بعد الزواج؟","Supporting parents financially after marriage?","Soutenir financièrement ses parents après le mariage ?"],"o":[[0,["أولوية ثابتة","A fixed priority","Une priorité fixe"]],[1,["بانتظام وباتفاقنا","Regularly, as we agree","Régulièrement, d’un commun accord"]],[2,["عند الحاجة","When they need it","Quand ils en ont besoin"]],[3,["نادرًا","Rarely","Rarement"]]]},{"id":"p2q3","t":"fut_kids_timing","d":"fut","a":"A","w":5,"c":true,"pk":2,"p":["متى تتمنى أول طفل؟","When would you like a first child?","Quand aimeriez-vous un premier enfant ?"],"o":[[0,["في السنة الأولى","In the first year","La première année"]],[1,["بعد سنة أو سنتين","After a year or two","Après un ou deux ans"]],[2,["بعد ثلاث سنوات أو أكثر","After three years or more","Après trois ans ou plus"]],[3,["لم أقرر بعد","Not decided yet","Pas encore décidé"]]]},{"id":"p2q4","t":"fut_study","d":"fut","a":"A","w":2,"c":false,"pk":2,"p":["مواصلة الدراسة بعد الزواج؟","Continuing studies after marriage?","Poursuivre ses études après le mariage ?"],"o":[[0,["أخطط لها","I plan to","Je le prévois"]],[1,["ربما لاحقًا","Maybe later","Peut-être plus tard"]],[2,["لا أخطط لها","Not planned","Pas prévu"]]]},{"id":"p2q5","t":"fam_parenting","d":"fam","a":"A","w":4,"c":true,"pk":2,"p":["أسلوبك المتوقع في تربية الأبناء؟","Your expected parenting style?","Votre style d’éducation attendu ?"],"o":[[0,["حازم بقواعد واضحة","Firm, clear rules","Ferme, règles claires"]],[1,["متوازن","Balanced","Équilibré"]],[2,["مرن ويعتمد على الحوار","Flexible, through dialogue","Souple, par le dialogue"]]]},{"id":"p2q6","t":"fam_help","d":"fam","a":"A","w":2,"c":false,"pk":2,"p":["الاستعانة بمساعدة منزلية؟","Hiring help at home?","Faire appel à une aide à domicile ?"],"o":[[0,["ضرورية","Essential","Indispensable"]],[1,["عند الحاجة","When needed","Si nécessaire"]],[2,["أفضّل الاعتماد على أنفسنا","I prefer we do it ourselves","Je préfère que nous nous débrouillions"]]]},{"id":"p2q7","t":"life_social","d":"life","a":"A","w":2,"c":false,"pk":2,"p":["كم تحب التجمعات الاجتماعية؟","How much do you enjoy social gatherings?","Aimez-vous les réunions sociales ?"],"o":[[0,["كثيرًا، كل أسبوع","A lot, every week","Beaucoup, chaque semaine"]],[1,["أحيانًا","Sometimes","Parfois"]],[2,["أفضّل الهدوء","I prefer quiet","Je préfère le calme"]]]},{"id":"p2q8","t":"life_screens","d":"life","a":"A","w":2,"c":false,"pk":2,"p":["الجوال ووسائل التواصل في البيت؟","Phones and social media at home?","Téléphones et réseaux sociaux à la maison ?"],"o":[[0,["بلا قيود","No limits","Sans limites"]],[1,["باعتدال","In moderation","Avec modération"]],[2,["أوقات بلا شاشات","Screen-free times","Des moments sans écran"]]]},{"id":"p2q9","t":"mar_privacy","d":"mar","a":"A","w":4,"c":true,"pk":2,"p":["مشاركة أمور الزوجين مع الأهل؟","Sharing a couple’s matters with family?","Partager les affaires du couple avec la famille ?"],"o":[[0,["تبقى بيننا دائمًا","Always stays between us","Reste toujours entre nous"]],[1,["فقط عند الضرورة وبالاتفاق","Only if needed, agreed together","Seulement si nécessaire, d’un commun accord"]],[2,["لا مانع من استشارة الأهل","Asking family is fine","Consulter la famille ne pose pas de problème"]]]},{"id":"p2q10","t":"mar_time","d":"mar","a":"A","w":3,"c":false,"pk":2,"p":["وقت خاص بالزوجين أسبوعيًا؟","Time just for the two of you each week?","Du temps rien qu’à deux chaque semaine ?"],"o":[[0,["ضروري ومخطط له","Essential and planned","Indispensable et prévu"]],[1,["مهم بلا جدول","Important, no schedule","Important, sans planning"]],[2,["يأتي وحده","It comes naturally","Ça vient tout seul"]]]}]];
+CQ_ALL.forEach((q,i)=>{if(CQANS[q.id]==null)CQANS[q.id]=[214,198,207,176,221,190,168,203,185,172][i%10]});
+const CQPK={1:{ti:['الأساسيات','The essentials','L’essentiel'],at:'2026-11-26'},2:{ti:['الحياة اليومية والأسرة','Everyday life and family','Vie quotidienne et famille'],at:'2026-12-09'},3:{ti:['المستقبل معًا','The future together','L’avenir ensemble'],at:'2026-12-23'}};
+const CQNOW='2026-12-09';
+const cqUse=pk=>{const want=CQ_ALL.filter(q=>q.pk===pk);if(CQ.length!==want.length||CQ[0]!==want[0])CQ.splice(0,CQ.length,...want)};
+const cqCur=()=>{const c=cc();return c?S.cq[c.id]:null};
+const cqSync=()=>{const q=cqCur();cqUse(q&&q.pk?q.pk:1)};
+const LI=()=>S.lang==='ar'?0:S.lang==='fr'?2:1;
+const cqDate=iso=>new Date(iso+'T12:00:00').toLocaleDateString(S.lang==='ar'?'ar-u-nu-latn':S.lang,{day:'numeric',month:'long',year:'numeric'});
+/* the next round: the next pack with questions this chat has not answered — released packs open at once here; later packs on their date */
+const cqNext=q=>{if(!q||!q.res)return null;const p=CQPK[q.pk+1];if(!p)return null;return {pk:q.pk+1,ti:p.ti,at:p.at,ready:p.at<=CQNOW}};
+L8({
+ cqCore:['الأساسي','Core','Essentiel'],cqSec:['الثانوي','Secondary','Secondaire'],cqCoreTag:['أساسي','Core','Essentiel'],
+ cqCoreHint:['الأساسي: المال، الأطفال، العمل، الدين، القرارات والسكن — يمثّل 70٪ من النسبة.','Core: money, children, work, faith, decisions and home — 70% of the score.','Essentiel : argent, enfants, travail, foi, décisions et logement — 70 % du score.'],
+ cqRepOpen:['عرض التقرير','View report','Voir le rapport'],cqRepT:['تقرير التوافق','Compatibility report','Rapport de compatibilité'],
+ cqRepNote:['تظهر إجابات الطرفين هنا لأنكما أنهيتما هذه الجولة معًا.','Both answers show here because you both finished this round.','Les deux réponses s’affichent car vous avez tous deux terminé ce tour.'],
+ cqAgreeT:['نقاط الاتفاق','Where you agree','Points d’accord'],cqDiffT:['الاختلافات','Differences','Différences'],cqDiscT:['موضوعات للنقاش','Worth talking about','À discuter'],
+ cqDiscH:['اختلاف في أمر أساسي أو تباعد كبير — يستحق حديثًا هادئًا.','A difference on something core, or far apart — worth a calm talk.','Un écart sur l’essentiel ou une grande distance — à aborder calmement.'],
+ cqNone:['لا شيء هنا في هذه الجولة.','Nothing here this round.','Rien ici pour ce tour.'],cqYou:['أنت','You','Vous'],cqThem:['الطرف الآخر','The other person','L’autre personne'],
+ cqRound:['الجولة {n}','Round {n}','Tour {n}'],cqHistT:['تطوّر التوافق','How it has changed','Évolution'],cqOverall:['كل الجولات معًا','All rounds together','Tous les tours'],
+ cqUp:['+{n} عن الجولة السابقة','+{n} since last round','+{n} depuis le dernier tour'],cqDown:['−{n} عن الجولة السابقة','−{n} since last round','−{n} depuis le dernier tour'],cqSame:['كما في الجولة السابقة','Same as last round','Comme au tour précédent'],
+ cqNextReady:['أسئلة جديدة متاحة: {t}','New questions available: {t}','Nouvelles questions : {t}'],cqNextOn:['جولة جديدة بتاريخ {d}','Next round on {d}','Prochain tour le {d}'],
+ cqStartR:['ابدأ الجولة {n}','Start round {n}','Commencer le tour {n}'],cqNoRep:['لا يتكرر أي سؤال سبق أن أجبتما عنه.','No question you already answered comes back.','Aucune question déjà répondue ne revient.'],
+ cqAgreedN:['إجابات متطابقة: {n} من {m}','Same answer: {n} of {m}','Même réponse : {n} sur {m}'],
+ acqPacks:['مجموعات الأسئلة','Question packs','Lots de questions'],acqPacksI:['تُفتح كل مجموعة للأعضاء من تاريخ إصدارها. الجولة الجديدة تأخذ من مجموعة صادرة لم يُجب الطرفان عن موضوعاتها، فلا يتكرر سؤال داخل المحادثة نفسها.','Each pack opens to members on its release date. A new round draws from a released pack whose topics the pair has not answered, so no question repeats within a chat.','Chaque lot s’ouvre aux membres à sa date de sortie. Un nouveau tour puise dans un lot publié dont le couple n’a pas encore traité les sujets : aucune question ne se répète.'],
+ acqPackT:['العنوان','Title','Titre'],acqRel:['تاريخ الإصدار','Release date','Date de sortie'],acqReleased:['صادرة','Released','Publié'],acqSched:['مجدولة','Scheduled','Programmé'],acqNewPack:['مجموعة جديدة','New pack','Nouveau lot'],
+ acqRounds:['الجولات','Rounds','Tours'],acqRoundAvg:['متوسط النسبة لكل جولة','Average score per round','Score moyen par tour'],acqChange:['متوسط التغيّر بين جولتين متتاليتين','Average change between consecutive rounds','Variation moyenne entre deux tours'],acqTier:['المستوى','Tier','Niveau'],acqPack:['المجموعة','Pack','Lot']
+});
+/* same scoring as the server: agreement per topic = 1 − |a − b| / range; core and secondary weight-averaged apart; total = 70% core + 30% secondary.
+   verdict: agree ≥ 75% · below 50%, or a core topic not agreed → discuss · otherwise a difference */
+function cqScore51(mine,peer,round){const L=LI();const tv=(ans,set)=>{const o={};set.forEach(q=>{if(ans[q.id]!=null)o[q.t]=[q,ans[q.id]]});return o};
+ const A=tv(mine,cqMine()),B=tv(peer,cqPeerSet());const items=[];let agreed=0;
+ for(const k in A){if(!B[k])continue;const[qa,va]=A[k],[qb,vb]=B[k];const vals=[...qa.o,...qb.o].map(o=>o[0]);const mn=Math.min(...vals),mx=Math.max(...vals);
+  const ag=mx<=mn?(va===vb?1:0):1-Math.abs(va-vb)/(mx-mn),w=(qa.w+qb.w)/2,core=qa.c||qb.c;if(va===vb)agreed++;
+  items.push({t:k,d:qa.d,c:core,w,ag,v:ag>=.75?'agree':(ag<.5||core)?'discuss':'differ',p:qa.p,mine:qa.o.find(o=>o[0]===va)[1],theirs:qb.o.find(o=>o[0]===vb)[1]})}
+ const r=cqSum(items);return {...r,round,agreed,total:Object.keys(A).length,talk:items.filter(x=>x.v==='discuss').length,items}}
+function cqSum(items){const mean=xs=>{const w=xs.reduce((a,x)=>a+x.w,0);return w?xs.reduce((a,x)=>a+x.w*x.ag,0)/w:null};
+ const co=mean(items.filter(x=>x.c)),se=mean(items.filter(x=>!x.c));const all=co!=null&&se!=null?.7*co+.3*se:(co??se??0);
+ return {score:Math.round(100*all),core:co==null?null:Math.round(100*co),sec:se==null?null:Math.round(100*se),dom:['fin','fut','fam','life','mar'].map(d=>[d,mean(items.filter(x=>x.d===d))]).filter(x=>x[1]!=null).map(([d,v])=>[d,Math.round(100*v)])}}
+const cqTrend=n=>n>0?tf('cqUp',{n}):n<0?tf('cqDown',{n:-n}):t('cqSame');
+const cqCS=r=>`<div class="cq51cs"><div class="on"><b class="ltr">${r.core==null?'—':r.core+'%'}</b><small>${t('cqCore')}</small></div><div><b class="ltr">${r.sec==null?'—':r.sec+'%'}</b><small>${t('cqSec')}</small></div></div>`;
+cqCard=function(r){return `<div class="cqcard" role="group" aria-label="${t('cqResT')}: ${r.score}%"><div style="display:flex;gap:6px;justify-content:center;align-items:center;font-weight:700"><span style="color:var(--p)">${I('join',18)}</span>${t('cqResT')}${r.round>1?`<span class="tag p" style="font-size:11px">${tf('cqRound',{n:r.round})}</span>`:''}</div>
+ <div class="cqring" style="--v:${r.score}"><span class="ltr">${r.score}%</span></div>${cqCS(r)}
+ ${r.dom.map(([d,v])=>`<div class="cqdom"><span style="color:var(--k60)">${I(CQIC[d],15)}</span><span>${t('cq_'+d)}</span><span class="tr"><i style="width:${v}%"></i></span><b class="ltr" style="text-align:end">${v}%</b></div>`).join('')}
+ <div style="border-top:1px solid var(--g);margin-top:10px;padding-top:8px" class="bs">${tf('cqAgreedN',{n:r.agreed,m:r.total})}</div>${r.talk?`<div class="bs" style="color:var(--p);font-weight:600">${tf('cqTalk',{n:r.talk})}</div>`:''}
+ <button class="btn out sm" style="margin-top:12px;width:100%" data-act="cqRep" data-a="${r.round}">${I('doc',16)} ${t('cqRepOpen')}</button></div>`};
+const cqAllRes=q=>q?[...(q.hist||[]),...(q.res?[q.res]:[])]:[];
+/* thread: one card per finished round, and a one-line strip when a new pack is open */
+const _chat51=SC.chat;
+SC.chat=()=>{cqSync();let h=_chat51();const c=cc();if(!c)return h;const q=S.cq[c.id];
+ h=h.replace(/<div class="bub th[^"]*"[^>]*>⟦CQR:([a-z0-9]+):(\d+)⟧<div class="mt ltr">[^<]*<\/div><\/div>/g,(_,id,n)=>{if(id!==c.id)return '';const r=cqAllRes(S.cq[id]).find(x=>x.round===+n);return r?cqCard(r):''});
+ const nx=cqNext(q);
+ if(nx&&nx.ready&&c.kind!=='consult'&&c.state==='active')h=h.replace('<div class="msgs" id="msgs">',`<button class="cqbar" data-act="cqOpen"><span class="ic" style="background:var(--p);color:#fff">${I('star',16)}</span><span style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tf('cqNextReady',{t:nx.ti[LI()]})}</b><span class="cap" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t('cqNoRep')}</span></span><span class="go">${tf('cqStartR',{n:q.round+1})}${Ix('fwd',16)}</span></button><div class="msgs" id="msgs">`);
+ return h};
+/* the sheet: questions of the current round (core marked) — or, once it has its result, the overview: card, trend, history, next round */
+SHEETS.compat=()=>{cqSync();const c=cc();const q=S.cq[c.id];const pn2=peerName(c);const L=LI();
+ if(!q)return `<div class="h2">${t('cqT')}</div><p class="bm" style="margin:8px 0 14px">${t('cqIntro')}</p>${['fin','fut','fam','life','mar'].map(d=>`<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span style="color:var(--p)">${I(CQIC[d],20)}</span><span class="bm">${t('cq_'+d)}</span></div>`).join('')}
+  <div class="banner" style="margin:8px 0 10px">${I('lock',18)}<span>${t('cqPriv')}</span></div><p class="cap" style="margin-bottom:14px">${t('cqCoreHint')}</p><button class="btn" data-act="cqStart">${t('cqStart')}</button>`;
+ if(q.res){const hs=cqAllRes(q);const nx=cqNext(q);const tr=hs.length>1?hs[hs.length-1].score-hs[hs.length-2].score:null;
+  const ov=hs.length>1?cqSum(hs.flatMap(r=>r.items)):null;
+  return `<div class="h2">${t('cqT')}</div>${cqCard(q.res)}${tr!=null?`<div class="bs" style="text-align:center;font-weight:700;color:${tr<0?'var(--k)':'var(--p)'}">${cqTrend(tr)}</div>`:''}
+  ${hs.length>1?`<div style="font-weight:700;margin:18px 0 6px">${t('cqHistT')}</div>${hs.map((r,i)=>{const d=i?r.score-hs[i-1].score:null;return `<button class="cq51h" data-act="cqRep" data-a="${r.round}"><span style="width:74px;font-weight:600">${tf('cqRound',{n:r.round})}</span><span class="cqprog"><i style="width:${r.score}%"></i></span><b class="ltr" style="width:42px;text-align:end">${r.score}%</b><span class="ltr cap" style="width:36px;text-align:end;color:${(d||0)>0?'var(--p)':'var(--k60)'}">${d==null?'':d>0?'+'+d:d<0?'−'+(-d):'='}</span>${Ix('fwd',16)}</button>`}).join('')}
+   <div class="banner" style="margin-top:6px">${I('chart',18)}<span>${t('cqOverall')}: <b><bdi dir="ltr">${ov.score}%</bdi></b> · ${t('cqCore')} <bdi dir="ltr">${ov.core??'—'}%</bdi> · ${t('cqSec')} <bdi dir="ltr">${ov.sec??'—'}%</bdi></span></div>`:''}
+  <div style="height:14px"></div>
+  ${nx&&nx.ready?`<div class="banner p" style="margin-bottom:12px">${I('star',18)}<span>${tf('cqNextReady',{t:nx.ti[L]})}<br>${t('cqNoRep')}</span></div><button class="btn" data-act="cqStart">${tf('cqStartR',{n:q.round+1})}</button>`
+   :nx?`<div class="banner">${I('cal',18)}<span>${tf('cqNextOn',{d:cqDate(nx.at)})}</span></div>`:''}
+  <p class="cap" style="text-align:center;margin-top:12px">${t('cqCoreHint')}</p>`}
+ const mine=cqMine(),n=mine.length,a=Object.keys(q.mine).length;let i=0;
+ return `<div style="display:flex;align-items:center;gap:8px"><div class="h3" style="flex:1">${t('cqT')}</div>${q.round>1?`<span class="tag p">${tf('cqRound',{n:q.round})}</span>`:''}</div><div class="cap">${CQPK[q.pk].ti[L]}</div>
+ <div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><span class="cqprog"><i style="width:${a/n*100}%"></i></span><span class="cap ltr">${a}/${n}</span></div>
+ <div class="cap" style="margin-bottom:12px">${q.peerDone?tf('cqPeerDone',{p:pn2}):q.peerStarted?tf('cqPeerIn',{p:pn2}):tf('cqPeerNo',{p:pn2})}</div>
+ ${cqDone(q)?`<div class="banner p" style="margin-bottom:12px">${I('hour',18)}<span>${tf('cqWait',{p:pn2})}</span></div>`:''}
+ ${['fin','fut','fam','life','mar'].map(d=>{const qs=mine.filter(x=>x.d===d);if(!qs.length)return '';return `<div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px;font-weight:700"><span style="color:var(--p)">${I(CQIC[d],18)}</span>${t('cq_'+d)}</div>`+qs.map(x=>{i++;const sel=q.mine[x.id];
+  return `<div class="cqq ${sel!=null?'on':''}"><div style="display:flex;align-items:center;gap:6px"><span class="cap" style="flex:1">${tf('cqQ',{i,n})}</span>${x.c?`<span class="tag p" style="font-size:11px">${t('cqCoreTag')}</span>`:''}</div><div class="bs" style="font-weight:600;margin-top:2px">${x.p[L]}</div><div class="chips">${x.o.map(([v,l])=>`<button class="chip sm ${sel===v?'on':''}" data-act="cqAns" data-a="${x.id}|${v}">${l[L]}</button>`).join('')}</div></div>`}).join('')}).join('')}
+ <p class="cap" style="text-align:center;margin-top:8px">${t('cqPriv')}</p>`};
+/* the shared report of one round */
+SHEETS.cqrep=()=>{const q=cqCur();const r=cqAllRes(q).find(x=>x.round===S.cqRep)||(q&&q.res);if(!r)return '';const L=LI();const hs=cqAllRes(q);const i=hs.indexOf(r);const tr=i>0?r.score-hs[i-1].score:null;
+ const sec=(k,ic,ti,hint,acc)=>{const xs=r.items.filter(x=>x.v===k).sort((a,b)=>(b.c-a.c)||(a.ag-b.ag));return `<div class="cq51sec"><div class="hd"><span style="color:var(--p)">${I(ic,18)}</span><b style="flex:1">${t(ti)}</b><span class="tag ${acc?'p':''} ltr">${xs.length}</span></div>${hint?`<div class="cap" style="margin:-2px 0 8px">${t(hint)}</div>`:''}
+  ${xs.length?xs.map(x=>`<div class="cq51it ${acc?'acc':''}"><div class="top"><span style="color:var(--k60)">${I(CQIC[x.d],14)}</span><span class="cap" style="flex:1">${t('cq_'+x.d)}</span>${x.c?`<span class="tag p" style="font-size:11px">${t('cqCoreTag')}</span>`:''}<b class="ltr cap">${Math.round(100*x.ag)}%</b></div><div class="bs" style="font-weight:600;margin:4px 0 8px">${x.p[L]}</div>
+   <div class="ans"><i class="me"></i><span><b>${t('cqYou')}:</b> ${x.mine[L]}</span></div><div class="ans"><i></i><span><b>${t('cqThem')}:</b> ${x.theirs[L]}</span></div></div>`).join(''):`<p class="bs mut">${t('cqNone')}</p>`}</div>`};
+ return `<div style="display:flex;align-items:center;gap:8px"><div class="h2" style="flex:1">${t('cqRepT')}</div><span class="tag p">${tf('cqRound',{n:r.round})}</span></div>
+ <div style="display:flex;gap:14px;align-items:center;margin:12px 0 6px"><div class="cqring" style="--v:${r.score};margin:0;flex:none;width:80px;height:80px;font-size:20px"><span class="ltr" style="width:66px;height:66px">${r.score}%</span></div><div style="flex:1">${cqCS(r)}</div></div>
+ ${tr!=null?`<div class="bs" style="font-weight:700;color:${tr<0?'var(--k)':'var(--p)'}">${cqTrend(tr)}</div>`:''}
+ <div class="banner" style="margin:10px 0 2px">${I('eye',18)}<span>${t('cqRepNote')}</span></div>
+ ${sec('discuss','chat','cqDiscT','cqDiscH',true)}${sec('differ','sortv','cqDiffT')}${sec('agree','check','cqAgreeT')}
+ <p class="cap" style="text-align:center;margin-top:14px">${t('cqCoreHint')}</p>`};
+Object.assign(ACT,{
+ cqOpen:()=>{cqSync();S.sheet='compat';render()},
+ cqRep:a=>{S.cqRep=+a;S.sheet='cqrep';render()},
+ cqStart:()=>{const c=cc();const old=S.cq[c.id];const nx=cqNext(old);
+  if(old&&!(nx&&nx.ready))return;
+  const q=S.cq[c.id]={mine:{},peer:{},peerStarted:false,peerDone:false,res:null,round:old?old.round+1:1,pk:old?nx.pk:1,hist:old?cqAllRes(old):[]};
+  cqUse(q.pk);S.sheet='compat';render();setTimeout(()=>{q.peerStarted=true;render()},2500)},
+ cqAns:a=>{cqSync();const c=cc(),q=S.cq[c.id];if(!q||q.res)return;const[id,v]=a.split('|');q.mine[id]=+v;
+  if(cqDone(q)&&!q.finishing){q.finishing=true;setTimeout(()=>{ // the other person finishes a little later: mostly agreeing, a step apart on some
+   cqUse(q.pk);const mt={};cqMine().forEach(x=>mt[x.t]=q.mine[x.id]);cqPeerSet().forEach((x,i)=>{const vs=x.o.map(o=>o[0]);let v=mt[x.t]??vs[0];if((i+q.round)%3===2){const j=vs.indexOf(v);v=vs[j+1<vs.length?j+1:Math.max(0,j-1)]}q.peer[x.id]=v});
+   q.peerDone=true;q.peerStarted=true;q.res=cqScore51(q.mine,q.peer,q.round);S.chat.push({s:'th',x:`⟦CQR:${c.id}:${q.round}⟧`,tm:'9:24'});if(S.sheet==='compat')S.sheet=null;render();toast(t('cqReady'));const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight},3000)}
+  render()}
+});
+/* admin: packs (release dates), tier and pack per question, rounds and how scores move */
+const _acompat51=AS.compat;
+AS.compat=()=>{const keep=[...CQ];CQ.splice(0,CQ.length,...CQ_ALL);let h;try{h=_acompat51()}finally{CQ.splice(0,CQ.length,...keep)}const L=LI();
+ for(const q of CQ_ALL){const tag=`<code class="ltr cap">${q.t}</code>`;h=h.split(tag).join(`${tag} <span class="cap">· ${t('acqPack')} <span class="ltr">${q.pk}</span></span>${q.c?` <span class="tag p" style="font-size:11px">${t('cqCoreTag')}</span>`:''}`)}
+ const bars=(rows,max)=>`<ul class="abars">${rows.map(([l,v,s])=>`<li><span>${l}</span><span class="tr"><i style="width:${v/max*100}%"></i></span><b class="ltr" style="text-align:end">${v}${s||''}</b></li>`).join('')}</ul>`;
+ const cnt=(pk,c)=>CQ_ALL.filter(q=>q.pk===pk&&q.c===c&&q.a!=='F').length;
+ const packs=`<div class="pnl" style="margin-bottom:16px"><h3>${t('acqPacks')}<button class="btn sm out" data-act="acqPackNew">${I('plus',16)} ${t('acqNewPack')}</button></h3><p class="cap" style="margin:-4px 0 10px">${t('acqPacksI')}</p>
+  ${tbl(['#',t('acqPackT'),t('acqRel'),t('cqCore'),t('cqSec'),t('acqRounds')],[1,2,3].map(pk=>{const p=CQPK[pk];const rel=p.at<=CQNOW;return `<tr><td class="ltr">${pk}</td><td style="font-weight:600">${p.ti[L]}</td><td><span class="ltr">${p.at}</span> <span class="tag ${rel?'p':''}" style="font-size:11px">${t(rel?'acqReleased':'acqSched')}</span></td><td class="ltr">${pk===3?2:cnt(pk,true)}</td><td class="ltr">${pk===3?8:cnt(pk,false)}</td><td class="ltr">${fmtN([862,41,0][pk-1])}</td></tr>`}))}</div>
+  <div class="cols" style="margin-bottom:16px"><div class="pnl"><h3>${t('acqRounds')}</h3>${bars([[tf('cqRound',{n:1}),862],[tf('cqRound',{n:2}),41]],862)}</div><div class="pnl"><h3>${t('acqRoundAvg')}</h3>${bars([[tf('cqRound',{n:1}),74,'%'],[tf('cqRound',{n:2}),77,'%']],100)}<p class="cap" style="margin-top:10px">${t('acqChange')}: <b class="ltr">+3</b></p></div></div>`;
+ const k=h.indexOf('<div class="cols">');return k<0?h+packs:h.slice(0,k)+packs+h.slice(k)};
+ACT.acqPackNew=()=>flash(t('saved'));
+const st51=document.createElement('style');st51.id='st51';st51.textContent=`
+.cq51cs{display:flex;gap:8px;margin:4px 0 2px}.cq51cs>div{flex:1;background:var(--g);border-radius:12px;padding:7px 8px;text-align:center}.cq51cs>div.on{background:var(--p8)}.cq51cs b{display:block;font:700 17px Montserrat,sans-serif}.cq51cs .on b{color:var(--p)}.cq51cs small{font-size:11.5px;color:var(--k60)}
+.cq51h{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0 2px;text-align:start}.cq51h .flip,.cq51h>svg{color:var(--p)}
+.cq51sec{margin-top:20px}.cq51sec .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cq51it{border:1px solid var(--g);border-radius:16px;padding:12px 14px;margin-bottom:10px}.cq51it.acc{border-color:var(--p30,#d9a8b4)}.cq51it .top{display:flex;align-items:center;gap:6px}
+.cq51it .ans{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:4px}.cq51it .ans i{width:8px;height:8px;border-radius:50%;background:var(--k);flex:none;margin-top:6px}.cq51it .ans i.me{background:var(--p)}
+`;document.head.appendChild(st51);
+}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

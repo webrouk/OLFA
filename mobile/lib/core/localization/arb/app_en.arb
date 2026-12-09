@@ -3161,5 +3161,71 @@
     }
   },
   "supportAutoAnswer": "Automatic answer",
-  "supportAutoHint": "Didn't solve it? Reply and a member of our team will take over."
+  "supportAutoHint": "Didn't solve it? Reply and a member of our team will take over.",
+  "compatCore": "Core",
+  "compatSecondary": "Secondary",
+  "compatCoreHint": "Core: money, children, work, faith, decisions and home — 70% of the score.",
+  "compatCoreTag": "Core",
+  "compatOpenReport": "View report",
+  "compatReportTitle": "Compatibility report",
+  "compatReportNote": "Both answers show here because you both finished this round.",
+  "compatAgreementsTitle": "Where you agree",
+  "compatDifferencesTitle": "Differences",
+  "compatDiscussTitle": "Worth talking about",
+  "compatDiscussHint": "A difference on something core, or far apart — worth a calm talk.",
+  "compatNoneHere": "Nothing here this round.",
+  "compatYou": "You",
+  "compatRound": "Round {round}",
+  "@compatRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "compatHistoryTitle": "How it has changed",
+  "compatOverall": "All rounds together",
+  "compatTrendUp": "+{points} since last round",
+  "@compatTrendUp": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTrendDown": "−{points} since last round",
+  "@compatTrendDown": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTrendSame": "Same as last round",
+  "compatNextReady": "New questions available: {title}",
+  "@compatNextReady": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "compatNextOn": "Next round on {date}",
+  "@compatNextOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "compatStartRound": "Start round {round}",
+  "@compatStartRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "compatNoRepeat": "No question you already answered comes back.",
+  "compatThem": "The other person"
 }

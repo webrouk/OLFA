@@ -532,8 +532,13 @@ export class MessagingService {
   private async attachCompat<T extends { id: string; type: string }>(items: T[]): Promise<(T & { compat?: unknown })[]> {
     const ids = items.filter((m) => m.type === 'COMPAT').map((m) => m.id);
     if (!ids.length) return items;
-    const results = await this.prisma.compatResult.findMany({ where: { messageId: { in: ids } }, select: { messageId: true, score: true, breakdown: true, computedAt: true } });
-    const byMsg = new Map(results.map((r) => [r.messageId, { score: r.score, ...(r.breakdown as object), computedAt: r.computedAt }]));
+    const results = await this.prisma.compatResult.findMany({ where: { messageId: { in: ids } }, select: { messageId: true, round: true, score: true, breakdown: true, computedAt: true } });
+    // the card: numbers only — the topics with both answers are in the report (GET …/compat/report?round=n)
+    const card = (r: (typeof results)[number]) => {
+      const b = r.breakdown as { core?: number | null; secondary?: number | null; domains?: unknown; agreed?: number; talkAbout?: string[] };
+      return { round: r.round, score: r.score, core: b.core ?? null, secondary: b.secondary ?? null, domains: b.domains ?? [], agreed: b.agreed ?? 0, talkAbout: b.talkAbout ?? [], computedAt: r.computedAt };
+    };
+    const byMsg = new Map(results.map((r) => [r.messageId, card(r)]));
     return items.map((m) => (m.type === 'COMPAT' ? { ...m, compat: byMsg.get(m.id) ?? null } : m));
   }
 

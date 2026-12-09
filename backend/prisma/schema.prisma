@@ -1780,6 +1780,11 @@ model CompatQuestion {
   sortOrder Int            @default(0) @map("sort_order")
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime       @default(now()) @map("updated_at") @db.Timestamptz
+  /// CORE (70 % of the score) or SECONDARY
+  tier      String         @default("SECONDARY") @db.VarChar(9)
+  /// the pack (question set) this topic belongs to
+  pack      Int            @default(1) @db.SmallInt
+  packRef   CompatPack     @relation(fields: [pack], references: [id])
   answers   CompatAnswer[]
 
   @@unique([topic, audience])
@@ -1787,7 +1792,11 @@ model CompatQuestion {
 }
 
 model CompatSession {
-  conversationId  String         @id @map("conversation_id") @db.Uuid
+  conversationId  String         @map("conversation_id") @db.Uuid
+  /// 1, 2, 3 … — a new set of never-asked questions after each result
+  round           Int            @db.SmallInt
+  pack            Int            @db.SmallInt
+  packRef         CompatPack     @relation(fields: [pack], references: [id])
   startedBy       String         @map("started_by") @db.Uuid
   maleQuestions   String[]       @map("male_questions") @db.Uuid
   femaleQuestions String[]       @map("female_questions") @db.Uuid
@@ -1795,31 +1804,47 @@ model CompatSession {
   answers         CompatAnswer[]
   result          CompatResult?
 
+  @@id([conversationId, round])
   @@map("compat_sessions")
 }
 
 model CompatAnswer {
   conversationId String         @map("conversation_id") @db.Uuid
+  round          Int            @db.SmallInt
   userId         String         @map("user_id") @db.Uuid
   questionId     String         @map("question_id") @db.Uuid
   optionKey      String         @map("option_key") @db.VarChar(20)
   answeredAt     DateTime       @default(now()) @map("answered_at") @db.Timestamptz
-  session        CompatSession  @relation(fields: [conversationId], references: [conversationId], onDelete: Cascade)
+  session        CompatSession  @relation(fields: [conversationId, round], references: [conversationId, round], onDelete: Cascade)
   question       CompatQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
 
-  @@id([conversationId, userId, questionId])
+  @@id([conversationId, round, userId, questionId])
   @@map("compat_answers")
 }
 
 model CompatResult {
-  conversationId String        @id @map("conversation_id") @db.Uuid
+  conversationId String        @map("conversation_id") @db.Uuid
+  round          Int           @db.SmallInt
   score          Int           @db.SmallInt
   breakdown      Json
   messageId      String?       @map("message_id") @db.Uuid
   computedAt     DateTime      @default(now()) @map("computed_at") @db.Timestamptz
-  session        CompatSession @relation(fields: [conversationId], references: [conversationId], onDelete: Cascade)
+  session        CompatSession @relation(fields: [conversationId, round], references: [conversationId, round], onDelete: Cascade)
 
+  @@id([conversationId, round])
   @@map("compat_results")
+}
+
+/// A set of compatibility questions, released at a date (new rounds draw from released packs).
+model CompatPack {
+  id         Int              @id @db.SmallInt
+  title      Json
+  releasedAt DateTime         @default(now()) @map("released_at") @db.Timestamptz
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  questions  CompatQuestion[]
+  sessions   CompatSession[]
+
+  @@map("compat_packs")
 }
 
 // ───────────── Viewers, ethnicity, store prices (migration 20261201090000) ─────────────

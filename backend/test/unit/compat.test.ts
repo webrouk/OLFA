@@ -49,3 +49,58 @@ test('question sets per gender keep the bank order', () => {
   assert.deepEqual(s.male, ['a', 'm', 'b']);
   assert.deepEqual(s.female, ['a', 'f', 'b']);
 });
+
+// ── v0.51: core vs secondary, verdicts, rounds ──
+import { nextPack, summarize, trend } from '../../src/domain/compat';
+
+const opt = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `o${i}`, value: i }));
+const Q2: CompatQuestionDef[] = [
+  { id: 'kids', topic: 'kids', domain: 'FUTURE', weight: 5, scoring: 'SCALE', options: opt(5), tier: 'CORE' },
+  { id: 'faith', topic: 'faith', domain: 'LIFESTYLE', weight: 5, scoring: 'MATCH', options: opt(3), tier: 'CORE' },
+  { id: 'trip', topic: 'trip', domain: 'LIFESTYLE', weight: 2, scoring: 'SCALE', options: opt(5), tier: 'SECONDARY' },
+  { id: 'food', topic: 'food', domain: 'LIFESTYLE', weight: 2, scoring: 'SCALE', options: opt(5), tier: 'SECONDARY' },
+];
+
+test('core and secondary are scored apart; the total leans 70 % on the core', () => {
+  const r = scoreCompat(Q2, { kids: 'o2', faith: 'o1', trip: 'o0', food: 'o0' }, { kids: 'o2', faith: 'o1', trip: 'o4', food: 'o4' });
+  assert.equal(r.core, 100);
+  assert.equal(r.secondary, 0);
+  assert.equal(r.score, 70);
+});
+
+test('verdicts: agreement, difference, and core gaps always go to "talk about"', () => {
+  const r = scoreCompat(Q2, { kids: 'o0', faith: 'o0', trip: 'o0', food: 'o0' }, { kids: 'o1', faith: 'o1', trip: 'o2', food: 'o0' });
+  const v = Object.fromEntries(r.items.map((x) => [x.topic, x.verdict]));
+  assert.deepEqual(v, { kids: 'AGREE', faith: 'DISCUSS', trip: 'DIFFER', food: 'AGREE' }); // kids 0.75 · faith MATCH miss (core) · trip 0.5
+  assert.deepEqual(r.talkAbout, ['faith']);
+  assert.equal(r.items[0].tier, 'CORE'); // core topics first
+});
+
+test('answers stay attached to each side (for the shared report)', () => {
+  const r = scoreCompat(Q2, { kids: 'o3' }, { kids: 'o1' });
+  assert.deepEqual([r.items[0].a.optionKey, r.items[0].b.optionKey], ['o3', 'o1']);
+});
+
+test('the overall picture combines every round', () => {
+  const r1 = scoreCompat(Q2, { kids: 'o2', trip: 'o0' }, { kids: 'o2', trip: 'o4' });
+  const r2 = scoreCompat(Q2, { faith: 'o1', food: 'o1' }, { faith: 'o1', food: 'o1' });
+  const all = summarize([...r1.items, ...r2.items]);
+  assert.equal(all.core, 100);
+  assert.equal(all.secondary, 50);
+  assert.equal(all.score, 85);
+});
+
+test('next pack: released, with enough topics never asked in this chat', () => {
+  const now = new Date('2026-12-09T00:00:00Z');
+  const packs = [{ id: 1, releasedAt: new Date('2026-01-01') }, { id: 2, releasedAt: new Date('2026-06-01') }, { id: 3, releasedAt: new Date('2027-01-01') }];
+  const byPack = new Map([[1, ['a', 'b', 'c', 'd']], [2, ['e', 'f', 'g', 'h', 'a']], [3, ['i', 'j', 'k', 'l']]]);
+  assert.equal(nextPack(packs, byPack, new Set(), now), 1);
+  assert.equal(nextPack(packs, byPack, new Set(['a', 'b', 'c', 'd']), now), 2);
+  assert.equal(nextPack(packs, byPack, new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']), now), null); // pack 3 not released yet
+});
+
+test('trend between rounds', () => {
+  const t = trend({ score: 70, domains: [{ domain: 'FINANCE', score: 60, topics: 2 }] }, { score: 78, domains: [{ domain: 'FINANCE', score: 80, topics: 3 }, { domain: 'FUTURE', score: 50, topics: 1 }] });
+  assert.deepEqual(t, { score: 8, domains: [{ domain: 'FINANCE', change: 20 }] });
+  assert.equal(trend(null, { score: 1, domains: [] }), null);
+});

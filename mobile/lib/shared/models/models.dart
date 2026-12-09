@@ -1742,16 +1742,19 @@ class CompatOptionItem {
 }
 
 class CompatQuestionItem {
-  const CompatQuestionItem({required this.id, required this.domain, required this.prompt, required this.options, this.answer});
+  const CompatQuestionItem({required this.id, required this.domain, required this.prompt, required this.options, this.answer, this.core = false});
   final String id;
   final CompatDomain domain;
+
+  /// A core question (money, children, work, faith, roles…): counts for 70 % of the score.
+  final bool core;
   final Map<String, String> prompt;
   final List<CompatOptionItem> options;
 
   /// My chosen option key (null = not answered yet).
   final String? answer;
   String text(String lang) => prompt[lang] ?? prompt['en'] ?? '';
-  CompatQuestionItem answered(String? key) => CompatQuestionItem(id: id, domain: domain, prompt: prompt, options: options, answer: key);
+  CompatQuestionItem answered(String? key) => CompatQuestionItem(id: id, domain: domain, prompt: prompt, options: options, answer: key, core: core);
 }
 
 class CompatDomainScore {
@@ -1762,8 +1765,14 @@ class CompatDomainScore {
 
 /// Shown only after BOTH people answered everything (enforced by the server).
 class CompatResult {
-  const CompatResult({required this.score, required this.domains, this.agreed = 0, this.talkAbout = const []});
+  const CompatResult({required this.score, required this.domains, this.agreed = 0, this.talkAbout = const [], this.round = 1, this.core, this.secondary, this.at});
   final int score;
+  final int round;
+
+  /// Core (what a marriage rests on) and secondary (everyday preferences) agreement, 0–100.
+  final int? core;
+  final int? secondary;
+  final DateTime? at;
   final List<CompatDomainScore> domains;
   final int agreed;
 
@@ -1772,6 +1781,39 @@ class CompatResult {
 }
 
 enum CompatStatus { notStarted, inProgress, result }
+
+/// The next round: a released pack with questions never asked in this chat.
+class CompatNext {
+  const CompatNext({required this.ready, required this.availableAt, this.title = const {}});
+  final bool ready;
+  final DateTime availableAt;
+  final Map<String, String> title;
+}
+
+enum CompatVerdict { agree, differ, discuss }
+
+/// One topic in the shared report (both answers — shown only after both finished).
+class CompatTopicView {
+  const CompatTopicView({required this.domain, required this.verdict, required this.agreement, required this.prompt, required this.mine, required this.theirs, this.core = false});
+  final CompatDomain domain;
+  final CompatVerdict verdict;
+  final int agreement; // 0–100
+  final bool core;
+  final Map<String, String> prompt;
+  final Map<String, String> mine;
+  final Map<String, String> theirs;
+}
+
+class CompatReport {
+  const CompatReport({required this.result, this.agreements = const [], this.differences = const [], this.discuss = const [], this.trend});
+  final CompatResult result;
+  final List<CompatTopicView> agreements;
+  final List<CompatTopicView> differences;
+  final List<CompatTopicView> discuss;
+
+  /// Score change since the previous round (null for round 1).
+  final int? trend;
+}
 
 /// What I can see of the questionnaire in one chat: my questions and answers,
 /// the other person's progress (never their answers), and the result.
@@ -1785,8 +1827,26 @@ class CompatState {
     this.peerCompleted = false,
     this.questions = const [],
     this.result,
+    this.round = 0,
+    this.packTitle = const {},
+    this.history = const [],
+    this.overall,
+    this.trend,
+    this.next,
   });
   final CompatStatus status;
+
+  /// Current round (0 = never started); every finished round is in [history].
+  final int round;
+  final Map<String, String> packTitle;
+  final List<CompatResult> history;
+
+  /// Every round together (from round 2 on).
+  final CompatResult? overall;
+
+  /// Score change between the last two rounds.
+  final int? trend;
+  final CompatNext? next;
   final bool enabled;
   final int myAnswered;
   final int myTotal;
@@ -1796,7 +1856,13 @@ class CompatState {
   final CompatResult? result;
 
   bool get iCompleted => myTotal > 0 && myAnswered >= myTotal;
+  bool get nextReady => status != CompatStatus.inProgress && (next?.ready ?? false) && round > 0;
   static const empty = CompatState(status: CompatStatus.notStarted);
+
+  CompatState copyWithAnswers({required int myAnswered, required List<CompatQuestionItem> questions}) => CompatState(
+        status: status, enabled: enabled, myAnswered: myAnswered, myTotal: myTotal, peerStarted: peerStarted, peerCompleted: peerCompleted,
+        questions: questions, result: result, round: round, packTitle: packTitle, history: history, overall: overall, trend: trend, next: next,
+      );
 }
 
 /// One of my own recent decisions in Discovery (the last 30 likes and passes).

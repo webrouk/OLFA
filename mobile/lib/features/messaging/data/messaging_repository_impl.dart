@@ -156,6 +156,10 @@ class ApiMessagingRepository implements MessagingRepository {
       });
 
   @override
+  Future<CompatReport> compatReport(String conversationId, {int? round}) => guard(() async => ApiMappers.compatReport(
+      (await _api.dio.get<Map<String, dynamic>>('/conversations/$conversationId/compat/report', queryParameters: {if (round != null) 'round': round})).data!));
+
+  @override
   Future<CompatState> compat(String conversationId) => guard(() async =>
       ApiMappers.compatState((await _api.dio.get<Map<String, dynamic>>('/conversations/$conversationId/compat')).data!));
 
@@ -294,6 +298,9 @@ class DemoMessagingRepository implements MessagingRepository {
   }
   @override
   Future<CompatState> compat(String conversationId) => _b.compat(conversationId);
+
+  @override
+  Future<CompatReport> compatReport(String conversationId, {int? round}) => _b.compatReport(conversationId, round: round);
   @override
   Future<CompatState> startCompat(String conversationId) => _b.startCompat(conversationId);
   @override

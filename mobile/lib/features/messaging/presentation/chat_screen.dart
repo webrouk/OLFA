@@ -299,7 +299,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         if (m.kind == MessageKind.compat) {
                           return Column(key: ValueKey(m.clientId), children: [
                             if (newDay) _SystemPill(text: dayLabel(context, m.sentAt)),
-                            if (m.compat != null) CompatResultCard(result: m.compat!),
+                            if (m.compat != null) CompatResultCard(result: m.compat!, conversationId: m.conversationId),
                           ]);
                         }
                         return Column(

@@ -4,7 +4,7 @@ import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, MembersOnly, RequirePermissions } from '../../common/http';
 import { FLAG_KINDS } from '../../domain/automation';
 import { MatchingModule } from '../matching/matching.module';
-import { AccountRulesService, DailyPicksService, SuggestionsService } from './automation.service';
+import { AccountRulesService, CompatRoundsService, DailyPicksService, SuggestionsService } from './automation.service';
 
 class FlagsQuery {
   @ApiPropertyOptional({ enum: ['OPEN', 'CONFIRMED', 'DISMISSED'] }) @IsOptional() @IsIn(['OPEN', 'CONFIRMED', 'DISMISSED']) status?: string;
@@ -63,7 +63,7 @@ export class AdminAutomationController {
 @Module({
   imports: [MatchingModule],
   controllers: [PicksController, AdminAutomationController],
-  providers: [DailyPicksService, SuggestionsService, AccountRulesService],
+  providers: [DailyPicksService, SuggestionsService, AccountRulesService, CompatRoundsService],
   exports: [DailyPicksService],
 })
 export class AutomationModule {}

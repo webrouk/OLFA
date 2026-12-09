@@ -41,6 +41,9 @@ abstract interface class MessagingRepository {
 
   /// In-chat compatibility questions (match chats only).
   Future<CompatState> compat(String conversationId);
+
+  /// The shared report of a finished round (latest when [round] is null).
+  Future<CompatReport> compatReport(String conversationId, {int? round});
   Future<CompatState> startCompat(String conversationId);
 
   /// Saves answers (questionId → optionKey). When both people have answered

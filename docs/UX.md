@@ -374,3 +374,18 @@ Jobs (worker, queue `automation`, hourly, idempotent): picks :05 · new-member a
 ## v0.50 — Operations: nightly maintenance, complaints triage, system health
 
 See `docs/OPERATIONS.md`. In the app: a simple support question gets a ready answer at once, marked "Automatic answer" with "Didn't solve it? Reply and a member of our team will take over." Dashboard: **Complaints center** (Support) and **System health** (System).
+
+## v0.51 — Compatibility questions: weighted rounds, a shared report, new packs over time
+
+1. **Dynamic questions in the chat.** The bank covers money & expenses, future goals, family roles, lifestyle and marriage expectations. Both people get the same topics (a man's and a woman's version where wording differs), grouped by area. A question marked **Core** shows the tag in the questionnaire.
+2. **Independent answers.** Each person answers alone; the other side only ever sees progress ("answering", "finished"), never an answer. The database refuses a result, and the server refuses a report, until both finished the round.
+3. **Weighted compatibility.** Per topic, agreement = 1 − |a − b| / range. Each question has a weight (1–10) and a tier: **Core** — money contribution, children, work, faith, big decisions, home with in-laws, marriage timeline (more in later packs) — and **Secondary** for everyday preferences. Core and secondary are averaged apart; the total is **70 % core + 30 % secondary**. Every card shows both numbers and the five areas.
+4. **Shared report** (button "View report" on the result card, or from the round history). Same for both, with both answers side by side:
+   - **Worth talking about** — far apart (< 50 %), or any core topic not in agreement;
+   - **Differences** — 50–74 % on a secondary topic;
+   - **Where you agree** — ≥ 75 %.
+   Core topics come first. A note says the answers are shown because both finished.
+5. **Continuous assessment.** Questions come in **packs** with a release date (pack 1 "The essentials", pack 2 "Everyday life and family" from 9 Dec 2026, pack 3 "The future together" from 23 Dec 2026). After a result, the next round opens from the next released pack with topics this chat has not answered — **no topic is ever asked twice in the same chat** (enforced in the database) — once `compat.roundGapDays` (default 7) have passed and at least `compat.minTopicsPerRound` (4) new topics exist. Both get one alert when it opens; the chat shows a one-line "New questions available · Start round 2". Every result is kept: the sheet shows each round, the change since the previous one (+/−), and all rounds together.
+6. **Dashboard › Compatibility questions:** tier and pack per question, **Question packs** (title, release date, core/secondary counts, rounds started), rounds finished per round, average score per round and the average change between consecutive rounds. Still totals only — no one's answers.
+
+The preview opens the next pack right after a result so the flow can be tried; the server waits for the gap and the release date.

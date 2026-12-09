@@ -339,14 +339,8 @@ class CompatController extends AutoDisposeFamilyAsyncNotifier<CompatState, Strin
     final cur = state.valueOrNull;
     if (cur == null) return;
     final wasNew = cur.questions.any((q) => q.id == questionId && q.answer == null);
-    state = AsyncData(CompatState(
-      status: cur.status,
-      enabled: cur.enabled,
+    state = AsyncData(cur.copyWithAnswers(
       myAnswered: cur.myAnswered + (wasNew ? 1 : 0),
-      myTotal: cur.myTotal,
-      peerStarted: cur.peerStarted,
-      peerCompleted: cur.peerCompleted,
-      result: cur.result,
       questions: [for (final q in cur.questions) q.id == questionId ? q.answered(optionKey) : q],
     ));
     try {

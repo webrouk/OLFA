@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/errors';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
 import { ENV, Env } from '../../config/env';
+import { nextPack } from '../../domain/compat';
 import { AccountFacts, AUTO_HOLD_REASONS, choosePicks, decideAccount, FlagKind, localDayHour, parseAccountRules, parsePicksRules } from '../../domain/automation';
 import { privacyOf } from '../../domain/privacy';
 import { MatchingService } from '../matching/matching.service';
@@ -332,5 +333,57 @@ export class AccountRulesService {
       },
       autoOpenChat: await this.settings.get('matching.autoOpenChat', true),
     };
+  }
+}
+
+/**
+ * Continuous assessment: once a chat's last compatibility result is older than
+ * compat.roundGapDays and a released pack has enough topics never asked in it,
+ * both people hear "new questions are ready" — once per pack and chat.
+ */
+@Injectable()
+export class CompatRoundsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  async run(now = new Date()): Promise<{ chats: number; notified: number }> {
+    if (!(await this.settings.get('compat.enabled', true))) return { chats: 0, notified: 0 };
+    const gap = await this.settings.get('compat.roundGapDays', 7);
+    const min = await this.settings.get('compat.minTopicsPerRound', 4);
+    const [packs, active] = await Promise.all([
+      this.prisma.compatPack.findMany({ select: { id: true, releasedAt: true } }),
+      this.prisma.compatQuestion.findMany({ where: { active: true }, select: { topic: true, pack: true } }),
+    ]);
+    const byPack = new Map<number, string[]>();
+    for (const q of active) byPack.set(q.pack, [...(byPack.get(q.pack) ?? []), q.topic]);
+    // chats whose latest round has a result old enough, still an active match
+    const chats = await this.prisma.$queryRaw<{ conversation_id: string; topics: string[] }[]>`
+      SELECT r.conversation_id,
+             (SELECT array_agg(DISTINCT q.topic) FROM compat_sessions s, compat_questions q
+               WHERE s.conversation_id = r.conversation_id AND q.id = ANY (s.male_questions || s.female_questions)) AS topics
+      FROM compat_results r
+      JOIN conversations c ON c.id = r.conversation_id
+      JOIN matches m ON m.id = c.match_id AND m.status = 'ACTIVE'
+      WHERE r.round = (SELECT max(round) FROM compat_sessions s WHERE s.conversation_id = r.conversation_id)
+        AND r.computed_at < ${now}::timestamptz - make_interval(days => ${gap})
+        AND r.computed_at > ${now}::timestamptz - interval '180 days'
+      LIMIT 5000`;
+    let notified = 0;
+    for (const c of chats) {
+      const pack = nextPack(packs, byPack, new Set(c.topics ?? []), now, min);
+      if (pack == null) continue;
+      const members = await this.prisma.conversationMember.findMany({ where: { conversationId: c.conversation_id }, select: { userId: true } });
+      for (const m of members) {
+        const sent = await this.notifications.claim(m.userId, { key: `compat-round:${c.conversation_id}:${pack}`, seconds: 3650 * 86_400 });
+        if (sent) {
+          await this.notifications.push(m.userId, 'push.compat_new_round', { conversationId: c.conversation_id }).catch(() => undefined);
+          notified++;
+        }
+      }
+    }
+    return { chats: chats.length, notified };
   }
 }

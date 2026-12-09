@@ -11,6 +11,7 @@ export const SCHEDULES: { queue: string; id: string; pattern: string }[] = [
   { queue: QUEUES.automation, id: 'picks', pattern: '5 * * * *' },
   { queue: QUEUES.automation, id: 'suggestions', pattern: '20 * * * *' },
   { queue: QUEUES.automation, id: 'accounts', pattern: '35 * * * *' },
+  { queue: QUEUES.automation, id: 'compat-rounds', pattern: '40 15 * * *' }, // 19:40 Dubai: new compatibility questions ready
   { queue: QUEUES.ops, id: 'monitor', pattern: '* * * * *' }, // every minute
   { queue: QUEUES.ops, id: 'triage', pattern: '*/10 * * * *' },
   { queue: QUEUES.ops, id: 'maintenance', pattern: '17 3 * * *' }, // 03:17 UTC, quiet hours in the Gulf

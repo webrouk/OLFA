@@ -1,7 +1,7 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { AccountRulesService, DailyPicksService, SuggestionsService } from './automation.service';
+import { AccountRulesService, CompatRoundsService, DailyPicksService, SuggestionsService } from './automation.service';
 import { schedulesOf } from '../ops/schedules';
 
 export const AUTOMATION_QUEUE = 'automation';
@@ -19,6 +19,7 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationBoot
     private readonly picks: DailyPicksService,
     private readonly suggestions: SuggestionsService,
     private readonly accounts: AccountRulesService,
+    private readonly compatRounds: CompatRoundsService,
     @InjectQueue(AUTOMATION_QUEUE) private readonly queue: Queue,
   ) {
     super();
@@ -29,7 +30,12 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationBoot
   }
 
   async process(job: { name: string }) {
-    const out = job.name === 'picks' ? await this.picks.runScheduled() : job.name === 'suggestions' ? await this.suggestions.runScheduled() : job.name === 'accounts' ? await this.accounts.run() : null;
+    const out =
+      job.name === 'picks' ? await this.picks.runScheduled()
+      : job.name === 'suggestions' ? await this.suggestions.runScheduled()
+      : job.name === 'accounts' ? await this.accounts.run()
+      : job.name === 'compat-rounds' ? await this.compatRounds.run()
+      : null;
     if (out) this.log.log(`${job.name}: ${JSON.stringify(out)}`);
     return out;
   }
