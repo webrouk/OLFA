@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.53</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span>${S.lang==='ar'?'أُلْفَة':'OLFA'} <small>· Live Preview · v0.54</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button></div>
@@ -1173,10 +1173,10 @@ SC.book=()=>{const c=cnsl(S.cnsl),b=S.bk;const durs=Object.keys(c.offers);if(!c.
  <label class="lbl">${t('duration')}</label><div class="fld">${chipRow(durs.map(d=>[d,`${d} ${t('min')} · ${money(c.offers[d])}`]),String(b.dur),'bkDur')}</div>
  <label class="lbl">${t('prefTime')}</label><div class="fld">${chipRow(times.map((x,i)=>[String(i),x]),String(b.time),'bkTime')}</div>
  <div class="fld"><label class="lbl">${t('noteC')}</label><textarea class="inp"></textarea></div>
- <div class="list" style="padding:14px 16px"><div class="cap">${t('summary')}</div><div class="bm" style="margin:4px 0">${t('sv_'+b.svc)} · ${t('l_'+b.lang)} · ${b.dur} ${t('min')}</div><div style="display:flex;justify-content:space-between"><b>${t('total')}</b><b class="ltr">${money(c.offers[b.dur])}</b></div></div></div>
+ <div class="list" style="padding:14px 16px"><div class="cap">${t('summary')}</div><div class="bm" style="margin:4px 0"><bdi>${t('sv_'+b.svc)}</bdi> · <bdi>${t('l_'+b.lang)}</bdi> · <bdi>${b.dur} ${t('min')}</bdi></div><div style="display:flex;justify-content:space-between"><b>${t('total')}</b><b class="ltr">${money(c.offers[b.dur])}</b></div></div></div>
  <div class="grow"></div><div class="foot sticky-foot"><button class="btn" data-go="pay">${t('toPay')}</button></div></div>`};
 SC.pay=()=>{const c=cnsl(S.cnsl),b=S.bk,p=c.offers[b.dur];return `<div class="full">${bar(t('s_pay'))}<div class="pad">
- <div class="list" style="padding:16px;display:grid;gap:8px"><div class="cap">${t('summary')}</div><div class="h3">${AR()?c.ar:c.en}</div><div class="bs">${t('sv_'+b.svc)} · ${t('l_'+b.lang)} · ${b.dur} ${t('min')}</div><div style="display:flex;justify-content:space-between;border-top:1px solid var(--g);padding-top:10px"><b>${t('total')}</b><b class="ltr" style="font-size:18px">${money(p)}</b></div></div>
+ <div class="list" style="padding:16px;display:grid;gap:8px"><div class="cap">${t('summary')}</div><div class="h3">${AR()?c.ar:c.en}</div><div class="bs"><bdi>${t('sv_'+b.svc)}</bdi> · <bdi>${t('l_'+b.lang)}</bdi> · <bdi>${b.dur} ${t('min')}</bdi></div><div style="display:flex;justify-content:space-between;border-top:1px solid var(--g);padding-top:10px"><b>${t('total')}</b><b class="ltr" style="font-size:18px">${money(p)}</b></div></div>
  <div class="sec">${t('payWith')}</div><div class="list">${[['card',t('card')+' •••• 4417'],['apple','Apple Pay']].map(([k,l],i)=>`<div class="row"><span class="radio ${i===0?'on':''}"></span><span class="tx"><div class="t1">${l}</div></span>${I('card',20)}</div>`).join('')}</div>
  <div class="banner p" style="margin-top:16px">${I('shield',18)}<span>${t('payNote')}</span></div></div>
  <div class="grow"></div><div class="foot"><button class="btn" data-act="payNow">${I('lock',18)} ${t('payNow')} · <span class="ltr">${money(p)}</span></button></div></div>`};
@@ -2747,8 +2747,8 @@ const _disc20=SC.discover;SC.discover=()=>_disc20().replace(`<span class="stamp 
 .htabs button{border:0;background:none;font:inherit;font-weight:700;color:var(--mut,#6b6b6b);padding:10px 10px 9px;border-bottom:3px solid transparent;margin-bottom:-1.5px;cursor:pointer;position:relative}
 .htabs button.on{color:var(--p);border-bottom-color:var(--p)}.hdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--p);margin-inline-start:6px;vertical-align:middle}
 .actrow{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px solid var(--g2,#E9E9E9)}
-.actpill{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--g2,#E9E9E9);color:#555;flex:none}.actpill.lk{background:var(--p8);color:var(--p)}
-.cqs{position:relative;margin-bottom:14px}.cqs svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#777}.cqs input{width:100%;height:46px;border-radius:14px;border:1.5px solid var(--g2,#E9E9E9);padding-inline-start:42px;padding-inline-end:12px;font:inherit;background:#fff}
+.actpill{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--g2,#E9E9E9);color:var(--k70);flex:none}.actpill.lk{background:var(--p8);color:var(--p)}
+.cqs{position:relative;margin-bottom:14px}.cqs svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--k60)}.cqs input{width:100%;height:46px;border-radius:14px;border:1.5px solid var(--g2,#E9E9E9);padding-inline-start:42px;padding-inline-end:12px;font:inherit;background:#fff}
 `;document.head.appendChild(st20)}
 
 /* ===== v0.22 — Explore: no bio on the card; the decision buttons sit in a row above the name ===== */
@@ -2840,7 +2840,7 @@ L8({viewedYou:['زاروا ملفك','Viewed you','Ont vu votre profil'],vwNote:
 .gfl{font-size:14px;line-height:1;margin-inline-end:6px}
 .htabs{overflow-x:auto;scrollbar-width:none}.htabs::-webkit-scrollbar{display:none}.htabs button{white-space:nowrap;flex:none}
 .vwic{width:44px;height:44px;border-radius:50%;background:var(--p);display:grid;place-items:center;flex:none}
-.vwrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--g2,#E9E9E9)}.vwav{width:52px;height:52px;border-radius:50%;background:var(--g2,#E9E9E9);display:grid;place-items:center;color:#8a8a8a;flex:none}
+.vwrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--g2,#E9E9E9)}.vwav{width:52px;height:52px;border-radius:50%;background:var(--g2,#E9E9E9);display:grid;place-items:center;color:var(--k40);flex:none}
 .vwl{display:block;height:11px;border-radius:6px;background:var(--g2,#E9E9E9);margin:4px 0}
 .fpick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:50px;border:1.5px solid var(--g2,#E9E9E9);border-radius:14px;background:#fff;padding:0 14px;font:inherit;color:var(--k);cursor:pointer;text-align:start}
 `;document.head.appendChild(st24)}
@@ -2994,7 +2994,7 @@ L8({obbMar:['هدفنا الزواج','Built for marriage','Pensé pour le maria
 .lopt{align-items:center}.lflag{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 1.5px var(--g2,#E9E9E9);display:block}.lflag svg{width:100%;height:100%;display:block}
 .lchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--g2,#E9E9E9);display:grid;place-items:center;flex:none;color:#fff}.lopt.on .lchk{background:var(--p);border-color:var(--p)}
 .obbadge{position:absolute;bottom:14px;inset-inline-start:14px;display:inline-flex;gap:8px;align-items:center;background:#fff;color:var(--k);border-radius:14px;padding:8px 12px;font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(26,26,26,.12)}.obbadge svg{color:var(--p)}
-.obstep{margin-top:22px;font-size:13px;color:#8a8a8a;text-align:start}.obstep b{color:var(--p);font-size:16px}
+.obstep{margin-top:22px;font-size:13px;color:var(--k40);text-align:start}.obstep b{color:var(--p);font-size:16px}
 .obpt{display:flex;gap:12px;align-items:center;margin-bottom:10px}.obpt b{font-size:14px}.obpti,.ishi{width:38px;height:38px;border-radius:12px;background:var(--p8);color:var(--p);display:grid;place-items:center;flex:none}
 .ish{display:flex;gap:12px;align-items:center;border-top:1px solid var(--g2,#E9E9E9);padding-top:18px;margin:18px 0 14px}.ish.first{border-top:0;padding-top:0;margin-top:10px}.ish b{display:block;font-size:16px}.ish .cap{display:block}
 .gact{position:absolute;top:22px;inset-inline-end:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:600;background:rgba(26,26,26,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18)}
@@ -3518,7 +3518,7 @@ if(!document.getElementById('st31')){const st=document.createElement('style');st
 .sethd{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid #E9E9E9;border-radius:20px;background:#fff;font:inherit;color:var(--k);cursor:pointer;margin-top:4px}
 .setav{width:50px;height:50px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font:800 20px Rubik,Montserrat,sans-serif;flex:none}
 .setpl{font:700 12px/1 Montserrat,Rubik,sans-serif;padding:6px 10px;border-radius:12px;background:#E9E9E9;color:var(--k)}.setpl.on{background:var(--p);color:#fff}
-.setsr{position:relative;margin-top:14px}.setsr>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:14px;color:#8a8a8a}.setsr .inp{padding-inline-start:42px}
+.setsr{position:relative;margin-top:14px}.setsr>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:14px;color:var(--k40)}.setsr .inp{padding-inline-start:42px}
 .setsr .ib{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:6px;width:36px;height:36px}
 .row .lflag{width:38px!important;height:26px!important;border-radius:5px!important;overflow:hidden;flex:none;box-shadow:0 0 0 1px #E1E1E1!important}`;document.head.appendChild(st)}
 
@@ -3596,7 +3596,7 @@ ACT.otpSave=()=>{const o={...S.otp};document.querySelectorAll('[data-otpn]').for
 
 if(!document.getElementById('st32')){const st=document.createElement('style');st.id='st32';st.textContent=`
 .secin{margin:10px 14px 6px;padding:16px 14px 12px;border:1px solid #E9E9E9;border-radius:20px;background:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
-.secin b{font-size:15px}.secin p{margin:0;font-size:12.5px;color:#6b6b6b;line-height:1.6}
+.secin b{font-size:15px}.secin p{margin:0;font-size:12.5px;color:var(--k60);line-height:1.6}
 .secch{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.secch span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--p);background:rgba(139,13,43,.08);border-radius:12px;padding:5px 9px}
 .rq{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:12px;border-inline-start:3px solid var(--p);background:#fff;margin-bottom:6px;font-size:12.5px;text-align:start}
 .rq b{font-size:11.5px;color:var(--p)}.rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
@@ -3612,8 +3612,8 @@ textarea#msgIn:dir(rtl),textarea#msgIn[dir=auto]{unicode-bidi:plaintext}
 .stc{margin:14px 0;padding:14px;border:1px solid #E9E9E9;border-radius:18px;background:#fff}
 .sth{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--p)}.sth b{flex:1;color:var(--k);font-size:15px}
 .stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:0;border-radius:14px;background:#F3F3F3;color:var(--p);font:inherit;cursor:pointer}
-.stt b{font:800 15px Montserrat,sans-serif;color:var(--k)}.stt small{font-size:10.5px;line-height:1.25;color:#555;text-align:center}
+.stt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:0;border-radius:14px;background:var(--g);color:var(--p);font:inherit;cursor:pointer}
+.stt b{font:800 15px Montserrat,sans-serif;color:var(--k)}.stt small{font-size:10.5px;line-height:1.25;color:var(--k70);text-align:center}
 .stt.on{background:var(--p);color:#fff}.stt.on b,.stt.on small{color:#fff}
 @media (prefers-reduced-motion:reduce){.bub.me.rd .mt svg{animation:none}#msgs .bub{transition:none}}`;document.head.appendChild(st)}
 
@@ -5029,6 +5029,54 @@ Network: 214 refused, 37 recorded (VPN 142, DATACENTER 38, BOT 21)</div></div>`}
 AACT.monReport=()=>toast(pick('سيُرسل خلال دقيقة','Sending within a minute'));
 {const i=ASEC.findIndex(a=>a[0]==='auto');ASEC.splice(i<0?ASEC.length:i+1,0,['network','shield']);const j=ASEC.findIndex(a=>a[0]==='health');ASEC.splice(j<0?ASEC.length:j+1,0,['monitor','chart'])}
 {const g=AGROUPS.find(g=>g[0]==='safe');if(g&&!g[2].includes('network'))g[2].push('network');const y=AGROUPS.find(g=>g[0]==='sys');if(y&&!y[2].includes('monitor'))y[2].splice(y[2].indexOf('health')+1,0,'monitor')}
+}
+
+
+/* ═══════════ v0.54 — design & UX consistency pass: identity greys only, readable small text, 44-px targets,
+   named controls for screen readers, profile actions dock into a bottom bar past the photo ═══════════ */
+{
+const st=document.createElement('style');st.id='st54';st.textContent=`
+:root{--k70:rgba(26,26,26,.75);--mut:rgba(26,26,26,.62);--g2:#E9E9E9;--p30:rgba(139,13,43,.3)}
+.stt{background:var(--g)}
+.stt small{font-size:11.5px;color:var(--k70)}
+.bub .mt,.mt{font-size:11px}
+.btn.ghost{min-height:44px}
+.lbl::first-letter{text-transform:uppercase}
+.sec44.sec44{height:44px}.scr .sec44 .btn.btn,.scr .foot:not(.pdfoot) .sec44 .btn.btn{height:44px!important;min-height:44px!important}
+/* profile: past the photo the decision column docks into one bar at the bottom (buttons still start on the reading side) */
+.pdcolw48.docked .pdacts48{flex-direction:row;align-items:center;inset-inline:14px;bottom:0;gap:10px;padding:7px 10px;border-radius:36px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 6px 22px rgba(26,26,26,.16),inset 0 0 0 1px rgba(26,26,26,.06);animation:dock54 .2s ease-out}
+.pdcolw48.docked .pdacts48 button{box-shadow:none;border:1px solid var(--g)}
+.pdcolw48.docked .pdacts48 .s{width:44px;height:44px}.pdcolw48.docked .pdacts48 .l{width:48px;height:48px}.pdcolw48.docked .pdacts48 .lk{width:52px;height:52px;border:0}
+/* the pinned section chips also cover the status bar area once pinned (no text under the clock) */
+#scr ~ .sbar.solid54,.sbar.solid54{background:var(--w)}
+#scr .pdjump.pin54{box-shadow:0 calc(-1 * var(--sat,0px)) 0 0 var(--w)}
+.pdcolw48.docked .pdacts48{flex-direction:row-reverse;justify-content:flex-end}
+@keyframes dock54{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pdcolw48.docked .pdacts48{animation:none}}
+`;document.head.appendChild(st);
+
+/* the photo height decides: dock once less than a quarter of it is still on screen */
+document.addEventListener('scroll',e=>{const sc=e.target;if(!(sc instanceof Element)||sc.id!=='scr')return;const w=sc.querySelector('.pdcolw48');if(!w)return;
+ const ph=sc.querySelector('.pd-photo,.pdph,.ph')||null;const lim=(ph?ph.getBoundingClientRect().height:sc.clientWidth*4/3)*0.75;
+ w.classList.toggle('docked',sc.scrollTop>lim);
+ // once the photo is gone the status bar gets the page's white (no text under the clock)
+ const sb=sc.closest('.device')&&sc.closest('.device').querySelector('.sbar');if(sb)sb.classList.toggle('solid54',sc.scrollTop>lim)},true);
+document.addEventListener('scroll',e=>{const sc=e.target;if(!(sc instanceof Element)||sc.id!=='scr')return;const j=sc.querySelector('.pdjump');if(!j)return;
+ const sat=parseFloat(getComputedStyle(sc).getPropertyValue('--sat'))||0;j.classList.toggle('pin54',j.getBoundingClientRect().top<=sc.getBoundingClientRect().top+sat+1)},true);
+
+/* every switch and icon button has a name for screen readers (the visible text of its row, or its action) */
+/* language names in the language of the screen (the language picker alone keeps each language's own name) */
+L8({l_ar:['العربية','Arabic','Arabe'],l_en:['الإنجليزية','English','Anglais'],l_fr:['الفرنسية','French','Français'],l_ur:['الأردية','Urdu','Ourdou'],
+ confSched:['تأكيد الموعد','Confirm time','Confirmer']});
+const NAMES={edit:['تعديل الملف','Edit profile','Modifier le profil'],chatMenu:['خيارات المحادثة','Chat options','Options de la conversation'],openDetail:['عرض الملف','View profile','Voir le profil'],tkSend:['إرسال','Send','Envoyer'],editMe:['تعديل الملف','Edit profile','Modifier le profil'],photo:['تغيير الصورة','Change photo','Changer la photo']};
+const nm=k=>NAMES[k]?NAMES[k][S.lang==='ar'?0:S.lang==='fr'?2:1]:null;
+function label54(root){
+ root.querySelectorAll('.tg').forEach(b=>{b.setAttribute('role','switch');b.setAttribute('aria-checked',b.classList.contains('on')?'true':'false');
+  if(!b.getAttribute('aria-label')){const row=b.closest('.row,.lrow,li,.set,.trow,tr,.fld,[class*=row]')||b.parentElement;const tx=(row?row.innerText:'').split('\n').map(x=>x.trim()).filter(Boolean)[0];if(tx)b.setAttribute('aria-label',tx.slice(0,60))}});
+ root.querySelectorAll('button,a,[data-act]').forEach(b=>{if((b.innerText||'').trim()||b.getAttribute('aria-label')||b.getAttribute('title')||b.matches('input,select,textarea'))return;
+  const a=b.dataset.act||b.dataset.go||'';const v=nm(a)||nm((b.dataset.a||'').split(':')[0]);if(v)b.setAttribute('aria-label',v);else if(b.classList.contains('slot'))b.setAttribute('aria-label',nm('photo'))})}
+new MutationObserver(()=>requestAnimationFrame(()=>label54(document.body))).observe(document.body,{childList:true,subtree:true});
+label54(document.body);
 }
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('acct'))S.acct=q.get('acct');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}

@@ -406,3 +406,15 @@ The preview opens the next pack right after a result so the flow can be tried; t
 - **Dashboard › System › Monitoring:** outside checks with a 24-hour strip per target, certificate days, API error rate and p95, page speed p75 (good / needs work / poor), server and app errors, the reports, "Send report now".
 
 See `docs/OPERATIONS.md` §4–5 for what is detected, what is stored, and the steps before switching to block in production.
+
+## v0.54 — Design and UX consistency pass
+
+Checked every app screen (64) in Arabic and English, phone size, and all 25 dashboard sections at 1440 and 1024 px, by script and by eye. Fixed:
+- **Profile page:** the floating decision column covered the details while reading (labels like "Nationality" hidden behind the buttons). Over the photo it stays a column on the reading-start side, as in Discover; once the photo has scrolled away it docks into one bar at the bottom, heart first on the same side. The status bar area turns white at the same moment, so no text runs under the clock; the pinned section chips cover it too.
+- **Identity colours only:** the few stray greys (#555, #6b6b6b, #777, #8a8a8a, #F3F3F3) are now shades of the brand black or the brand grey.
+- **Readable small text:** activity stats 10.5 → 11.5 px, message times 10.5 → 11 px.
+- **Tap targets:** the links under the main buttons ("Already have an account? Sign in", "Change number", "Later"…) are 44 px tall, not 34.
+- **Screen readers:** every switch says what it switches (its row's text) and its state; icon-only buttons (chat options, edit photo, send…) have names.
+- **Languages in the language of the screen:** a counselor's languages and the booking summary showed "العربية" in English; now "Arabic" (and "الإنجليزية" in Arabic). The booking summary keeps its parts in order whatever the script.
+- **Counselor desk:** "Confirm & schedule" wrapped onto two lines → "Confirm time" (تأكيد الموعد).
+- Field labels start with a capital in English and French.

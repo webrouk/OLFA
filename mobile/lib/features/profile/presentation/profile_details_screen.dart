@@ -76,6 +76,8 @@ class _Details extends ConsumerStatefulWidget {
 
 class _DetailsState extends ConsumerState<_Details> {
   final _pager = PageController();
+  /// Past the photo the floating column would cover the text: the same buttons dock into a bar at the bottom.
+  bool _docked = false;
   int _page = 0;
 
   @override
@@ -304,7 +306,16 @@ class _DetailsState extends ConsumerState<_Details> {
     return Stack(
       children: [
         Positioned.fill(
-          child: CustomScrollView(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+                // the photo is 4:3 of the width; dock once less than a quarter of it is left on screen
+                final docked = n.metrics.pixels > MediaQuery.sizeOf(context).width * 4 / 3 * 0.75;
+                if (docked != _docked) setState(() => _docked = docked);
+              }
+              return false;
+            },
+            child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: AspectRatio(
@@ -515,14 +526,30 @@ class _DetailsState extends ConsumerState<_Details> {
               ),
             ],
           ),
+          ),
         ),
+        // once the photo is gone the status bar area is the page's white (no text under the clock)
+        if (_docked) Positioned(top: 0, left: 0, right: 0, height: top, child: const ColoredBox(color: OlfaColors.white)),
         if (actions is ProfileActionBar)
-          // like Discover: the decision buttons in a column on the reading-start
-          // side (right in Arabic), the heart lowest, nearest the thumb
+          // like Discover: over the photo the decision buttons are a column on the
+          // reading-start side (right in Arabic), the heart lowest, nearest the thumb.
+          // Past the photo they dock into one bar at the bottom (still starting on that
+          // side), so they never sit on top of the text being read.
           PositionedDirectional(
-            start: 12,
-            bottom: 16 + MediaQuery.paddingOf(context).bottom,
-            child: actions,
+            start: 0,
+            end: 0,
+            bottom: 0,
+            child: AnimatedSwitcher(
+              duration: motion(context, const Duration(milliseconds: 200)),
+              transitionBuilder: (child, a) => FadeTransition(opacity: a, child: SizeTransition(sizeFactor: a, axisAlignment: 1, child: child)),
+              child: _docked
+                  ? PinnedGlassBar(key: const ValueKey('docked'), child: Align(alignment: AlignmentDirectional.centerStart, child: actions.horizontal()))
+                  : Align(
+                      key: const ValueKey('column'),
+                      alignment: AlignmentDirectional.bottomStart,
+                      child: Padding(padding: EdgeInsetsDirectional.only(start: 12, bottom: 16 + MediaQuery.paddingOf(context).bottom), child: actions),
+                    ),
+            ),
           )
         else if (actions != null)
           PositionedDirectional(
@@ -541,7 +568,11 @@ class _DetailsState extends ConsumerState<_Details> {
 /// compliment · pass · heart (the heart lowest and largest, a brand-colour
 /// disc). Each has its name as tooltip and screen-reader label.
 class ProfileActionBar extends StatelessWidget {
-  const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false});
+  const ProfileActionBar({super.key, required this.onPass, required this.onLike, this.onCompliment, this.complimentsLeft, this.likeLabel, this.busy = false, this.axis = Axis.vertical});
+  final Axis axis;
+
+  /// The same buttons in one row (the docked bar): compliment · pass · heart.
+  ProfileActionBar horizontal() => ProfileActionBar(onPass: onPass, onLike: onLike, onCompliment: onCompliment, complimentsLeft: complimentsLeft, likeLabel: likeLabel, busy: busy, axis: Axis.horizontal);
   final VoidCallback onPass;
   final VoidCallback onLike;
   final VoidCallback? onCompliment;
@@ -552,19 +583,22 @@ class ProfileActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Column(
+    final row = axis == Axis.horizontal;
+    final gap = SizedBox(width: row ? 10 : 0, height: row ? 0 : 12);
+    return Flex(
+      direction: axis,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (onCompliment != null) ...[
           Stack(clipBehavior: Clip.none, children: [
-            OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: 48, onPressed: busy ? null : onCompliment),
+            OlfaIconButton(icon: Icons.auto_awesome_rounded, tooltip: l.sendCompliment, style: OlfaIconStyle.elevated, circle: true, size: row ? 44 : 48, onPressed: busy ? null : onCompliment),
             if (complimentsLeft != null) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: complimentsLeft!, inverted: complimentsLeft! == 0)),
           ]),
-          const SizedBox(height: 12),
+          gap,
         ],
-        OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: busy ? null : onPass),
-        const SizedBox(height: 12),
-        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: 62, onPressed: busy ? null : onLike),
+        OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: row ? 48 : 56, onPressed: busy ? null : onPass),
+        gap,
+        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: row ? 52 : 62, onPressed: busy ? null : onLike),
       ],
     );
   }
