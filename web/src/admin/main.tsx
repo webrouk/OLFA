@@ -11,6 +11,7 @@ import { PlansPage } from './pages/plans';
 import { ReleasesPage } from './pages/releases';
 import { AutomationPage } from './pages/automation';
 import { CasesPage, HealthPage } from './pages/ops';
+import { MonitoringPage, NetworkPage } from './pages/network';
 import { CompatPage } from './pages/compat';
 import { Counselors, Integrity } from './pages/counselors';
 import { FaqPage, Settings } from './pages/config';
@@ -101,6 +102,12 @@ function App() {
       break;
     case 'health':
       page = <HealthPage />;
+      break;
+    case 'monitoring':
+      page = <MonitoringPage />;
+      break;
+    case 'network':
+      page = <NetworkPage />;
       break;
     case 'cases':
       page = <CasesPage />;

@@ -1,18 +1,23 @@
 // Renders the public pages to static HTML (no JavaScript needed to read them).
 import { LANGS, LEGAL, site } from './content.mjs';
 
+/** Set by build.mjs: hashed file names (cached for a year) and whether the network check runs. */
+export const assets = { css: '/site.css', js: '' };
+
 export const ORIGIN = 'https://sukna.online';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = (lang) => (lang === 'ar' ? '/' : `/${lang}/`);
 const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français' };
+// only the weights the pages use; display=swap: text shows at once in a system font
+const FONTS = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
 
 const SYMBOL = (color) =>
   `<svg viewBox="0 0 48 48" aria-hidden="true" class="sym"><g transform="translate(0 1)"><circle cx="17.2" cy="11.4" r="3.4" fill="${color}"/><circle cx="30.8" cy="11.4" r="3.4" fill="${color}"/><path d="M24 38.2 13.4 27.6a6 6 0 0 1 8.5-8.5L24 21.2l2.1-2.1a6 6 0 0 1 8.5 8.5Z" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/></g></svg>`;
 
-function head(lang, title, desc, path) {
+function head(lang, title, desc, path, net = false) {
   const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${base(l)}${path}">`).join('');
   return `<!DOCTYPE html>
-<html lang="${lang}" dir="${site[lang].dir}">
+<html lang="${lang}" dir="${site[lang].dir}"${net ? ' data-net="1"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,21 +25,25 @@ function head(lang, title, desc, path) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${ORIGIN}${base(lang)}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${ORIGIN}/en/${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
-<meta name="theme-color" content="#8B0D2B">
+<meta property="og:url" content="${ORIGIN}${base(lang)}${path}"><meta property="og:locale" content="${{ ar: 'ar_AE', en: 'en_US', fr: 'fr_FR' }[lang]}"><meta property="og:site_name" content="${esc(site[lang].name)}"><meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#8B0D2B"><meta name="color-scheme" content="light"><meta name="format-detection" content="telephone=no">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/site.css">
+<link rel="preload" as="style" href="${FONTS}">
+<link rel="stylesheet" href="${FONTS}">
+<link rel="stylesheet" href="${assets.css}">
+${assets.js ? `<script src="${assets.js}" defer></script>` : ''}
 </head>`;
 }
 
 function header(lang, path) {
   const t = site[lang];
   const langs = LANGS.map((l) => `<a href="${base(l)}${path}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_LABEL[l]}</a>`).join('');
-  return `<header class="top"><div class="wrap row">
-<a class="brand" href="${base(lang)}">${SYMBOL('#8B0D2B')}<span>${esc(t.name)}</span></a>
-<nav class="menu" aria-label="main">${path ? '' : `<a href="#how">${t.nav.how}</a><a href="#safety">${t.nav.safety}</a><a href="#experts">${t.nav.experts}</a><a href="#faq">${t.nav.faq}</a>`}</nav>
-<div class="langs" aria-label="${t.footer.lang}">${langs}</div>
+  return `<a class="skip" href="#main">${esc(t.skip)}</a>
+<header class="top"><div class="wrap row">
+<a class="brand" href="${base(lang)}" aria-label="${esc(t.name)}">${SYMBOL('#8B0D2B')}<span>${esc(t.name)}</span></a>
+${path ? '' : `<nav class="menu" aria-label="${esc(t.mainNav)}"><a href="#how">${t.nav.how}</a><a href="#safety">${t.nav.safety}</a><a href="#experts">${t.nav.experts}</a><a href="#faq">${t.nav.faq}</a></nav>`}
+<nav class="langs" aria-label="${t.footer.lang}">${langs}</nav>
 </div></header>`;
 }
 
@@ -52,10 +61,10 @@ const lines = (s) => esc(s).replace(/\n/g, '<br>');
 
 export function landing(lang) {
   const t = site[lang];
-  return `${head(lang, t.metaTitle, t.metaDesc, '')}
+  return `${head(lang, t.metaTitle, t.metaDesc, '', true)}
 <body>
 ${header(lang, '')}
-<main>
+<main id="main" tabindex="-1">
 <section class="hero"><div class="wrap">
 <p class="kicker">${esc(t.hero.kicker)}</p>
 <h1>${lines(t.hero.title)}</h1>
@@ -100,7 +109,7 @@ export function legalPage(lang, kind, legal) {
   return `${head(lang, `${d.title} — ${t.name}`, d.intro.slice(0, 155), `${kind}/`)}
 <body>
 ${header(lang, `${kind}/`)}
-<main class="legal"><div class="wrap narrow">
+<main id="main" class="legal" tabindex="-1"><div class="wrap narrow">
 <a class="back" href="${base(lang)}">${esc(t.back)}</a>
 <h1>${esc(d.title)}</h1>
 <p class="updated">${esc(d.updated)}</p>

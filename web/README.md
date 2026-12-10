@@ -17,7 +17,8 @@ OLFA_API_BASE=https://api.sukna.online npm run build   # leave the variable out 
 npm run check                                          # i18n keys + legal texts + TypeScript
 ```
 
-- The API address is written into `dist/admin/config.js` at build time. You can also edit that file on the hosting without rebuilding.
+- The API address is written into `dist/admin/config.js` at build time (you can also edit `config.js` on the hosting without rebuilding), and into the site script (`/assets/net.<hash>.js`): with it, the landing pages check the connection (VPN / proxy / Tor → "turn it off" message; the policies stay readable) and 1 in 5 visits reports page speed. Without it the site has no script at all.
+- CSS and the site script carry a content hash and are cached for a year; pages are always revalidated. The build fails on any broken internal link or asset.
 - The legal pages come from the same source as the app (`mobile/lib/features/legal/legal_content*.dart`). After changing those files, run `npm run legal`.
 - No `package-lock.json` is committed yet: the build machine had no registry access. Run `npm install` once and commit the lock file.
 

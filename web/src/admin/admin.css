@@ -226,3 +226,10 @@ fieldset.checks legend { font-weight: 700; margin-bottom: 6px; }
 .kv dt { color: var(--muted); font-size: 13.5px; }
 .kv dd { font-weight: 600; text-align: end; }
 button.link { background: none; border: 0; padding: 0; color: var(--ink, #1a1a1a); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* monitoring: one cell per hour (worst result of the hour) */
+.strip { display: inline-flex; gap: 2px; align-items: center; }
+.strip i { width: 5px; height: 16px; border-radius: 2px; background: var(--mist); }
+.strip i.ok { background: var(--ink); }
+.strip i.part { background: var(--wine); opacity: .45; }
+.strip i.bad { background: var(--wine); }

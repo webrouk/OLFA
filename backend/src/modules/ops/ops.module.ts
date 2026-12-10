@@ -11,11 +11,16 @@ import { AlertsService } from './alerts.service';
 import { HealthService } from './health.service';
 import { QUEUES } from './schedules';
 import { TriageService } from './triage.service';
+import { MonitorService } from './monitor.service';
 
 class CasesQuery {
   @ApiPropertyOptional({ enum: ['OPEN', 'CLOSED'] }) @IsOptional() @IsIn(['OPEN', 'CLOSED']) status?: string;
   @ApiPropertyOptional({ enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] }) @IsOptional() @IsIn(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']) severity?: string;
   @ApiPropertyOptional({ enum: ['true', 'false'] }) @IsOptional() @IsIn(['true', 'false']) mine?: string;
+}
+
+class MonitoringQuery {
+  @ApiPropertyOptional({ enum: ['1', '7'] }) @IsOptional() @IsIn(['1', '7']) days?: string;
 }
 
 @ApiTags('admin')
@@ -26,8 +31,26 @@ export class OpsAdminController {
     private readonly health: HealthService,
     private readonly triage: TriageService,
     private readonly prisma: PrismaService,
+    private readonly monitor: MonitorService,
     @InjectQueue(QUEUES.ops) private readonly opsQueue: Queue,
   ) {}
+
+  /** Outside checks, API figures, page speed, app and server errors, network refusals — for 1 or 7 days — and the last reports. */
+  @RequirePermissions('settings.manage') @Get('monitoring')
+  async monitoring(@Query() q: MonitoringQuery) {
+    const [summary, reports] = await Promise.all([
+      this.monitor.summary(q.days === '7' ? 7 : 1),
+      this.prisma.opsEvent.findMany({ where: { kind: 'REPORT' }, orderBy: { startedAt: 'desc' }, take: 10 }),
+    ]);
+    return { ...summary, reports, configured: this.monitor.targets.length > 0 };
+  }
+
+  /** Send the daily (or weekly) report now. */
+  @RequirePermissions('settings.manage') @Post('report') @HttpCode(202)
+  async sendReport(@Query() q: MonitoringQuery) {
+    await this.opsQueue.add(q.days === '7' ? 'weekly-report' : 'error-report', {}, { jobId: `report-manual-${q.days ?? '1'}-${Math.floor(Date.now() / 300_000)}`, removeOnComplete: 10 });
+    return { queued: true };
+  }
 
   /** Live checks, open incidents, recent operations (maintenance, reports, restarts), server errors of the last 24 h. */
   @RequirePermissions('settings.manage') @Get('health')
@@ -64,7 +87,7 @@ export class OpsAdminController {
 @Module({
   imports: [MediaModule, BullModule.registerQueue({ name: QUEUES.media }, { name: QUEUES.retention }, { name: QUEUES.automation }, { name: QUEUES.ops })],
   controllers: [OpsAdminController],
-  providers: [HealthService, TriageService, AlertsService],
-  exports: [TriageService, HealthService],
+  providers: [HealthService, TriageService, AlertsService, MonitorService],
+  exports: [TriageService, HealthService, MonitorService],
 })
 export class OpsModule {}

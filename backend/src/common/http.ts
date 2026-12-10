@@ -48,6 +48,8 @@ export interface OlfaRequest extends Request {
   ipHash: string;
   user?: AuthUser;
   admin?: AuthAdmin;
+  /** Set by the network guard: how this connection was judged. */
+  net?: import('../modules/network/network.service').NetAssessment;
 }
 
 @Injectable()
@@ -172,6 +174,10 @@ export const CurrentAdmin = createParamDecorator((_: unknown, ctx: ExecutionCont
 });
 
 export const Req = createParamDecorator((_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<OlfaRequest>());
+
+/** Routes that answer whatever the network (store and payment callbacks, the network check itself, telemetry). */
+export const NET_EXEMPT = 'olfa:netExempt';
+export const NetworkExempt = () => SetMetadata(NET_EXEMPT, true);
 
 export const RATE_LIMIT = 'olfa:rateLimit';
 /** Per-user (or per-IP when anonymous) fixed-window limit for a route. */

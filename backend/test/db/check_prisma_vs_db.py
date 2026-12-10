@@ -32,7 +32,7 @@ for name, body in re.findall(r'^enum (\w+) \{(.*?)^\}', schema, re.M | re.S):
         errors.append(f'enum {name}: prisma {vals} != db {db_enums.get(dbname)}')
 
 TYPE_OK = {
-    'String': {'uuid', 'varchar', 'bpchar', 'text'},
+    'String': {'uuid', 'varchar', 'bpchar', 'text', 'inet'},
     'Int': {'int4', 'int2'}, 'BigInt': {'int8'}, 'Boolean': {'bool'},
     'DateTime': {'timestamptz', 'date'}, 'Json': {'jsonb'},
     'Float': {'float8'}, 'Decimal': {'numeric'}, 'Bytes': {'bytea'},

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../errors/failure.dart';
 import '../security/account_restriction.dart';
+import 'network_guard.dart';
 
 /// Maps backend error envelopes `{ error: { code, details } }` (see backend
 /// src/common/errors.ts) to typed domain failures.
@@ -26,6 +27,12 @@ Failure toFailure(Object e, {String quota = 'likes'}) {
     final r = AccountRestriction.fromDetails(code!, details);
     accountRestriction.value = r;
     return AccountRestrictedFailure(permanent: r.permanent);
+  }
+
+  if (code == 'NETWORK_BLOCKED') {
+    // VPN / proxy / Tor / data center: the whole app is covered by the network screen
+    networkBlock.value = details['reason'] as String? ?? 'VPN';
+    return const ServerFailure('network_blocked');
   }
 
   return switch (code) {

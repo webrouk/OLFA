@@ -6,7 +6,7 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Is
 import { timingSafeEqual } from 'node:crypto';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
-import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, Public, RateLimit, RequirePermissions } from '../../common/http';
+import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, Public, RateLimit, RequirePermissions, NetworkExempt } from '../../common/http';
 import { DURATIONS, ENTITLED, validPrice, validProductId } from '../../domain/subscription-admin';
 import { AccountKind, Audience, audienceOf, planFitsAccount } from '../../domain/pro-plans';
 import { AuditService, PrismaService } from '../../common/infra';
@@ -479,13 +479,13 @@ export class SubscriptionsController {
   }
 
   /** App Store Server Notifications V2 (URL configured in App Store Connect). */
-  @Public() @RateLimit(600, 60) @Post('apple/notifications') @HttpCode(200)
+  @Public() @NetworkExempt() @RateLimit(600, 60) @Post('apple/notifications') @HttpCode(200)
   appleNotification(@Body() dto: AppleNotificationDto) {
     return this.subs.appleNotification(dto);
   }
 
   /** Google Play RTDN through a Pub/Sub push subscription: …/google/rtdn?token=<GOOGLE_RTDN_TOKEN>. */
-  @Public() @RateLimit(600, 60) @Post('google/rtdn') @HttpCode(200)
+  @Public() @NetworkExempt() @RateLimit(600, 60) @Post('google/rtdn') @HttpCode(200)
   googleRtdn(@Query('token') token: string | undefined, @Body() body: { message?: { data?: string; messageId?: string } }) {
     return this.subs.googleRtdn(token, body);
   }

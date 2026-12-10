@@ -5,7 +5,7 @@ import { IsIn, IsString, Length } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
-import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, MembersOnly, OlfaRequest, ProfessionalsOnly, Public, RateLimit, Req, RequirePermissions } from '../../common/http';
+import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, MembersOnly, OlfaRequest, ProfessionalsOnly, Public, RateLimit, Req, RequirePermissions, NetworkExempt } from '../../common/http';
 import { QUESTIONNAIRE_VERSION } from '../../domain/integrity';
 import { decodeDirectoryCursor, DirectorySort, directoryKeyOf, encodeDirectoryCursor, insightsSummary } from '../../domain/pro-plans';
 import { EntitlementsService } from '../quotas/quotas.module';
@@ -913,7 +913,7 @@ export class ConsultationsController {
   }
 
   // provider → server (signature-verified, no auth header)
-  @Public() @RateLimit(600, 60) @Post('payments/webhook/stripe') @HttpCode(200)
+  @Public() @NetworkExempt() @RateLimit(600, 60) @Post('payments/webhook/stripe') @HttpCode(200)
   webhook(@Req() req: OlfaRequest & { rawBody?: Buffer }, @Headers('stripe-signature') sig?: string) {
     return this.svc.webhook(req.rawBody, sig);
   }

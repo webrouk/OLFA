@@ -12,6 +12,7 @@ import '../features/messaging/application/incoming_sounds.dart';
 import '../features/settings/presentation/app_version.dart';
 import '../features/messaging/data/outbox.dart';
 import '../features/subscriptions/application/entitlements_controller.dart';
+import '../features/network/network_gate.dart';
 
 class OlfaApp extends ConsumerWidget {
   const OlfaApp({super.key});
@@ -41,7 +42,7 @@ class OlfaApp extends ConsumerWidget {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.3)),
-          child: CaptureShield(child: RequiredUpdateGate(child: AppLockGate(child: child!))),
+          child: CaptureShield(child: NetworkGate(child: RequiredUpdateGate(child: AppLockGate(child: child!)))),
         );
       },
     );

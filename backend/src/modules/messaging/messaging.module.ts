@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
-import { Body, Controller, Get, HttpCode, Inject, Injectable, Logger, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Injectable, Logger, Module, Optional, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { NetworkService } from '../network/network.service';
+import { clientIp } from '../../domain/network';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
@@ -680,6 +682,7 @@ export class ChatGateway implements OnGatewayConnection {
     private readonly limiter: RateLimiter,
     events: ChatEvents,
     @Inject(ENV) private readonly env: Env,
+    @Optional() private readonly net?: NetworkService,
   ) {
     events.on('message', (e: { userIds: string[]; message: unknown; conversationId: string }) =>
       e.userIds.forEach((u) => this.server?.to(`user:${u}`).emit('message:new', { conversationId: e.conversationId, message: e.message })),
@@ -710,6 +713,17 @@ export class ChatGateway implements OnGatewayConnection {
       const p = await this.jwt.verifyAsync<{ sub: string; sid: string; typ: string }>(token, { secret: this.env.JWT_ACCESS_SECRET, algorithms: ['HS256'] });
       const s = await this.prisma.userSession.findUnique({ where: { id: p.sid }, select: { revokedAt: true, user: { select: { status: true, accountType: true } } } });
       if (p.typ !== 'access' || !s || s.revokedAt || !['ACTIVE', 'RESTRICTED'].includes(s.user.status)) throw new Error('unauthorized');
+      // the same network rules as the REST API (a token obtained earlier does not get around a VPN block)
+      if (this.net) {
+        const h = socket.handshake.headers;
+        const ip = clientIp(typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'] : undefined, socket.handshake.address, this.env.NET_TRUSTED_HOPS);
+        const a = await this.net.assess({ ip, headers: h, route: 'WS /chat', userId: p.sub });
+        if (a.action === 'BLOCK' || a.action === 'PAUSE') {
+          socket.emit('error', { code: ErrorCode.NETWORK_BLOCKED, reason: a.reason });
+          socket.disconnect(true);
+          return;
+        }
+      }
       socket.data.user = { id: p.sub, sessionId: p.sid, status: s.user.status, accountType: s.user.accountType } satisfies AuthUser;
       socket.data.checkedAt = Date.now();
       await socket.join(`user:${p.sub}`);

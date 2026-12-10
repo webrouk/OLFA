@@ -370,6 +370,8 @@ model User {
   notificationPrefs    NotificationPreference?
   notificationThrottle NotificationThrottle[]
   accountFlags         AccountFlag[]
+  netEvents            NetEvent[]
+  loginGeos            LoginGeo[]
   casesFiled           CaseTriage[]           @relation("CaseMember")
   casesAbout           CaseTriage[]           @relation("CaseSubject")
   blocksMade           BlockedUser[]        @relation("Blocker")
@@ -901,6 +903,7 @@ model AdminUser {
   settingsUpdated      SystemSetting[]
   counselorsReviewed   CounselorProfile[]
   accountFlagsResolved AccountFlag[]
+  netRangesAdded       NetRange[]
   casesAssigned        CaseTriage[]
 
   @@map("admin_users")
@@ -2175,4 +2178,96 @@ model AuditLogArchive {
 
   @@index([entityType, entityId, createdAt(sort: Desc)], map: "audit_logs_archive_entity_idx")
   @@map("audit_logs_archive")
+}
+
+/// Address ranges: public lists loaded by the worker (TOR_LIST, VPN_LIST, DC_LIST) or the team's own (MANUAL). ALLOW always wins.
+model NetRange {
+  id        BigInt     @id @default(autoincrement())
+  cidr      String     @db.Inet
+  kind      String     @db.VarChar(12)
+  source    String     @default("MANUAL") @db.VarChar(16)
+  label     String?    @db.VarChar(80)
+  addedBy   String?    @map("added_by") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime?  @map("expires_at") @db.Timestamptz
+  adder     AdminUser? @relation(fields: [addedBy], references: [id], onDelete: SetNull)
+
+  @@unique([cidr, kind, source])
+  @@index([source], map: "net_ranges_source_idx")
+  @@map("net_ranges")
+}
+
+/// Refused (BLOCK), recorded (FLAG) and paused (PAUSE) connections. Address as HMAC + readable prefix only.
+model NetEvent {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  userId   String?  @map("user_id") @db.Uuid
+  isAdmin  Boolean  @default(false) @map("is_admin")
+  ipHash   String   @map("ip_hash") @db.Char(64)
+  ipPrefix String   @map("ip_prefix") @db.VarChar(48)
+  country  String?  @db.Char(2)
+  kinds    String[] @default([])
+  signals  String[] @default([])
+  score    Int      @db.SmallInt
+  action   String   @db.VarChar(8)
+  route    String   @default("") @db.VarChar(120)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([at(sort: Desc)], map: "net_events_at_idx")
+  @@index([action, at(sort: Desc)], map: "net_events_action_idx")
+  @@map("net_events")
+}
+
+/// Where a member connected from (travel and mismatch checks).
+model LoginGeo {
+  id       BigInt   @id @default(autoincrement())
+  userId   String   @map("user_id") @db.Uuid
+  at       DateTime @default(now()) @db.Timestamptz
+  ipHash   String   @map("ip_hash") @db.Char(64)
+  ipPrefix String   @map("ip_prefix") @db.VarChar(48)
+  country  String?  @db.Char(2)
+  lat      Float?
+  lon      Float?
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at(sort: Desc)], map: "login_geo_user_idx")
+  @@map("login_geo")
+}
+
+/// Outside checks of the site and the API.
+model UptimeCheck {
+  id       BigInt   @id @default(autoincrement())
+  target   String   @db.VarChar(32)
+  at       DateTime @default(now()) @db.Timestamptz
+  ok       Boolean
+  status   Int?     @db.SmallInt
+  ms       Int
+  error    String?  @db.VarChar(200)
+  certDays Int?     @map("cert_days") @db.SmallInt
+
+  @@index([target, at(sort: Desc)], map: "uptime_checks_target_idx")
+  @@map("uptime_checks")
+}
+
+/// Page speed from visitors' browsers (sampled, anonymous).
+model RumSample {
+  id     BigInt   @id @default(autoincrement())
+  at     DateTime @default(now()) @db.Timestamptz
+  page   String   @db.VarChar(64)
+  metric String   @db.VarChar(4)
+  value  Float
+  device String   @db.VarChar(8)
+
+  @@index([metric, at(sort: Desc)], map: "rum_samples_metric_idx")
+  @@map("rum_samples")
+}
+
+/// The API's figures per hour.
+model ApiHourly {
+  hour     DateTime @id @db.Timestamptz
+  requests Int
+  errors   Int
+  p95Ms    Int      @map("p95_ms")
+
+  @@map("api_hourly")
 }

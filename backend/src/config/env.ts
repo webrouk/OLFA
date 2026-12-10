@@ -73,6 +73,28 @@ const schema = z.object({
   GOOGLE_PACKAGE_NAME: z.string().optional(),
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().optional(), // service account with "View financial data / Manage orders"
   GOOGLE_RTDN_TOKEN: z.string().min(24).optional(), // shared secret in the Pub/Sub push URL
+
+  // ── network security (VPN / Tor / proxy / data center / scripts) — policy itself is in settings (network.policy)
+  /// Proxies of our own in front of the API (load balancer, CDN): more X-Forwarded-For entries than this = another proxy.
+  NET_TRUSTED_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+  /// Country / coordinates added by the edge (Cloudflare: CF-IPCountry; "visitor location headers" adds cf-iplatitude / cf-iplongitude).
+  NET_COUNTRY_HEADER: z.string().default('cf-ipcountry'),
+  NET_LAT_HEADER: z.string().default('cf-iplatitude'),
+  NET_LON_HEADER: z.string().default('cf-iplongitude'),
+  /// Tor exit addresses, one per line (refreshed every 6 hours). Empty = no Tor list.
+  NET_TOR_LIST_URL: z.string().default('https://check.torproject.org/torbulkexitlist'),
+  /// Optional public lists of VPN and data-center ranges (one CIDR per line), comma separated.
+  NET_VPN_LIST_URLS: z.string().default(''),
+  NET_DC_LIST_URLS: z.string().default(''),
+  /// Optional address intelligence (catches VPNs no list has). proxycheck = proxycheck.io v2.
+  NET_INTEL_PROVIDER: z.enum(['none', 'proxycheck']).default('none'),
+  NET_INTEL_KEY: z.string().optional(),
+
+  // ── monitoring
+  /// Outside checks every 5 min: "name=url" or "name=url|text it must contain", comma separated.
+  MONITOR_TARGETS: z.string().default(''),
+  /// The developer's daily / weekly report (chat webhook). Defaults to ALERT_WEBHOOK_URL.
+  REPORT_WEBHOOK_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

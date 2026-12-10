@@ -161,6 +161,7 @@ String failureMessage(BuildContext context, Object error) {
         'store_verification_failed' => l.errStoreVerification,
         'selfie_required' => l.selfieStatusMissing,
         'device_limit' => l.errDeviceLimit,
+        'network_blocked' => l.netVpnTitle,
         'location_rejected' => l.errLocationRejected,
         'spam_suspected' => l.errSpamSuspected,
         'under_review' => l.errUnderReview,

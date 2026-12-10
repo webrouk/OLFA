@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { LANGS } from './src/site/content.mjs';
-import { ORIGIN, pages } from './src/site/render.mjs';
+import { assets, ORIGIN, pages } from './src/site/render.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, 'dist');
@@ -35,21 +35,37 @@ if (process.argv.includes('--check')) process.exit(0);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
+const apiBase = (process.env.OLFA_API_BASE ?? '').trim();
+if (apiBase && !/^https:\/\/[^/]+$/.test(apiBase)) throw new Error('OLFA_API_BASE must be https://host with no path');
+
 // ── public pages ──
+// CSS and the small site script get a content hash in their name, so they can be cached for a year
+// and a new deploy is picked up at once (the HTML itself is never cached).
+const fingerprint = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+mkdirSync(join(out, 'assets'), { recursive: true });
+const siteCss = readFileSync(join(root, 'src/site/site.css'), 'utf8').replace(/\/\*(?![!])[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n');
+assets.css = `/assets/site.${fingerprint(siteCss)}.css`;
+writeFileSync(join(out, assets.css), siteCss);
+if (apiBase) {
+  const netJs = (await build({ stdin: { contents: readFileSync(join(root, 'src/site/net.js'), 'utf8').replace("'__OLFA_API__'", JSON.stringify(apiBase)), loader: 'js' }, minify: true, write: false, target: ['es5'], logLevel: 'warning' })).outputFiles[0].contents;
+  assets.js = `/assets/net.${fingerprint(netJs)}.js`;
+  writeFileSync(join(out, assets.js), netJs);
+}
 const site = pages(legal);
 for (const [path, html] of Object.entries(site)) {
   mkdirSync(dirname(join(out, path)), { recursive: true });
   writeFileSync(join(out, path), html);
 }
-cpSync(join(root, 'src/site/site.css'), join(out, 'site.css'));
-for (const f of ['favicon.svg', 'robots.txt', '.htaccess']) cpSync(join(root, 'public', f), join(out, f));
+for (const f of ['favicon.svg', 'robots.txt']) cpSync(join(root, 'public', f), join(out, f));
+// the public pages' content policy allows the API (connection check, page speed) when one is set
+writeFileSync(join(out, '.htaccess'), readFileSync(join(root, 'public/.htaccess'), 'utf8').replace('__CONNECT_SRC__', apiBase ? `'self' ${apiBase}` : "'self'"));
 writeFileSync(
   join(out, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(site)
     .map((p) => `  <url><loc>${ORIGIN}/${p.replace(/index\.html$/, '')}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );
-const notFound = site['index.html'].replace(/<main>[\s\S]*<\/main>/, `<main><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>الصفحة غير موجودة · Page not found</h1><p class="lead"><a href="/">أُلْفَة</a> · <a href="/en/">OLFA</a> · <a href="/fr/">OLFA (FR)</a></p></div></section></main>`);
+const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>الصفحة غير موجودة · Page not found</h1><p class="lead"><a href="/">أُلْفَة</a> · <a href="/en/">OLFA</a> · <a href="/fr/">OLFA (FR)</a></p></div></section></main>`);
 writeFileSync(join(out, '404.html'), notFound);
 
 // ── dashboard ──
@@ -74,8 +90,6 @@ writeFileSync(join(admin, `app.${hash}.js`), js);
 const css = readFileSync(join(root, 'src/admin/admin.css'));
 const cssHash = createHash('sha256').update(css).digest('hex').slice(0, 10);
 writeFileSync(join(admin, `app.${cssHash}.css`), css);
-const apiBase = (process.env.OLFA_API_BASE ?? '').trim();
-if (apiBase && !/^https:\/\/[^/]+$/.test(apiBase)) throw new Error('OLFA_API_BASE must be https://host with no path');
 writeFileSync(
   join(admin, 'config.js'),
   `// Address of the OLFA API (NestJS). Empty = not connected yet: the dashboard says so instead of showing anything.\n// Set it at build time: OLFA_API_BASE=https://api.example.com npm run build\nwindow.OLFA_CONFIG = { apiBase: ${JSON.stringify(apiBase)} };\n`,
@@ -102,4 +116,14 @@ writeFileSync(
 `,
 );
 cpSync(join(root, 'public/admin.htaccess'), join(admin, '.htaccess'));
-console.log(`✓ built ${Object.keys(site).length} pages (${LANGS.join('/')}) + admin (${(js.length / 1024).toFixed(0)} KB js) → dist/ · API ${apiBase || 'not set'}`);
+
+// ── every internal link and asset of the public pages must exist ──
+const broken = [];
+for (const [path, html] of Object.entries({ ...site, '404.html': notFound })) {
+  for (const [, ref] of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
+    const file = join(out, ref.endsWith('/') ? `${ref}index.html` : ref);
+    try { readFileSync(file); } catch { broken.push(`${path} → ${ref}`); }
+  }
+}
+if (broken.length) throw new Error(`broken internal links:\n  ${broken.join('\n  ')}`);
+console.log(`✓ built ${Object.keys(site).length} pages, internal links checked (${LANGS.join('/')}) + admin (${(js.length / 1024).toFixed(0)} KB js) → dist/ · API ${apiBase || 'not set'}`);

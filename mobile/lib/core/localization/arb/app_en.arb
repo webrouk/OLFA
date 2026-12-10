@@ -3246,5 +3246,22 @@
   "compatByDomain": "By area",
   "compatTabDiscuss": "To discuss",
   "compatTabDiffer": "Different",
-  "compatTabAgree": "Agree"
+  "compatTabAgree": "Agree",
+  "netVpnTitle": "Turn off your VPN to continue",
+  "netVpnBody": "You seem to be connected through a VPN. To protect members from fake accounts, OLFA does not work over VPNs, proxies or Tor.",
+  "netTorTitle": "Tor is not supported",
+  "netTorBody": "OLFA does not work over the Tor network. Connect directly, then try again.",
+  "netProxyTitle": "Turn off your proxy to continue",
+  "netProxyBody": "You seem to be connected through a proxy server. Turn it off, then try again.",
+  "netDcTitle": "This connection comes from a server",
+  "netDcBody": "This connection comes from a data center, not a mobile or home network. Turn off any VPN or proxy.",
+  "netBusyTitle": "Too many requests",
+  "netBusyBody": "We received many requests from this connection. Wait a moment, then try again.",
+  "netStep1": "Open your VPN app, or Settings › VPN",
+  "netStep2": "Disconnect it (and any proxy or “network protection”)",
+  "netStep3": "Come back to OLFA and tap the button below",
+  "netTurnedOff": "I turned it off — try again",
+  "netRetry": "Try again",
+  "netStillBlocked": "The connection still goes through a VPN or proxy.",
+  "netWhy": "We ask for a direct connection to make sure every account is a real person in their own country."
 }

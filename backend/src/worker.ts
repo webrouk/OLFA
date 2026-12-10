@@ -22,6 +22,8 @@ import { MaintenanceService } from './modules/ops/maintenance.service';
 import { OpsProcessor } from './modules/ops/ops.processor';
 import { QUEUES } from './modules/ops/schedules';
 import { TriageService } from './modules/ops/triage.service';
+import { MonitorService } from './modules/ops/monitor.service';
+import { NetworkService } from './modules/network/network.service';
 import { startWatchdog } from './modules/ops/watchdog';
 import { PrismaService, REDIS } from './common/infra';
 
@@ -45,6 +47,8 @@ import { PrismaService, REDIS } from './common/infra';
     HealthService,
     MaintenanceService,
     TriageService,
+    MonitorService,
+    NetworkService, // address lists (Tor / VPN / data center)
     OpsProcessor,
     StoreGateway,
     StorePricesService,

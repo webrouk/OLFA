@@ -14,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { MatchingModule } from './modules/matching/matching.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { OpsModule } from './modules/ops/ops.module';
+import { NetworkGuard, NetworkModule } from './modules/network/network.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ConsultationsModule } from './modules/consultations/consultations.module';
@@ -59,6 +60,7 @@ export const bullConnection = {
   imports: [
     InfraModule,
     BullModule.forRootAsync(bullConnection),
+    NetworkModule,
     JwtModule.register({}),
     QuotasModule,
     NotificationsModule,
@@ -85,6 +87,8 @@ export const bullConnection = {
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
+    // after authentication: VPN / Tor / proxy / data-center / script traffic (the team's exemption needs to know who it is)
+    { provide: APP_GUARD, useExisting: NetworkGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

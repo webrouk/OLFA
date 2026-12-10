@@ -15,6 +15,10 @@ export const SCHEDULES: { queue: string; id: string; pattern: string }[] = [
   { queue: QUEUES.ops, id: 'monitor', pattern: '* * * * *' }, // every minute
   { queue: QUEUES.ops, id: 'triage', pattern: '*/10 * * * *' },
   { queue: QUEUES.ops, id: 'maintenance', pattern: '17 3 * * *' }, // 03:17 UTC, quiet hours in the Gulf
-  { queue: QUEUES.ops, id: 'error-report', pattern: '7 6 * * *' }, // 06:07 UTC = 10:07 Dubai
+  { queue: QUEUES.ops, id: 'error-report', pattern: '7 6 * * *' }, // 06:07 UTC = 10:07 Dubai: the developer's daily report
+  { queue: QUEUES.ops, id: 'weekly-report', pattern: '37 5 * * 1' }, // Mondays 09:37 Dubai
+  { queue: QUEUES.ops, id: 'uptime', pattern: '*/5 * * * *' }, // outside checks of the site and the API
+  { queue: QUEUES.ops, id: 'api-rollup', pattern: '2 * * * *' }, // the API's figures of the past hour
+  { queue: QUEUES.ops, id: 'net-lists', pattern: '11 */6 * * *' }, // Tor / VPN / data-center lists
 ];
 export const schedulesOf = (queue: string) => SCHEDULES.filter((s) => s.queue === queue);

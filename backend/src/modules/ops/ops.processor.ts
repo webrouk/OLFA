@@ -5,8 +5,10 @@ import { HealthService } from './health.service';
 import { MaintenanceService } from './maintenance.service';
 import { QUEUES, schedulesOf } from './schedules';
 import { TriageService } from './triage.service';
+import { MonitorService } from './monitor.service';
+import { NetworkService } from '../network/network.service';
 
-/** Operations jobs (worker): monitor every minute, complaint sweep every 10 min, nightly maintenance, daily error report. */
+/** Operations jobs (worker): health every minute, outside checks every 5 min, complaint sweep, hourly API figures, address lists, nightly maintenance, daily and weekly reports. */
 @Processor(QUEUES.ops, { concurrency: 1 })
 export class OpsProcessor extends WorkerHost implements OnApplicationBootstrap {
   private readonly log = new Logger('Ops');
@@ -14,6 +16,8 @@ export class OpsProcessor extends WorkerHost implements OnApplicationBootstrap {
     private readonly health: HealthService,
     private readonly maintenance: MaintenanceService,
     private readonly triage: TriageService,
+    private readonly monitorSvc: MonitorService,
+    private readonly network: NetworkService,
     @InjectQueue(QUEUES.ops) private readonly queue: Queue,
   ) {
     super();
@@ -31,8 +35,16 @@ export class OpsProcessor extends WorkerHost implements OnApplicationBootstrap {
         return this.triage.sweep();
       case 'maintenance':
         return this.maintenance.run();
-      case 'error-report':
-        return this.health.errorReport();
+      case 'error-report': // the developer's daily report (uptime, API, errors, page speed, network)
+        return this.monitorSvc.report('day');
+      case 'weekly-report':
+        return this.monitorSvc.report('week');
+      case 'uptime':
+        return this.monitorSvc.uptime();
+      case 'api-rollup':
+        return this.monitorSvc.rollup();
+      case 'net-lists':
+        return this.network.refreshLists();
       default:
         this.log.warn(`unknown ops job ${job.name}`);
         return null;

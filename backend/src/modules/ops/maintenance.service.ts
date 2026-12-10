@@ -34,7 +34,7 @@ export class MaintenanceService {
     // 1 · clean-up, batch after batch (bounded so one night never runs away)
     const removed: Record<string, number> = {};
     for (let i = 0; i < 50; i++) {
-      const rows = await this.prisma.$queryRaw<{ item: string; removed: number }[]>`SELECT item, removed FROM olfa_cleanup_temp(5000)`;
+      const rows = await this.prisma.$queryRaw<{ item: string; removed: number }[]>`SELECT item, removed FROM olfa_cleanup_temp(5000) UNION ALL SELECT item, removed FROM olfa_cleanup_network(5000)`;
       let any = 0;
       for (const r of rows) {
         removed[r.item] = (removed[r.item] ?? 0) + r.removed;

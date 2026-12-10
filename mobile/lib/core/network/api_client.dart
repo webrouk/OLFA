@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../localization/locale_provider.dart';
 import '../security/secure_store.dart';
 import 'api_errors.dart';
+import 'network_guard.dart';
 
 /// `--dart-define=API_BASE_URL=https://api.olfa.app` switches every repository
 /// from the demo data source to the real backend. Empty = demo mode.
@@ -25,6 +26,8 @@ class ApiClient {
     dio.interceptors.add(QueuedInterceptorsWrapper(
       onRequest: (options, handler) async {
         options.headers['Accept-Language'] = _lang();
+        // the device's own VPN check: one signal for the server's network rules
+        if (await VpnProbe.instance.active()) options.headers['X-Olfa-Net'] = 'vpn';
         if (options.extra['auth'] != false) {
           final token = await _store.readAccessToken();
           if (token != null) options.headers['Authorization'] = 'Bearer $token';
@@ -34,7 +37,7 @@ class ApiClient {
       onError: (e, handler) async {
         // Closed by the admin panel → closed-account screen, even outside a repository call.
         final err = e.response?.data is Map ? (e.response!.data as Map)['error'] : null;
-        if (err is Map && (err['code'] == 'ACCOUNT_BANNED' || err['code'] == 'ACCOUNT_SUSPENDED')) {
+        if (err is Map && (err['code'] == 'ACCOUNT_BANNED' || err['code'] == 'ACCOUNT_SUSPENDED' || err['code'] == 'NETWORK_BLOCKED')) {
           toFailure(e);
           return handler.next(e);
         }
@@ -80,14 +83,14 @@ class ApiClient {
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final r = await Dio(BaseOptions(baseUrl: '$apiBaseUrl/v1', connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)))
-            .post<Map<String, dynamic>>('/auth/refresh', data: {'refreshToken': rt});
+            .post<Map<String, dynamic>>('/auth/refresh', data: {'refreshToken': rt}, options: Options(headers: {if (await VpnProbe.instance.active()) 'X-Olfa-Net': 'vpn'}));
         await _store.saveTokens(access: r.data!['accessToken'] as String, refresh: r.data!['refreshToken'] as String);
         return _Refresh.ok;
       } on DioException catch (e) {
         final code = e.response?.statusCode;
         if (code == 401) return _Refresh.refused;
         if (code == 403) {
-          toFailure(e); // banned / suspended → the closed-account screen (with the appeal path)
+          toFailure(e); // banned / suspended → the closed-account screen; VPN → the network screen
           return _Refresh.unavailable;
         }
         if (code != null && code < 500 && code != 429) return _Refresh.unavailable;

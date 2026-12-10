@@ -1631,5 +1631,22 @@
   "compatByDomain": "Par domaine",
   "compatTabDiscuss": "À discuter",
   "compatTabDiffer": "Différent",
-  "compatTabAgree": "D’accord"
+  "compatTabAgree": "D’accord",
+  "netVpnTitle": "Désactivez votre VPN pour continuer",
+  "netVpnBody": "Vous semblez connecté via un VPN. Pour protéger les membres des faux comptes, OLFA ne fonctionne pas via VPN, proxy ou Tor.",
+  "netTorTitle": "Tor n’est pas pris en charge",
+  "netTorBody": "OLFA ne fonctionne pas via le réseau Tor. Connectez-vous directement puis réessayez.",
+  "netProxyTitle": "Désactivez votre proxy pour continuer",
+  "netProxyBody": "Vous semblez connecté via un serveur proxy. Désactivez-le puis réessayez.",
+  "netDcTitle": "Cette connexion vient d’un serveur",
+  "netDcBody": "Cette connexion vient d’un centre de données, pas d’un réseau mobile ou domestique. Désactivez tout VPN ou proxy.",
+  "netBusyTitle": "Trop de requêtes",
+  "netBusyBody": "Nous avons reçu beaucoup de requêtes de cette connexion. Patientez un instant puis réessayez.",
+  "netStep1": "Ouvrez votre app VPN, ou Réglages › VPN",
+  "netStep2": "Déconnectez-le (et tout proxy ou « protection réseau »)",
+  "netStep3": "Revenez dans OLFA et touchez le bouton ci-dessous",
+  "netTurnedOff": "Je l’ai désactivé — réessayer",
+  "netRetry": "Réessayer",
+  "netStillBlocked": "La connexion passe encore par un VPN ou un proxy.",
+  "netWhy": "Nous demandons une connexion directe pour vérifier que chaque compte est une vraie personne dans son pays."
 }

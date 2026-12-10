@@ -55,6 +55,8 @@ export const site = {
     },
     footer: { rights: 'جميع الحقوق محفوظة.', terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', pro: 'سياسة المختصين', community: 'إرشادات المجتمع', child: 'سلامة الأطفال', del: 'حذف الحساب', lang: 'اللغة' },
     back: 'العودة للرئيسية',
+    skip: 'انتقل إلى المحتوى',
+    mainNav: 'أقسام الصفحة',
   },
   en: {
     dir: 'ltr',
@@ -106,6 +108,8 @@ export const site = {
     },
     footer: { rights: 'All rights reserved.', terms: 'Terms of Use', privacy: 'Privacy Policy', pro: 'Professional Policy', community: 'Community Guidelines', child: 'Child Safety', del: 'Delete account', lang: 'Language' },
     back: 'Back to home',
+    skip: 'Skip to content',
+    mainNav: 'On this page',
   },
   fr: {
     dir: 'ltr',
@@ -157,6 +161,8 @@ export const site = {
     },
     footer: { rights: 'Tous droits réservés.', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité', pro: 'Politique professionnelle', community: 'Règles de la communauté', child: 'Sécurité des enfants', del: 'Supprimer le compte', lang: 'Langue' },
     back: 'Retour à l’accueil',
+    skip: 'Aller au contenu',
+    mainNav: 'Sur cette page',
   },
 };
 

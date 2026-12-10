@@ -36,3 +36,46 @@ Checks: database (latency, connections), Redis (latency, memory vs maxmemory), s
   - `docker-compose.yml`: every service `restart: unless-stopped`; API healthcheck = `/health/ready`, worker healthcheck = its heartbeat file; optional `autoheal` profile restarts a container that stays *unhealthy* (Docker alone only restarts containers that exit). On Kubernetes use `/health/live` as liveness and `/health/ready` as readiness probe for the API, and the worker's file check as its liveness probe.
 
 What it cannot do on its own: fix a database that is down, add capacity, or restart the host — it detects, alerts, restarts the processes, and records.
+
+## 4. Network security (API, every request — dashboard › Safety › Network security)
+
+What is detected, and from what:
+
+| Kind | Signals |
+| --- | --- |
+| Tor | official exit list (`NET_TOR_LIST_URL`, refreshed every 6 h) · provider |
+| VPN | VPN range lists (`NET_VPN_LIST_URLS`) · the app's own check (a tunnel interface with an address → `X-Olfa-Net: vpn`) · provider |
+| Proxy | `Via`, extra `X-Forwarded-For` hops beyond `NET_TRUSTED_HOPS`, proxy headers · provider |
+| Data center | data-center range lists (`NET_DC_LIST_URLS`) · provider "hosting" |
+| Script / bot | automation user agents (curl, python-requests, headless browsers…), no user agent *and* no language; more than `burstPerMinute` requests a minute from one address → paused 15 min, doubling on repeats (up to 24 h) |
+
+* **Provider (optional, recommended):** `NET_INTEL_PROVIDER=proxycheck` + `NET_INTEL_KEY` (proxycheck.io v2). Lists alone miss many commercial VPNs. Answers cached 24 h per address; 1 s timeout; failure = let through.
+* **Policy** (`network.policy`, edited on the dashboard, applies within 30 s): `block` (default) / `flag` (record only) / `off`; which kinds are refused; the team exempt (recorded only); members allowed from anywhere (ids); burst limit and pause. **Allow list** ranges (an office, a partner, store review networks) win over every list. Nothing wider than /8 can be added.
+* **Never checked:** `/health/*`, App Store / Google Play notifications, the Stripe webhook, `/v1/net/check` itself, page-speed beacons and app error reports.
+* The same rules apply to the chat socket (a token obtained earlier does not get around a block).
+* **Refusal:** HTTP 403 `NETWORK_BLOCKED` with `details.reason` (VPN · TOR · PROXY · DATACENTER), or 429 `RATE_LIMITED` with `retryAfter` for a pause. The app covers everything with a "Turn off your VPN" screen and asks again when the person comes back from Settings; the site shows the same message on its landing pages (the policies stay readable).
+* **Stored:** refused / recorded / paused connections only (`net_events`, 90 days): a keyed hash of the address + a /24 (/48) prefix, country, kinds, route. One row per address, decision and reason every 10 minutes.
+
+### Location checks (members, at most every 30 min each)
+
+The connection's country (`CF-IPCountry` or the provider) and, when the edge adds them, coordinates (`cf-iplatitude` / `cf-iplongitude`) are kept in `login_geo` (180 days). Raised as **flags** for a person — nothing is blocked automatically:
+* **Impossible travel** — two connections more than 500 km apart, faster than 900 km/h;
+* **Connection ≠ device** — the connection's country differs from the device's own (fresh, < 3 days) location, seen twice in a week (a single roaming session is normal). The phone number's country is never used (many members live away from it);
+* **High-risk connection (exempt)** — an exempt member connecting through a VPN / Tor.
+
+### Before switching to `block` in production
+
+1. Put **Cloudflare** (or another edge that adds the visitor's country) in front of the API and set `NET_TRUSTED_HOPS` to the number of proxies of your own (load balancer + CDN). Wrong hops = wrong addresses.
+2. Run in **`flag`** mode for a week; review *Network security › Recent* for false positives (offices, universities, corporate networks, iCloud Private Relay — Apple's relay ranges are data-center ranges and look like a VPN).
+3. Add the networks of partners and **app-store review** (Apple / Google reviewers often test from corporate networks) to the allow list, or the review build may be refused.
+4. Then switch to `block`.
+
+Honest limits: no method catches every VPN (residential proxies look like home connections); lists go stale; the website itself is static, so on the site the check runs in the browser (the API enforces it for every real action).
+
+## 5. Monitoring (worker — dashboard › System › Monitoring)
+
+* **Outside checks every 5 min** — `MONITOR_TARGETS="site=https://sukna.online/|أُلْفَة,site-en=https://sukna.online/en/|OLFA,api=https://api.sukna.online/health/ready"`: status, time, the expected text (a 200 with a hosting placeholder is not "up"), and once an hour the TLS certificate. Two failures in a row open an incident and alert; one success closes it. Certificates under 14 days are announced once a day. Kept 35 days.
+* **API figures per hour** (`api_hourly`, 400 days): requests, server errors, p95 — rolled up from the per-minute Redis counters (now kept 2 h).
+* **Page speed in the field:** 1 in 5 website visits sends LCP, INP, CLS, FCP and TTFB (`/v1/rum`, no address or identifier; 35 days). p75 per metric with Google's good / needs-work / poor thresholds.
+* **App errors:** Flutter errors and crashes go to `/v1/telemetry/app-error` (kind, first line of the message, screen, version — numbers and e-mails masked; at most 10 per session) and are grouped with the server's errors as `app:<platform>:<screen>@<version>`.
+* **Developer's report:** daily 06:07 UTC and Mondays 05:37 UTC — uptime and p95 per target, certificates, incidents, API requests / error rate / p95, top server and app errors, page speed, network refusals by kind — sent to `REPORT_WEBHOOK_URL` (or `ALERT_WEBHOOK_URL`) and kept on the dashboard. "Send report now" on the dashboard.
