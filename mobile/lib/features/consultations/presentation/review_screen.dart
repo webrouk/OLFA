@@ -15,7 +15,7 @@ import '../data/consultations_repository_impl.dart';
 /// Mandatory questionnaire after every completed consultation.
 ///
 /// Five quality ratings, then direct and indirect questions about whether the
-/// counselor tried to continue outside OLFA. The client must answer before
+/// counselor tried to continue outside Meetedia. The client must answer before
 /// booking again; answers are confidential — counselors see only the overall
 /// stars and the comment, never who answered the other questions or how.
 class ConsultationReviewScreen extends ConsumerStatefulWidget {

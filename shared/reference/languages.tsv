@@ -1,6 +1,6 @@
 # Spoken languages a member can list (ISO 639 codes). Names in Arabic, English and
 # French come from CLDR (Babel) in generate.py. Order: display order (Arabic,
-# then the most spoken in OLFA's markets, then alphabetical by English name).
+# then the most spoken in Meetedia's markets, then alphabetical by English name).
 ar
 en
 fr

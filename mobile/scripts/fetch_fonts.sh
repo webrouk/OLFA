@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads Rubik (Arabic) + Montserrat (Latin) — both SIL Open Font License — into assets/fonts.
+# Downloads Rubik (Arabic) + Montserrat (Latin) + Great Vibes (the signature) — both SIL Open Font License — into assets/fonts.
 # Run once from mobile/:  bash scripts/fetch_fonts.sh   (needs python3; installs fonttools if missing)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,7 +17,7 @@ done
 python3 - <<'PY'
 from fontTools.ttLib import TTFont
 cmap = TTFont("assets/fonts/Rubik-Regular.ttf").getBestCmap()
-assert all(ord(c) in cmap for c in "أُلْفَةمرحباً"), "Rubik download has no Arabic glyphs"
+assert all(ord(c) in cmap for c in "ميتيديامرحباً"), "Rubik download has no Arabic glyphs"
 print("Rubik: Arabic glyphs present")
 PY
 
@@ -27,5 +27,7 @@ MBASE="https://raw.githubusercontent.com/JulietaUla/Montserrat/master/fonts/ttf"
 for w in Regular Medium SemiBold Bold; do
   curl -fsSL "$MBASE/Montserrat-$w.ttf" -o "assets/fonts/Montserrat-$w.ttf"
 done
+# Great Vibes: the name on the splash, written as a signature (Latin only)
+curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf" -o assets/fonts/GreatVibes-Regular.ttf
 rm -f assets/fonts/Tajawal-*.ttf  # the previous Arabic font
 echo "Fonts ready in assets/fonts"

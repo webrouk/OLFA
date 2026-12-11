@@ -1,6 +1,6 @@
 /**
  * Store subscriptions (App Store / Google Play) normalised into one snapshot,
- * then mapped to OLFA's subscription status. Both stores recommend acting on
+ * then mapped to Meetedia's subscription status. Both stores recommend acting on
  * the CURRENT state of a subscription (re-read after every notification)
  * rather than replaying events, so everything here is a pure function of the
  * latest verified store data.
@@ -32,7 +32,7 @@ export interface StoreSnapshot {
   pendingProductId: string | null;
   state: StoreState;
   graceUntil: Date | null;
-  /** Apple appAccountToken / Google obfuscatedExternalAccountId — OLFA user id set at purchase. */
+  /** Apple appAccountToken / Google obfuscatedExternalAccountId — Meetedia user id set at purchase. */
   accountToken: string | null;
   latestTransactionId: string | null;
   priceMinor: number | null;
@@ -177,7 +177,7 @@ export function googleSnapshot(token: string, r: GoogleSubscriptionV2, now: Date
   };
 }
 
-// ── OLFA status ────────────────────────────────────────────────────
+// ── Meetedia status ────────────────────────────────────────────────────
 
 export type OlfaSubStatus = 'ACTIVE' | 'GRACE_PERIOD' | 'BILLING_RETRY' | 'ON_HOLD' | 'PAUSED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED' | 'REVOKED' | 'PENDING';
 
@@ -232,7 +232,7 @@ export function classifyChange(prev: { plan: PlanLevel; expiresAt: Date; pending
 /**
  * Which account a store purchase belongs to. The token set at purchase time
  * (our user id) wins; otherwise the account that restores it. A purchase that
- * already belongs to another OLFA account moves only on an explicit restore
+ * already belongs to another Meetedia account moves only on an explicit restore
  * by the signed-in user of the same store account.
  */
 export function resolveOwner(opts: { accountToken: string | null; currentOwner: string | null; requester: string; isRestore: boolean }): { owner: string; transferred: boolean } | { error: 'belongs_to_another_account' } {

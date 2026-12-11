@@ -52,7 +52,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => setState(() => _visible = true));
     // Restore the session (secure storage + GET /me) and route by account state.
-    Future.wait([resolveStartRoute(ref), Future<void>.delayed(const Duration(milliseconds: 1200))]).then((r) {
+    // long enough for the signature to finish (shorter when motion is reduced)
+    final minShow = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations ? 1200 : 2400;
+    Future.wait([resolveStartRoute(ref), Future<void>.delayed(Duration(milliseconds: minShow))]).then((r) {
       if (mounted) context.go(r.first as String);
     });
   }
@@ -73,8 +75,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 children: [
                   const Spacer(),
                   const OlfaLogo(size: 104, variant: OlfaLogoVariant.symbolOnly),
-                  const SizedBox(height: 22),
-                  const OlfaWordmark(),
+                  const SizedBox(height: 18),
+                  // the name, written as a signature
+                  const SignatureWordmark(),
                   const Spacer(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(30, 0, 30, 40),

@@ -1,7 +1,7 @@
 // Copy to ios/Runner/OlfaProfileCardAdFactory.swift and register it in AppDelegate
 // (see platform_assets/README.md → "Ads look like a profile card").
 //
-// Lays a Google native ad out exactly like an OLFA profile card in Explore: media
+// Lays a Google native ad out exactly like an Meetedia profile card in Explore: media
 // full-bleed (aspect fill), a dark bottom scrim (as on profile photos), the "Ad"
 // capsule where "Active today" sits, icon + headline where the name is, the
 // advertiser/body line, and the burgundy call-to-action — text kept clear of

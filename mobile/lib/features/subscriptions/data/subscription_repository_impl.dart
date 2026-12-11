@@ -129,7 +129,7 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
               id: j['id'] as String,
               kind: j['kind'] == 'CONSULTATION' ? PaymentKind.consultation : PaymentKind.subscription,
               plan: fromApiEnum(PlanCode.values, (sub?['plan'] as Map?)?['code'], PlanCode.plus),
-              store: switch (j['provider']) { 'APPLE' => 'App Store', 'GOOGLE' => 'Google Play', 'ADMIN_GRANT' => 'OLFA', _ => 'Card' },
+              store: switch (j['provider']) { 'APPLE' => 'App Store', 'GOOGLE' => 'Google Play', 'ADMIN_GRANT' => 'Meetedia', _ => 'Card' },
               date: DateTime.parse(j['createdAt'] as String).toLocal(),
               status: switch (j['status']) {
                 'REFUNDED' => PaymentStatus.refunded,

@@ -31,7 +31,7 @@ export class MonitorService {
   private async fetchOnce(t: MonitorTarget): Promise<CheckResult> {
     const start = Date.now();
     try {
-      const r = await fetch(t.url, { redirect: 'follow', headers: { 'user-agent': 'OLFA-Monitor/1.0 (+uptime)', 'accept-language': 'ar,en' }, signal: AbortSignal.timeout(15_000) });
+      const r = await fetch(t.url, { redirect: 'follow', headers: { 'user-agent': 'Meetedia-Monitor/1.0 (+uptime)', 'accept-language': 'ar,en' }, signal: AbortSignal.timeout(15_000) });
       const body = t.expect ? await r.text() : (await r.arrayBuffer(), '');
       const ms = Date.now() - start;
       if (!r.ok) return { ok: false, status: r.status, ms, error: `HTTP ${r.status}` };
@@ -172,7 +172,7 @@ export class MonitorService {
     await this.prisma.opsEvent.create({ data: { kind: 'REPORT', status: 'DONE', title: r.title.slice(0, 200), details: { period, worst: r.worst, text: r.text } } });
     const hook = this.env.REPORT_WEBHOOK_URL;
     if (hook) {
-      const line = `OLFA · ${this.env.NODE_ENV} · ${r.title}\n${r.text}`;
+      const line = `Meetedia · ${this.env.NODE_ENV} · ${r.title}\n${r.text}`;
       try {
         await fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: line, content: line.slice(0, 1900) }), signal: AbortSignal.timeout(8000) });
       } catch (e) {

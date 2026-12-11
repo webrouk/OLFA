@@ -9,12 +9,12 @@ const supportedLocales = [Locale('ar'), Locale('en'), Locale('fr')];
 const fallbackLocale = Locale('en');
 
 /// The user's language choice: follow the device (default, as Apple and Google
-/// recommend — iOS "Settings › OLFA › Language" and Android 13+ per-app
+/// recommend — iOS "Settings › Meetedia › Language" and Android 13+ per-app
 /// language both change the device-side locale the app receives) or a fixed
 /// in-app choice that is remembered across launches.
 enum LanguageChoice { system, ar, en, fr }
 
-/// Device languages (in the user's order of preference) → the first one OLFA
+/// Device languages (in the user's order of preference) → the first one Meetedia
 /// supports, whatever the region (ar-EG, fr-CA, en-GB …). If none of the
 /// phone's languages is Arabic, English or French, the app opens in English.
 Locale resolveDeviceLocale([List<Locale>? preferred]) {

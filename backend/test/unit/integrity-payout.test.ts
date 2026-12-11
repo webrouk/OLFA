@@ -61,7 +61,7 @@ test('integrity: old signals age out of the 90-day window', () => {
   assert.deepEqual([a.score, a.level], [0, 'none']);
 });
 
-test('commission: 15% to OLFA, the rest to the counselor, exact to the minor unit', () => {
+test('commission: 15% to Meetedia, the rest to the counselor, exact to the minor unit', () => {
   assert.deepEqual(splitFee(28000, 15), { platformMinor: 4200, counselorMinor: 23800 });
   assert.deepEqual(splitFee(12345, 15), { platformMinor: 1852, counselorMinor: 10493 });
   const { platformMinor, counselorMinor } = splitFee(999, 15);

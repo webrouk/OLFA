@@ -9,7 +9,7 @@ import '../network/api_client.dart';
 /// Reads the sign-in code from the incoming SMS so it fills itself in.
 ///
 /// - Android: SMS User Consent API — the system shows the message and asks once
-///   ("Allow OLFA to read this message?"); no SMS permission is requested.
+///   ("Allow Meetedia to read this message?"); no SMS permission is requested.
 /// - iOS: the keyboard offers the code from Messages (the field has
 ///   `AutofillHints.oneTimeCode`); there is nothing to listen to here.
 /// - Demo build: the demo code is filled in after a moment, like a real SMS.

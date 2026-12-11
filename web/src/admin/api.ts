@@ -1,4 +1,4 @@
-// Thin client for the OLFA NestJS API (/v1/admin/*).
+// Thin client for the Meetedia NestJS API (/v1/admin/*).
 // The API address comes from /admin/config.js (window.OLFA_CONFIG.apiBase), so it
 // can be set on the server without rebuilding. The session token lives in
 // sessionStorage only (gone when the tab closes) and is never written to disk by us.

@@ -1,4 +1,4 @@
-// OLFA — Prisma schema. Mirrors prisma/migrations/*/migration.sql
+// Meetedia — Prisma schema. Mirrors prisma/migrations/*/migration.sql
 // (checked by test/db/check_prisma_vs_db.py). SQL functions olfa_like and
 // olfa_consume_quota are called through $queryRaw.
 

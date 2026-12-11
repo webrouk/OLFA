@@ -1,4 +1,4 @@
-# التحقق في ألفة — Verification
+# التحقق في ميتيديا — Verification
 
 ## Order at first sign-up
 

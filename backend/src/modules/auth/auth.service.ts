@@ -82,13 +82,13 @@ export class AuthService {
       },
     });
     const body = {
-      ar: `رمز التحقق في أُلْفَة: ${code}. لا تشاركه مع أحد.`,
-      en: `Your OLFA code is ${code}. Do not share it.`,
-      fr: `Votre code OLFA est ${code}. Ne le partagez avec personne.`,
+      ar: `رمز التحقق في ميتيديا: ${code}. لا تشاركه مع أحد.`,
+      en: `Your Meetedia code is ${code}. Do not share it.`,
+      fr: `Votre code Meetedia est ${code}. Ne le partagez avec personne.`,
     }[locale];
-    // Last line = domain-bound one-time code (iOS offers it only to OLFA; Android's
+    // Last line = domain-bound one-time code (iOS offers it only to Meetedia; Android's
     // SMS User Consent API reads the 6 digits from any line).
-    const domain = await this.settings.get<string>('otp.smsDomain', 'olfa.app');
+    const domain = await this.settings.get<string>('otp.smsDomain', 'sukna.online');
     await this.sms.send(phone, `${body}\n\n@${domain} #${code}`);
     return { challengeId: challenge.id, expiresInSeconds: ttl, resendAfterSeconds: cooldown };
   }

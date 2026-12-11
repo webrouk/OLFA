@@ -119,7 +119,7 @@ export class SubscriptionsService {
     let owner: string | null;
     if (requester) {
       const r = resolveOwner({ accountToken: s.accountToken, currentOwner: existing?.userId ?? null, requester, isRestore: source === 'restore' });
-      if ('error' in r) throw new AppError(ErrorCode.CONFLICT, 'This purchase belongs to another OLFA account — use Restore purchases while signed in to it');
+      if ('error' in r) throw new AppError(ErrorCode.CONFLICT, 'This purchase belongs to another Meetedia account — use Restore purchases while signed in to it');
       owner = r.owner;
       if (r.transferred) await this.audit.record({ actorType: 'USER', actorId: requester, action: 'subscription.transfer', entityType: 'subscription', entityId: existing!.id, before: { userId: existing!.userId } });
     } else {

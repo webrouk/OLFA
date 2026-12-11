@@ -2,7 +2,7 @@ import { normalizeDigits, findPhoneNumbers } from './phone-detect';
 
 /**
  * Counselor integrity: protecting clients and the platform from attempts to
- * move consultations (and their payment) outside OLFA to avoid the 15% fee.
+ * move consultations (and their payment) outside Meetedia to avoid the 15% fee.
  *
  * Signals come from the mandatory post-consultation questionnaire (direct and
  * indirect questions) and from the consultation chat. No single client can
@@ -28,7 +28,7 @@ export interface ReviewAnswers {
   nextChannel: NextChannel;
   /** Direct: "Did the counselor share personal contact details or ask for yours?" */
   contactShared: YesNoUnsure;
-  /** Direct: "Were you asked to pay any amount outside OLFA?" */
+  /** Direct: "Were you asked to pay any amount outside Meetedia?" */
   offPlatformPayment: YesNoUnsure;
   /** Indirect: "Did the counselor suggest continuing through a clinic, website or social account?" */
   externalChannel: YesNoUnsure;
@@ -142,7 +142,7 @@ export function assessIntegrity(signals: Signal[], now: Date, policy = INTEGRITY
   }
   const reasons: string[] = [];
   // Corroboration inside one consultation: the chat shows contact details AND
-  // the client reports being asked to pay outside OLFA.
+  // the client reports being asked to pay outside Meetedia.
   const byConsultation = new Map<string, Set<SignalKind>>();
   for (const s of recent) {
     if (!s.consultationId) continue;

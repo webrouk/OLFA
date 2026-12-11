@@ -1,5 +1,5 @@
 /* sukna.online — two small jobs, no cookies, no identifiers:
- * 1. Connection check (landing pages only, <html data-net="1">): asks the OLFA API whether this
+ * 1. Connection check (landing pages only, <html data-net="1">): asks the Meetedia API whether this
  *    connection is allowed. Through a VPN, proxy, Tor or a data center it is not, and the page asks
  *    the visitor to turn it off. The policies (terms, privacy, …) always stay readable.
  * 2. Page speed: a sample of visits (1 in 5) sends LCP, INP, CLS, FCP and TTFB to the API.
@@ -10,24 +10,24 @@
   var d = document, h = d.documentElement, lang = (h.lang || 'ar').slice(0, 2);
   var T = {
     ar: {
-      vpn: ['أوقف VPN للمتابعة', 'يبدو أنك متصل عبر VPN. لحماية الأعضاء من الحسابات المزيفة لا تعمل ألفة عبر VPN أو البروكسي أو Tor. أوقفه ثم أعد المحاولة.'],
-      tor: ['اتصال Tor غير مدعوم', 'لا تعمل ألفة عبر شبكة Tor. اتصل مباشرة ثم أعد المحاولة.'],
+      vpn: ['أوقف VPN للمتابعة', 'يبدو أنك متصل عبر VPN. لحماية الأعضاء من الحسابات المزيفة لا تعمل ميتيديا عبر VPN أو البروكسي أو Tor. أوقفه ثم أعد المحاولة.'],
+      tor: ['اتصال Tor غير مدعوم', 'لا تعمل ميتيديا عبر شبكة Tor. اتصل مباشرة ثم أعد المحاولة.'],
       proxy: ['أوقف البروكسي للمتابعة', 'يبدو أنك متصل عبر خادم بروكسي. أوقفه ثم أعد المحاولة.'],
       dc: ['اتصال من خادم وليس من شبكتك', 'يأتي هذا الاتصال من مركز بيانات. أوقف أي VPN أو بروكسي واستخدم شبكة الجوال أو المنزل.'],
       bot: ['طلبات كثيرة', 'وصلتنا طلبات كثيرة من هذا الاتصال. انتظر قليلًا ثم أعد المحاولة.'],
       retry: 'أوقفته، أعد المحاولة', checking: 'جارٍ التحقق…', privacy: 'سياسة الخصوصية', pp: '/privacy/'
     },
     en: {
-      vpn: ['Turn off your VPN to continue', 'You seem to be connected through a VPN. To protect members from fake accounts, OLFA does not work over VPNs, proxies or Tor. Turn it off and try again.'],
-      tor: ['Tor is not supported', 'OLFA does not work over the Tor network. Connect directly and try again.'],
+      vpn: ['Turn off your VPN to continue', 'You seem to be connected through a VPN. To protect members from fake accounts, Meetedia does not work over VPNs, proxies or Tor. Turn it off and try again.'],
+      tor: ['Tor is not supported', 'Meetedia does not work over the Tor network. Connect directly and try again.'],
       proxy: ['Turn off your proxy to continue', 'You seem to be connected through a proxy server. Turn it off and try again.'],
       dc: ['This connection comes from a server', 'This connection comes from a data center, not a phone or home network. Turn off any VPN or proxy and use your mobile or home network.'],
       bot: ['Too many requests', 'We received many requests from this connection. Please wait a moment and try again.'],
       retry: 'I turned it off — try again', checking: 'Checking…', privacy: 'Privacy Policy', pp: '/en/privacy/'
     },
     fr: {
-      vpn: ['Désactivez votre VPN pour continuer', 'Vous semblez connecté via un VPN. Pour protéger les membres des faux comptes, OLFA ne fonctionne pas via VPN, proxy ou Tor. Désactivez-le puis réessayez.'],
-      tor: ['Tor n’est pas pris en charge', 'OLFA ne fonctionne pas via le réseau Tor. Connectez-vous directement puis réessayez.'],
+      vpn: ['Désactivez votre VPN pour continuer', 'Vous semblez connecté via un VPN. Pour protéger les membres des faux comptes, Meetedia ne fonctionne pas via VPN, proxy ou Tor. Désactivez-le puis réessayez.'],
+      tor: ['Tor n’est pas pris en charge', 'Meetedia ne fonctionne pas via le réseau Tor. Connectez-vous directement puis réessayez.'],
       proxy: ['Désactivez votre proxy pour continuer', 'Vous semblez connecté via un serveur proxy. Désactivez-le puis réessayez.'],
       dc: ['Cette connexion vient d’un serveur', 'Cette connexion vient d’un centre de données, pas d’un réseau mobile ou domestique. Désactivez tout VPN ou proxy.'],
       bot: ['Trop de requêtes', 'Nous avons reçu beaucoup de requêtes de cette connexion. Patientez un instant puis réessayez.'],

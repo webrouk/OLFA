@@ -1,6 +1,6 @@
 /**
  * Member plans, designed as a ladder (v0.33):
- *  - Free is generous enough to enjoy OLFA every day (a new app must not feel
+ *  - Free is generous enough to enjoy Meetedia every day (a new app must not feel
  *    locked), plus a welcome period for new accounts;
  *  - Plus is the comfortable middle: about 4× Free, filters, other countries,
  *    who liked you, no ads;

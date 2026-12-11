@@ -1,13 +1,13 @@
 # Subscription pricing by country
 
-OLFA sells subscriptions **only** through Apple In-App Purchase and Google Play Billing. Prices are set in the store consoles, never in OLFA's code or database.
+Meetedia sells subscriptions **only** through Apple In-App Purchase and Google Play Billing. Prices are set in the store consoles, never in Meetedia's code or database.
 
 ## How prices are set (store consoles)
-- **App Store Connect** → each subscription → *Subscription Prices*: choose **one base country/region** (OLFA: United Arab Emirates, AED) and one of Apple's price points. Apple generates comparable prices for all other storefronts, accounting for exchange rates and certain taxes, in each storefront's currency and local price conventions, and keeps them equalized as rates and taxes change (with advance notice). The base country's price is never changed by Apple.
+- **App Store Connect** → each subscription → *Subscription Prices*: choose **one base country/region** (Meetedia: United Arab Emirates, AED) and one of Apple's price points. Apple generates comparable prices for all other storefronts, accounting for exchange rates and certain taxes, in each storefront's currency and local price conventions, and keeps them equalized as rates and taxes change (with advance notice). The base country's price is never changed by Apple.
 - **Google Play Console** → each subscription → *Base plan* → *Price and availability*: set the base price; Play converts it to each country's currency, adds tax where prices include tax, and applies local price patterns. Use *Update exchange rates* when rates move.
 - Adjusting a single storefront by hand is allowed by both stores, but must stay a valid price point / within Google's allowed price range for that country.
 
-## What OLFA does
+## What Meetedia does
 - **App:** shows the localized price from StoreKit / Play Billing for the buyer's storefront — this is exactly what is charged. No price is hard-coded.
 - **Server:** `store_product_prices` is a **read-only mirror** of every storefront's price, synced daily by the worker (`store-prices` job, 04:23 UTC) and on demand from the dashboard (*Plans → Prices by country → Sync now*):
   - Apple: App Store Connect API (`/v1/apps/{id}/subscriptionGroups` → `/v1/subscriptions/{id}/prices`), current entry per territory (scheduled future prices ignored), alpha-3 territories mapped to ISO country codes.

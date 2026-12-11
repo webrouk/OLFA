@@ -8,7 +8,7 @@ import '../security/secure_store.dart';
 import 'api_errors.dart';
 import 'network_guard.dart';
 
-/// `--dart-define=API_BASE_URL=https://api.olfa.app` switches every repository
+/// `--dart-define=API_BASE_URL=https://api.sukna.online` switches every repository
 /// from the demo data source to the real backend. Empty = demo mode.
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 const useApi = apiBaseUrl != '';

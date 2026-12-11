@@ -19,7 +19,7 @@ const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
   'push.new_match': { ar: ['توافق جديد', 'أعجب كلٌّ منكما بالآخر — المحادثة مفتوحة الآن'], en: ["It's a match", 'You both liked each other — your chat is open'], fr: ['C’est réciproque', 'Vous vous plaisez mutuellement — la conversation est ouverte'] },
   'push.daily_picks': { ar: ['ترشيحات اليوم جاهزة', 'اخترنا لك أشخاصًا جددًا يناسبون تفضيلاتك'], en: ["Today's picks are ready", 'New people who fit what you are looking for'], fr: ['Vos suggestions du jour', 'De nouvelles personnes qui correspondent à vos critères'] },
   'push.new_suggestion': { ar: ['عضو جديد يناسبك', 'انضم شخص يطابق تفضيلاتك — اطّلع على ملفه'], en: ['Someone new for you', 'A new member matches what you are looking for'], fr: ['Quelqu’un de nouveau pour vous', 'Un nouveau membre correspond à vos critères'] },
-  'push.profile_dormant': { ar: ['ملفك متوقف مؤقتًا', 'لم تزر ألفة منذ فترة، فأخفينا ملفك. افتح التطبيق ليظهر من جديد'], en: ['Your profile is paused', 'You have been away, so your profile is hidden. Open the app to show it again'], fr: ['Votre profil est en pause', 'Vous étiez absent(e) : votre profil est masqué. Ouvrez l’app pour le réafficher'] },
+  'push.profile_dormant': { ar: ['ملفك متوقف مؤقتًا', 'لم تزر ميتيديا منذ فترة، فأخفينا ملفك. افتح التطبيق ليظهر من جديد'], en: ['Your profile is paused', 'You have been away, so your profile is hidden. Open the app to show it again'], fr: ['Votre profil est en pause', 'Vous étiez absent(e) : votre profil est masqué. Ouvrez l’app pour le réafficher'] },
   'push.account_restricted': { ar: ['ملفك قيد المراجعة', 'أخفينا ملفك مؤقتًا حتى يراجعه فريقنا — يمكنك استخدام التطبيق كالمعتاد'], en: ['Your profile is under review', 'It is hidden until our team reviews it — you can keep using the app'], fr: ['Votre profil est en cours d’examen', 'Il est masqué jusqu’à l’examen de notre équipe — vous pouvez utiliser l’app'] },
   'push.new_like': { ar: ['إعجاب جديد', 'أعجب شخص بملفك'], en: ['New like', 'Someone liked your profile'], fr: ['Nouveau j’aime', 'Quelqu’un a aimé votre profil'] },
   'push.new_message': { ar: ['رسالة جديدة', 'لديك رسالة جديدة'], en: ['New message', 'You have a new message'], fr: ['Nouveau message', 'Vous avez un nouveau message'] },
@@ -148,7 +148,7 @@ export class NotificationsService implements OnModuleInit {
       tokens: sessions.map((s) => s.fcmToken!),
       notification: text ? { title: text[0], body: text[1] } : undefined,
       data: { type: key, ...data },
-      // OLFA's own sounds (bundled in the app): one for messages, one for everything else.
+      // Meetedia's own sounds (bundled in the app): one for messages, one for everything else.
       apns: { payload: { aps: { sound: soundFor(key).ios, 'thread-id': data.conversationId ?? key } } },
       android: { notification: { channelId: soundFor(key).channel, sound: soundFor(key).android, tag: data.conversationId } },
     });

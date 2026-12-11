@@ -101,8 +101,8 @@ test('location: impossible travel and device/connection mismatch', () => {
 });
 
 test('monitoring: targets, state after two failures, uptime, percentiles, beacons, report', () => {
-  assert.deepEqual(parseTargets('site=https://sukna.online/|أُلْفَة, api=https://api.sukna.online/health/ready, bad=ftp://x'), [
-    { name: 'site', url: 'https://sukna.online/', expect: 'أُلْفَة' },
+  assert.deepEqual(parseTargets('site=https://sukna.online/|ميتيديا, api=https://api.sukna.online/health/ready, bad=ftp://x'), [
+    { name: 'site', url: 'https://sukna.online/', expect: 'ميتيديا' },
     { name: 'api', url: 'https://api.sukna.online/health/ready' },
   ]);
   assert.equal(targetState([true, false]), 'up');

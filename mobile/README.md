@@ -1,4 +1,4 @@
-# OLFA — Flutter app (iOS & Android)
+# Meetedia — Flutter app (iOS & Android)
 
 ## التشغيل
 

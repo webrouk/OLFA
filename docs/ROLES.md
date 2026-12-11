@@ -1,6 +1,6 @@
 # Accounts, roles and permissions
 
-OLFA has three kinds of identity. They never mix.
+Meetedia has three kinds of identity. They never mix.
 
 | Identity | Table | Signs in with | What decides access |
 |---|---|---|---|

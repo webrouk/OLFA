@@ -1,4 +1,4 @@
-/* OLFA public site — identity: #8B0D2B, #1A1A1A, #E9E9E9, #FFFFFF; flat (no gradients, no 3D). */
+/* Meetedia public site — identity: #8B0D2B, #1A1A1A, #E9E9E9, #FFFFFF; flat (no gradients, no 3D). */
 :root { --wine: #8B0D2B; --ink: #1A1A1A; --mist: #E9E9E9; --white: #FFFFFF; --r: 16px; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

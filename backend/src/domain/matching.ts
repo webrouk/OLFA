@@ -1,5 +1,5 @@
 /**
- * OLFA matching engine — pure, framework-free, deterministic.
+ * Meetedia matching engine — pure, framework-free, deterministic.
  *
  * 1. Mutual hard filters (both users must fit each other's base preferences).
  * 2. Compatibility score 0–100 from admin-tunable weights.

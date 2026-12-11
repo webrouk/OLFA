@@ -65,7 +65,7 @@ writeFileSync(
     .map((p) => `  <url><loc>${ORIGIN}/${p.replace(/index\.html$/, '')}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );
-const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>الصفحة غير موجودة · Page not found</h1><p class="lead"><a href="/">أُلْفَة</a> · <a href="/en/">OLFA</a> · <a href="/fr/">OLFA (FR)</a></p></div></section></main>`);
+const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>الصفحة غير موجودة · Page not found</h1><p class="lead"><a href="/">ميتيديا</a> · <a href="/en/">Meetedia</a> · <a href="/fr/">Meetedia (FR)</a></p></div></section></main>`);
 writeFileSync(join(out, '404.html'), notFound);
 
 // ── dashboard ──
@@ -92,7 +92,7 @@ const cssHash = createHash('sha256').update(css).digest('hex').slice(0, 10);
 writeFileSync(join(admin, `app.${cssHash}.css`), css);
 writeFileSync(
   join(admin, 'config.js'),
-  `// Address of the OLFA API (NestJS). Empty = not connected yet: the dashboard says so instead of showing anything.\n// Set it at build time: OLFA_API_BASE=https://api.example.com npm run build\nwindow.OLFA_CONFIG = { apiBase: ${JSON.stringify(apiBase)} };\n`,
+  `// Address of the Meetedia API (NestJS). Empty = not connected yet: the dashboard says so instead of showing anything.\n// Set it at build time: OLFA_API_BASE=https://api.example.com npm run build\nwindow.OLFA_CONFIG = { apiBase: ${JSON.stringify(apiBase)} };\n`,
 );
 writeFileSync(
   join(admin, 'index.html'),
@@ -103,7 +103,7 @@ writeFileSync(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>OLFA admin</title>
+<title>Meetedia admin</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap">

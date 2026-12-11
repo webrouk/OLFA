@@ -1,6 +1,6 @@
-# sukna.online — OLFA website and admin dashboard
+# sukna.online — Meetedia website and admin dashboard
 
-A static site with no server code of its own. It is built into `dist/` and served by Hostinger. Admin data comes from the OLFA NestJS API.
+A static site with no server code of its own. It is built into `dist/` and served by Hostinger. Admin data comes from the Meetedia NestJS API.
 
 | Path | What it is |
 | --- | --- |

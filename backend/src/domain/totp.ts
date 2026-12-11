@@ -56,5 +56,5 @@ export function verifyTotp(secret: string, code: string, nowSeconds = Date.now()
   return null;
 }
 
-export const otpauthUrl = (secret: string, account: string, issuer = 'OLFA Admin') =>
+export const otpauthUrl = (secret: string, account: string, issuer = 'Meetedia Admin') =>
   `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;

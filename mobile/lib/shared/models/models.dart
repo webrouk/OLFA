@@ -1605,7 +1605,7 @@ enum NextChannel { olfa, direct, otherApp, undecided }
 enum YesNoUnsure { no, yes, unsure }
 
 /// Quality questions plus direct and indirect questions about moving the
-/// relationship outside OLFA. Counselors never see who answered what.
+/// relationship outside Meetedia. Counselors never see who answered what.
 class ReviewAnswers {
   const ReviewAnswers({
     this.rating = 0,

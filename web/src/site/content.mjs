@@ -7,13 +7,13 @@ export const LANGS = ['ar', 'en', 'fr'];
 export const site = {
   ar: {
     dir: 'rtl',
-    name: 'أُلْفَة',
-    metaTitle: 'أُلْفَة — للتعارف الجاد بنيّة الزواج',
-    metaDesc: 'أُلْفَة مجتمع للبالغين الباحثين عن علاقة جادة بنيّة الزواج: حسابات موثّقة بصورة سيلفي، خصوصية أولاً، واستشارات مع مختصين.',
+    name: 'ميتيديا',
+    metaTitle: 'ميتيديا — للتعارف الجاد بنيّة الزواج',
+    metaDesc: 'ميتيديا مجتمع للبالغين الباحثين عن علاقة جادة بنيّة الزواج: حسابات موثّقة بصورة سيلفي، خصوصية أولاً، واستشارات مع مختصين.',
     nav: { how: 'كيف تعمل', safety: 'الأمان', experts: 'المختصون', faq: 'أسئلة', legal: 'السياسات' },
     hero: {
       kicker: 'تعارف جاد · بنيّة الزواج',
-      title: 'تعارفٌ يبدأ بالاحترام،\nوينتهي بأُلْفَة.',
+      title: 'تعارفٌ يبدأ بالاحترام،\nوينتهي بميتيديا.',
       body: 'تطبيق للبالغين الباحثين عن شريك حياة. كل حساب يمرّ بمراجعة وتحقّق بصورة سيلفي قبل ظهوره، والتواصل بإيقاع هادئ يحترم القيم والخصوصية.',
       status: 'التطبيق قيد الإعداد للإطلاق على iOS وAndroid — لم يُنشر في المتاجر بعد.',
     },
@@ -23,7 +23,7 @@ export const site = {
       ['خصوصيتك أولاً', 'خيار إخفاء صورك حتى التوافق، وحماية من لقطات الشاشة، وحذف حسابك متاح من داخل التطبيق.'],
     ],
     how: {
-      title: 'كيف تعمل أُلْفَة',
+      title: 'كيف تعمل ميتيديا',
       steps: [
         ['أنشئ ملفك', 'رقم هاتفك، ثم صورك ونبذة صادقة عنك وعمّا تبحث عنه.'],
         ['تحقّق بصورة سيلفي', 'صورة حيّة بإيماءة نطلبها منك؛ تُراجع وفق ثمانية معايير مكتوبة، وتُحذف بعد 30 يومًا من القرار.'],
@@ -48,7 +48,7 @@ export const site = {
       title: 'أسئلة شائعة',
       items: [
         ['هل التطبيق متاح الآن؟', 'ليس بعد. نعمل على إطلاقه في App Store وGoogle Play، وسنعلن هنا عند توفّره.'],
-        ['لمن أُلْفَة؟', 'للبالغين (18 عامًا فأكثر) الباحثين بجدية عن الزواج.'],
+        ['لمن ميتيديا؟', 'للبالغين (18 عامًا فأكثر) الباحثين بجدية عن الزواج.'],
         ['هل التحقق بالسيلفي يعني التحقق من الهوية؟', 'لا. التحقق يؤكد أن صاحب الحساب شخص حقيقي يطابق صوره، ولا يُغني عن الحذر والتحقق الشخصي قبل أي ارتباط.'],
         ['كيف أحذف حسابي؟', 'من الإعدادات داخل التطبيق ← الحساب ← حذف الحساب. وإن لم يعد التطبيق لديك فاتبع الخطوات في صفحة «حذف الحساب». تفاصيل ما يُحذف ومتى في سياسة الخصوصية.'],
       ],
@@ -60,9 +60,9 @@ export const site = {
   },
   en: {
     dir: 'ltr',
-    name: 'OLFA',
-    metaTitle: 'OLFA — Serious dating with marriage in mind',
-    metaDesc: 'OLFA is a community for adults looking for a serious relationship with marriage in mind: selfie-verified profiles, privacy first, and sessions with qualified counselors.',
+    name: 'Meetedia',
+    metaTitle: 'Meetedia — Serious dating with marriage in mind',
+    metaDesc: 'Meetedia is a community for adults looking for a serious relationship with marriage in mind: selfie-verified profiles, privacy first, and sessions with qualified counselors.',
     nav: { how: 'How it works', safety: 'Safety', experts: 'Counselors', faq: 'FAQ', legal: 'Policies' },
     hero: {
       kicker: 'Serious dating · Marriage in mind',
@@ -76,7 +76,7 @@ export const site = {
       ['Privacy first', 'You can blur your photos until a match, screenshots are blocked, and you can delete your account inside the app.'],
     ],
     how: {
-      title: 'How OLFA works',
+      title: 'How Meetedia works',
       steps: [
         ['Create your profile', 'Your phone number, then your photos and an honest bio about you and what you are looking for.'],
         ['Verify with a selfie', 'A live photo with a gesture we ask for, reviewed against eight written criteria and deleted 30 days after the decision.'],
@@ -101,7 +101,7 @@ export const site = {
       title: 'Questions',
       items: [
         ['Is the app available now?', 'Not yet. We are working on releasing it on the App Store and Google Play and will announce it here when it is available.'],
-        ['Who is OLFA for?', 'Adults (18+) who are seriously looking for marriage.'],
+        ['Who is Meetedia for?', 'Adults (18+) who are seriously looking for marriage.'],
         ['Is the selfie check an ID check?', 'No. It confirms the account belongs to a real person who matches their photos; it does not replace your own care and checks before any commitment.'],
         ['How do I delete my account?', 'In the app: Settings → Account → Delete account. No longer have the app? Follow the steps on the Delete account page. What is deleted and when is described in the Privacy Policy.'],
       ],
@@ -113,9 +113,9 @@ export const site = {
   },
   fr: {
     dir: 'ltr',
-    name: 'OLFA',
-    metaTitle: 'OLFA — Des rencontres sérieuses en vue du mariage',
-    metaDesc: 'OLFA est une communauté d’adultes qui cherchent une relation sérieuse en vue du mariage : profils vérifiés par selfie, confidentialité d’abord et séances avec des conseillers qualifiés.',
+    name: 'Meetedia',
+    metaTitle: 'Meetedia — Des rencontres sérieuses en vue du mariage',
+    metaDesc: 'Meetedia est une communauté d’adultes qui cherchent une relation sérieuse en vue du mariage : profils vérifiés par selfie, confidentialité d’abord et séances avec des conseillers qualifiés.',
     nav: { how: 'Fonctionnement', safety: 'Sécurité', experts: 'Conseillers', faq: 'FAQ', legal: 'Politiques' },
     hero: {
       kicker: 'Rencontres sérieuses · En vue du mariage',
@@ -129,7 +129,7 @@ export const site = {
       ['La confidentialité d’abord', 'Vous pouvez flouter vos photos jusqu’à un intérêt mutuel, les captures d’écran sont bloquées et vous pouvez supprimer votre compte dans l’application.'],
     ],
     how: {
-      title: 'Comment fonctionne OLFA',
+      title: 'Comment fonctionne Meetedia',
       steps: [
         ['Créez votre profil', 'Votre numéro de téléphone, puis vos photos et une présentation sincère de vous et de ce que vous cherchez.'],
         ['Vérifiez-vous par selfie', 'Une photo en direct avec un geste demandé, examinée selon huit critères écrits et supprimée 30 jours après la décision.'],
@@ -154,7 +154,7 @@ export const site = {
       title: 'Questions fréquentes',
       items: [
         ['L’application est-elle disponible ?', 'Pas encore. Nous préparons sa sortie sur l’App Store et Google Play et l’annoncerons ici.'],
-        ['À qui s’adresse OLFA ?', 'Aux adultes (18 ans et plus) qui cherchent sérieusement à se marier.'],
+        ['À qui s’adresse Meetedia ?', 'Aux adultes (18 ans et plus) qui cherchent sérieusement à se marier.'],
         ['Le selfie est-il une vérification d’identité ?', 'Non. Il confirme que le compte appartient à une personne réelle qui correspond à ses photos ; il ne remplace pas votre prudence avant tout engagement.'],
         ['Comment supprimer mon compte ?', 'Dans l’application : Réglages → Compte → Supprimer le compte. Vous n’avez plus l’application ? Suivez les étapes de la page Supprimer le compte. Ce qui est supprimé et quand est décrit dans la Politique de confidentialité.'],
       ],

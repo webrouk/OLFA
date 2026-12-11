@@ -13,7 +13,7 @@ export class AlertsService {
   constructor(@Inject(ENV) private readonly env: Env) {}
 
   async send(text: string): Promise<boolean> {
-    const line = `OLFA · ${this.env.NODE_ENV} · ${text}`;
+    const line = `Meetedia · ${this.env.NODE_ENV} · ${text}`;
     if (!this.env.ALERT_WEBHOOK_URL) {
       this.log.warn(line);
       return false;

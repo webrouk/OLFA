@@ -14,11 +14,11 @@ describe('admin OTP settings (v0.32)', () => {
     assert.equal(otpSettingProblem('matching.weights', { a: 1 }), null);
   });
   test('SMS autofill domain', () => {
-    assert.ok(isSmsDomain('olfa.app'));
+    assert.ok(isSmsDomain('sukna.online'));
     assert.ok(isSmsDomain('app.olfa.ae'));
     assert.equal(isSmsDomain('olfa'), false);
-    assert.equal(isSmsDomain('olfa.app #1'), false);
-    assert.equal(isSmsDomain('https://olfa.app'), false);
+    assert.equal(isSmsDomain('sukna.online #1'), false);
+    assert.equal(isSmsDomain('https://sukna.online'), false);
     assert.match(otpSettingProblem('otp.smsDomain', 'x') ?? '', /domain/);
   });
   test('the resend wait must be shorter than the code validity', () => {

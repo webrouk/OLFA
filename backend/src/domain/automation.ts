@@ -1,5 +1,5 @@
 /**
- * OLFA automation rules — pure decisions, so they can be tested and tuned
+ * Meetedia automation rules — pure decisions, so they can be tested and tuned
  * from app_settings without touching the jobs that apply them.
  *
  *  · Daily picks: a fixed set of suggestions per member per local day, in a

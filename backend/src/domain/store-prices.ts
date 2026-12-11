@@ -2,7 +2,7 @@
  * Store prices per storefront. Prices are set in App Store Connect and Google
  * Play Console from one base country; Apple and Google convert them to every
  * storefront's currency (exchange rates, local taxes, local price patterns).
- * OLFA never sets or edits a price: it copies what the stores publish and, in
+ * Meetedia never sets or edits a price: it copies what the stores publish and, in
  * the app, always shows the price the store itself returns for the buyer.
  */
 

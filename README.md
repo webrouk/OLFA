@@ -1,4 +1,4 @@
-# أُلْفَة | OLFA
+# ميتيديا | Meetedia
 
 **Serious Dating & Marriage Platform** — منصة عالمية للتعارف الجاد بهدف الزواج.
 

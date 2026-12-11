@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "OLFA",
+  "appName": "Meetedia",
   "tagline": "Serious connections, made for marriage",
   "continueLabel": "Continue",
   "save": "Save",
@@ -57,11 +57,11 @@
     }
   },
   "ageTitle": "Confirm your age",
-  "ageBody": "OLFA is for adults seeking marriage. You must be 18 or older.",
+  "ageBody": "Meetedia is for adults seeking marriage. You must be 18 or older.",
   "dateOfBirth": "Date of birth",
   "selectDate": "Select date",
   "ageConfirm": "I confirm I am 18 years or older",
-  "ageSerious": "I confirm I am using OLFA to find a spouse",
+  "ageSerious": "I confirm I am using Meetedia to find a spouse",
   "under18": "Accounts are not available to anyone under 18.",
   "genderTitle": "I am a",
   "genderBody": "We only show you profiles of the opposite gender.",
@@ -135,7 +135,7 @@
   "photoTip2": "No group photos or filters",
   "photoTip3": "Modest, appropriate clothing",
   "selfieTitle": "Verify it's really you",
-  "selfieBody": "Last step: a live selfie showing a hand gesture we pick at random. Our team compares it with your photos so every profile on OLFA belongs to a real person.",
+  "selfieBody": "Last step: a live selfie showing a hand gesture we pick at random. Our team compares it with your photos so every profile on Meetedia belongs to a real person.",
   "selfieLater": "Selfie verification opens with the camera integration in Phase 3.",
   "photoRights": "I confirm these are my own photos and I have the right to use them",
   "photoPolicy": "I agree to the photo & content policy",
@@ -646,7 +646,7 @@
   "locationAllow": "Allow location",
   "locationBody": "We show you the nearest people first, then people in your country. Nobody sees your exact location — only an approximate distance.",
   "locationDenied": "Location wasn't allowed. You can still continue; results will use your country of residence.",
-  "locationDeniedForever": "Location is turned off for OLFA. You can enable it in Settings.",
+  "locationDeniedForever": "Location is turned off for Meetedia. You can enable it in Settings.",
   "locationFound": "Your location",
   "locationPrivacy": "Coordinates are rounded to about 1 km before saving.",
   "locationServiceOff": "Location services are off on this device.",
@@ -858,7 +858,7 @@
       }
     }
   },
-  "languageNote": "On iPhone you can also choose OLFA's language in Settings › OLFA › Language; on Android 13+ in Settings › Apps › OLFA › Language.",
+  "languageNote": "On iPhone you can also choose Meetedia's language in Settings › Meetedia › Language; on Android 13+ in Settings › Apps › Meetedia › Language.",
   "languageSystem": "Device language",
   "languageSystemSub": "Follows your phone's language",
   "lastActive": "Last active {when}",
@@ -901,7 +901,7 @@
   "showInDiscoverySub": "Off: new people won't see you; your matches and chats continue",
   "showOnlineSub": "If you hide yours, you won't see others' either",
   "signOutDevice": "Sign out",
-  "signOutDeviceBody": "This device will be signed out of OLFA right away.",
+  "signOutDeviceBody": "This device will be signed out of Meetedia right away.",
   "signedInDevicesSub": "See and sign out devices",
   "unblock": "Unblock",
   "unblockBody": "They'll be able to find and like you again if your preferences match.",
@@ -975,8 +975,8 @@
   "phoneShareTitle": "Sharing a phone number?",
   "phoneShareBody": "For your safety, share contact details only after you have got to know this person well. Never send money or personal documents.",
   "sendAnyway": "Send anyway",
-  "phoneSentNote": "You shared a phone number. Make sure you know this person well before continuing outside OLFA.",
-  "phoneReceivedNote": "This message contains a phone number. Get to know this person well before contacting them outside OLFA, and report anything suspicious.",
+  "phoneSentNote": "You shared a phone number. Make sure you know this person well before continuing outside Meetedia.",
+  "phoneReceivedNote": "This message contains a phone number. Get to know this person well before contacting them outside Meetedia, and report anything suspicious.",
   "copy": "Copy",
   "copied": "Copied",
   "reportMessage": "Report this message",
@@ -1041,7 +1041,7 @@
   "paidOn": "Paid",
   "edit": "Edit",
   "deskFootnote": "Confirming opens a private chat — you can write first. Declining refunds the client in full. Amounts shown are before the platform fee.",
-  "accountTypeTitle": "How will you use OLFA?",
+  "accountTypeTitle": "How will you use Meetedia?",
   "accountTypeBody": "Choose your account type. The steps, screens and features adapt to it.",
   "accountTypeLocked": "You can’t change the account type after your profile is created. Contact support if you chose the wrong one.",
   "typeMember": "Looking for marriage",
@@ -1073,7 +1073,7 @@
   },
   "religionAny": "Any religion",
   "religionFilterNote": "Leave the sect empty to include every sect of the chosen religions.",
-  "religionConsent": "I agree that OLFA uses my religion to show me compatible profiles. I can remove it at any time.",
+  "religionConsent": "I agree that Meetedia uses my religion to show me compatible profiles. I can remove it at any time.",
   "religionConsentRequired": "Please confirm your consent to save your religion.",
   "acceptedReligions": "Partner’s religion",
   "walletTitle": "Wallet",
@@ -1119,7 +1119,7 @@
     }
   },
   "clientsPaid": "Clients paid",
-  "platformFee": "OLFA fee ({percent}%)",
+  "platformFee": "Meetedia fee ({percent}%)",
   "@platformFee": {
     "placeholders": {
       "percent": {
@@ -1129,7 +1129,7 @@
   },
   "yourShare": "Your net earnings",
   "commissionTitle": "What the 15% fee pays for",
-  "commissionBody": "OLFA keeps {percent}% of each consultation. The rest is yours and reaches your wallet once the client confirms the session and rates it.",
+  "commissionBody": "Meetedia keeps {percent}% of each consultation. The rest is yours and reaches your wallet once the client confirms the session and rates it.",
   "@commissionBody": {
     "placeholders": {
       "percent": {
@@ -1138,7 +1138,7 @@
     }
   },
   "commissionDev": "Developing and running the platform",
-  "commissionMarketing": "Marketing OLFA to new members",
+  "commissionMarketing": "Marketing Meetedia to new members",
   "commissionAds": "Advertising campaigns",
   "commissionPromote": "Promoting your profile to clients",
   "commissionYourNumbers": "Your numbers · {count} completed sessions",
@@ -1149,7 +1149,7 @@
       }
     }
   },
-  "deskYouReceive": "You receive {amount} after the {percent}% OLFA fee",
+  "deskYouReceive": "You receive {amount} after the {percent}% Meetedia fee",
   "@deskYouReceive": {
     "placeholders": {
       "amount": {
@@ -1160,7 +1160,7 @@
       }
     }
   },
-  "deskCommissionNote": "Prices are what the client pays. OLFA keeps 15%; your net earnings go to your wallet.",
+  "deskCommissionNote": "Prices are what the client pays. Meetedia keeps 15%; your net earnings go to your wallet.",
   "withdraw": "Withdraw",
   "requestWithdrawal": "Request withdrawal",
   "withdrawNote": "Withdrawals are reviewed and sent within 3–5 business days. Bank or transfer fees may apply.",
@@ -1201,7 +1201,7 @@
   "readProfessionalPolicy": "Read the full policy",
   "acceptProfessionalPolicy": "I agree to the professional conduct policy",
   "policySummaryTitle": "Before you register",
-  "policyPoint1": "OLFA keeps {percent}% of each consultation for development, marketing, advertising and promoting your profile.",
+  "policyPoint1": "Meetedia keeps {percent}% of each consultation for development, marketing, advertising and promoting your profile.",
   "@policyPoint1": {
     "placeholders": {
       "percent": {
@@ -1209,12 +1209,12 @@
       }
     }
   },
-  "policyPoint2": "All sessions, follow-ups and payments with clients you meet on OLFA stay on OLFA.",
+  "policyPoint2": "All sessions, follow-ups and payments with clients you meet on Meetedia stay on Meetedia.",
   "policyPoint3": "Moving clients off the platform to avoid the fee can lead to a permanent ban after a fair review in which you can respond.",
   "policyPoint4": "Permanently banned professionals can’t register again.",
   "integrityTitle": "Account review",
   "integrityWarnedTitle": "Formal warning",
-  "integrityBodyRespond": "Some client feedback suggests sessions may be moving outside OLFA. Please give your account of it by {date}. Withdrawals are paused until the review ends.",
+  "integrityBodyRespond": "Some client feedback suggests sessions may be moving outside Meetedia. Please give your account of it by {date}. Withdrawals are paused until the review ends.",
   "@integrityBodyRespond": {
     "placeholders": {
       "date": {
@@ -1257,27 +1257,27 @@
   "qOutcome": "Did you get what you hoped for?",
   "reviewNextSteps": "Next steps",
   "qNextSession": "Did you agree on another session?",
-  "nsBookedInApp": "Yes, booked in OLFA",
-  "nsPlanInApp": "Yes, I’ll book it in OLFA",
-  "nsAgreedOutside": "Yes, arranged outside OLFA",
+  "nsBookedInApp": "Yes, booked in Meetedia",
+  "nsPlanInApp": "Yes, I’ll book it in Meetedia",
+  "nsAgreedOutside": "Yes, arranged outside Meetedia",
   "nsNotDiscussed": "We didn’t discuss it",
   "nsNo": "No",
   "qNextChannel": "Where would a next session happen?",
-  "ncOlfa": "In OLFA",
+  "ncOlfa": "In Meetedia",
   "ncDirect": "Directly (phone, clinic)",
   "ncOtherApp": "Another app",
   "ncUndecided": "Not decided",
   "reviewSafety": "Safety",
   "qContactShared": "Were you asked for, or given, personal contact details?",
   "qContactSharedHint": "Phone, WhatsApp, email or social media",
-  "qOffPlatformPayment": "Were you asked to pay outside OLFA?",
+  "qOffPlatformPayment": "Were you asked to pay outside Meetedia?",
   "qExternalChannel": "Were you invited to continue on another app or website?",
   "qExternalChannelHint": "Including a clinic, a booking site or a messaging app",
   "answerYes": "Yes",
   "answerNo": "No",
   "answerUnsure": "Not sure",
   "reviewCommentHint": "Anything else you’d like to tell us (optional)",
-  "reviewWhyOlfa": "Sessions and payments inside OLFA are protected: refunds, a private chat and support if something goes wrong.",
+  "reviewWhyOlfa": "Sessions and payments inside Meetedia are protected: refunds, a private chat and support if something goes wrong.",
   "answerAllQuestions": "Please answer every question.",
   "submitReview": "Submit",
   "startReview": "Rate now",
@@ -1290,7 +1290,7 @@
     }
   },
   "reviewPromptBody": "A one-minute questionnaire. You can book again once it’s done.",
-  "errAccountBanned": "This account can’t be used on OLFA.",
+  "errAccountBanned": "This account can’t be used on Meetedia.",
   "errAccountTypeLocked": "The account type can’t be changed after the profile is created.",
   "errInsufficientBalance": "The amount is more than your available balance.",
   "errReviewRequired": "Please rate your last consultation first.",
@@ -1375,7 +1375,7 @@
   "appealSent": "Message sent to support",
   "slotTaken": "This time was just booked. Please choose another one.",
   "captureBlockedTitle": "Screen recording is on",
-  "captureBlockedBody": "To protect members' photos, OLFA is hidden while the screen is recorded or shared. Stop the recording to continue.",
+  "captureBlockedBody": "To protect members' photos, Meetedia is hidden while the screen is recorded or shared. Stop the recording to continue.",
   "photosProtectedNote": "Photos are protected: screenshots and screen recordings are blocked.",
   "selfieCriteriaTitle": "Verification criteria",
   "critLive": "Taken now with the front camera in the app",
@@ -1464,9 +1464,9 @@
     }
   },
   "supportFileTooLarge": "This file is larger than 10 MB.",
-  "supportPrivacy": "Only the OLFA support team can see your request and files. Never send passwords or card numbers.",
+  "supportPrivacy": "Only the Meetedia support team can see your request and files. Never send passwords or card numbers.",
   "supportThreadNote": "Replies from the support team appear on this page and as a notification.",
-  "supportTeam": "OLFA support",
+  "supportTeam": "Meetedia support",
   "sending": "Sending…",
   "closeRequest": "Mark as solved",
   "closeRequestTitle": "Close this request?",
@@ -1516,13 +1516,13 @@
   },
   "escrowHowTitle": "How fees reach your wallet",
   "escrowStep1Title": "The client pays — the fee is held",
-  "escrowStep1Body": "OLFA keeps the payment safe; neither side can lose it.",
+  "escrowStep1Body": "Meetedia keeps the payment safe; neither side can lose it.",
   "escrowStep2Title": "The consultation takes place",
-  "escrowStep2Body": "At the confirmed time, in OLFA.",
+  "escrowStep2Body": "At the confirmed time, in Meetedia.",
   "escrowStep3Title": "The client confirms and rates",
   "escrowStep3Body": "If the client reports it did not happen, support reviews it before any decision.",
   "escrowStep4Title": "Your share is released",
-  "escrowStep4Body": "Your share after OLFA's commission becomes withdrawable.",
+  "escrowStep4Body": "Your share after Meetedia's commission becomes withdrawable.",
   "escrowNoAutoRelease": "Fees are released only by the client's confirmation and rating, or by a support decision.",
   "escrowAutoRelease": "If a client does not respond, the fee is released automatically {days} days after the session.",
   "@escrowAutoRelease": {
@@ -1802,7 +1802,7 @@
   "paySheetTitle": "Complete payment",
   "payMethodTitle": "Payment method",
   "payMethodCard": "Card, Apple Pay or Google Pay",
-  "payMethodCardSub": "Secure checkout. OLFA never sees your card number.",
+  "payMethodCardSub": "Secure checkout. Meetedia never sees your card number.",
   "payNowAmount": "Pay {amount}",
   "@payNowAmount": {
     "placeholders": {
@@ -2253,7 +2253,7 @@
   "@ethnicityOptional": {
     "description": "Heart page viewers / ethnicity"
   },
-  "ethnicityConsent": "I agree that OLFA keeps my ethnicity on my profile, shown there and used only as a filter others choose — never in compatibility. I can remove it at any time.",
+  "ethnicityConsent": "I agree that Meetedia keeps my ethnicity on my profile, shown there and used only as a filter others choose — never in compatibility. I can remove it at any time.",
   "@ethnicityConsent": {
     "description": "Heart page viewers / ethnicity"
   },
@@ -2533,14 +2533,14 @@
     "description": "v0.26 screens"
   },
   "childSafetyStandards": "Child safety standards",
-  "signUpTitle": "Create your OLFA account",
+  "signUpTitle": "Create your Meetedia account",
   "signUpBody": "Sign up with your mobile number. We'll text you a 6-digit code to confirm it's yours, then set up your profile step by step.",
   "signInTitle": "Sign in",
   "signInBody": "Enter the mobile number on your account and we'll text you a one-time sign-in code.",
   "mobileNumberLabel": "Mobile number",
   "signInSendCode": "Send sign-in code",
   "haveAccountSignIn": "Already have an account? Sign in",
-  "noAccountCreate": "New to OLFA? Create an account",
+  "noAccountCreate": "New to Meetedia? Create an account",
   "signUpPointCode": "A code by text message — no password to remember.",
   "signUpPointOneAccount": "One account per number, for a real and safe community.",
   "signInPointCode": "The code arrives in seconds and is valid for a few minutes.",
@@ -2621,7 +2621,7 @@
   "bioTurnOn": "Turn on {method}",
   "bioOn": "{method} sign-in is on for this device.",
   "bioOff": "{method} sign-in is off.",
-  "bioReason": "Confirm it's you to sign in to OLFA",
+  "bioReason": "Confirm it's you to sign in to Meetedia",
   "bioExpired": "Biometric sign-in has lapsed on this device. Sign in with the text code, then turn it on again.",
   "bioSettingSub": "On this device only. The first sign-in on a new device always uses the text code.",
   "orUseCode": "or with a text code",
@@ -2830,7 +2830,7 @@
   "selfieReviewedByTeam": "Our team reviews the photo by hand; your account is shown to members only once approved.",
   "vsStepProfile": "Profile sent",
   "vsStepSelfie": "Verification selfie sent",
-  "vsStepReview": "Reviewed by the OLFA team",
+  "vsStepReview": "Reviewed by the Meetedia team",
   "vsStepVisible": "Your account is shown to members",
   "vsNow": "Now",
   "vsPendingTitle": "Your account is under review",
@@ -3034,11 +3034,11 @@
       }
     }
   },
-  "lockTitle": "OLFA is locked",
+  "lockTitle": "Meetedia is locked",
   "lockBody": "Open it with a glance or a touch — no SMS code. You stay signed in until you sign out yourself.",
   "lockUnlockWith": "Unlock with {method}",
   "lockSignOut": "Not your account? Sign out",
-  "lockReason": "Unlock OLFA",
+  "lockReason": "Unlock Meetedia",
   "lockSetting": "Lock the app with {method}",
   "lockSettingSub": "Asked when the app opens and after a minute away. Nothing of your face or fingerprint is sent.",
   "changePhoneTitle": "Change mobile number",
@@ -3059,7 +3059,7 @@
   "updateNow": "Update now",
   "checkForUpdates": "Check for updates",
   "updateCheckFailed": "Couldn’t check right now. Try again later.",
-  "updateRequiredTitle": "Update OLFA to continue",
+  "updateRequiredTitle": "Update Meetedia to continue",
   "updateRequiredBody": "This version is no longer supported. Install {version} to continue safely — your account and chats stay as they are.",
   "@lockUnlockWith": {
     "placeholders": {
@@ -3248,9 +3248,9 @@
   "compatTabDiffer": "Different",
   "compatTabAgree": "Agree",
   "netVpnTitle": "Turn off your VPN to continue",
-  "netVpnBody": "You seem to be connected through a VPN. To protect members from fake accounts, OLFA does not work over VPNs, proxies or Tor.",
+  "netVpnBody": "You seem to be connected through a VPN. To protect members from fake accounts, Meetedia does not work over VPNs, proxies or Tor.",
   "netTorTitle": "Tor is not supported",
-  "netTorBody": "OLFA does not work over the Tor network. Connect directly, then try again.",
+  "netTorBody": "Meetedia does not work over the Tor network. Connect directly, then try again.",
   "netProxyTitle": "Turn off your proxy to continue",
   "netProxyBody": "You seem to be connected through a proxy server. Turn it off, then try again.",
   "netDcTitle": "This connection comes from a server",
@@ -3259,7 +3259,7 @@
   "netBusyBody": "We received many requests from this connection. Wait a moment, then try again.",
   "netStep1": "Open your VPN app, or Settings › VPN",
   "netStep2": "Disconnect it (and any proxy or “network protection”)",
-  "netStep3": "Come back to OLFA and tap the button below",
+  "netStep3": "Come back to Meetedia and tap the button below",
   "netTurnedOff": "I turned it off — try again",
   "netRetry": "Try again",
   "netStillBlocked": "The connection still goes through a VPN or proxy.",

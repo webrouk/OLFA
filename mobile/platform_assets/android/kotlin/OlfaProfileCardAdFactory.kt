@@ -1,7 +1,7 @@
 // Copy to android/app/src/main/kotlin/<your package>/OlfaProfileCardAdFactory.kt
 // and register it in MainActivity (see platform_assets/README.md → "Ads look like a profile card").
 //
-// Lays a Google native ad out exactly like an OLFA profile card in Explore:
+// Lays a Google native ad out exactly like an Meetedia profile card in Explore:
 // the ad's media full-bleed (centre-crop), a dark scrim at the bottom (the one
 // gradient the identity allows, as on profile photos), the "Ad" capsule where
 // "Active today" sits, the advertiser icon + headline where the name is, the

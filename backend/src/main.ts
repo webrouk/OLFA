@@ -46,7 +46,7 @@ async function bootstrap() {
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('OLFA API')
+        .setTitle('Meetedia API')
         .setDescription('Serious Dating & Marriage Platform — REST API. Realtime chat: Socket.IO namespace /chat.')
         .setVersion('1.0')
         .addBearerAuth()
@@ -60,6 +60,6 @@ async function bootstrap() {
   startWatchdog({ label: 'api', prisma: app.get(PrismaService), redis: app.get(REDIS) });
   // last resort: an unexpected crash is logged and the process restarted cleanly, not left half-alive
   process.on('unhandledRejection', (e) => Logger.error(`unhandled rejection: ${String(e)}`, 'Process'));
-  Logger.log(`OLFA API listening on :${env.PORT} (${env.NODE_ENV})`, 'Bootstrap');
+  Logger.log(`Meetedia API listening on :${env.PORT} (${env.NODE_ENV})`, 'Bootstrap');
 }
 bootstrap();

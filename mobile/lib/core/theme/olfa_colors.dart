@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// OLFA brand palette. These four colours are the ONLY brand colours.
+/// Meetedia brand palette. These four colours are the ONLY brand colours.
 /// Tints are opacity variants of the same colours — no new hues, no gradients.
 abstract final class OlfaColors {
   static const Color primary = Color(0xFF8B0D2B); // Burgundy — أحمر دم الغزال

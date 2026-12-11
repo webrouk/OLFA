@@ -69,6 +69,6 @@ async function bootstrap() {
   const env = app.get<Env>(ENV);
   // heartbeat (health monitor + container healthcheck) and exit-for-restart when DB/Redis stay unreachable
   startWatchdog({ label: 'worker', prisma: app.get(PrismaService), redis: app.get(REDIS), aliveFile: env.WORKER_ALIVE_FILE });
-  Logger.log('OLFA worker started', 'Worker');
+  Logger.log('Meetedia worker started', 'Worker');
 }
 bootstrap();

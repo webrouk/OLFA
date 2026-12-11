@@ -39,7 +39,7 @@ def render(docs: dict) -> str:
         '// Covers what App Store Review Guidelines (1.2 user-generated content, 3.1.2',
         '// subscriptions, 5.1.1 data collection & account deletion) and Google Play',
         '// policies (User Data, Data safety, Account deletion, Dating apps, Child',
-        '// safety standards, Subscriptions, Ads) ask an app like OLFA to disclose.',
+        '// safety standards, Subscriptions, Ads) ask an app like Meetedia to disclose.',
         '// Have counsel review before release.',
         'library;',
         '',

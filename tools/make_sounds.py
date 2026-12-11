@@ -1,4 +1,4 @@
-"""Generates OLFA's own notification sounds (no third-party audio, no licence
+"""Generates Meetedia's own notification sounds (no third-party audio, no licence
 questions). Soft bell-like tones: a sine fundamental with gentle inharmonic
 partials, fast attack, exponential decay, short reverb tail.
 

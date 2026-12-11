@@ -25,7 +25,7 @@ class OlfaApp extends ConsumerWidget {
     ref.watch(storeListenerProvider); // store renewals / Ask to Buy / interrupted purchases → server
     ref.watch(outboxProvider); // offline messages: resume sending at start-up, on reconnect and on resume
     return MaterialApp.router(
-      title: 'OLFA',
+      title: 'Meetedia',
       debugShowCheckedModeBanner: false,
       locale: locale,
       supportedLocales: supportedLocales,

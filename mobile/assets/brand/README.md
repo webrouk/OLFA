@@ -1,4 +1,4 @@
-# OLFA brand assets
+# Meetedia brand assets
 
 | File | Use |
 |---|---|

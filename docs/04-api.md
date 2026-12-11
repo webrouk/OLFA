@@ -121,7 +121,7 @@ Messages carry `containsPhone` (server-side detection, Arabic-Indic digits inclu
 
 `GET/POST /blocks`, `DELETE /blocks/:userId`, `POST /reports {userId, reason, targetType?, targetId?, details?, block?}` (prioritised queue; `targetType: MESSAGE` stores a snapshot of the reported message for moderators), `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id`.
 
-Push sounds: APNs `sound` and Android channels `olfa_messages` / `olfa_matches` / `olfa_general` use OLFA's own tones (`message.wav`, `match.wav`, `notification.wav`).
+Push sounds: APNs `sound` and Android channels `olfa_messages` / `olfa_matches` / `olfa_general` use Meetedia's own tones (`message.wav`, `match.wav`, `notification.wav`).
 
 ## Account, privacy & payments
 
@@ -161,7 +161,7 @@ Admin: `GET /admin/withdrawals`, `POST /admin/withdrawals/:id/processing|paid|re
 
 ## Post-consultation questionnaire & integrity
 
-`GET /consultations/pending-review` · `POST /consultations/:id/review` — mandatory before the member can book again (DB trigger, `review_required`). It asks for 5 ratings (overall, treatment, commitment, effectiveness, outcome), whether another session was agreed and where, and three safety questions: contact details shared, payment asked outside OLFA, invitation to another app. Answers are confidential; the counselor sees only the overall rating.
+`GET /consultations/pending-review` · `POST /consultations/:id/review` — mandatory before the member can book again (DB trigger, `review_required`). It asks for 5 ratings (overall, treatment, commitment, effectiveness, outcome), whether another session was agreed and where, and three safety questions: contact details shared, payment asked outside Meetedia, invitation to another app. Answers are confidential; the counselor sees only the overall rating.
 
 Direct and indirect answers, plus phone numbers detected in consultation chats, become `counselor_integrity_signals`. Each (client, kind) counts once; a case opens when the 90-day score reaches 12 from at least 2 different clients. The counselor is notified, withdrawals pause, and they respond through `GET /counselors/me/integrity` and `POST /counselors/me/integrity/:id/respond`. A human decides via `POST /admin/integrity/cases/:id/decide {decision: CLEAR|WARN|SUSPEND|BAN, reason}`.
 

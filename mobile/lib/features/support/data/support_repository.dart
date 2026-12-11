@@ -222,10 +222,10 @@ class DemoSupportRepository implements SupportRepository {
         id: 'm${_seq++}',
         fromStaff: true,
         body: ar
-            ? 'مرحباً، شكراً لتواصلك مع دعم ألفة. استلمنا رسالتك وسيتابعها أحد أعضاء الفريق هنا في هذه الصفحة.'
+            ? 'مرحباً، شكراً لتواصلك مع دعم ميتيديا. استلمنا رسالتك وسيتابعها أحد أعضاء الفريق هنا في هذه الصفحة.'
             : fr
-                ? 'Bonjour, merci d’avoir contacté le support OLFA. Nous avons bien reçu votre message ; un membre de l’équipe vous répondra ici.'
-                : 'Hello, thanks for contacting OLFA support. We received your message and a team member will follow up right here.',
+                ? 'Bonjour, merci d’avoir contacté le support Meetedia. Nous avons bien reçu votre message ; un membre de l’équipe vous répondra ici.'
+                : 'Hello, thanks for contacting Meetedia support. We received your message and a team member will follow up right here.',
         createdAt: DateTime.now(),
       );
       _replace(SupportTicket(id: t.id, category: t.category, subject: t.subject, status: TicketStatus.pendingUser, lastMessageAt: m.createdAt, unread: t.unread + 1, lastBody: m.body, lastFromStaff: true, messages: [...t.messages, m]));

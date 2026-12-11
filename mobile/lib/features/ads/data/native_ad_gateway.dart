@@ -39,7 +39,7 @@ final nativeAdGatewayProvider = Provider<NativeAdGateway>((ref) => AdMobNativeAd
 /// call-to-action in burgundy — leaving room for the action column.
 const kProfileCardAdFactoryId = 'olfaProfileCard';
 
-/// Google AdMob native ads in OLFA's profile-card layout (custom native factory).
+/// Google AdMob native ads in Meetedia's profile-card layout (custom native factory).
 /// Nothing about the member (age, gender, religion, location, interests) is
 /// passed to the ad request.
 class AdMobNativeAdGateway implements NativeAdGateway {
@@ -64,7 +64,7 @@ class AdMobNativeAdGateway implements NativeAdGateway {
     if (!await ConsentInformation.instance.canRequestAds()) return false;
     await MobileAds.instance.initialize();
     await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
-      // OLFA is for adults, but ads stay family-friendly by default (admin can change).
+      // Meetedia is for adults, but ads stay family-friendly by default (admin can change).
       maxAdContentRating: switch (config.maxAdContentRating) {
         'G' => MaxAdContentRating.g,
         'T' => MaxAdContentRating.t,

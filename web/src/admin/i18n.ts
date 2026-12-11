@@ -3,8 +3,8 @@
 export type Lang = 'ar' | 'en' | 'fr';
 
 const D = {
-  title: ['لوحة تحكم أُلْفَة', 'OLFA admin', 'Administration OLFA'],
-  brand: ['أُلْفَة', 'OLFA', 'OLFA'],
+  title: ['لوحة تحكم ميتيديا', 'Meetedia admin', 'Administration Meetedia'],
+  brand: ['ميتيديا', 'Meetedia', 'Meetedia'],
   'nav.panel': ['لوحة التحكم', 'Control panel', 'Tableau de bord'],
   'nav.overview': ['نظرة عامة', 'Overview', 'Vue d’ensemble'],
   'rel.intro': ['سجّل هنا ما نُشر في المتجرين. يقارن التطبيق رقم بنائه عند الفتح والعودة: أقل من الأحدث ← يعرض التحديث (يُنزَّل مباشرة من Google Play، ويفتح App Store على iOS)، أقل من الحد الأدنى ← لا يكمل قبل التحديث.', 'Record what is live in each store. The app compares its build number on open and on return: below the latest → it offers the update (installed in-app from Google Play; the App Store page on iOS); below the minimum → it must update before continuing.', 'Indiquez ce qui est publié dans chaque store. L’app compare son numéro de build à l’ouverture et au retour : sous la dernière → mise à jour proposée (installée dans l’app via Google Play ; page App Store sur iOS) ; sous le minimum → mise à jour obligatoire.'],
@@ -180,7 +180,7 @@ const D = {
   'mon.apiErr': ['أخطاء API', 'API errors', 'Erreurs API'],
   'mon.apiP95': ['زمن API (p95)', 'API time (p95)', 'Temps API (p95)'],
   'mon.outside': ['الفحص من الخارج', 'Outside checks', 'Vérifications externes'],
-  'mon.notConfigured': ['لم تُضبط أهداف الفحص بعد: أضف MONITOR_TARGETS في إعدادات الخادم (مثل site=https://sukna.online/|أُلْفَة,api=https://api.sukna.online/health/ready).', 'No targets yet: set MONITOR_TARGETS on the server (e.g. site=https://sukna.online/|OLFA,api=https://api.sukna.online/health/ready).', 'Aucune cible : définissez MONITOR_TARGETS sur le serveur (ex. site=https://sukna.online/|OLFA,api=https://api.sukna.online/health/ready).'],
+  'mon.notConfigured': ['لم تُضبط أهداف الفحص بعد: أضف MONITOR_TARGETS في إعدادات الخادم (مثل site=https://sukna.online/|ميتيديا,api=https://api.sukna.online/health/ready).', 'No targets yet: set MONITOR_TARGETS on the server (e.g. site=https://sukna.online/|Meetedia,api=https://api.sukna.online/health/ready).', 'Aucune cible : définissez MONITOR_TARGETS sur le serveur (ex. site=https://sukna.online/|Meetedia,api=https://api.sukna.online/health/ready).'],
   'mon.target': ['الهدف', 'Target', 'Cible'],
   'mon.state': ['الحالة', 'State', 'État'],
   'mon.cert': ['الشهادة', 'Certificate', 'Certificat'],
@@ -489,7 +489,7 @@ const D = {
   'totp.confirm': ['تأكيد وتفعيل', 'Confirm and turn on', 'Confirmer et activer'],
 
   'nc.title': ['اللوحة غير متصلة بالخادم بعد', 'The panel is not connected to a server yet', 'Le tableau de bord n’est pas encore relié à un serveur'],
-  'nc.body': ['هذه الواجهة جاهزة، لكن خادم أُلْفَة (NestJS مع PostgreSQL وRedis) لم يُستضف بعد، لذلك لا توجد بيانات حقيقية لعرضها. لن نعرض بيانات تجريبية على أنها حقيقية.', 'The interface is ready, but the OLFA server (NestJS with PostgreSQL and Redis) is not hosted yet, so there is no real data to show. We do not show demo data as if it were real.', 'L’interface est prête, mais le serveur OLFA (NestJS avec PostgreSQL et Redis) n’est pas encore hébergé : il n’y a donc aucune donnée réelle à afficher. Nous n’affichons pas de données de démonstration comme si elles étaient réelles.'],
+  'nc.body': ['هذه الواجهة جاهزة، لكن خادم ميتيديا (NestJS مع PostgreSQL وRedis) لم يُستضف بعد، لذلك لا توجد بيانات حقيقية لعرضها. لن نعرض بيانات تجريبية على أنها حقيقية.', 'The interface is ready, but the Meetedia server (NestJS with PostgreSQL and Redis) is not hosted yet, so there is no real data to show. We do not show demo data as if it were real.', 'L’interface est prête, mais le serveur Meetedia (NestJS avec PostgreSQL et Redis) n’est pas encore hébergé : il n’y a donc aucune donnée réelle à afficher. Nous n’affichons pas de données de démonstration comme si elles étaient réelles.'],
   'nc.s1': ['استضف الخادم على عنوان HTTPS (مثلًا api.sukna.online) وأضف https://sukna.online إلى CORS_ORIGINS.', 'Host the server on an HTTPS address (for example api.sukna.online) and add https://sukna.online to CORS_ORIGINS.', 'Hébergez le serveur sur une adresse HTTPS (par exemple api.sukna.online) et ajoutez https://sukna.online à CORS_ORIGINS.'],
   'nc.s2': ['أعد بناء الموقع بعنوان الخادم ثم انشره (أو عدّل الملف /admin/config.js على الاستضافة):', 'Rebuild the site with the server address and deploy it (or edit /admin/config.js on the hosting):', 'Reconstruisez le site avec l’adresse du serveur puis déployez-le (ou modifiez /admin/config.js sur l’hébergement) :'],
   'nc.s3': ['أنشئ حساب المشرف الأول من الخادم: npm run admin:create', 'Create the first admin from the server: npm run admin:create', 'Créez le premier administrateur depuis le serveur : npm run admin:create'],

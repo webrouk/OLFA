@@ -28,7 +28,7 @@ export class CounselorApplyDto {
   /**
    * The professional policy: 15% commission (platform development, marketing,
    * advertising and promoting the professional), no moving clients or payments
-   * outside OLFA, fair review before any sanction, permanent ban for proven
+   * outside Meetedia, fair review before any sanction, permanent ban for proven
    * circumvention with a block on re-registering.
    */
   @ApiProperty({ description: 'Must be true: accepts the professional policy' }) @Equals(true) acceptPolicy: true;
@@ -90,7 +90,7 @@ const YNU = ['NO', 'YES', 'UNSURE'] as const;
 /**
  * Mandatory questionnaire after every completed consultation (v1). Quality
  * questions plus direct and indirect questions about moving the relationship
- * outside OLFA. Answers are confidential: counselors never see who answered what.
+ * outside Meetedia. Answers are confidential: counselors never see who answered what.
  */
 const happened = (o: ReviewDto) => o.sessionHappened !== false;
 

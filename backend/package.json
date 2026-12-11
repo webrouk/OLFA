@@ -2,7 +2,7 @@
   "name": "olfa-backend",
   "version": "0.3.0",
   "private": true,
-  "description": "OLFA \u2014 Serious Dating & Marriage Platform API",
+  "description": "Meetedia \u2014 Serious Dating & Marriage Platform API",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"

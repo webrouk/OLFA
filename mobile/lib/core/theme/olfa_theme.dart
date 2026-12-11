@@ -6,7 +6,7 @@ import 'olfa_colors.dart';
 import 'olfa_spacing.dart';
 import 'olfa_typography.dart';
 
-/// Material 3 theme customised to the OLFA identity. Light only — the brand
+/// Material 3 theme customised to the Meetedia identity. Light only — the brand
 /// palette has no dark variant yet (needs owner approval to add colours).
 abstract final class OlfaTheme {
   static ThemeData light(Locale locale) {

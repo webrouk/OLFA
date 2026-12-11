@@ -68,7 +68,7 @@ class ApiConsultationsRepository implements ConsultationsRepository {
     Stripe.publishableKey = stripePublishableKey;
     try {
       await Stripe.instance.initPaymentSheet(
-        paymentSheetParameters: SetupPaymentSheetParameters(paymentIntentClientSecret: intent.clientSecret, merchantDisplayName: 'OLFA'),
+        paymentSheetParameters: SetupPaymentSheetParameters(paymentIntentClientSecret: intent.clientSecret, merchantDisplayName: 'Meetedia'),
       );
       await Stripe.instance.presentPaymentSheet();
     } on StripeException catch (e) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ per-app language (Settings › Apps › OLFA › Language).
+<!-- Android 13+ per-app language (Settings › Apps › Meetedia › Language).
      Copy to android/app/src/main/res/xml/ and reference it from the
      <application android:localeConfig="@xml/locales_config"> element. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
