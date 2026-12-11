@@ -5829,6 +5829,7 @@ L9({pdPh67:['الصورة {n}','Photo {n}','Photo {n}','Foto {n}']});
  box.innerHTML=`<div class="r1">${ring.outerHTML}<div class="cnt">${[[likes,'meLk67','likes'],[matches,'meMt67','matches'],[views,'meVw67','viewers']].map(([v,l,k])=>`<button data-act="me67go" data-a="${k}" aria-label="${t(l)} ${v}"><b class="ltr">${v}</b><small>${t(l)}</small></button>`).join('')}</div></div>
  <div class="nm">${h2?h2.innerHTML:''}</div><div class="loc">${I('pin66',14)}<span>${loc?loc.textContent:''}</span></div>${bio.trim()?`<p class="bio" dir="auto">${esc(bio.trim())}</p>`:''}${tip?`<p class="tip">${tip.textContent}</p>`:''}
  <div class="bt"><button class="f" data-go="edit">${I('edit',16)}${t('meEdit67')}</button><button data-act="seeSelf">${I('eye',16)}${t('meSee67')}</button></div>`;
+ R.querySelectorAll('.list > .row[data-go="edit"]').forEach(r=>r.remove()); // the header has the edit button
  top.replaceWith(box);if(tip)tip.remove();if(see&&see.parentElement)see.parentElement.remove();
  return tp.innerHTML}}
 ACT.me67go=a=>{S.heartTab=a;go('likes')};
