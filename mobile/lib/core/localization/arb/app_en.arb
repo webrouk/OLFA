@@ -2519,5 +2519,12 @@
   "mapZoomIn": "Zoom in",
   "mapZoomOut": "Zoom out",
   "mapShowAll": "Show everyone",
-  "mapRefresh": "Refresh"
+  "mapRefresh": "Refresh",
+  "callsAction": "Call",
+  "callsTitle": "Calls aren’t available in your region yet",
+  "callsBody": "Voice and video calls on Meetedia aren’t available in your country at the moment. We’ll let you know as soon as they are. Until then, keep getting to know each other with messages and voice notes.",
+  "callsVoice": "Voice call",
+  "callsVideo": "Video call",
+  "callsUnavailableTag": "Not available",
+  "callsOk": "Got it"
 }

@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.64</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.65</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -5668,6 +5668,24 @@ const chatTone=k=>{if(!S.sounds)return;try{AC=AC||new (window.AudioContext||wind
 {const _sm64=ACT.sendMsg;ACT.sendMsg=(...a)=>{const n=S.chat.length;const r=_sm64(...a);if(S.chat.length>n)chatTone('sent');return r}}
 {let seen=S.chat.length,arr=S.chat;setInterval(()=>{if(S.chat!==arr){arr=S.chat;seen=arr.length;return}
  if(arr.length>seen){const last=arr[arr.length-1];if(last&&last.s==='th'&&S.s==='chat')chatTone('received')}seen=arr.length},300)}
+
+/* ===== v0.65 — calls: the button and its place only; calls are not available yet ===== */
+L9({
+ callsAction:['اتصال','Call','Appeler','Llamar'],
+ callsTitle:['المكالمات غير متاحة في منطقتك حالياً','Calls aren’t available in your region yet','Les appels ne sont pas encore disponibles dans votre région','Las llamadas aún no están disponibles en tu región'],
+ callsBody:['المكالمات الصوتية ومكالمات الفيديو في ميتيديا غير متاحة في بلدك في الوقت الحالي، وسنخبرك فور توفرها. إلى ذلك الحين، تابعا التعارف بالرسائل النصية والصوتية.','Voice and video calls on Meetedia aren’t available in your country at the moment. We’ll let you know as soon as they are. Until then, keep getting to know each other with messages and voice notes.','Les appels vocaux et vidéo sur Meetedia ne sont pas disponibles dans votre pays pour le moment. Nous vous préviendrons dès qu’ils le seront. En attendant, continuez à faire connaissance par messages et notes vocales.','Las llamadas de voz y vídeo de Meetedia no están disponibles en tu país por ahora. Te avisaremos en cuanto lo estén. Mientras tanto, seguid conociéndoos con mensajes y notas de voz.'],
+ callsVoice:['مكالمة صوتية','Voice call','Appel vocal','Llamada de voz'],callsVideo:['مكالمة فيديو','Video call','Appel vidéo','Videollamada'],
+ callsNA:['غير متاحة','Not available','Indisponible','No disponible'],callsOk:['حسناً','Got it','Compris','Entendido']});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.cl65r{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--g);border-radius:14px;color:var(--k60);font-weight:600}
+.cl65r .tg65{margin-inline-start:auto;display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:600;background:var(--g);color:var(--k);padding:3px 8px;border-radius:9px}
+</style>`);
+P.call65='<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>';
+SHEETS.calls=()=>`<div style="width:64px;height:64px;border-radius:20px;background:var(--p8);color:var(--p);display:grid;place-items:center;margin:0 auto 16px">${I('call65',30)}</div>
+ <div class="h2" style="text-align:center">${t('callsTitle')}</div><p class="bm mut" style="text-align:center;margin:8px 0 20px;line-height:1.6">${t('callsBody')}</p>
+ <div style="display:grid;gap:8px;margin-bottom:20px">${[['call65','callsVoice'],['vcam','callsVideo']].map(([ic,k])=>`<div class="cl65r">${I(ic,22)}<span>${t(k)}</span><span class="tg65">${I('lock',13)}${t('callsNA')}</span></div>`).join('')}</div>
+ <button class="btn" data-act="closeSheet">${t('callsOk')}</button>`;
+{const _c65=SC.chat;SC.chat=()=>_c65().replace(/<button class="ib" style="position:relative" data-act="cqOpen"/,`<button class="ib" data-act="sheet" data-a="calls" aria-label="${t('callsAction')}" title="${t('callsAction')}">${I('call65',22)}</button>$&`)}
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

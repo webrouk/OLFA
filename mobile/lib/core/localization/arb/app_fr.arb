@@ -1267,5 +1267,12 @@
   "mapZoomIn": "Zoom avant",
   "mapZoomOut": "Zoom arrière",
   "mapShowAll": "Afficher tout le monde",
-  "mapRefresh": "Actualiser"
+  "mapRefresh": "Actualiser",
+  "callsAction": "Appeler",
+  "callsTitle": "Les appels ne sont pas encore disponibles dans votre région",
+  "callsBody": "Les appels vocaux et vidéo sur Meetedia ne sont pas disponibles dans votre pays pour le moment. Nous vous préviendrons dès qu’ils le seront. En attendant, continuez à faire connaissance par messages et notes vocales.",
+  "callsVoice": "Appel vocal",
+  "callsVideo": "Appel vidéo",
+  "callsUnavailableTag": "Indisponible",
+  "callsOk": "Compris"
 }

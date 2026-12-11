@@ -1267,5 +1267,12 @@
   "mapZoomIn": "Acercar",
   "mapZoomOut": "Alejar",
   "mapShowAll": "Mostrar a todos",
-  "mapRefresh": "Actualizar"
+  "mapRefresh": "Actualizar",
+  "callsAction": "Llamar",
+  "callsTitle": "Las llamadas aún no están disponibles en tu región",
+  "callsBody": "Las llamadas de voz y vídeo de Meetedia no están disponibles en tu país por ahora. Te avisaremos en cuanto lo estén. Mientras tanto, seguid conociéndoos con mensajes y notas de voz.",
+  "callsVoice": "Llamada de voz",
+  "callsVideo": "Videollamada",
+  "callsUnavailableTag": "No disponible",
+  "callsOk": "Entendido"
 }

@@ -23,6 +23,7 @@ import 'conversations_screen.dart' show OfflineBar, showConversationMenu;
 import '../../../shared/components/verification_ticks.dart';
 import 'chat_widgets.dart';
 import 'chat_wallpaper.dart';
+import 'calls_sheet.dart';
 import '../application/incoming_sounds.dart' show OpenChat;
 import 'disappearing.dart';
 import 'compat_widgets.dart';
@@ -239,6 +240,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ]),
               ),
         actions: [
+          // v0.65: the place for calls — the button only explains that calls aren't available yet
+          if (conv != null && conv.peer != null && conv.canWrite)
+            OlfaIconButton(icon: Icons.call_outlined, tooltip: l.callsAction, onPressed: () => showCallsSheet(context)),
           if (conv != null && conv.canWrite) _CompatAction(conversationId: widget.conversationId, peerName: conv.title),
           if (conv != null)
             OlfaIconButton(icon: Icons.more_horiz_rounded, tooltip: l.conversationMenu, onPressed: () => showConversationMenu(context, ref, conv)),
