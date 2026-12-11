@@ -84,7 +84,7 @@ class _PlanHeader extends StatelessWidget {
           const Icon(Icons.workspace_premium_outlined, color: OlfaColors.white),
           const SizedBox(width: 8),
           Expanded(child: Text(l.yourProPlan(l.planLabel(x.plan)), style: t.h3.copyWith(color: OlfaColors.white))),
-          if (x.featured) OlfaTag(l.featuredCounselor, style: OlfaTagStyle.primary, icon: Icons.verified_rounded),
+          if (x.featured) OlfaTag(l.featuredCounselor, style: OlfaTagStyle.onImage, icon: Icons.verified_rounded),
         ]),
         const SizedBox(height: 8),
         Text(placement, style: t.bodyMedium.copyWith(color: OlfaColors.white.withValues(alpha: 0.8))),

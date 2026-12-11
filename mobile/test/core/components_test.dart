@@ -8,9 +8,9 @@ import '../helpers.dart';
 
 void main() {
   test('brand palette is exactly the four approved colours', () {
-    expect(OlfaColors.primary, const Color(0xFF8B0D2B));
-    expect(OlfaColors.black, const Color(0xFF1A1A1A));
-    expect(OlfaColors.gray, const Color(0xFFE9E9E9));
+    expect(OlfaColors.primary, const Color(0xFF000000));
+    expect(OlfaColors.black, const Color(0xFF000000));
+    expect(OlfaColors.gray, const Color(0xFFEFEFEF));
     expect(OlfaColors.white, const Color(0xFFFFFFFF));
   });
 

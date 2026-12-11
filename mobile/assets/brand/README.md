@@ -1,13 +1,15 @@
-# Meetedia brand assets
+# Meetedia brand assets (monochrome, v0.57)
+
+The logo is the name itself — **Meetedia** written in Great Vibes (SIL OFL), black on white or white on black. There is no symbol, no heart and no accent colour (Threads-style monochrome identity).
 
 | File | Use |
 |---|---|
-| `logo-primary.svg` | Full lockup: burgundy icon + Rubik/Montserrat wordmark |
-| `logo-mono-black.svg` / `logo-white.svg` | Monochrome lockups |
-| `app-icon-burgundy.svg` / `app-icon-black.svg` | Rounded-square app icons (no wordmark) |
+| `logo-primary.svg` | The wordmark in black, for light surfaces |
+| `logo-white.svg` | The wordmark in white, for dark surfaces and photos |
+| `app-icon-black.svg` | Rounded-square app icon: white wordmark on black |
 | `ios-app-icon-1024.svg` | Full-bleed source for iOS (export 1024×1024 PNG, iOS applies the mask) |
-| `android-adaptive-foreground.svg` + `-background.svg` | Android adaptive icon layers (108dp, symbol in 66dp safe zone) |
-| `symbol-*.svg` | Symbol only, for in-app use |
+| `android-adaptive-foreground.svg` + `-background.svg` | Android adaptive icon layers (108dp, wordmark inside the 66dp safe zone) |
 
-> The symbol was drawn from the brief (two partners forming one shared heart). If an approved master logo file exists, replace these with exports from it — the brief says the existing logo must not be changed.
-> The lockups use live text; convert text to outlines in a design tool before final export.
+Removed in v0.57 at the owner's request (the heart/partners symbol is no longer part of the identity): `symbol-black.svg`, `symbol-burgundy.svg`, `symbol-white.svg`, `app-icon-burgundy.svg`, and `logo-mono-black.svg` (now the same as `logo-primary.svg`).
+
+> All files use live text. Install Great Vibes (`scripts/fetch_fonts.sh`) and convert text to outlines in a design tool before exporting final PNGs. Check the spelling: **Meetedia** — M·e·e·t·e·d·i·a.

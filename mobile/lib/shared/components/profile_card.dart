@@ -96,7 +96,7 @@ class _ProfileCardState extends State<ProfileCard> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x001A1A1A), Color(0x8C1A1A1A), Color(0xE61A1A1A)],
+                        colors: [Color(0x00000000), Color(0x8C000000), Color(0xE6000000)],
                         stops: [0, 0.45, 1],
                       ),
                     ),
@@ -247,7 +247,7 @@ class ProfileIdentityOverlay extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x001A1A1A), Color(0x8C1A1A1A), Color(0xE61A1A1A)],
+                colors: [Color(0x00000000), Color(0x8C000000), Color(0xE6000000)],
                 stops: [0, 0.45, 1],
               ),
             ),
@@ -294,7 +294,7 @@ class ProfileIdentityOverlay extends StatelessWidget {
 }
 
 /// The heart (like) or broken heart (pass) that grows with the drag: white disc,
-/// burgundy heart / black broken heart, scaling from 60 % to full size.
+/// black heart / black broken heart, scaling from 60 % to full size.
 class _SwipeMark extends StatelessWidget {
   const _SwipeMark({required this.like, required this.pass});
   final double like;
@@ -344,7 +344,7 @@ class _UnderReviewCover extends StatelessWidget {
 }
 
 /// A capsule of frosted glass, the same treatment as the floating bottom bar:
-/// blurred photo behind, #1A1A1A at 70 %, a faint white rim, white text.
+/// blurred photo behind, black at 70 %, a faint white rim, white text.
 class GlassTag extends StatelessWidget {
   const GlassTag(this.label, {this.flag});
   final String label;
@@ -383,7 +383,7 @@ class GlassTag extends StatelessWidget {
 }
 
 /// "Active today / a day ago / this week / this month / this year" as a glass
-/// capsule on the photo; the dot is burgundy for today, white otherwise.
+/// capsule on the photo; the dot is black for today, white otherwise.
 /// 0:12 — a profile video's length (never more than 0:15).
 String _clip(int? ms) => '0:${((ms ?? 15000) / 1000).round().clamp(1, 15).toString().padLeft(2, '0')}';
 

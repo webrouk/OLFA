@@ -26,7 +26,7 @@ class _ButtonContent extends StatelessWidget {
   }
 }
 
-/// Filled burgundy button. `loading` disables it to prevent double submission.
+/// Filled black button. `loading` disables it to prevent double submission.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({super.key, required this.label, required this.onPressed, this.loading = false, this.icon, this.expand = true, this.inverted = false});
   final String label;
@@ -34,7 +34,7 @@ class PrimaryButton extends StatelessWidget {
   final bool loading;
   final IconData? icon;
   final bool expand;
-  final bool inverted; // white button on burgundy surfaces
+  final bool inverted; // white button on black surfaces
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,7 @@ class PrimaryButton extends StatelessWidget {
 }
 
 /// Marks a subtree as sitting on the dark frosted glass of an action bar:
-/// [PrimaryButton] then drops its burgundy fill and becomes part of the glass.
+/// [PrimaryButton] then drops its black fill and becomes part of the glass.
 class OnGlass extends InheritedWidget {
   const OnGlass({super.key, required super.child});
   static bool isOn(BuildContext context) => context.dependOnInheritedWidgetOfExactType<OnGlass>() != null;
@@ -66,7 +66,7 @@ class OnGlass extends InheritedWidget {
 }
 
 /// The main action on the glass bar: no red fill — white label on the glass,
-/// with the icon in the brand colour (a burgundy disc, white glyph, so it
+/// with the icon in the brand colour (a black disc, white glyph, so it
 /// stays legible on the dark glass). Disabled: dimmed label, grey disc.
 class _GlassPrimary extends StatelessWidget {
   const _GlassPrimary({required this.label, required this.onPressed, required this.loading, required this.icon, required this.expand});

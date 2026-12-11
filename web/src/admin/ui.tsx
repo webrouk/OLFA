@@ -269,12 +269,9 @@ export function Stat({ label, value, href }: { label: string; value: React.React
   );
 }
 
+/** The logo is the name itself, written in Great Vibes (v0.57 — no symbol). */
 export const Logo = ({ light }: { light?: boolean }) => (
-  <svg viewBox="0 0 48 48" className="logo" aria-hidden="true">
-    <g transform="translate(0 1)" fill={light ? '#FFFFFF' : '#8B0D2B'}>
-      <circle cx="17.2" cy="11.4" r="3.4" />
-      <circle cx="30.8" cy="11.4" r="3.4" />
-      <path d="M24 38.2 13.4 27.6a6 6 0 0 1 8.5-8.5L24 21.2l2.1-2.1a6 6 0 0 1 8.5 8.5Z" fill="none" stroke={light ? '#FFFFFF' : '#8B0D2B'} strokeWidth="3" strokeLinejoin="round" />
-    </g>
-  </svg>
+  <span className={light ? 'logo light' : 'logo'} role="img" aria-label="Meetedia">
+    Meetedia
+  </span>
 );

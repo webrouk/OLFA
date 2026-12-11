@@ -5,7 +5,7 @@
 // the ad's media full-bleed (centre-crop), a dark scrim at the bottom (the one
 // gradient the identity allows, as on profile photos), the "Ad" capsule where
 // "Active today" sits, the advertiser icon + headline where the name is, the
-// advertiser/body line under it, and the call-to-action in burgundy. Text keeps
+// advertiser/body line under it, and the call-to-action in black. Text keeps
 // clear of Explore's action column (customOptions["actionsInset"], dp).
 // Every asset is registered with the NativeAdView, so clicks and impressions
 // are measured by the SDK; AdChoices is placed by the SDK (top corner).
@@ -32,9 +32,9 @@ import com.google.android.gms.ads.nativead.NativeAdView
 import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 
 class OlfaProfileCardAdFactory(private val context: Context) : GoogleMobileAdsPlugin.NativeAdFactory {
-    private val burgundy = Color.parseColor("#8B0D2B")
-    private val black = Color.parseColor("#1A1A1A")
-    private val gray = Color.parseColor("#E9E9E9")
+    private val accent = Color.parseColor("#000000")
+    private val black = Color.parseColor("#000000")
+    private val gray = Color.parseColor("#EFEFEF")
 
     private fun dp(v: Number) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).toInt()
 
@@ -102,7 +102,7 @@ class OlfaProfileCardAdFactory(private val context: Context) : GoogleMobileAdsPl
         info.addView(body, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) })
         val cta = Button(context).apply {
             isAllCaps = false; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); typeface = Typeface.create(font, Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(burgundy); cornerRadius = dp(14).toFloat() }
+            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(14).toFloat() }
             stateListAnimator = null; minHeight = dp(44); minimumHeight = dp(44)
         }
         info.addView(cta, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply { topMargin = dp(12) })

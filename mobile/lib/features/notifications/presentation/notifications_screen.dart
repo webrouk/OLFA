@@ -205,7 +205,7 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.type;
-    final strong = icon.$2; // match / compliment get the filled burgundy badge
+    final strong = icon.$2; // match / compliment get the filled black badge
     return Semantics(
       button: true,
       label: '${n.title}. ${n.body ?? ''}. ${shortTime(context, n.createdAt)}',

@@ -63,7 +63,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: OlfaColors.primary,
+      backgroundColor: OlfaColors.white,
       body: GestureDetector(
         onTap: () => context.go(Routes.language),
         child: SafeArea(
@@ -74,14 +74,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               child: Column(
                 children: [
                   const Spacer(),
-                  const OlfaLogo(size: 104, variant: OlfaLogoVariant.symbolOnly),
-                  const SizedBox(height: 18),
-                  // the name, written as a signature
-                  const SignatureWordmark(),
+                  // the name is the logo, written as a signature
+                  const SignatureWordmark(color: OlfaColors.black),
                   const Spacer(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(30, 0, 30, 40),
-                    child: Text(l.tagline, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: OlfaColors.white.withValues(alpha: 0.85))),
+                    child: Text(l.tagline, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: OlfaColors.textMuted)),
                   ),
                 ],
               ),

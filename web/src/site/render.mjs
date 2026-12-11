@@ -12,10 +12,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const base = (lang) => (lang === 'ar' ? '/' : `/${lang}/`);
 const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français' };
 // only the weights the pages use; display=swap: text shows at once in a system font
-const FONTS = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
 
-const SYMBOL = (color) =>
-  `<svg viewBox="0 0 48 48" aria-hidden="true" class="sym"><g transform="translate(0 1)"><circle cx="17.2" cy="11.4" r="3.4" fill="${color}"/><circle cx="30.8" cy="11.4" r="3.4" fill="${color}"/><path d="M24 38.2 13.4 27.6a6 6 0 0 1 8.5-8.5L24 21.2l2.1-2.1a6 6 0 0 1 8.5 8.5Z" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/></g></svg>`;
+/* The logo is the name itself, written in Great Vibes (v0.57 — no symbol). Always the Latin name. */
+const WORDMARK = '<span class="wmk" aria-hidden="true">Meetedia</span>';
 
 function head(lang, title, desc, path, net = false) {
   const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${base(l)}${path}">`).join('');
@@ -29,7 +29,7 @@ function head(lang, title, desc, path, net = false) {
 <link rel="canonical" href="${ORIGIN}${base(lang)}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${ORIGIN}/en/${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="${ORIGIN}${base(lang)}${path}"><meta property="og:locale" content="${{ ar: 'ar_AE', en: 'en_US', fr: 'fr_FR' }[lang]}"><meta property="og:site_name" content="${esc(site[lang].name)}"><meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#8B0D2B"><meta name="color-scheme" content="light"><meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#FFFFFF"><meta name="color-scheme" content="light"><meta name="format-detection" content="telephone=no">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="${FONTS}">
@@ -44,7 +44,7 @@ function header(lang, path) {
   const langs = LANGS.map((l) => `<a href="${base(l)}${path}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_LABEL[l]}</a>`).join('');
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top"><div class="wrap row">
-<a class="brand" href="${base(lang)}" aria-label="${esc(t.name)}">${SYMBOL('#8B0D2B')}<span>${esc(t.name)}</span></a>
+<a class="brand" href="${base(lang)}" aria-label="${esc(t.name)}">${WORDMARK}</a>
 ${path ? '' : `<nav class="menu" aria-label="${esc(t.mainNav)}"><a href="#how">${t.nav.how}</a><a href="#safety">${t.nav.safety}</a><a href="#experts">${t.nav.experts}</a><a href="#faq">${t.nav.faq}</a></nav>`}
 <nav class="langs" aria-label="${t.footer.lang}">${langs}</nav>
 </div></header>`;
@@ -57,7 +57,7 @@ function footer(lang) {
   const t = site[lang];
   const b = base(lang);
   return `<footer class="foot"><div class="wrap row">
-<div class="brand light">${SYMBOL('#FFFFFF')}<span>${esc(t.name)}</span></div>
+<div class="brand light">${WORDMARK}</div>
 <nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}professional/">${t.footer.pro}</a><a href="${b}community/">${t.footer.community}</a><a href="${b}child-safety/">${t.footer.child}</a><a href="${b}delete-account/">${t.footer.del}</a></nav>
 <small>© ${new Date().getUTCFullYear()} ${esc(t.name)} · ${t.footer.rights} · <a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a></small>
 </div></footer>`;

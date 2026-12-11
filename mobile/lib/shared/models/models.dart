@@ -24,7 +24,7 @@ enum VerificationLevel {
   /// Exactly one of selfie / ID — grey mark.
   partial,
 
-  /// Both selfie and ID — burgundy mark.
+  /// Both selfie and ID — black mark.
   full;
 
   static VerificationLevel of({required bool selfie, required bool identity}) =>

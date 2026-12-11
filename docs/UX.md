@@ -432,3 +432,11 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - **Role mailboxes:** `support@` (site footer, Terms, store support email), `privacy@` (Privacy Policy, account deletion without the app), `safety@` (community and child-safety contact), `pro@` (Professional policy, counselors), plus `legal@`, `admin@` (store and service accounts) and `noreply@` — all `@meetedia.com`.
 - The website build writes `/.well-known/apple-app-site-association` when `APPLE_APP_ID` is set (iOS code autofill from the SMS).
 - `docs/DOMAIN.md`: the switch-over list for the day the domain is bought (website, SSL, redirect from sukna.online, API on `api.meetedia.com`, DNS with SPF / DKIM / DMARC, mailboxes, app build flags, store URLs, Search Console).
+
+## v0.57 — Monochrome identity; the name is the logo
+
+- **The logo is the name itself:** "Meetedia" written in Great Vibes, spelled M·e·e·t·e·d·i·a, in black on light surfaces and white on dark ones. The heart / partners symbol is gone everywhere: app (`OlfaLogo` now draws the wordmark), splash, language page, match screen, side navigation, app lock and version pages, website header and footer, admin panel, favicon (a hand-drawn white "M" on black), and the brand files (`mobile/assets/brand/README.md` lists what was removed and why).
+- **Splash:** white background, the black signature written left to right as before, the tagline in muted grey under it — nothing above the name.
+- **Colours (Threads-style monochrome):** black `#000000` is the only accent and the text colour, white `#FFFFFF` the background, grey `#EFEFEF` for fills and dividers; tints are black at low opacity. The names stay (`OlfaColors.primary` is now black), so every component followed without changes to structure or features. Activity dots (green / orange / red) are the only hues left, as before.
+- **Kept readable on dark cards:** tags and chips that used the accent on black surfaces (Plus "most popular", featured counselor, live session chip, wallet "held" bar, "who saw you" tile) are now white or white-tinted. The floating action bar and tab bar glass are darker (88 %) so they read as black, not grey.
+- Older entries above that say "burgundy" describe the accent colour, which is now black.

@@ -820,7 +820,7 @@ class SecureChatIntro extends StatelessWidget {
   }
 }
 
-/// A burgundy shield with a calm smile (vector, no asset).
+/// A black shield with a calm smile (vector, no asset).
 class _SmileShieldPainter extends CustomPainter {
   const _SmileShieldPainter();
   @override

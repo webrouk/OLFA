@@ -1,5 +1,5 @@
-/* Meetedia public site — identity: #8B0D2B, #1A1A1A, #E9E9E9, #FFFFFF; flat (no gradients, no 3D). */
-:root { --wine: #8B0D2B; --ink: #1A1A1A; --mist: #E9E9E9; --white: #FFFFFF; --r: 16px; }
+/* Meetedia public site — monochrome identity (v0.57): black #000000, white #FFFFFF, grey #EFEFEF; flat (no gradients, no 3D). */
+:root { --wine: #000000; --ink: #000000; --mist: #EFEFEF; --white: #FFFFFF; --r: 16px; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.75 'Montserrat', 'Rubik', system-ui, sans-serif; }
@@ -9,9 +9,9 @@ h1, h2, h3 { line-height: 1.3; margin: 0 0 .5em; }
 .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
 .narrow { width: min(760px, 100% - 40px); }
 .row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.sym { width: 34px; height: 34px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; color: var(--wine); text-decoration: none; }
 .brand.light { color: var(--white); }
+.wmk { font-family: 'Great Vibes', 'Snell Roundhand', 'Segoe Script', cursive; font-weight: 400; font-size: 34px; line-height: 1; letter-spacing: 0; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 
 .top { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--mist); }
 .top .row { min-height: 68px; }
@@ -66,6 +66,7 @@ details p { margin: 10px 0 0; color: #3a3a3a; }
 .foot a { color: var(--white); text-decoration: none; font-size: 15px; }
 .foot a:hover { text-decoration: underline; }
 .foot small { width: 100%; opacity: .85; }
+.foot small a { display: inline-block; padding-block: 4px; min-height: 24px; color: inherit; }
 
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 @supports not selector(:focus-visible) { :focus { outline: 3px solid var(--wine); outline-offset: 3px; } }
@@ -93,7 +94,7 @@ img, svg { max-width: 100%; }
 /* connection check (shown only when the API says the connection is refused) */
 .netgate { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(26, 26, 26, .55); }
 .netgate .box { width: min(440px, 100%); background: var(--white); border-radius: 20px; padding: 28px 24px 22px; text-align: center; }
-.netgate .ic { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; background: rgba(139, 13, 43, .08); color: var(--wine); }
+.netgate .ic { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; background: rgba(0, 0, 0, .06); color: var(--wine); }
 .netgate h2 { font-size: 22px; margin: 0 0 8px; }
 .netgate p { margin: 0 0 18px; color: #3a3a3a; font-size: 15.5px; }
 .netgate button { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--wine); color: var(--white); font: 700 16px 'Montserrat', 'Rubik', system-ui, sans-serif; cursor: pointer; }

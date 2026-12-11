@@ -90,7 +90,7 @@ Minimum versions follow google_mobile_ads (iOS 13+, Android minSdk 23 at the tim
 The app asks AdMob for the custom layout `olfaProfileCard` (not Google's template),
 so the sponsored card in Explore has the profile card's exact frame: media
 full-bleed, the "Ad" capsule where "Active today" sits, icon + headline where the
-name is, the advertiser/body line, and the burgundy call-to-action, with text kept
+name is, the advertiser/body line, and the black call-to-action, with text kept
 clear of the action column (which shows "Remove ads" and "Continue").
 
 - Android: copy `android/kotlin/OlfaProfileCardAdFactory.kt` into the app package

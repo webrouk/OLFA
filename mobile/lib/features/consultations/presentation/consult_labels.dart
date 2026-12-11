@@ -76,7 +76,7 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Five stars; the burgundy ones are filled. Read as "4.8 out of 5".
+/// Five stars; the black ones are filled. Read as "4.8 out of 5".
 class StarRow extends StatelessWidget {
   const StarRow({super.key, required this.value, this.size = 14});
   final double value;
@@ -92,7 +92,7 @@ class StarRow extends StatelessWidget {
       );
 }
 
-/// Counselors have no photo: their initials (or an icon) on the burgundy tint.
+/// Counselors have no photo: their initials (or an icon) on the black tint.
 class CounselorAvatar extends StatelessWidget {
   const CounselorAvatar({super.key, this.size = 56, this.name});
   final double size;

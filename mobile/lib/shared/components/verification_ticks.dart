@@ -7,7 +7,7 @@ import '../models/models.dart';
 /// The single verification mark shown next to a member's name.
 ///
 /// One check only, never two:
-///  • burgundy — both the live selfie and the ID document are verified;
+///  • black — both the live selfie and the ID document are verified;
 ///  • grey — exactly one of them is verified;
 ///  • nothing — neither is.
 /// Long-press explains which checks are done.

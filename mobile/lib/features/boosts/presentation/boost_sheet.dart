@@ -24,7 +24,7 @@ String boostDuration(AppLocalizations l, Duration d) {
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }
 
-/// The bolt at the top of Explore: how many boosts you hold (badge), burgundy
+/// The bolt at the top of Explore: how many boosts you hold (badge), black
 /// while a boost runs. Opens the boost sheet.
 class BoostButton extends ConsumerWidget {
   const BoostButton({super.key});
@@ -187,7 +187,7 @@ class _BoostSheetState extends ConsumerState<BoostSheet> with SingleTickerProvid
   }
 }
 
-/// The bolt in a burgundy disc with soft rings spreading out (idle), or a
+/// The bolt in a black disc with soft rings spreading out (idle), or a
 /// ring counting down around it (live).
 class _BoltEmblem extends StatelessWidget {
   const _BoltEmblem({required this.pulse, required this.progress, required this.live});

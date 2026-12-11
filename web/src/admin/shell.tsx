@@ -194,7 +194,6 @@ export function Shell({ route, me, onSignOut, children }: { route: string; me?: 
         <a className="side-brand" href="#/">
           <Logo light />
           <span>
-            {t('brand')}
             <small>{t('nav.panel')}</small>
           </span>
         </a>

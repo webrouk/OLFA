@@ -42,7 +42,6 @@ export function Login({ onDone }: { onDone: (next: AfterLogin) => void }) {
         <div className="auth-brand">
           <Logo />
           <div>
-            <strong>{t('brand')}</strong>
             <span>{t('auth.subtitle')}</span>
           </div>
         </div>
@@ -226,7 +225,6 @@ export function NotConnected() {
         <div className="auth-brand">
           <Logo />
           <div>
-            <strong>{t('brand')}</strong>
             <span>{t('auth.subtitle')}</span>
           </div>
         </div>

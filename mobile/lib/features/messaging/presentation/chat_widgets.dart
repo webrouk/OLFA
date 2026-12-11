@@ -777,7 +777,7 @@ class PhoneSafetyNote extends StatelessWidget {
   }
 }
 
-/// The message being answered, above the field: a burgundy edge, who wrote it
+/// The message being answered, above the field: a black edge, who wrote it
 /// and a line of it; × cancels the reply.
 class ReplyStrip extends StatelessWidget {
   const ReplyStrip({super.key, required this.quote, required this.onClose, this.peerName});

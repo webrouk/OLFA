@@ -1,5 +1,5 @@
-/* Meetedia admin — identity colours only (#8B0D2B, #1A1A1A, #E9E9E9, #FFFFFF), flat. */
-:root { --wine: #8B0D2B; --ink: #1A1A1A; --mist: #E9E9E9; --white: #FFFFFF; --muted: #5c5c5c; --r: 14px; }
+/* Meetedia admin — monochrome identity (v0.57): #000000, #FFFFFF, #EFEFEF, flat. */
+:root { --wine: #000000; --ink: #000000; --mist: #EFEFEF; --white: #FFFFFF; --muted: #5c5c5c; --r: 14px; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--mist); color: var(--ink); font: 400 15px/1.6 'Montserrat', 'Rubik', system-ui, sans-serif; }
@@ -18,7 +18,8 @@ h3 { font-size: 16px; margin-top: 1.4em; }
 .row { display: flex; align-items: center; gap: 10px; }
 .row.wrap { flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 16px; }
-.logo { width: 34px; height: 34px; flex: none; }
+.logo { flex: none; font-family: 'Great Vibes', 'Snell Roundhand', 'Segoe Script', cursive; font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0; white-space: nowrap; direction: ltr; unicode-bidi: isolate; color: var(--ink); }
+.logo.light { color: var(--white); }
 
 /* buttons & fields */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid transparent; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
@@ -47,7 +48,7 @@ label.inline select { width: auto; }
 .auth-card.wide { width: min(620px, 100%); }
 .auth-card > .btn { margin-top: 6px; }
 .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-.auth-brand .logo { width: 46px; height: 46px; }
+.auth-brand .logo { font-size: 40px; color: var(--ink); }
 .auth-brand strong { display: block; font-size: 22px; color: var(--wine); }
 .auth-brand span { color: var(--muted); font-size: 14px; }
 .err { color: var(--wine); font-weight: 600; margin: 6px 0; }
@@ -126,7 +127,7 @@ label.inline select { width: auto; }
 .panel { background: var(--white); border-radius: var(--r); padding: 22px; min-width: 0; }
 .panel > header { margin-bottom: 10px; flex-wrap: wrap; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.tabs { display: flex; gap: 6px; margin: 4px 0 18px; border-bottom: 1.5px solid var(--line, #e9e9e9); flex-wrap: wrap; }
+.tabs { display: flex; gap: 6px; margin: 4px 0 18px; border-bottom: 1.5px solid var(--line, #efefef); flex-wrap: wrap; }
 .tabs button { border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1.5px; }
 .tabs button.on { color: var(--wine); border-bottom-color: var(--wine); }
 .stack { display: grid; gap: 14px; margin-bottom: 20px; }
@@ -225,7 +226,7 @@ fieldset.checks legend { font-weight: 700; margin-bottom: 6px; }
 .kv dt, .kv dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--mist); }
 .kv dt { color: var(--muted); font-size: 13.5px; }
 .kv dd { font-weight: 600; text-align: end; }
-button.link { background: none; border: 0; padding: 0; color: var(--ink, #1a1a1a); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+button.link { background: none; border: 0; padding: 0; color: var(--ink, #000000); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 /* monitoring: one cell per hour (worst result of the hour) */
 .strip { display: inline-flex; gap: 2px; align-items: center; }

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Meetedia brand palette. These four colours are the ONLY brand colours.
-/// Tints are opacity variants of the same colours — no new hues, no gradients.
+/// Meetedia brand palette — monochrome (v0.57): black and white only, in the
+/// spirit of Threads. Tints are opacity variants of black — no hues, no
+/// gradients. `primary` is kept as a name so every component follows.
 abstract final class OlfaColors {
-  static const Color primary = Color(0xFF8B0D2B); // Burgundy — أحمر دم الغزال
-  static const Color black = Color(0xFF1A1A1A); // Primary text
-  static const Color gray = Color(0xFFE9E9E9); // Secondary surfaces, dividers
+  static const Color primary = Color(0xFF000000); // Black — the only accent
+  static const Color black = Color(0xFF000000); // Primary text
+  static const Color gray = Color(0xFFEFEFEF); // Secondary surfaces, dividers
   static const Color white = Color(0xFFFFFFFF); // Main background
 
   static Color primaryTint([double opacity = 0.08]) =>

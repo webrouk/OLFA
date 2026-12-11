@@ -583,7 +583,7 @@ class ConversationTile extends ConsumerWidget {
   }
 }
 
-/// Sent ✓ · delivered ✓✓ · read ✓✓ in burgundy — the same marks as in the chat.
+/// Sent ✓ · delivered ✓✓ · read ✓✓ in black — the same marks as in the chat.
 class MessageTicks extends StatelessWidget {
   const MessageTicks({super.key, required this.status, this.size = 15});
   final MessageStatus status;
@@ -799,7 +799,7 @@ class _SearchResults extends ConsumerWidget {
   }
 }
 
-/// The matching part of a message preview in bold burgundy.
+/// The matching part of a message preview in bold black.
 class _Highlighted extends StatelessWidget {
   const _Highlighted({required this.text, required this.query});
   final String text;

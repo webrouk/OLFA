@@ -149,7 +149,7 @@ class _ViewersUpsell extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(16)), child: const Icon(Icons.visibility_outlined, color: OlfaColors.white)),
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: OlfaColors.white.withValues(alpha: 0.14), borderRadius: OlfaRadius.all(16)), child: const Icon(Icons.visibility_outlined, color: OlfaColors.white)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

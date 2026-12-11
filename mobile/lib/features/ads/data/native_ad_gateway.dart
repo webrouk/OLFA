@@ -36,7 +36,7 @@ final nativeAdGatewayProvider = Provider<NativeAdGateway>((ref) => AdMobNativeAd
 /// OlfaProfileCardAdFactory). It lays the ad out exactly like a profile card:
 /// the ad's media full-bleed, the "Ad" capsule where "Active today" sits, the
 /// headline where the name is, the advertiser/body line under it and the
-/// call-to-action in burgundy — leaving room for the action column.
+/// call-to-action in black — leaving room for the action column.
 const kProfileCardAdFactoryId = 'olfaProfileCard';
 
 /// Google AdMob native ads in Meetedia's profile-card layout (custom native factory).

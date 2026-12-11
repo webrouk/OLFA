@@ -75,7 +75,7 @@ class SubscriptionCard extends StatelessWidget {
                     children: [
                       Text(l.planLabel(plan.code), style: t.h3.copyWith(fontSize: 19, color: fg)),
                       const SizedBox(width: 8),
-                      if (highlight) OlfaTag(l.mostPopular, style: OlfaTagStyle.primary),
+                      if (highlight) OlfaTag(l.mostPopular, style: OlfaTagStyle.onImage),
                       if (current) ...[const SizedBox(width: 6), OlfaTag(l.currentPlan, style: highlight ? OlfaTagStyle.onImage : OlfaTagStyle.accent)],
                       const Spacer(),
                       Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? (highlight ? OlfaColors.white : OlfaColors.primary) : (highlight ? OlfaColors.white : OlfaColors.textDisabled)),

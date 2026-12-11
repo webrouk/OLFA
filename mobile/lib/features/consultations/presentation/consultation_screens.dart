@@ -346,7 +346,7 @@ class ConsultationsScreen extends ConsumerWidget {
   }
 }
 
-/// A service to filter by: icon + name, burgundy when selected.
+/// A service to filter by: icon + name, black when selected.
 class _ServiceTile extends StatelessWidget {
   const _ServiceTile({required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
@@ -1508,7 +1508,7 @@ class _CounselorDeskScreenState extends ConsumerState<CounselorDeskScreen> {
                           borderRadius: OlfaRadius.all(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: live ? OlfaColors.primary : OlfaColors.white.withValues(alpha: 0.15), borderRadius: OlfaRadius.all(12)),
+                            decoration: BoxDecoration(color: OlfaColors.white.withValues(alpha: live ? 0.28 : 0.15), borderRadius: OlfaRadius.all(12)),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(live ? Icons.circle : Icons.pause_rounded, size: 8, color: OlfaColors.white),
                               const SizedBox(width: 6),

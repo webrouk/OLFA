@@ -319,7 +319,7 @@ class _MapButton extends StatelessWidget {
       );
 }
 
-/// Burgundy map pin.
+/// Black map pin.
 class _Pin extends StatelessWidget {
   const _Pin();
   @override

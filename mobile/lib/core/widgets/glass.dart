@@ -72,7 +72,7 @@ class OlfaGlass extends StatelessWidget {
 /// capsule at the bottom, like the tab bar: it stays in place while the
 /// content scrolls under it, sits above the home indicator and rises with the
 /// keyboard. Text buttons, outlined buttons and text inside turn light so they
-/// read on the dark glass; the primary button stays brand burgundy.
+/// read on the dark glass; the primary button stays brand black.
 class GlassActionBar extends StatelessWidget {
   const GlassActionBar({super.key, required this.child, this.secondary});
   final Widget child;

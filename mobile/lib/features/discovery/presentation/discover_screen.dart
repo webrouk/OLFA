@@ -211,8 +211,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Row(
                   children: [
-                    const OlfaLogo(size: 34),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -396,7 +396,7 @@ class _NavButtonState extends State<_NavButton> {
     final item = widget.item, active = widget.active, count = widget.count, onTap = widget.onTap, onGlass = widget.onGlass;
     final l = AppLocalizations.of(context);
     // On the dark glass: white for the active tab, 72 % white otherwise (≥ 4.5:1
-    // on the bar). On the white side rail: burgundy / the muted text colour.
+    // on the bar). On the white side rail: black / the muted text colour.
     final color = onGlass
         ? (active ? OlfaColors.white : OlfaColors.white.withValues(alpha: 0.72))
         : (active ? OlfaColors.primary : OlfaColors.textMuted);
@@ -467,7 +467,7 @@ class _NavButtonState extends State<_NavButton> {
   }
 }
 
-/// The bottom bar's "new" marker: a small burgundy dot ringed in the bar's
+/// The bottom bar's "new" marker: a small black dot ringed in the bar's
 /// black, on the icon's top corner. The count stays in the tab's spoken label.
 class NavDot extends StatelessWidget {
   const NavDot({super.key});
@@ -487,7 +487,7 @@ class CountBadge extends StatelessWidget {
   const CountBadge({super.key, required this.count, this.inverted = false, this.ring = OlfaColors.white});
   final int count;
 
-  /// Black badge (e.g. on a burgundy surface or for an exhausted quota).
+  /// Black badge (e.g. on a black surface or for an exhausted quota).
   final bool inverted;
 
   /// Colour of the thin ring that separates the badge from what is under it.

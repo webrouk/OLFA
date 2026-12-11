@@ -137,7 +137,7 @@ class _BalanceCard extends ConsumerWidget {
                   height: 8,
                   child: Row(children: [
                     if (b.availableMinor + soon > 0) Expanded(flex: b.availableMinor + soon, child: const ColoredBox(color: OlfaColors.white)),
-                    if (b.heldMinor > 0) Expanded(flex: b.heldMinor, child: const ColoredBox(color: OlfaColors.primary)),
+                    if (b.heldMinor > 0) Expanded(flex: b.heldMinor, child: ColoredBox(color: OlfaColors.white.withValues(alpha: 0.6))),
                     if (b.disputedMinor > 0) Expanded(flex: b.disputedMinor, child: ColoredBox(color: OlfaColors.white.withValues(alpha: 0.3))),
                   ]),
                 ),
@@ -145,7 +145,7 @@ class _BalanceCard extends ConsumerWidget {
             ),
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            part(l.walletHeld, b.heldMinor, OlfaColors.primary, sub: b.heldSessions > 0 ? l.walletSessionsCount(b.heldSessions) : null),
+            part(l.walletHeld, b.heldMinor, OlfaColors.white.withValues(alpha: 0.6), sub: b.heldSessions > 0 ? l.walletSessionsCount(b.heldSessions) : null),
             const SizedBox(width: 10),
             part(l.walletUnderReview, b.disputedMinor, OlfaColors.white.withValues(alpha: 0.3), sub: b.disputedSessions > 0 ? l.walletSessionsCount(b.disputedSessions) : null),
             if (soon > 0) ...[const SizedBox(width: 10), part(l.walletSoon, soon, OlfaColors.white, sub: l.walletSoonDays(holdDays))],
