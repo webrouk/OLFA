@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.63</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.64</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -5633,6 +5633,41 @@ const mpApply=()=>{const l=document.querySelector('#scr .mp-layer');if(l)l.setAt
  document.addEventListener('pointerup',()=>{if(!d)return;d.l&&d.l.classList.remove('drag');d=null});
  document.addEventListener('wheel',e=>{if(!(e.target.closest&&e.target.closest('#scr .mp-layer')))return;e.preventDefault();ACT.mapZoom(e.deltaY<0?1:-1)},{passive:false});
  document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#scr .mp-layer')&&!e.target.closest('.mp-pin'))ACT.mapZoom(1)})}
+
+/* ===== v0.64 — chat: Meetedia wallpaper, white cards for their messages, paper-plane send, in-chat sounds ===== */
+{const tile=`<svg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'><g fill='none' stroke='#000' stroke-opacity='.065' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'>
+<g transform='translate(22 26) rotate(-14)'><circle cx='-5' cy='0' r='9.2'/><circle cx='5' cy='0' r='9.2'/></g>
+<g transform='translate(86 18) rotate(11)'><path d='M0 7.2C-10 0-6-8.4 0-3.2 6-8.4 10 0 0 7.2Z'/></g>
+<g transform='translate(104 76) rotate(-7)'><rect x='-9' y='-6.5' width='18' height='13' rx='4'/><path d='M-4 6.5-5.6 11.2-1 6.5'/></g>
+<g transform='translate(52 70)'><path d='M-5 0h10M0-5v10'/></g>
+<g transform='translate(20 104) rotate(-20)'><path d='M0 5.4C-7.5 0-4.5-6.3 0-2.4 4.5-6.3 7.5 0 0 5.4Z'/></g>
+<g transform='translate(-46 18)'><path d='M0 7.2C-10 0-6-8.4 0-3.2 6-8.4 10 0 0 7.2Z'/></g></g>
+<circle cx='70' cy='116' r='2.4' fill='#000' fill-opacity='.065'/></svg>`;
+ const url=`url("data:image/svg+xml,${encodeURIComponent(tile.replace(/\n/g,''))}")`;
+ document.head.insertAdjacentHTML('beforeend',`<style>
+.chat .msgs{background-color:#fff;background-image:${url};background-size:132px 132px}
+.chat .bub.th,.chat .typing{background:#fff;border:1px solid #E6E6E6}
+.chat .bub{box-shadow:0 1.5px 6px rgba(0,0,0,.06)}
+.chat .sysm{background:#fff;border:1px solid #E6E6E6}
+.chat .bub.th .qt,.chat .bub.th .dbub{background:var(--g)}
+#sendBtn{box-shadow:0 3px 10px rgba(0,0,0,.2);transition:transform .11s}
+#sendBtn:active{transform:scale(.9)}
+#sendBtn:not([style*="none"]),#micBtn:not([style*="none"]){animation:snd64 .18s cubic-bezier(.34,1.56,.64,1)}
+@keyframes snd64{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.cmp2 #sendBtn .flip{transform:none!important}:root[dir=rtl] .cmp2 #sendBtn .flip{transform:scaleX(-1)!important}
+#sendBtn .flip svg{margin-left:3px}
+.chat .bub.th .vbub{background:none}
+@media (prefers-reduced-motion:reduce){#sendBtn:not([style*="none"]),#micBtn:not([style*="none"]){animation:none}}
+</style>`)}
+P.plane='<path d="M4.6 4.2 20.4 11.3a.8.8 0 0 1 0 1.4L4.6 19.8a.7.7 0 0 1-1-.8L5.6 12 3.6 5a.7.7 0 0 1 1-.8Z" fill="currentColor" stroke="none"/><path d="M5.6 12h6.4" stroke="var(--p)" stroke-width="1.6"/>';
+{const _c64=SC.chat;SC.chat=()=>{const h=_c64();return h.replace(/(<button type="submit" class="rb f"[^>]*id="sendBtn"[^>]*><span class="flip" style="display:inline-grid">)<svg[\s\S]*?<\/svg>/,`$1${I('plane',22)}`)}}
+/* sounds in the open chat: a soft pop when mine leaves, a light droplet when theirs arrives */
+const chatTone=k=>{if(!S.sounds)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const st=AC.currentTime;
+ if(k==='sent'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(520,st);o.frequency.exponentialRampToValueAtTime(1180,st+.09);g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.16,st+.004);g.gain.exponentialRampToValueAtTime(.0006,st+.16);o.connect(g).connect(AC.destination);o.start(st);o.stop(st+.17)}
+ else [[1568,0,.14],[1174.7,.035,.07]].forEach(([f,t0,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,st+t0);g.gain.linearRampToValueAtTime(a,st+t0+.004);g.gain.exponentialRampToValueAtTime(.0005,st+t0+.2);o.connect(g).connect(AC.destination);o.start(st+t0);o.stop(st+t0+.21)})}catch(e){}};
+{const _sm64=ACT.sendMsg;ACT.sendMsg=(...a)=>{const n=S.chat.length;const r=_sm64(...a);if(S.chat.length>n)chatTone('sent');return r}}
+{let seen=S.chat.length,arr=S.chat;setInterval(()=>{if(S.chat!==arr){arr=S.chat;seen=arr.length;return}
+ if(arr.length>seen){const last=arr[arr.length-1];if(last&&last.s==='th'&&S.s==='chat')chatTone('received')}seen=arr.length},300)}
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

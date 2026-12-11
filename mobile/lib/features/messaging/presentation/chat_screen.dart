@@ -22,6 +22,8 @@ import '../../../core/errors/failure.dart';
 import 'conversations_screen.dart' show OfflineBar, showConversationMenu;
 import '../../../shared/components/verification_ticks.dart';
 import 'chat_widgets.dart';
+import 'chat_wallpaper.dart';
+import '../application/incoming_sounds.dart' show OpenChat;
 import 'disappearing.dart';
 import 'compat_widgets.dart';
 import 'package:flutter/services.dart';
@@ -52,6 +54,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    OpenChat.id = widget.conversationId;
     // conversations stay out of screenshots and recordings (Android: blocked; iOS: covered while recording)
     unawaited(_guard.protect(true));
     _shots = _guard.screenshots.listen((_) {
@@ -72,6 +75,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    if (OpenChat.id == widget.conversationId) OpenChat.id = null;
     unawaited(_shots?.cancel());
     unawaited(_guard.protect(false));
     _scroll.dispose();
@@ -252,6 +256,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Expanded(
             child: Stack(
               children: [
+                // v0.63: Meetedia's own wallpaper behind the messages
+                const Positioned.fill(child: ChatWallpaper()),
                 chat.when(
                   skipLoadingOnReload: true,
                   loading: () => const Center(child: CircularProgressIndicator(color: OlfaColors.primary)),
@@ -468,7 +474,10 @@ class _BubbleBody extends StatelessWidget {
               child: Container(
                 padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(4, 4, 4, 6) : const EdgeInsets.fromLTRB(14, 10, 14, 6),
                 decoration: BoxDecoration(
-                  color: me ? OlfaColors.primary : OlfaColors.gray,
+                  // v0.63: on the wallpaper, theirs are white cards with a hairline, mine stay black
+                  color: me ? OlfaColors.primary : OlfaColors.white,
+                  border: me ? null : Border.all(color: const Color(0xFFE6E6E6)),
+                  boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 6, offset: Offset(0, 1.5))],
                   borderRadius: BorderRadiusDirectional.only(
                     topStart: me ? r : topSide,
                     topEnd: me ? topSide : r,
@@ -482,7 +491,7 @@ class _BubbleBody extends StatelessWidget {
                       margin: EdgeInsets.only(bottom: 6, top: message.kind == MessageKind.image ? 4 : 0),
                       padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
                       decoration: BoxDecoration(
-                        color: me ? OlfaColors.white.withValues(alpha: 0.16) : OlfaColors.white,
+                        color: me ? OlfaColors.white.withValues(alpha: 0.16) : OlfaColors.gray,
                         borderRadius: OlfaRadius.all(12),
                         border: BorderDirectional(start: BorderSide(color: me ? OlfaColors.white : OlfaColors.primary, width: 3)),
                       ),
@@ -607,7 +616,7 @@ class _SystemPill extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
+          decoration: BoxDecoration(color: OlfaColors.white, border: Border.all(color: const Color(0xFFE6E6E6)), borderRadius: OlfaRadius.all(12)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 14, color: OlfaColors.black), const SizedBox(width: 6)],
             Flexible(child: Text(text, textAlign: TextAlign.center, style: context.type.caption.copyWith(color: OlfaColors.black))),
@@ -664,7 +673,7 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(20)),
+        decoration: BoxDecoration(color: OlfaColors.white, border: Border.all(color: const Color(0xFFE6E6E6)), borderRadius: OlfaRadius.all(20)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (_, __) => Row(

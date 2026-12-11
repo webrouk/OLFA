@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/sound/sound_service.dart';
 import '../../../core/localization/bidi_text.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
@@ -167,6 +168,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       ref.read(replyTargetProvider(widget.conversationId).notifier).state = null;
       // the message shows at once (optimistic): scroll to it without waiting for the server
       final pending = _chat.send(text, media: media, replyTo: reply);
+      // v0.63: a soft "pop" as the message leaves (off with the in-app sounds switch)
+      unawaited(ref.read(soundServiceProvider).play(OlfaSound.sent));
       widget.onSent();
       final err = await pending;
       if (!mounted || err == null || err is NetworkFailure) return; // offline: queued on the phone, sent by itself
@@ -250,7 +253,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       return;
     }
     HapticFeedback.lightImpact();
-    final err = await _chat.send('', media: OutgoingMedia.voice(clip));
+    final voiceSent = _chat.send('', media: OutgoingMedia.voice(clip));
+    unawaited(ref.read(soundServiceProvider).play(OlfaSound.sent));
+    final err = await voiceSent;
     widget.onSent();
     if (err is QuotaExceededFailure && mounted) {
       _voiceLimit(ref.read(voiceQuotaProvider(widget.conversationId)).valueOrNull?.limit ?? 10);
@@ -431,11 +436,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                           ]),
                   ),
                   const SizedBox(width: 6),
-                  if (canSend && _voice == _Voice.idle)
-                    // an upward arrow reads the same in both directions
-                    OlfaIconButton(icon: Icons.arrow_upward_rounded, tooltip: l.send, style: OlfaIconStyle.filled, circle: true, size: 48, onPressed: _send)
-                  else
-                    mic,
+                  // v0.63: the mic turns into the send button as soon as there is something to send
+                  AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                    switchInCurve: Curves.easeOutBack,
+                    transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: c)),
+                    child: canSend && _voice == _Voice.idle
+                        ? SendButton(key: const ValueKey('send'), tooltip: l.send, onPressed: _send)
+                        : KeyedSubtree(key: const ValueKey('mic'), child: mic),
+                  ),
                 ]),
             },
             // the count appears near the 1,500-character limit
@@ -790,7 +799,7 @@ class DocumentBubble extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minWidth: 200, maxWidth: 260),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: mine ? OlfaColors.white.withValues(alpha: 0.14) : OlfaColors.white, borderRadius: OlfaRadius.all(14)),
+            decoration: BoxDecoration(color: mine ? OlfaColors.white.withValues(alpha: 0.14) : OlfaColors.gray, borderRadius: OlfaRadius.all(14)),
             child: Row(children: [
               Container(
                 width: 40,
@@ -1007,5 +1016,62 @@ class QuoteText extends StatelessWidget {
       Text(quote.fromMe ? l.you : (peerName ?? ''), style: t.caption.copyWith(fontWeight: FontWeight.w700, color: onBubble && mine ? OlfaColors.white : OlfaColors.primary)),
       Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: firstStrongDirection(what), style: t.bodySmall.copyWith(color: fg.withValues(alpha: 0.85), fontStyle: quote.deleted ? FontStyle.italic : null)),
     ]);
+  }
+}
+
+/// The send button (v0.63): a black circle with a paper plane that points the
+/// way the text runs (mirrored in Arabic), presses in under the finger and
+/// gives a light tap of haptics.
+class SendButton extends StatefulWidget {
+  const SendButton({super.key, required this.onPressed, required this.tooltip});
+  final VoidCallback onPressed;
+  final String tooltip;
+
+  @override
+  State<SendButton> createState() => _SendButtonState();
+}
+
+class _SendButtonState extends State<SendButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            widget.onPressed();
+          },
+          child: AnimatedScale(
+            scale: _down ? 0.9 : 1,
+            duration: const Duration(milliseconds: 110),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: OlfaColors.primary,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))],
+              ),
+              alignment: Alignment.center,
+              // the plane's weight sits behind its tip: nudge it forward to look centred
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 3),
+                child: Transform.flip(flipX: rtl, child: const Icon(Icons.send_rounded, size: 22, color: OlfaColors.white)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
