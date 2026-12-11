@@ -4,6 +4,7 @@ import '../../../shared/models/models.dart';
 class ProfileDraft {
   const ProfileDraft({
     this.gender,
+    this.interestedIn,
     this.name = '',
     this.birthDate,
     this.countryIso = 'AE',
@@ -103,6 +104,8 @@ class ProfileDraft {
   final int prefAgeMin;
   final int prefAgeMax;
   final bool prefSameCountry;
+  /// Whom the member wants to meet (v0.61); asked under gender at sign-up. Null until chosen.
+  final InterestedIn? interestedIn;
   final Set<MaritalStatus> prefMarital;
   final bool? prefWantsChildren; // null = doesn't matter
   final List<bool> photoSlots; // true = slot holds an uploaded photo
@@ -146,6 +149,7 @@ class ProfileDraft {
     int? prefAgeMin,
     int? prefAgeMax,
     bool? prefSameCountry,
+    InterestedIn? interestedIn,
     Set<MaritalStatus>? prefMarital,
     bool? Function()? prefWantsChildren,
     List<bool>? photoSlots,
@@ -187,6 +191,7 @@ class ProfileDraft {
         prefAgeMin: prefAgeMin ?? this.prefAgeMin,
         prefAgeMax: prefAgeMax ?? this.prefAgeMax,
         prefSameCountry: prefSameCountry ?? this.prefSameCountry,
+        interestedIn: interestedIn ?? this.interestedIn,
         prefMarital: prefMarital ?? this.prefMarital,
         prefWantsChildren: prefWantsChildren != null ? prefWantsChildren() : this.prefWantsChildren,
         photoSlots: photoSlots ?? this.photoSlots,
@@ -301,6 +306,7 @@ abstract final class ProfileDraftCodec {
         'prefAgeMin': d.prefAgeMin,
         'prefAgeMax': d.prefAgeMax,
         'prefSameCountry': d.prefSameCountry,
+        'interestedIn': d.interestedIn?.name,
         'prefMarital': d.prefMarital.map((m) => m.name).toList(),
         'prefWantsChildren': d.prefWantsChildren,
         'photoSlots': d.photoSlots,
@@ -352,6 +358,7 @@ abstract final class ProfileDraftCodec {
         prefAgeMin: (j['prefAgeMin'] as num?)?.toInt() ?? 24,
         prefAgeMax: (j['prefAgeMax'] as num?)?.toInt() ?? 36,
         prefSameCountry: j['prefSameCountry'] == true,
+        interestedIn: en(InterestedIn.values, j['interestedIn']),
         prefMarital: _nonEmpty(list<String>(j['prefMarital']).map((m) => en(MaritalStatus.values, m)).whereType<MaritalStatus>().toSet()),
         prefWantsChildren: j['prefWantsChildren'] as bool?,
         photoSlots: slots.length == 6 ? slots : const [false, false, false, false, false, false],

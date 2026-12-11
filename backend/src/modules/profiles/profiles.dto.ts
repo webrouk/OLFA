@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { EducationLevel, Gender, MaritalStatus, MarriageTimeline } from '@prisma/client';
+import { EducationLevel, Gender, InterestedIn, MaritalStatus, MarriageTimeline } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -33,6 +33,8 @@ export class CreateProfileDto {
   @ApiProperty() @IsString() @Length(2, 40) @Matches(NAME, { message: 'displayName must contain letters only' }) displayName: string;
   @ApiProperty({ example: '1995-04-20' }) @IsDateString({ strict: true }) birthDate: string;
   @ApiProperty({ enum: Gender }) @IsEnum(Gender) gender: Gender;
+  /** v0.61: asked right under gender at sign-up; kept in preferences. Missing (older apps) = the other gender. */
+  @ApiPropertyOptional({ enum: InterestedIn }) @IsOptional() @IsEnum(InterestedIn) interestedIn?: InterestedIn;
   @ApiProperty({ example: 'AE', description: 'Country of residence' }) @IsIn(ref.countries) countryCode: string;
   @ApiPropertyOptional({ example: 'AE', description: 'Defaults to the residence country\'s nationality' }) @IsOptional() @IsIn(ref.nationalities) nationality?: string;
   @ApiProperty() @IsString() @Length(2, 80) city: string;
@@ -69,6 +71,8 @@ export class PreferencesDto {
   @ApiProperty() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMin: number;
   @ApiProperty() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMax: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() sameCountryOnly?: boolean;
+  /** v0.61: women, men or both — Explore shows ~75 % of that gender (random mix for BOTH). Missing = unchanged. */
+  @ApiPropertyOptional({ enum: InterestedIn }) @IsOptional() @IsEnum(InterestedIn) interestedIn?: InterestedIn;
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(80, { each: true }) cities?: string[];
   @ApiPropertyOptional({ enum: MaritalStatus, isArray: true }) @IsOptional() @IsArray() @IsEnum(MaritalStatus, { each: true }) maritalStatuses?: MaritalStatus[];
@@ -105,7 +109,7 @@ export class PrivacyDto {
 }
 
 export class LocaleDto {
-  @ApiProperty({ enum: ['ar', 'en', 'fr'] }) @IsIn(['ar', 'en', 'fr']) locale: 'ar' | 'en' | 'fr';
+  @ApiProperty({ enum: ['ar', 'en', 'fr', 'es'] }) @IsIn(['ar', 'en', 'fr', 'es']) locale: 'ar' | 'en' | 'fr' | 'es';
 }
 
 export class FreezeDto {

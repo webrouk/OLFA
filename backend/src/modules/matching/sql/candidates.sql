@@ -1,6 +1,6 @@
 -- Discovery candidate pool (coarse, index-friendly filters). The matching
 -- engine then applies the full MUTUAL hard filters, scores and ranks.
--- $1 viewer id · $2 viewer gender · $3 min birth date · $4 max birth date
+-- $1 viewer id · $2 the gender this pool reads (NULL = any; v0.61 "interested in") · $3 min birth date · $4 max birth date
 -- $5 viewer birth date · $6 allowed countries (NULL = any) · $7 min approved photos
 -- $8 shown-cooldown hours · $9 pool size · $10/$11 viewer latitude/longitude (NULL = unknown)
 -- $12 the searcher's own filters as JSON ('{}' = none)
@@ -27,7 +27,7 @@ WITH a AS (
     AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
     AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
-    AND p.gender <> $2::gender
+    AND ($2::gender IS NULL OR p.gender = $2::gender)
     AND p.birth_date BETWEEN $3::date AND $4::date
     AND date_part('year', age(now(), $5::date)) BETWEEN pr.age_min AND pr.age_max
     AND ($6::char(2)[] IS NULL OR p.country_code = ANY ($6::char(2)[]))
@@ -64,7 +64,7 @@ WITH a AS (
   WHERE ($10::float8 IS NULL OR p.latitude IS NULL OR p.longitude IS NULL)
     AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
-    AND p.gender <> $2::gender
+    AND ($2::gender IS NULL OR p.gender = $2::gender)
     AND p.birth_date BETWEEN $3::date AND $4::date
     AND date_part('year', age(now(), $5::date)) BETWEEN pr.age_min AND pr.age_max
     AND ($6::char(2)[] IS NULL OR p.country_code = ANY ($6::char(2)[]))
@@ -106,7 +106,7 @@ WITH a AS (
   WHERE bo.starts_at <= now() AND bo.ends_at > now()
     AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL AND u.frozen_at IS NULL
     AND u.id <> $1::uuid
-    AND p.gender <> $2::gender
+    AND ($2::gender IS NULL OR p.gender = $2::gender)
     AND p.birth_date BETWEEN $3::date AND $4::date
     AND date_part('year', age(now(), $5::date)) BETWEEN pr.age_min AND pr.age_max
     AND ($6::char(2)[] IS NULL OR p.country_code = ANY ($6::char(2)[]))

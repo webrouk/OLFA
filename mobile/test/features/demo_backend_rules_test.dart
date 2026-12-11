@@ -9,10 +9,24 @@ void main() {
   late DemoBackend b;
   setUp(() => b = DemoBackend());
 
-  test('discovery only returns the opposite gender', () async {
+  test('interested in women: 3 of every 4 are women, men too (v0.61)', () async {
     final list = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80));
-    expect(list, isNotEmpty);
-    expect(list.every((p) => p.gender == Gender.female), isTrue);
+    expect(list.take(4).where((p) => p.gender == Gender.female).length, 3);
+    expect(list.any((p) => p.gender == Gender.male), isTrue);
+  });
+
+  test('interested in men or both changes the mix', () async {
+    b.interestedIn = InterestedIn.men;
+    final m = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80));
+    expect(m.take(4).where((p) => p.gender == Gender.male).length, 3);
+    b.interestedIn = InterestedIn.both;
+    final both = await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80));
+    expect(both.take(4).where((p) => p.gender == Gender.male).length, 2);
+  });
+
+  test('a profile of any gender can be opened', () async {
+    final men = (await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80))).where((p) => p.gender == Gender.male);
+    if (men.isNotEmpty) expect((await b.profile(men.first.id)).gender, Gender.male);
   });
 
   test('paid filters are refused for the free plan (server-side, not just hidden)', () async {
@@ -20,7 +34,7 @@ void main() {
       () => b.discover(const DiscoverFilters(educations: {Education.master})),
       throwsA(isA<EntitlementRequiredFailure>()),
     );
-    b.plan = PlanCode.plus;
+    b.plan = PlanCode.premium;
     expect(await b.discover(const DiscoverFilters(ageMin: 18, ageMax: 80, educations: {Education.master})), isA<List<UserProfile>>());
   });
 
@@ -139,13 +153,12 @@ void main() {
     expect(() => b.startBoost(), throwsA(isA<ServerFailure>()));
   });
 
-  test('boost plans: Plus every 24 h (3 held), Premium every 12 h (6 held)', () async {
-    b.plan = PlanCode.plus;
-    expect((await b.boostStatus()).maxHeld, 3);
+  test('boost plans: Free every 48 h (2 held), Premium every day (3 held)', () async {
+    expect((await b.boostStatus()).maxHeld, 2);
     b.plan = PlanCode.premium;
     final p = await b.boostStatus();
-    expect(p.intervalHours, 12);
-    expect(p.maxHeld, 6);
+    expect(p.intervalHours, 24);
+    expect(p.maxHeld, 3);
     expect(p.dailyShare, 100);
   });
 }

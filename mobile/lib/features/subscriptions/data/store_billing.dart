@@ -192,10 +192,20 @@ class StoreBilling {
 }
 
 /// Store product id for a plan on this platform, from the server's catalogue.
-String? productIdFor(List<StoreProductRef> catalogue, PlanCode plan) {
+String? productIdFor(List<StoreProductRef> catalogue, PlanCode plan, {int durationDays = 30}) {
   final provider = StoreBilling.isApple ? 'APPLE' : 'GOOGLE';
+  for (final c in catalogue) {
+    if (c.plan == plan && c.provider == provider && c.durationDays == durationDays) return c.productId;
+  }
+  // an older catalogue without lengths: the plan's product
   for (final c in catalogue) {
     if (c.plan == plan && c.provider == provider) return c.productId;
   }
   return null;
+}
+
+/// Every length of [plan] sold in this store, shortest first.
+List<StoreProductRef> productsFor(List<StoreProductRef> catalogue, PlanCode plan) {
+  final provider = StoreBilling.isApple ? 'APPLE' : 'GOOGLE';
+  return [for (final c in catalogue) if (c.plan == plan && c.provider == provider) c]..sort((a, b) => a.durationDays.compareTo(b.durationDays));
 }

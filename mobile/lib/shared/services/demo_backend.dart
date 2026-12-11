@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/failure.dart';
 import '../../core/localization/locale_provider.dart';
+import '../utils/gender_mix.dart';
 import '../models/models.dart';
 import '../utils/phone_detect.dart';
 import '../utils/text_fold.dart';
@@ -21,6 +23,8 @@ class DemoBackend {
 
   String lang = 'ar';
   Gender myGender = Gender.male;
+  /// Whom this demo member wants to meet (v0.61); the sign-up step and Partner preferences set it.
+  InterestedIn interestedIn = InterestedIn.women;
   bool online = true;
 
   // ── entitlements (server-managed, editable from the admin dashboard) ──
@@ -32,8 +36,12 @@ class DemoBackend {
   final Map<PlanCode, PlanInfo> plans = const {
     // the plan ladder (backend/src/domain/plan-tiers.ts)
     PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 25, dailyMessages: 3, dailyUndos: 1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: 10, voiceNotesPerConversation: 15, showAds: true),
-    PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 10, dailyUndos: 5, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, boostIntervalHours: 24, dailyExposure: 90, monthlyCompliments: 15, visibleConversations: 30, voiceNotesPerConversation: 50, searchOutsideCountry: true, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
-    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 500, dailyMessages: 40, dailyUndos: 50, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 8, dailyExposure: 150, monthlyCompliments: 40, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
+    // demo prices: the recommended UAE storefront prices (docs/PRICING.md); a real build shows the store's
+    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 300, dailyMessages: 50, dailyUndos: 30, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 24, dailyExposure: 150, monthlyCompliments: 30, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 5499, currency: 'AED', highlight: true, offers: [
+      PremiumOffer(durationDays: 30, productId: 'olfa.premium.monthly', price: 'AED 54.99', rawPrice: 54.99, currencyCode: 'AED'),
+      PremiumOffer(durationDays: 90, productId: 'olfa.premium.quarterly', price: 'AED 129.99', rawPrice: 129.99, currencyCode: 'AED'),
+      PremiumOffer(durationDays: 365, productId: 'olfa.premium.yearly', price: 'AED 329.99', rawPrice: 329.99, currencyCode: 'AED'),
+    ]),
   };
 
   final _liked = <String>{};
@@ -152,7 +160,7 @@ class DemoBackend {
         if (f.usesPaidFilters && !plans[plan]!.advancedFilters) {
           throw const EntitlementRequiredFailure('advancedFilters');
         }
-        // Same rule as the server: outside the current country needs Plus/Premium.
+        // Same rule as the server: outside the current country needs Premium.
         final home = locationCountry ?? _me().countryIso;
         // chosen countries / language groups (otherCountry scope), expanded like the server does
         final chosen = f.scope == DiscoveryScope.otherCountry
@@ -166,8 +174,8 @@ class DemoBackend {
           throw const EntitlementRequiredFailure('searchOutsideCountry');
         }
         final onlyHome = f.countryIso == null && plan == PlanCode.free;
-        return _all()
-            .where((p) => p.gender != myGender) // mutual base preference
+        // every gender can meet (v0.61); "interested in" sets the mix, like the server
+        final ranked = _all()
             .where((p) => !onlyHome || p.countryIso == home)
             .where((p) => f.nationality == null || p.nationality == f.nationality)
             .where((p) => f.profession.isEmpty || p.occupation == f.profession)
@@ -191,13 +199,12 @@ class DemoBackend {
           ..sort((a, b) => f.sort == DiscoverySort.best
               ? b.compatibility.compareTo(a.compatibility)
               : (a.distanceKm ?? 1 << 30).compareTo(b.distanceKm ?? 1 << 30));
+        return mixByGender(ranked, (p) => p.gender, interestedIn, random: Random(7));
       }, ms: 650);
 
   Future<UserProfile> profile(String id) => _call(() {
         if (_blocked.contains(id)) throw const ServerFailure('not_found');
         final p = _everyone().firstWhere((p) => p.id == id, orElse: () => throw const ServerFailure('not_found'));
-        // a man sees only women and a woman only men (same as the server)
-        if (p.gender == myGender) throw const ServerFailure('not_found');
         return p;
       });
 
@@ -276,7 +283,7 @@ class DemoBackend {
 
   /// Returns the created match, or null when the like is not mutual.
   int complimentsUsed = 0;
-  int get monthlyCompliments => switch (plan) { PlanCode.free => 5, PlanCode.plus => 15, PlanCode.premium => 40 };
+  int get monthlyCompliments => switch (plan) { PlanCode.free => 5, PlanCode.premium => 30 };
 
   Future<MatchItem?> like(String id, {String? compliment}) => _call(() {
         if (_liked.contains(id)) throw const AlreadyActedFailure();
@@ -362,7 +369,7 @@ class DemoBackend {
   // ───────────── conversations (same rules as olfa_conversation_list) ─────────────
   static const inboxDays = 15, inboxWarnAfter = 10, archiveDays = 30, archiveWarnBefore = 7, unmatchedDays = 30;
 
-  int get visibleLimit => switch (plan) { PlanCode.free => 10, PlanCode.plus => 30, PlanCode.premium => -1 };
+  int get visibleLimit => switch (plan) { PlanCode.free => 10, PlanCode.premium => -1 };
 
   Conversation _row(MatchItem m, _DemoConv st) {
     final msgs = _messages[m.conversationId] ?? const <ChatMessage>[];
@@ -681,7 +688,7 @@ class DemoBackend {
       }, ms: 250);
 
   ({int limit, int? remaining}) _voiceLeft(String convId) {
-    final limit = switch (plan) { PlanCode.free => 15, PlanCode.plus => 50, PlanCode.premium => -1 };
+    final limit = switch (plan) { PlanCode.free => 15, PlanCode.premium => -1 };
     if (limit < 0 || convId.startsWith('k-')) return (limit: -1, remaining: null);
     final used = (_messages[convId] ?? const <ChatMessage>[]).where((m) => m.fromMe && m.kind == MessageKind.voice).length;
     return (limit: limit, remaining: (limit - used).clamp(0, limit).toInt());
@@ -829,7 +836,7 @@ class DemoBackend {
   Future<void> requestDeletion(String? reason) => _call(() => deletionScheduled = true, ms: 800);
 
   Future<List<FaqEntry>> faq() => _call(() {
-        final l = lang == 'ar' || lang == 'fr' ? lang : 'en';
+        final l = lang == 'ar' || lang == 'fr' || lang == 'es' ? lang : 'en';
         // same entries as backend/prisma/seed.sql
         const rows = <(String, Map<String, String>, Map<String, String>)>[
           ('account', {"ar": "لماذا أحتاج إلى التحقق من رقم هاتفي؟", "en": "Why do I need to verify my phone number?", "fr": "Pourquoi dois-je vérifier mon numéro de téléphone ?"}, {"ar": "التحقق برمز يُرسل إلى هاتفك يضمن أن كل حساب يعود لشخص حقيقي ويحمي المجتمع من الحسابات الوهمية. لا نعرض رقمك لأي مستخدم.", "en": "A code sent to your phone makes sure every account belongs to a real person and keeps fake accounts out. Your number is never shown to other members.", "fr": "Un code envoyé sur votre téléphone garantit que chaque compte appartient à une personne réelle. Votre numéro n’est jamais montré aux autres membres."}),
@@ -842,7 +849,7 @@ class DemoBackend {
           ('technical', {"ar": "لا تصلني الإشعارات، ماذا أفعل؟", "en": "I am not getting notifications — what can I do?", "fr": "Je ne reçois pas les notifications, que faire ?"}, {"ar": "تأكد من السماح بإشعارات ميتيديا في إعدادات الهاتف ومن تفعيلها في «الإشعارات» داخل التطبيق، ثم أعد فتح التطبيق.", "en": "Make sure Meetedia notifications are allowed in your phone settings and switched on under Notifications in the app, then reopen the app.", "fr": "Vérifiez que les notifications d’Meetedia sont autorisées dans les réglages du téléphone et activées dans l’app, puis rouvrez l’app."}),
           ('other', {"ar": "كيف أتواصل مع الدعم؟", "en": "How do I contact support?", "fr": "Comment contacter le support ?"}, {"ar": "من «المساعدة والدعم» اضغط «طلب جديد»، اكتب رسالتك وأرفق صورة أو ملف PDF إن لزم. تصلك ردود الفريق في نفس الصفحة وبإشعار.", "en": "In Help & Support tap “New request”, write your message and attach an image or a PDF if needed. Replies arrive on the same page and as a notification.", "fr": "Dans Aide et support, touchez « Nouvelle demande », écrivez votre message et joignez une image ou un PDF si besoin. Les réponses arrivent sur la même page et par notification."}),
         ];
-        return [for (final (i, r) in rows.indexed) FaqEntry(id: 'f$i', category: r.$1, question: r.$2[l]!, answer: r.$3[l]!)];
+        return [for (final (i, r) in rows.indexed) FaqEntry(id: 'f$i', category: r.$1, question: r.$2[l] ?? r.$2['en']!, answer: r.$3[l] ?? r.$3['en']!)];
       });
 
   Future<String> submitTicket(String category, String message) => _call(() {
@@ -885,12 +892,12 @@ class DemoBackend {
   // ── daily picks (demo): the server prepares them once per local day ──
   final _picksSeen = <String>{};
   Future<DailyPicks> dailyPicks() => _call(() {
-        final pool = _all().where((p) => p.gender != myGender && !_liked.contains(p.id) && !_passed.contains(p.id) && !_blocked.contains(p.id)).toList()
+        final pool = _all().where((p) => !_liked.contains(p.id) && !_passed.contains(p.id) && !_blocked.contains(p.id)).toList()
           ..sort((a, b) => b.compatibility.compareTo(a.compatibility));
         final now = DateTime.now();
         var next = DateTime(now.year, now.month, now.day, 9);
         if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
-        return DailyPicks(items: pool.take(7).toList(), refreshIn: next.difference(now), seen: {..._picksSeen});
+        return DailyPicks(items: mixByGender(pool, (p) => p.gender, interestedIn, limit: 7, random: Random(9)), refreshIn: next.difference(now), seen: {..._picksSeen});
       });
   void pickSeen(String id) => _picksSeen.add(id);
 
@@ -915,7 +922,7 @@ class DemoBackend {
   List<UserProfile> _everyone() => [..._all(), for (final x in _mapSample()) x.$1];
 
   Future<PeopleMap> peopleMap() => _call(() {
-        final sample = _mapSample().where((x) => x.$1.gender != myGender && !_passed.contains(x.$1.id) && !_blocked.contains(x.$1.id) && !_liked.contains(x.$1.id)).toList()
+        final sample = _mapSample().where((x) => !_passed.contains(x.$1.id) && !_blocked.contains(x.$1.id) && !_liked.contains(x.$1.id)).toList()
           ..sort((a, b) => (a.$1.distanceKm ?? 0).compareTo(b.$1.distanceKm ?? 0));
         return PeopleMap(
           visibility: privacy.mapVisibility,

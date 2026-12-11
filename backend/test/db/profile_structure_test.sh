@@ -64,7 +64,7 @@ expect_error "only the listed practice levels" "user_profiles_religiosity_chk" "
 
 echo "search filters (candidates.sql)"
 QUERY=$(cat src/modules/matching/sql/candidates.sql)
-pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$U','MALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,400,25.2,55.27,'$1')" | grep -c .; }
+pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$U','FEMALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,400,25.2,55.27,'$1')" | grep -c .; }
 check "no filter: all 60" "$(pool '{}')" "60"
 check "region Dubai: 15" "$(pool '{"regions":["AE-DU"]}')" "15"
 check "Dubai or Sharjah: 30" "$(pool '{"regions":["AE-DU","AE-SH"]}')" "30"

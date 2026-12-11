@@ -16,10 +16,10 @@ import '../../../shared/components/subscription_card.dart';
 import '../../../shared/models/models.dart';
 import '../application/entitlements_controller.dart';
 
-/// 22 — Subscription plans. Quotas come from the server (admin-editable);
-/// prices come from the store — never hard-coded. Plan changes follow store
-/// rules: an upgrade starts now, a downgrade at the next renewal, and
-/// cancelling happens in the store (the app links there).
+/// 22 — Premium (v0.61: the only paid plan). What it gives comes from the server
+/// (admin-editable); the lengths (1 month · 3 months · 1 year) and their prices
+/// come from the store for this storefront — never hard-coded. A change of length
+/// takes effect at the next renewal; cancelling happens in the store.
 class PlansScreen extends ConsumerStatefulWidget {
   const PlansScreen({super.key});
   @override
@@ -27,11 +27,11 @@ class PlansScreen extends ConsumerStatefulWidget {
 }
 
 class _PlansScreenState extends ConsumerState<PlansScreen> {
-  PlanCode? _selected;
+  int? _days; // the chosen length of Premium
   bool _busy = false;
   bool _restoring = false;
 
-  Future<void> _buy(PlanCode code, PlanCode current) async {
+  Future<void> _buy(PlanCode code, PlanCode current, int days) async {
     final l = AppLocalizations.of(context);
     if (!useApi) {
       final ok = await showConfirmation(
@@ -45,10 +45,10 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     }
     setState(() => _busy = true);
     try {
-      final pending = await ref.read(entitlementsProvider.notifier).purchase(code);
+      final pending = await ref.read(entitlementsProvider.notifier).purchase(code, durationDays: days);
       if (!mounted) return;
-      final downgrade = current != PlanCode.free && code.index < current.index;
-      showToast(context, pending ? l.purchasePending : (downgrade ? l.downgradeScheduled(l.planLabel(code)) : l.subscribedToast(l.planLabel(code))));
+      final change = current == PlanCode.premium;
+      showToast(context, pending ? l.purchasePending : (change ? l.lenChangeScheduled : l.subscribedToast(l.planLabel(code))));
     } on ServerFailure catch (e) {
       if (mounted && e.code != 'purchase_cancelled') showToast(context, _storeError(l, e));
     } catch (e) {
@@ -94,22 +94,23 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     final ent = ref.watch(entitlementsProvider).valueOrNull;
     final store = ref.watch(storeSubscriptionProvider).valueOrNull;
     final current = ent?.plan ?? PlanCode.free;
-    const plusCode = PlanCode.plus;
-    final sel = _selected ?? (current == PlanCode.free ? plusCode : current);
     final date = DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag());
+    final premium = ref.watch(plansProvider).valueOrNull?.where((p) => p.code == PlanCode.premium).firstOrNull;
+    final offers = premium?.offers ?? const <PremiumOffer>[];
+    // a year by default for a new subscriber (the best value), the current length otherwise
+    final days = _days ?? (offers.any((o) => o.durationDays >= 360) ? offers.firstWhere((o) => o.durationDays >= 360).durationDays : 30);
 
     final String label;
     VoidCallback? action;
-    if (sel == current) {
-      label = l.currentPlan;
-    } else if (sel == PlanCode.free) {
-      label = l.cancelInStore;
+    if (current == PlanCode.free) {
+      label = l.subscribeTo('${l.planLabel(PlanCode.premium)} · ${PremiumLengthPicker.lengthLabel(l, days)}');
+      action = () => _buy(PlanCode.premium, current, days);
+    } else if (_days == null) {
+      label = l.manageInStore;
       action = () => _manage(store);
-    } else if (store?.pendingPlan == sel) {
-      label = l.changeScheduled;
     } else {
-      label = current != PlanCode.free && sel.index < current.index ? l.downgradeTo(l.planLabel(sel)) : l.subscribeTo(l.planLabel(sel));
-      action = () => _buy(sel, current);
+      label = l.lenSwitchTo(PremiumLengthPicker.lengthLabel(l, days));
+      action = () => _buy(PlanCode.premium, current, days);
     }
 
     return Scaffold(
@@ -141,8 +142,19 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         InfoBanner(text: l.purchasePending, icon: Icons.hourglass_top_rounded),
                       const SizedBox(height: 14),
                     ],
-                    for (final p in plans) ...[
-                      SubscriptionCard(plan: p, highlight: p.code == plusCode, selected: sel == p.code, current: current == p.code, onTap: () => setState(() => _selected = p.code)),
+                    // Premium first, its lengths right under it; Free below, for comparison
+                    for (final p in plans.where((p) => p.code == PlanCode.premium)) ...[
+                      SubscriptionCard(plan: p, highlight: true, selected: true, current: current == p.code, onTap: () {}),
+                      const SizedBox(height: 12),
+                      if (p.offers.isNotEmpty) ...[
+                        Text(l.lenChoose, style: t.h3),
+                        const SizedBox(height: 8),
+                        PremiumLengthPicker(offers: p.offers, selectedDays: days, onChanged: (d) => setState(() => _days = d), enabled: !_busy),
+                        const SizedBox(height: 16),
+                      ],
+                    ],
+                    for (final p in plans.where((p) => p.code == PlanCode.free)) ...[
+                      SubscriptionCard(plan: p, selected: false, current: current == p.code, onTap: () {}),
                       const SizedBox(height: 12),
                     ],
                     Text(l.planChangeRules, style: t.caption),

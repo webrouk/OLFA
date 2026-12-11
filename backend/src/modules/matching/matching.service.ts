@@ -8,6 +8,7 @@ import { PrismaService, SettingsService } from '../../common/infra';
 import { applyExposure } from '../../domain/boosts';
 import { compatibility, DEFAULT_WEIGHTS, Member, mutuallyCompatible, parseWeights, rankCandidates, religionAccepted, Weights } from '../../domain/matching';
 import { dayWindow } from '../../domain/quota-period';
+import { defaultInterest, InterestedIn, mixByGender, poolSplit } from '../../domain/gender-mix';
 import { ageOn } from '../../domain/security';
 import { isQualifiedSect } from '../../domain/reference';
 import ref from '../../reference/reference.json';
@@ -23,9 +24,9 @@ export interface DiscoveryFilters {
   ageMin?: number;
   ageMax?: number;
   countryCode?: string;
-  /** Plus/Premium: several countries at once (each ISO 3166-1 alpha-2). */
+  /** Premium: several countries at once (each ISO 3166-1 alpha-2). */
   countryCodes?: string[];
-  /** Plus/Premium: Arabic-, English- or French-speaking countries (shared/reference/country_language_groups.tsv). */
+  /** Premium: Arabic-, English-, French- or Spanish-speaking countries (shared/reference/country_language_groups.tsv). */
   countryGroups?: string[];
   city?: string;
   interests?: string[];
@@ -233,7 +234,7 @@ export class MatchingService {
 
     const ent = await this.entitlements.forUser(viewerId);
     const basic = new Set((await this.prisma.interest.findMany({ where: { isBasic: true }, select: { key: true } })).map((i) => i.key));
-    if (usesPaidFilters(f, basic) && !ent.advancedFilters) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Advanced filters require Plus or Premium', { feature: 'advancedFilters' });
+    if (usesPaidFilters(f, basic) && !ent.advancedFilters) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Advanced filters require Premium', { feature: 'advancedFilters' });
 
     // Requested filters can only narrow the user's saved preferences.
     const ageMin = Math.max(viewer.prefs.ageMin, f.ageMin ?? 18);
@@ -259,7 +260,7 @@ export class MatchingService {
       prefCountries: viewer.prefs.countryCodes,
       canSearchOutside: ent.searchOutsideCountry,
     });
-    if (!scope.ok) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Searching outside your country requires Plus or Premium', { feature: 'searchOutsideCountry' });
+    if (!scope.ok) throw new AppError(ErrorCode.ENTITLEMENT_REQUIRED, 'Searching outside your country requires Premium', { feature: 'searchOutsideCountry' });
     const countries = scope.countries;
     if (countries && countries.length === 0) return { items: [], weightsVersion: (await this.weights()).version };
     // Regions narrow the searched country; one outside it can never match.
@@ -272,21 +273,28 @@ export class MatchingService {
     const pool = Math.min(400, f.limit * 20);
     const search = searchFilterJson(f);
 
-    const rows = await this.prisma.$queryRawUnsafe<CandidateRow[]>(
-      CANDIDATES_SQL, // static SQL file; every value below is a bind parameter
-      viewerId,
-      viewer.profile.gender,
-      minBirth,
-      maxBirth,
-      viewerBirth,
-      countries,
-      minPhotos,
-      cooldownH,
-      pool,
-      vp.latitude,
-      vp.longitude,
-      JSON.stringify(search),
-    );
+    // "Interested in" (v0.61): one pool per gender, sized by the mix, so a dense
+    // area of one gender can never crowd the other out of the page.
+    const interestedIn = ((await this.prisma.userPreference.findUnique({ where: { userId: viewerId }, select: { interestedIn: true } }))?.interestedIn ??
+      defaultInterest(viewer.profile.gender)) as InterestedIn;
+    const split = poolSplit(interestedIn, pool);
+    const readPool = (gender: 'MALE' | 'FEMALE', size: number) =>
+      this.prisma.$queryRawUnsafe<CandidateRow[]>(
+        CANDIDATES_SQL, // static SQL file; every value below is a bind parameter
+        viewerId,
+        gender,
+        minBirth,
+        maxBirth,
+        viewerBirth,
+        countries,
+        minPhotos,
+        cooldownH,
+        size,
+        vp.latitude,
+        vp.longitude,
+        JSON.stringify(search),
+      );
+    const rows = (await Promise.all([readPool('FEMALE', split.FEMALE), readPool('MALE', split.MALE)])).flat();
 
     const candidates: Member[] = rows
       .filter((r) => !f.city || r.city.trim().toLocaleLowerCase() === f.city.trim().toLocaleLowerCase())
@@ -354,7 +362,7 @@ export class MatchingService {
     const shownRows = exposureIds.length
       ? await this.prisma.discoveryHistory.groupBy({ by: ['candidateId'], where: { candidateId: { in: exposureIds }, action: 'SHOWN', createdAt: { gt: since } }, _count: { _all: true } })
       : [];
-    const ranked = applyExposure(
+    const exposed = applyExposure(
       sorted,
       (x) => x.member.profile.id,
       {
@@ -363,7 +371,9 @@ export class MatchingService {
         dailyShare: await this.entitlements.dailyExposure(exposureIds),
       },
       await this.settings.get<number>('boost.maxPerPage', 3),
-    ).slice(0, f.limit);
+    );
+    // the page keeps the order above inside each gender, mixed ~75/25 (or at random for BOTH)
+    const ranked = mixByGender(exposed, (x) => x.member.profile.gender, interestedIn, f.limit);
     if (ranked.length === 0) return { items: [], weightsVersion: weights.version };
 
     const ids = ranked.map((r) => r.member.profile.id);

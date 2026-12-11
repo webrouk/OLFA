@@ -623,7 +623,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
         TileGroup(children: [
           opt(LanguageChoice.system, l.languageSystem, l.languageSystemSub),
-          for (final c in const [LanguageChoice.ar, LanguageChoice.en, LanguageChoice.fr])
+          for (final c in const [LanguageChoice.ar, LanguageChoice.en, LanguageChoice.fr, LanguageChoice.es])
             opt(c, kNativeLanguageNames[c.name]!, languageNameIn(langOf(context), c.name)),
         ]),
         const SizedBox(height: 12),

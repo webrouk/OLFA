@@ -775,7 +775,7 @@ class _TopicCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = context.type;
     final lang = Localizations.localeOf(context).languageCode;
-    String tx(Map<String, String> m) => m[lang] ?? m['ar'] ?? m.values.firstOrNull ?? '';
+    String tx(Map<String, String> m) => m[lang] ?? m['en'] ?? m.values.firstOrNull ?? '';
     Widget answer(String who, String text, bool mine) => Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

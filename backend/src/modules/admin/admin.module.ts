@@ -36,7 +36,7 @@ class UsersQuery {
   @ApiPropertyOptional({ description: 'name, phone or user id' }) @IsOptional() @IsString() @Length(1, 80) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['PENDING_VERIFICATION', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'RESTRICTED', 'BANNED', 'DELETED']) status?: string;
   @ApiPropertyOptional({ description: 'ISO 3166-1 country of residence' }) @IsOptional() @IsIn(ref.countries) country?: string;
-  @ApiPropertyOptional({ description: 'ar | en | fr — Arabic-, English- or French-speaking countries' }) @IsOptional() @IsIn(Object.keys(ref.countryGroups)) countryGroup?: string;
+  @ApiPropertyOptional({ description: 'ar | en | fr | es — Arabic-, English-, French- or Spanish-speaking countries' }) @IsOptional() @IsIn(Object.keys(ref.countryGroups)) countryGroup?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['MALE', 'FEMALE']) gender?: string;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
 }
@@ -244,11 +244,11 @@ export class AdminService {
       this.prisma.otpChallenge.count({ where: { createdAt: { gt: since } } }),
     ]);
     const paid = Object.fromEntries(subs.map((r) => [r.code, r.n]));
-    const plus = paid.PLUS ?? 0, premium = paid.PREMIUM ?? 0;
+    const premium = paid.PREMIUM ?? 0;
     return {
       users, activeLast7Days: active, newUsers7d, banned, suspended,
       queues: { profiles: pendingProfiles, selfies: pendingSelfies, reports, tickets },
-      plans: { free: Math.max(0, members - plus - premium), plus, premium, inWelcome, welcomeDays: welcome.days },
+      plans: { free: Math.max(0, members - premium), premium, inWelcome, welcomeDays: welcome.days },
       last24h: { likes: likes24, matches: matches24, messages: messages24, blocks: blocks24, boosts: boosts24, otp: otp24 },
     };
   }

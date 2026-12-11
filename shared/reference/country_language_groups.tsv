@@ -1,9 +1,11 @@
-# Country groups by language, for "search in Arabic-, English- or French-speaking countries".
+# Country groups by language, for "search in Arabic-, English-, French- or Spanish-speaking countries".
 # Columns: key, english, arabic, french, ISO 3166-1 codes (space-separated; each must be in countries.tsv).
 #   ar — the 22 member states of the League of Arab States, plus Chad (Arabic is an official language).
 #   en — countries and territories where English is an official or de facto national language (CLDR).
 #   fr — countries and territories where French is an official or de facto language (CLDR), plus Lebanon
 #        and Mauritania, members of La Francophonie where French is widely used.
+#   es — countries and territories where Spanish is an official or de facto national language (CLDR).
 ar	Arabic-speaking countries	الدول الناطقة بالعربية	Pays arabophones	AE BH DJ DZ EG IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TD TN YE
 en	English-speaking countries	الدول الناطقة بالإنجليزية	Pays anglophones	AG AI AS AU BB BI BM BS BW BZ CA CC CK CM CX DM FJ FK FM GB GD GG GH GI GM GS GU GY HK IE IM IN JE JM KE KI KN KY LC LR LS MH MP MS MT MU MW NA NF NG NR NU NZ PG PH PK PN PR PW RW SB SC SD SG SH SL SS SX SZ TC TK TO TT TV TZ UG US VC VG VI VU WS ZA ZM ZW
 fr	French-speaking countries	الدول الناطقة بالفرنسية	Pays francophones	BE BF BI BJ BL CA CD CF CG CH CI CM DJ DZ FR GA GF GN GP GQ HT KM LB LU MA MC MF MG ML MQ MR MU NC NE PF PM RE RW SC SN TD TG TN VU WF YT
+es	Spanish-speaking countries	الدول الناطقة بالإسبانية	Pays hispanophones	AR BO CL CO CR CU DO EC ES GQ GT HN MX NI PA PE PR PY SV UY VE

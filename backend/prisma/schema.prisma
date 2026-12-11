@@ -32,6 +32,15 @@ enum Gender {
   @@map("gender")
 }
 
+/// Whom a member wants to meet (v0.61): Explore shows ~75 % of that gender, or a random mix for BOTH.
+enum InterestedIn {
+  WOMEN
+  MEN
+  BOTH
+
+  @@map("interested_in")
+}
+
 enum MaritalStatus {
   NEVER_MARRIED
   DIVORCED
@@ -63,6 +72,7 @@ enum AppLocale {
   ar
   en
   fr
+  es
 
   @@map("app_locale")
 }
@@ -124,7 +134,6 @@ enum MessageType {
 
 enum PlanCode {
   FREE
-  PLUS
   PREMIUM
 
   @@map("plan_code")
@@ -442,6 +451,7 @@ model UserPreference {
   /// Accepted religions (empty = any) and sects as "religion.sect".
   religions       String[]         @default([]) @db.VarChar(30)
   sects           String[]         @default([]) @db.VarChar(71)
+  interestedIn    InterestedIn     @default(BOTH) @map("interested_in")
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 

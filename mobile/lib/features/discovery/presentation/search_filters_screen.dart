@@ -117,7 +117,7 @@ class _SearchFiltersScreenState extends ConsumerState<SearchFiltersScreen> {
               label: (s) => switch (s) {
                 DiscoveryScope.nearby => l.scopeNearby,
                 DiscoveryScope.myCountry => home == null ? l.scopeMyCountry : '${l.scopeMyCountry} · ${countryByIso(home).label(lang)}',
-                DiscoveryScope.otherCountry => outside ? l.scopeChosenCountries : '${l.scopeChosenCountries} · Plus',
+                DiscoveryScope.otherCountry => outside ? l.scopeChosenCountries : '${l.scopeChosenCountries} · Premium',
               },
               isSelected: (s) => _f.scope == s,
               onTap: (s) {

@@ -66,7 +66,7 @@ class OlfaProfileCardAdFactory(private val context: Context) : GoogleMobileAdsPl
 
         // 3 · "Ad" capsule where "Active today" sits (top, reading-start side)
         val badge = TextView(context).apply {
-            text = when (lang) { "ar" -> "إعلان"; "fr" -> "Annonce"; else -> "Ad" }
+            text = when (lang) { "ar" -> "إعلان"; "fr" -> "Annonce"; "es" -> "Anuncio"; else -> "Ad" }
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create(font, Typeface.BOLD)

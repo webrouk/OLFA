@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/localization/generated/app_localizations.dart';
 import '../../core/theme/olfa_colors.dart';
@@ -16,7 +17,7 @@ List<String> memberPlanFeatures(AppLocalizations l, PlanInfo plan) => [
       if (plan.monthlyCompliments > 0) l.planComplimentsMonth(plan.monthlyCompliments),
       if (plan.dailyUndos > 0) l.planUndos(plan.dailyUndos),
       if (plan.boostIntervalHours > 0) l.planBoostEvery(plan.boostIntervalHours),
-      plan.code == PlanCode.free ? l.planBasicFilters : (plan.code == PlanCode.plus ? l.planExtraFilters : l.planAllFilters),
+      plan.code == PlanCode.free ? l.planBasicFilters : l.planAllFilters,
       if (plan.searchOutsideCountry) l.planOtherCountries,
       if (plan.seeWhoLikedYou) l.planSeeLikes,
       if (plan.seeProfileViewers) l.planSeeViewers,
@@ -92,6 +93,69 @@ class SubscriptionCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Premium's lengths side by side — 1 month · 3 months · 1 year — with the store's
+/// price, the price per month and what a longer length saves. The prices are the
+/// store's for this storefront (local currency, taxes included), never hard-coded.
+class PremiumLengthPicker extends StatelessWidget {
+  const PremiumLengthPicker({super.key, required this.offers, required this.selectedDays, required this.onChanged, this.enabled = true});
+  final List<PremiumOffer> offers;
+  final int selectedDays;
+  final ValueChanged<int> onChanged;
+  final bool enabled;
+
+  static String lengthLabel(AppLocalizations l, int days) => days >= 360 ? l.lenYear : (days >= 85 ? l.len3Months : l.lenMonth);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final monthly = offers.where((o) => o.months == 1).firstOrNull;
+    return Semantics(
+      label: l.lenChoose,
+      child: Row(children: [
+        for (final o in offers) ...[
+          if (o != offers.first) const SizedBox(width: 8),
+          Expanded(
+            child: Semantics(
+              inMutuallyExclusiveGroup: true,
+              checked: o.durationDays == selectedDays,
+              button: true,
+              child: InkWell(
+                borderRadius: OlfaRadius.all(16),
+                onTap: enabled ? () => onChanged(o.durationDays) : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                  decoration: BoxDecoration(
+                    color: o.durationDays == selectedDays ? OlfaColors.black : OlfaColors.white,
+                    borderRadius: OlfaRadius.all(16),
+                    border: Border.all(color: o.durationDays == selectedDays ? OlfaColors.black : OlfaColors.gray, width: 1.5),
+                  ),
+                  child: Column(children: [
+                    Text(lengthLabel(l, o.durationDays), style: t.bodySmall.copyWith(fontWeight: FontWeight.w700, color: o.durationDays == selectedDays ? OlfaColors.white : OlfaColors.black)),
+                    const SizedBox(height: 4),
+                    Text(o.price ?? l.priceFromStore,
+                        textAlign: TextAlign.center, style: t.bodyMedium.copyWith(fontWeight: FontWeight.w700, color: o.durationDays == selectedDays ? OlfaColors.white : OlfaColors.black)),
+                    if (o.months > 1 && o.perMonth != null && o.currencyCode != null) ...[
+                      const SizedBox(height: 2),
+                      Text(l.lenPerMonth(NumberFormat.simpleCurrency(name: o.currencyCode, locale: Localizations.localeOf(context).toLanguageTag()).format(o.perMonth)),
+                          textAlign: TextAlign.center, style: t.caption.copyWith(color: o.durationDays == selectedDays ? OlfaColors.white.withValues(alpha: 0.8) : OlfaColors.textMuted)),
+                    ],
+                    if (o.savingAgainst(monthly) case final s?) ...[
+                      const SizedBox(height: 6),
+                      OlfaTag(l.lenSave(s), style: o.durationDays == selectedDays ? OlfaTagStyle.onImage : OlfaTagStyle.accent),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ]),
     );
   }
 }

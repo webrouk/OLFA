@@ -29,7 +29,6 @@ extension DomainLabels on AppLocalizations {
 
   String planLabel(PlanCode p) => switch (p) {
         PlanCode.free => planFree,
-        PlanCode.plus => 'Plus',
         PlanCode.premium => 'Premium',
       };
 }
@@ -38,16 +37,18 @@ String langOf(BuildContext context) => Localizations.localeOf(context).languageC
 
 /// A language's own name (shown the same in every UI language, as iOS and
 /// Android do) and its name in the current UI language.
-const kNativeLanguageNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français'};
+const kNativeLanguageNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español'};
 
 /// Flag artwork for each language (vector, not emoji, so it looks the same on
 /// every device): Arabic — the League of Arab States (the language of 22
-/// countries, not one of them); English — the United Kingdom; French — France.
-const kLanguageFlagAssets = {'ar': 'assets/flags/arab_league.svg', 'en': 'assets/flags/gb.svg', 'fr': 'assets/flags/fr.svg'};
+/// countries, not one of them); English — the United Kingdom; French — France;
+/// Spanish — Spain (the civil flag, without the coat of arms, as on most apps).
+const kLanguageFlagAssets = {'ar': 'assets/flags/arab_league.svg', 'en': 'assets/flags/gb.svg', 'fr': 'assets/flags/fr.svg', 'es': 'assets/flags/es.svg'};
 String languageNameIn(String uiLang, String code) => switch (uiLang) {
-      'ar' => const {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية'}[code]!,
-      'fr' => const {'ar': 'Arabe', 'en': 'Anglais', 'fr': 'Français'}[code]!,
-      _ => const {'ar': 'Arabic', 'en': 'English', 'fr': 'French'}[code]!,
+      'ar' => const {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية', 'es': 'الإسبانية'}[code]!,
+      'fr' => const {'ar': 'Arabe', 'en': 'Anglais', 'fr': 'Français', 'es': 'Espagnol'}[code]!,
+      'es' => const {'ar': 'Árabe', 'en': 'Inglés', 'fr': 'Francés', 'es': 'Español'}[code]!,
+      _ => const {'ar': 'Arabic', 'en': 'English', 'fr': 'French', 'es': 'Spanish'}[code]!,
     };
 
 String interestLabel(BuildContext context, String key) => interestByKey(key)?.label(langOf(context)) ?? key;

@@ -63,7 +63,7 @@ class UpdateProductDto {
 class AdminSubscriptionsQuery {
   @ApiPropertyOptional() @IsOptional() @IsIn(['ACTIVE', 'GRACE_PERIOD', 'BILLING_RETRY', 'ON_HOLD', 'PAUSED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'REVOKED', 'PENDING']) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['APPLE', 'GOOGLE']) provider?: string;
-  @ApiPropertyOptional() @IsOptional() @IsIn(['PLUS', 'PREMIUM']) plan?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['PREMIUM']) plan?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
@@ -71,7 +71,7 @@ class AdminSubscriptionsQuery {
 type Source = 'purchase' | 'restore' | 'notification';
 
 /**
- * In-app subscriptions (Plus / Premium) on the App Store and Google Play.
+ * In-app subscriptions (Premium: 1 month, 3 months, 1 year) on the App Store and Google Play.
  * The store is the source of truth: every purchase, renewal, upgrade,
  * downgrade, cancellation, billing problem, refund and restore is verified
  * with the store and applied from its CURRENT state (domain/store-subscriptions).

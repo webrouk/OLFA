@@ -225,7 +225,7 @@ class _ViewerRow extends StatelessWidget {
 }
 
 String _whenLabel(BuildContext context, AppLocalizations l, DateTime at0) {
-  final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' };
+  final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', 'es' => 'es', _ => 'en' };
   final at = at0.toLocal();
   final now = DateTime.now();
   final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
@@ -301,7 +301,7 @@ class _ActivityRow extends StatelessWidget {
   final SwipeRecord x;
 
   String _when(BuildContext context, AppLocalizations l) {
-    final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' };
+    final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', 'es' => 'es', _ => 'en' };
     final at = x.at.toLocal();
     final now = DateTime.now();
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;

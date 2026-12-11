@@ -6,10 +6,10 @@ const h = (n: number) => new Date(now.getTime() + n * 3_600_000);
 
 describe('subscription management rules', () => {
   it('store product ids per store', () => {
-    expect(validProductId('APPLE', 'olfa.plus.monthly')).toBe(true);
-    expect(validProductId('APPLE', 'olfa plus')).toBe(false);
-    expect(validProductId('GOOGLE', 'olfa_plus')).toBe(true);
-    expect(validProductId('GOOGLE', 'Olfa_Plus')).toBe(false);
+    expect(validProductId('APPLE', 'olfa.premium.quarterly')).toBe(true);
+    expect(validProductId('APPLE', 'olfa premium')).toBe(false);
+    expect(validProductId('GOOGLE', 'olfa_premium_quarterly')).toBe(true);
+    expect(validProductId('GOOGLE', 'Olfa_Premium')).toBe(false);
     expect(validProductId('GOOGLE', '_olfa')).toBe(false);
   });
 

@@ -13,7 +13,7 @@ test('ad unit id format', () => {
 });
 
 test('paid plans never get ads, whatever the settings', () => {
-  for (const plan of ['PLUS', 'PREMIUM']) assert.deepEqual(adsForMember(plan, true, on), { enabled: false, reason: 'paid_plan' });
+  for (const plan of ['PREMIUM']) assert.deepEqual(adsForMember(plan, true, on), { enabled: false, reason: 'paid_plan' });
 });
 
 test('free plan: plan switch, kill switch and missing unit ids all turn ads off', () => {

@@ -18,9 +18,9 @@ export function syncTopicsOf(type: string): SyncTopic[] {
 }
 
 const KIND: Record<string, Record<AppLocaleCode, string>> = {
-  'push.new_photo': { ar: '📷 صورة', en: '📷 Photo', fr: '📷 Photo' },
-  'push.new_voice': { ar: '🎤 رسالة صوتية', en: '🎤 Voice message', fr: '🎤 Message vocal' },
-  'push.new_file': { ar: '📄 مستند', en: '📄 Document', fr: '📄 Document' },
+  'push.new_photo': { ar: '📷 صورة', en: '📷 Photo', fr: '📷 Photo', es: '📷 Foto' },
+  'push.new_voice': { ar: '🎤 رسالة صوتية', en: '🎤 Voice message', fr: '🎤 Message vocal', es: '🎤 Mensaje de voz' },
+  'push.new_file': { ar: '📄 مستند', en: '📄 Document', fr: '📄 Document', es: '📄 Documento' },
 };
 
 /** The body of a message alert with previews on: the first 120 characters, or the kind of attachment. */

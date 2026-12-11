@@ -10,7 +10,7 @@ const kCurrencyExponent = {'AED': 2, 'SAR': 2, 'QAR': 2, 'OMR': 3, 'KWD': 3, 'BH
 /// digits in every language.
 String money(BuildContext context, int minor, String currency) {
   final exp = kCurrencyExponent[currency] ?? 2;
-  final f = NumberFormat.currency(locale: switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' }, name: currency, symbol: '$currency ', decimalDigits: exp);
+  final f = NumberFormat.currency(locale: switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', 'es' => 'es', _ => 'en' }, name: currency, symbol: '$currency ', decimalDigits: exp);
   var div = 1;
   for (var i = 0; i < exp; i++) {
     div *= 10;

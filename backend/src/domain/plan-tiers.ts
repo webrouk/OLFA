@@ -1,11 +1,11 @@
 /**
- * Member plans, designed as a ladder (v0.33):
+ * Member plans (v0.61): Free and one paid plan, Premium.
  *  - Free is generous enough to enjoy Meetedia every day (a new app must not feel
  *    locked), plus a welcome period for new accounts;
- *  - Plus is the comfortable middle: about 4× Free, filters, other countries,
- *    who liked you, no ads;
- *  - Premium is clearly the best: near-unlimited daily use, every visibility
- *    and privacy feature, and the most boosts.
+ *  - Premium is everything: 300 likes and 50 new chats a day (high enough never to
+ *    be felt, low enough to stop spam), every chat and voice note open, filters and
+ *    other countries, who liked you and who viewed you, incognito, priority, a boost
+ *    every day, no ads. Sold for 1 month, 3 months or a year.
  * The database holds the live values (admin dashboard → Subscription management
  * → Features & limits); these are the defaults the migration and seed write.
  * -1 = unlimited (only where marked in UNLIMITED_OK).
@@ -18,17 +18,10 @@ export const PLAN_TIERS = {
     advanced_filters: false, search_outside_country: false, see_who_liked_you: false, see_profile_viewers: false,
     incognito: false, priority_visibility: false, show_ads: true,
   },
-  PLUS: {
-    daily_likes: 100, daily_messages: 10, daily_undos: 5, monthly_compliments: 15,
-    visible_conversations: 30, voice_notes_per_conversation: 50,
-    boost_interval_hours: 24, daily_exposure: 90,
-    advanced_filters: true, search_outside_country: true, see_who_liked_you: true, see_profile_viewers: false,
-    incognito: false, priority_visibility: false, show_ads: false,
-  },
   PREMIUM: {
-    daily_likes: 500, daily_messages: 40, daily_undos: 50, monthly_compliments: 40,
+    daily_likes: 300, daily_messages: 50, daily_undos: 30, monthly_compliments: 30,
     visible_conversations: -1, voice_notes_per_conversation: -1,
-    boost_interval_hours: 8, daily_exposure: 150,
+    boost_interval_hours: 24, daily_exposure: 150,
     advanced_filters: true, search_outside_country: true, see_who_liked_you: true, see_profile_viewers: true,
     incognito: true, priority_visibility: true, show_ads: false,
   },

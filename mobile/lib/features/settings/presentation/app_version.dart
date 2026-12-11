@@ -48,7 +48,7 @@ class AppVersionCard extends ConsumerWidget {
         OlfaListTile(
           icon: Icons.system_update_rounded,
           title: l.updateNow,
-          subtitle: (rel?.notes[lang] ?? '').isEmpty ? null : rel!.notes[lang],
+          subtitle: (rel?.notes[lang] ?? rel?.notes['en'] ?? '').isEmpty ? null : (rel!.notes[lang] ?? rel.notes['en']),
           onTap: () => ref.read(appUpdateProvider.notifier).updateNow(),
         )
       else
@@ -100,7 +100,7 @@ class _RequiredUpdate extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.type;
     final lang = Localizations.localeOf(context).languageCode;
-    final notes = status.release?.notes[lang] ?? '';
+    final notes = status.release?.notes[lang] ?? status.release?.notes['en'] ?? '';
     return Material(
       color: OlfaColors.white,
       child: SafeArea(

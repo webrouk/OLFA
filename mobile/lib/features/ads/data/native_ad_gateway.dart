@@ -26,7 +26,7 @@ abstract interface class NativeAdGateway {
   Future<bool> prepare(DiscoveryAds config);
 
   /// Loads one native ad; null when there is no fill or an error. [language]
-  /// ('ar' | 'en' | 'fr') sets the ad card's own "Ad" label and reading side.
+  /// ('ar' | 'en' | 'fr' | 'es') sets the ad card's own "Ad" label and reading side.
   Future<LoadedNativeAd?> load(DiscoveryAds config, {String language = 'en'});
 }
 

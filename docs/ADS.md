@@ -5,7 +5,7 @@
 | Rule | Where it is enforced |
 | --- | --- |
 | Discovery only, as a card between member cards. No ads in chats, profiles or anywhere else | The app has a single ad slot (`features/ads`, used only by `DiscoverScreen`) |
-| Free plan only, never on Plus or Premium | Server: `adsForMember()` returns `paid_plan`, and the DB trigger `feature_entitlements_paid_no_ads` refuses `show_ads=true` on paid plans (P0060). App: `discoveryAdsConfigProvider` and `ApiMappers.discoveryAds` ignore ads unless the plan is Free |
+| Free plan only, never on Premium | Server: `adsForMember()` returns `paid_plan`, and the DB trigger `feature_entitlements_paid_no_ads` refuses `show_ads=true` on paid plans (P0060). App: `discoveryAdsConfigProvider` and `ApiMappers.discoveryAds` ignore ads unless the plan is Free |
 | Upgrading removes ads at once | `entitlements` is re-read after a purchase; the ads controller rebuilds and disposes any loaded or loading ad |
 | Same frame as a profile card | `DiscoveryAdCard`: same size, 26 px radius, border, shadow and white surface. The AdMob native template is styled in Meetedia's colours. A black **Sponsored** chip sits above the ad, outside the ad view |
 | Touches never reach like/pass/profile | The ad card has no swipe gesture. While it is shown, the like/pass/undo/compliment buttons are replaced by one **Continue** button. The profile behind it is wrapped in `IgnorePointer`. "Remove ads" (to Plans) sits outside the ad view |

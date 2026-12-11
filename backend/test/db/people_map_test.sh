@@ -25,7 +25,7 @@ W4=00000000-0000-0000-0000-0000000000b4  # on the map but 120 km away (Abu Dhabi
 W5=00000000-0000-0000-0000-0000000000b5  # on the map, location 60 days old
 W6=00000000-0000-0000-0000-0000000000b6  # on the map, incognito
 W7=00000000-0000-0000-0000-0000000000b7  # on the map, blocked the viewer
-M2=00000000-0000-0000-0000-0000000000a2  # another man on the map (same gender: never shown)
+M2=00000000-0000-0000-0000-0000000000a2  # another man on the map (shown too since v0.61: every gender)
 $PSQL -d "$DB" <<SQL >/dev/null
 INSERT INTO users (id, phone_e164, phone_country, status) SELECT id, '+9715000005' || lpad(n::text, 2, '0'), 'AE', 'ACTIVE'
 FROM (VALUES ('$V'::uuid,1),('$W1'::uuid,2),('$W2'::uuid,3),('$W3'::uuid,4),('$W4'::uuid,5),('$W5'::uuid,6),('$W6'::uuid,7),('$W7'::uuid,8),('$M2'::uuid,9)) v(id,n);
@@ -43,21 +43,21 @@ SQL
 people(){ q "SELECT string_agg(right(user_id::text, 2) || ':' || visibility, ',' ORDER BY distance_km) FROM olfa_map_people('$V', 50, 150, 0, 30)"; }
 
 echo "who is on the map"
-check "nearest first: on the map and nearby-only, nobody else" "$(people)" "b1:MAP,b2:NEARBY"
+check "nearest first: on the map and nearby-only, every gender (v0.61), nobody else" "$(people)" "a2:MAP,b1:MAP,b2:NEARBY"
 check "members become members when their profile exists" "$(q "SELECT count(*) FROM users WHERE account_type = 'MEMBER'")" "9"
 check "default is nearby" "$(q "INSERT INTO users (id, phone_e164, phone_country, status) VALUES ('00000000-0000-0000-0000-0000000000c9','+971500000599','AE','ACTIVE'); INSERT INTO user_privacy_settings (user_id) VALUES ('00000000-0000-0000-0000-0000000000c9') RETURNING map_visibility")" "NEARBY"
 expect_error "only three choices" 22P02 "UPDATE user_privacy_settings SET map_visibility = 'EVERYONE' WHERE user_id = '$W1'"
 q "UPDATE user_privacy_settings SET map_visibility = 'HIDDEN' WHERE user_id = '$W1'" >/dev/null
-check "hiding from the map takes effect at once" "$(people)" "b2:NEARBY"
+check "hiding from the map takes effect at once" "$(people)" "a2:MAP,b2:NEARBY"
 q "UPDATE user_privacy_settings SET map_visibility = 'MAP' WHERE user_id = '$W1'; INSERT INTO passes (from_user_id, to_user_id) VALUES ('$V','$W2')" >/dev/null
-check "someone passed on is not shown again" "$(people)" "b1:MAP"
+check "someone passed on is not shown again" "$(people)" "a2:MAP,b1:MAP"
 check "the radius is a setting (Abu Dhabi within 150 km)" "$(q "SELECT count(*) FROM olfa_map_people('$V', 150, 150, 0, 30) WHERE user_id = '$W4'")" "1"
 check "a viewer without a location sees nobody" "$(q "UPDATE user_profiles SET latitude = NULL, longitude = NULL WHERE user_id = '$V'; SELECT count(*) FROM olfa_map_people('$V', 50, 150, 0, 30)")" "0"
 check "map settings" "$(q "SELECT count(*) FROM system_settings WHERE key IN ('map.radiusKm','map.maxPeople','map.cellKm','map.maxLocationAgeDays')")" "4"
 
 echo "consultations are gone"
 check "no consultation, counselor, wallet or payout tables" "$(q "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename ~ '^(consultation|counselor|wallet|payout|withdrawal)'")" "0"
-check "member plans only" "$(q "SELECT string_agg(code::text, ',' ORDER BY sort_order) FROM subscription_plans")" "FREE,PLUS,PREMIUM"
+check "member plans only" "$(q "SELECT string_agg(code::text, ',' ORDER BY sort_order) FROM subscription_plans")" "FREE,PREMIUM"
 check "one account type" "$(q "SELECT enum_range(NULL::account_type)::text")" "{MEMBER}"
 check "match chats only" "$(q "SELECT enum_range(NULL::conversation_kind)::text")" "{MATCH}"
 check "no counselor permissions" "$(q "SELECT count(*) FROM permissions WHERE key IN ('counselors.review','consultations.manage','payouts.manage')")" "0"

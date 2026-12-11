@@ -163,7 +163,7 @@ class LanguageScreen extends ConsumerWidget {
         PageHeading(l.languageTitle, body: l.languageBody),
         // Opens in the phone's language (English if it isn't one of these): that
         // language is pre-selected, listed first and marked "phone language".
-        for (final code in [device, ...const ['en', 'ar', 'fr'].where((c) => c != device)])
+        for (final code in [device, ...const ['en', 'ar', 'fr', 'es'].where((c) => c != device)])
           option(code, kNativeLanguageNames[code]!, code == device ? '${languageNameIn(current, code)} · ${l.phoneLanguage}' : languageNameIn(current, code)),
       ],
     );

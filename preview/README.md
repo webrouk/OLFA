@@ -42,7 +42,7 @@ npx serve preview   # أو: python3 -m http.server -d preview 8080
   - First ad after N profiles, then every N, and a per-session cap.
   - Changes apply in the app preview right away.
   - The preview uses a shorter default than the server (2/3 instead of 4/6) so the card is easy to see.
-- Plus and Premium never show the card.
+- Premium never shows the card.
 
 ## v0.8
 - **Verification selfie** (`#s=selfie`): mandatory after the photos at first sign-up. It shows the 8 written criteria, the random gesture, the automatic check (with a "simulate a failed selfie" demo), sending to the team, and the selfie status on the verification page.

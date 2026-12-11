@@ -1,6 +1,6 @@
 // Builds the whole meetedia.com site into dist/:
-//   /            English landing     /ar/  /fr/   Arabic / French
-//   /terms/ /privacy/ /community/ /child-safety/ /delete-account/  (and under /ar/, /fr/) — from content/legal.json
+//   /            English landing     /ar/  /fr/  /es/   Arabic / French / Spanish
+//   /terms/ /privacy/ /community/ /child-safety/ /delete-account/  (and under /ar/, /fr/, /es/) — from content/legal.json
 //   /admin/      the dashboard (React, bundled by esbuild)
 // Usage: node build.mjs            (OLFA_API_BASE=https://api.example.com to bake the API address)
 //        node build.mjs --check    (i18n and legal checks only)
@@ -79,7 +79,7 @@ writeFileSync(
     .map((p) => `  <url><loc>${ORIGIN}/${p.replace(/index\.html$/, '')}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );
-const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>Page not found · الصفحة غير موجودة</h1><p class="lead"><a href="/">Meetedia</a> · <a href="/ar/" lang="ar">ميتيديا</a> · <a href="/fr/" lang="fr">Meetedia (FR)</a></p></div></section></main>`);
+const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>Page not found · الصفحة غير موجودة</h1><p class="lead"><a href="/">Meetedia</a> · <a href="/ar/" lang="ar">ميتيديا</a> · <a href="/fr/" lang="fr">Meetedia (FR)</a> · <a href="/es/" lang="es">Meetedia (ES)</a></p></div></section></main>`);
 writeFileSync(join(out, '404.html'), notFound);
 
 // ── dashboard ──

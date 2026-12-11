@@ -22,7 +22,7 @@ import '../../../core/routing/navigation.dart';
 enum _LikesFilter { all, compliments, nearby, verified }
 
 /// 15 — Likes received. Compliments always arrive with the sender and come
-/// first; other likes show identities only on Plus/Premium (Free receives
+/// first; other likes show identities only on Premium (Free receives
 /// the count from the server, no identities). Like back or pass in place.
 class LikesScreen extends ConsumerStatefulWidget {
   const LikesScreen({super.key, this.embedded = false});

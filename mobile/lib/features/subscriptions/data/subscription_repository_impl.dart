@@ -41,6 +41,7 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
               plan: fromApiEnum(PlanCode.values, (x as Map)['plan'], PlanCode.free),
               provider: x['provider'] as String,
               productId: x['productId'] as String,
+              durationDays: (x['durationDays'] as num?)?.toInt() ?? 30,
             ),
         ];
       });
@@ -53,20 +54,20 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
     if (s == null) return null;
     DateTime? d(Object? v) => v is String ? DateTime.parse(v).toLocal() : null;
     return StoreSubscription(
-      plan: fromApiEnum(PlanCode.values, s['plan'], PlanCode.plus),
+      plan: fromApiEnum(PlanCode.values, s['plan'], PlanCode.premium),
       status: fromApiEnum(StoreSubStatus.values, s['status'], StoreSubStatus.active),
       autoRenew: s['autoRenew'] as bool? ?? true,
       expiresAt: d(s['expiresAt']),
       graceUntil: d(s['graceUntil']),
-      pendingPlan: s['pendingPlan'] == null ? null : fromApiEnum(PlanCode.values, s['pendingPlan'], PlanCode.plus),
+      pendingPlan: s['pendingPlan'] == null ? null : fromApiEnum(PlanCode.values, s['pendingPlan'], PlanCode.premium),
       isApple: s['provider'] == 'APPLE',
       manageUrl: s['manageUrl'] as String?,
     );
   }
 
   @override
-  Future<bool> purchase(PlanCode plan, {PlanCode? from}) async {
-    final id = productIdFor(await _products(), plan);
+  Future<bool> purchase(PlanCode plan, {PlanCode? from, int durationDays = 30}) async {
+    final id = productIdFor(await _products(), plan, durationDays: durationDays);
     if (id == null) throw const ServerFailure('product_unavailable');
     final token = (await _me())['accountToken'] as String;
     final out = await _store.buy(productId: id, accountToken: token, isUpgrade: from == null || plan.index > from.index);
@@ -104,11 +105,22 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
     // Prices are the store's localized prices — never hard-coded.
     try {
       final cat = await _products();
-      final ids = {for (final p in plans) p.code: productIdFor(cat, p.code)};
-      final store = await _store.products(ids.values.whereType<String>());
+      final refs = {for (final p in plans) p.code: productsFor(cat, p.code)};
+      final store = await _store.products(refs.values.expand((x) => x).map((r) => r.productId));
       return [
         for (final p in plans)
-          ids[p.code] == null ? p : p.withStore(productId: ids[p.code], price: store[ids[p.code]]?.price),
+          refs[p.code]!.isEmpty
+              ? p
+              : p.withOffers([
+                  for (final r in refs[p.code]!)
+                    PremiumOffer(
+                      durationDays: r.durationDays,
+                      productId: r.productId,
+                      price: store[r.productId]?.price,
+                      rawPrice: store[r.productId]?.rawPrice,
+                      currencyCode: store[r.productId]?.currencyCode,
+                    ),
+                ]),
       ];
     } catch (_) {
       return plans; // store unreachable: show plans without prices; purchase will report it
@@ -126,7 +138,7 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
             final sub = j['subscription'] as Map?;
             out.add(PaymentRecord(
               id: j['id'] as String,
-              plan: fromApiEnum(PlanCode.values, (sub?['plan'] as Map?)?['code'], PlanCode.plus),
+              plan: fromApiEnum(PlanCode.values, (sub?['plan'] as Map?)?['code'], PlanCode.premium),
               store: switch (j['provider']) { 'APPLE' => 'App Store', 'GOOGLE' => 'Google Play', _ => 'Meetedia' },
               date: DateTime.parse(j['createdAt'] as String).toLocal(),
               status: switch (j['status']) {
@@ -158,7 +170,7 @@ class DemoSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<StoreSubscription?> storeSubscription() => _b.storeSubscription();
   @override
-  Future<bool> purchase(PlanCode plan, {PlanCode? from}) async {
+  Future<bool> purchase(PlanCode plan, {PlanCode? from, int durationDays = 30}) async {
     await _b.changePlan(plan);
     return false;
   }

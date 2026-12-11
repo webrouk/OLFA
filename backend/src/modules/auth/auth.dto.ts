@@ -33,7 +33,7 @@ export class VerifyOtpDto {
   @ApiPropertyOptional() @IsOptional() @Matches(/^[0-9a-f]{64}$/) deviceFp?: string;
   @ApiProperty({ enum: ['ios', 'android', 'web'] }) @IsIn(['ios', 'android', 'web']) platform: 'ios' | 'android' | 'web';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
-  @ApiPropertyOptional({ enum: ['ar', 'en', 'fr'] }) @IsOptional() @IsIn(['ar', 'en', 'fr']) locale?: 'ar' | 'en' | 'fr';
+  @ApiPropertyOptional({ enum: ['ar', 'en', 'fr', 'es'] }) @IsOptional() @IsIn(['ar', 'en', 'fr', 'es']) locale?: 'ar' | 'en' | 'fr' | 'es';
   @ApiPropertyOptional({ example: 'Asia/Dubai' }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
 }
 

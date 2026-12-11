@@ -9,7 +9,7 @@ type Stats = {
   banned: number;
   suspended: number;
   queues: { profiles: number; selfies: number; reports: number; tickets: number };
-  plans: { free: number; plus: number; premium: number; inWelcome: number; welcomeDays: number };
+  plans: { free: number; premium: number; inWelcome: number; welcomeDays: number };
   last24h: { likes: number; matches: number; messages: number; blocks: number; boosts: number; otp: number };
 };
 
@@ -33,7 +33,6 @@ export function Overview() {
             <h2 className="sub">{t('ov.plans')}</h2>
             <div className="stats">
               <Stat label={t('ov.free')} value={f.num(s.plans.free)} href="plans" />
-              <Stat label="Plus" value={f.num(s.plans.plus)} href="plans" />
               <Stat label="Premium" value={f.num(s.plans.premium)} href="plans" />
               <Stat label={t('ov.inWelcome', { n: s.plans.welcomeDays })} value={f.num(s.plans.inWelcome)} href="plans" />
             </div>

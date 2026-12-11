@@ -207,7 +207,9 @@ export class SupportService {
   async faq(lang: string | undefined) {
     const l = asLocale(lang);
     const rows = await this.prisma.faqEntry.findMany({ where: { published: true }, orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }] });
-    return rows.map((r) => ({ id: r.id, category: r.category, question: (r.question as Record<string, string>)[l], answer: (r.answer as Record<string, string>)[l] }));
+    // a language the entry doesn't have yet (Spanish on entries written before v0.61) falls back to English
+    const pick = (j: unknown) => { const m = j as Record<string, string>; return m[l]?.trim() ? m[l] : m.en; };
+    return rows.map((r) => ({ id: r.id, category: r.category, question: pick(r.question), answer: pick(r.answer) }));
   }
 
   // ── admin (the panel is built later; these are its endpoints) ──
@@ -279,7 +281,16 @@ export class SupportService {
 
   async faqUpdate(admin: AuthAdmin, id: string, dto: FaqDto) {
     this.checkFaq(dto);
-    const f = await this.prisma.faqEntry.update({ where: { id }, data: { ...dto, updatedAt: new Date() } }).catch(() => {
+    // The dashboard edits Arabic, English and French. A Spanish text already on the
+    // entry is kept while the English it was written from is unchanged, and dropped
+    // when the English changes (Spanish-speaking members then read the new English).
+    const cur = await this.prisma.faqEntry.findUnique({ where: { id }, select: { question: true, answer: true } });
+    const keepEs = (old: unknown, next: Record<string, string>) => {
+      const o = (old ?? {}) as Record<string, string>;
+      return o.es && o.en === next.en ? { ...next, es: o.es } : next;
+    };
+    const data = cur ? { ...dto, question: keepEs(cur.question, dto.question), answer: keepEs(cur.answer, dto.answer) } : dto;
+    const f = await this.prisma.faqEntry.update({ where: { id }, data: { ...data, updatedAt: new Date() } }).catch(() => {
       throw new AppError(ErrorCode.NOT_FOUND);
     });
     await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: 'faq.update', entityType: 'faq', entityId: id });

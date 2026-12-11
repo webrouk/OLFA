@@ -20,14 +20,13 @@ PLAN="(SELECT id FROM subscription_plans WHERE code ="
 
 echo "show_ads per plan"
 check "Free shows ads" "$(q "$SA 'FREE'")" "true"
-check "Plus never" "$(q "$SA 'PLUS'")" "false"
 check "Premium never" "$(q "$SA 'PREMIUM'")" "false"
-expect_error "paid plan cannot be switched on" "P0060" "UPDATE feature_entitlements SET value = 'true' WHERE feature_key = 'show_ads' AND plan_id = $PLAN 'PLUS')"
+expect_error "paid plan cannot be switched on" "P0060" "UPDATE feature_entitlements SET value = 'true' WHERE feature_key = 'show_ads' AND plan_id = $PLAN 'PREMIUM')"
 expect_error "paid plan cannot be inserted on" "P0060" "DELETE FROM feature_entitlements WHERE feature_key = 'show_ads' AND plan_id = $PLAN 'PREMIUM'); INSERT INTO feature_entitlements (plan_id, feature_key, value) VALUES ($PLAN 'PREMIUM'), 'show_ads', 'true')"
 expect_error "value must be boolean" "P0060" "UPDATE feature_entitlements SET value = '1' WHERE feature_key = 'show_ads' AND plan_id = $PLAN 'FREE')"
 q "UPDATE feature_entitlements SET value = 'false' WHERE feature_key = 'show_ads' AND plan_id = $PLAN 'FREE')" >/dev/null
 check "Free can be switched off by the admin" "$(q "$SA 'FREE'")" "false"
-check "other features untouched by the trigger" "$(q "UPDATE feature_entitlements SET value = '15' WHERE feature_key = 'daily_likes' AND plan_id = $PLAN 'PLUS') RETURNING value")" "15"
+check "other features untouched by the trigger" "$(q "UPDATE feature_entitlements SET value = '15' WHERE feature_key = 'daily_likes' AND plan_id = $PLAN 'PREMIUM') RETURNING value")" "15"
 
 echo "settings"
 check "ads are off until AdMob is configured" "$(q "SELECT value->>'enabled' FROM system_settings WHERE key = 'ads.discovery'")" "false"

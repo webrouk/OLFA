@@ -85,6 +85,7 @@ export class AuthService {
       ar: `رمز التحقق في ميتيديا: ${code}. لا تشاركه مع أحد.`,
       en: `Your Meetedia code is ${code}. Do not share it.`,
       fr: `Votre code Meetedia est ${code}. Ne le partagez avec personne.`,
+      es: `Tu código de Meetedia es ${code}. No lo compartas con nadie.`,
     }[locale];
     // Last line = domain-bound one-time code (iOS offers it only to Meetedia; Android's
     // SMS User Consent API reads the 6 digits from any line).

@@ -178,7 +178,7 @@ class _BoostSheetState extends ConsumerState<BoostSheet> with SingleTickerProvid
                   Navigator.of(context).pop();
                   context.push(Routes.plans);
                 },
-                child: Text(l.boostMoreShort(s.plan == PlanCode.free ? 'Plus' : 'Premium')),
+                child: Text(l.boostMoreShort('Premium')),
               ),
           ]);
         },

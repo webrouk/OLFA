@@ -44,8 +44,8 @@ INSERT INTO user_photos (user_id, storage_key, position, rights_confirmed, statu
 ANALYZE;
 SQL
 QUERY=$(cat src/modules/matching/sql/candidates.sql)
-[ -n "${DEBUG:-}" ] && $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','MALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,400,25.2,55.27,'{}')" 2>&1 | head -3
-run(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','MALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,${2:-400},25.2,55.27,'$1')" | grep -c . ; }
+[ -n "${DEBUG:-}" ] && $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','FEMALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,400,25.2,55.27,'{}')" 2>&1 | head -3
+run(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','FEMALE','1980-01-01','2004-01-01','1994-05-01',NULL,2,24,${2:-400},25.2,55.27,'$1')" | grep -c . ; }
 
 echo "filters inside the candidate SQL"
 check "no filter: the pool stops at its size" "$(run '{}')" "400"
@@ -88,7 +88,7 @@ check "the oldest ones were dropped" "$(q "SELECT count(*) FROM profile_views WH
 q "INSERT INTO profile_views (viewed_id, viewer_id) VALUES ('$V', md5('w11')::uuid) ON CONFLICT (viewed_id, viewer_id) DO UPDATE SET viewed_at = now()" >/dev/null
 check "a repeat visit moves the viewer to the top, still 30" "$(q "SELECT count(*)||':'||(SELECT viewer_id=md5('w11')::uuid FROM profile_views WHERE viewed_id='$V' ORDER BY viewed_at DESC LIMIT 1) FROM profile_views WHERE viewed_id='$V'")" "30:true"
 expect_error "no self views" "profile_views_not_self" "INSERT INTO profile_views (viewed_id, viewer_id) VALUES ('$V','$V')"
-check "Premium only (dashboard-editable)" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='see_profile_viewers'")" "FREE=false,PLUS=false,PREMIUM=true"
+check "Premium only (dashboard-editable)" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='see_profile_viewers'")" "FREE=false,PREMIUM=true"
 
 echo "store prices per storefront"
 PP=$(q "INSERT INTO plan_products (plan_id, provider, product_id, duration_days) SELECT id, 'APPLE', 'olfa.test.premium.monthly', 30 FROM subscription_plans WHERE code='PREMIUM' RETURNING id" | head -1)

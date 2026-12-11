@@ -702,7 +702,7 @@ class LanguageFilter extends StatelessWidget {
   }
 }
 
-/// Search (Plus / Premium): fields of work.
+/// Search (Premium): fields of work.
 class OccupationCategoryFilter extends StatelessWidget {
   const OccupationCategoryFilter({super.key, required this.selected, required this.onChanged, this.locked = false, this.onLockedTap});
   final Set<String> selected;
@@ -728,7 +728,7 @@ class OccupationCategoryFilter extends StatelessWidget {
 }
 
 
-// ───────────── v0.30: several countries / language groups (Plus · Premium) ─────────────
+// ───────────── v0.30: several countries / language groups (Premium) ─────────────
 
 /// The chosen search area: whole language groups (Arabic-, English-,
 /// French-speaking) plus single countries. The server expands the groups.

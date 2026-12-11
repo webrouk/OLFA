@@ -57,14 +57,14 @@
     }
   },
   "ageTitle": "Confirm your age",
-  "ageBody": "Meetedia is for adults seeking marriage. You must be 18 or older.",
+  "ageBody": "Meetedia is for adults. You must be 18 or older.",
   "dateOfBirth": "Date of birth",
   "selectDate": "Select date",
   "ageConfirm": "I confirm I am 18 years or older",
-  "ageSerious": "I confirm I am using Meetedia to find a spouse",
+  "ageSerious": "I confirm I’m using Meetedia to meet people with serious intentions",
   "under18": "Accounts are not available to anyone under 18.",
   "genderTitle": "I am a",
-  "genderBody": "We only show you profiles of the opposite gender.",
+  "genderBody": "Shown on your profile.",
   "man": "Man",
   "woman": "Woman",
   "genderNote": "Gender can only be changed through Support once your profile is approved.",
@@ -269,7 +269,7 @@
   "multiInterests": "Choose several",
   "oneBasicInterest": "Free plan: one basic interest",
   "minCompatibility": "Minimum compatibility",
-  "paidFiltersNote": "Available on Plus and Premium.",
+  "paidFiltersNote": "Available with Premium.",
   "upgrade": "Upgrade",
   "likesCount": "{count} people liked your profile",
   "@likesCount": {
@@ -280,7 +280,7 @@
     }
   },
   "seeWhoLikes": "See who likes you",
-  "seeWhoLikesBody": "Subscribe to Plus to see your likes and respond right away.",
+  "seeWhoLikesBody": "Subscribe to Premium to see your likes and respond right away.",
   "noLikesTitle": "No likes yet",
   "noLikesBody": "Complete your profile to be seen by more compatible people.",
   "startersLeft": "Conversation starters left today",
@@ -314,7 +314,7 @@
   "reReviewNote": "Changing your name or photos sends your profile back to review.",
   "reReviewTitle": "Send for review?",
   "reReviewBody": "Your profile stays visible with the previous version until the changes are approved.",
-  "plansBody": "Choose the plan that fits your journey.",
+  "plansBody": "One plan, everything included. Choose 1 month, 3 months or a year — the longer, the less you pay a month.",
   "planFree": "Free",
   "mostPopular": "Most popular",
   "priceFromStore": "Price shown by your app store",
@@ -467,7 +467,7 @@
   "errorRateLimited": "Too many requests. Please wait a moment.",
   "quotaLikes": "You've used today's likes. They reset tomorrow — or upgrade for more.",
   "quotaMessages": "You've used today's conversation starters.",
-  "quotaUndos": "Undo is available on Plus and Premium.",
+  "quotaUndos": "More undos with Premium.",
   "errorEntitlement": "This feature needs a higher plan.",
   "errorDuplicate": "Already done.",
   "errorValidation": "Please check the highlighted fields.",
@@ -503,7 +503,7 @@
       }
     }
   },
-  "lockedLimitBody": "Free shows {limit}, Plus 10 and Premium unlimited. The archive counts too.",
+  "lockedLimitBody": "Free shows {limit} conversations; Premium shows them all. The archive counts too.",
   "@lockedLimitBody": {
     "placeholders": {
       "limit": {
@@ -621,13 +621,13 @@
   "occTrades": "Skilled trades",
   "occTransport": "Transport & logistics",
   "openSettings": "Settings",
-  "outsideCountryLocked": "Searching outside your country is available on Plus and Premium.",
+  "outsideCountryLocked": "Searching outside your country is available with Premium.",
   "price": "Price",
   "refresh": "Refresh",
   "reviews": "Reviews",
   "scopeMyCountry": "My country",
   "scopeNearby": "Nearest",
-  "scopeNoteFree": "Free: nearest first, within your current country. Other countries with Plus or Premium.",
+  "scopeNoteFree": "Free: nearest first, within your current country. Other countries with Premium.",
   "scopeNoteOutside": "Nearest first, then your country, then everywhere.",
   "searchList": "Search",
   "searchWhere": "Where to look",
@@ -730,7 +730,7 @@
   "pendingDiscoverBanner": "Your profile is under review. You can browse now; likes and full profiles open once you're approved.",
   "pendingReadOnly": "Available once your profile is approved.",
   "photosBlurredTag": "Photos blurred until match",
-  "quotaCompliments": "You've used this month's compliments. More with Plus or Premium.",
+  "quotaCompliments": "You've used this month's compliments. More with Premium.",
   "quotaVoiceNotes": "You've reached the voice-note limit for this conversation on your plan.",
   "reactivate": "Reactivate my account",
   "readReceiptsSub": "If you turn it off, you won't see others' read receipts either.",
@@ -794,7 +794,7 @@
     }
   },
   "voiceLimitTitle": "Voice message limit reached",
-  "voiceLimitBody": "Your plan includes {n} voice messages per conversation. Plus gives 30 and Premium is unlimited.",
+  "voiceLimitBody": "Your plan includes {n} voice messages per conversation. Premium is unlimited.",
   "@voiceLimitBody": {
     "placeholders": {
       "n": {
@@ -2526,5 +2526,42 @@
         "type": "String"
       }
     }
-  }
+  },
+  "lenChoose": "Choose your length",
+  "lenMonth": "1 month",
+  "len3Months": "3 months",
+  "lenYear": "1 year",
+  "lenPerMonth": "{price} a month",
+  "lenSave": "Save {n}%",
+  "lenSwitchTo": "Switch to {length}",
+  "lenChangeScheduled": "Your new length starts at the next renewal.",
+  "@lenPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@lenSave": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@lenSwitchTo": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "interestedTitle": "Who would you like to meet?",
+  "interestedBody": "You’ll mostly see the people you choose, and a few others too. Marriage, a relationship or a friendship — it’s up to you.",
+  "interestedWomen": "Women",
+  "interestedMen": "Men",
+  "interestedBoth": "Both",
+  "interestedMixWomen": "About 3 in 4 profiles you see will be women.",
+  "interestedMixMen": "About 3 in 4 profiles you see will be men.",
+  "interestedMixBoth": "Women and men, mixed at random."
 }

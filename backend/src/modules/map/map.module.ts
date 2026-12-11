@@ -53,7 +53,7 @@ export class MapService {
       this.settings.get('map.maxLocationAgeDays', 30),
       this.settings.get('profile.minPhotos', 2),
     ]);
-    // the same eligibility both ways (opposite gender, each in the other's age range): whom I can see can see me
+    // the same eligibility both ways (each in the other's age range; every gender since v0.61): whom I can see can see me
     const rows = await this.prisma.$queryRaw<{ user_id: string }[]>`
       SELECT user_id FROM olfa_map_people(${userId}::uuid, ${radiusKm}::int, ${maxPeople}::int, ${minPhotos}::int, ${maxAgeDays}::int)`;
     this.sync.touch([userId, ...rows.map((r) => r.user_id)], ['map']);

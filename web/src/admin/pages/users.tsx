@@ -82,7 +82,7 @@ export function Users() {
         </select>
         <select value={applied.countryGroup} onChange={(e) => setApplied((a) => ({ ...a, countryGroup: e.target.value, country: '', page: 1 }))} aria-label={t('u.countryGroup')}>
           <option value="">{t('u.allCountries')}</option>
-          {['ar', 'en', 'fr'].map((g) => (
+          {['ar', 'en', 'fr', 'es'].map((g) => (
             <option key={g} value={g}>
               {t(('cg.' + g) as Key)}
             </option>

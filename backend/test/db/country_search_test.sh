@@ -54,7 +54,7 @@ SQL
 echo "search (candidates.sql)"
 QUERY=$(cat src/modules/matching/sql/candidates.sql)
 # $1 = countries (SQL array literal or NULL), $2 = filters JSON
-pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','MALE','1980-01-01','2004-01-01','1994-05-01',$1,2,24,400,25.2,55.27,'$2')" | grep -c .; }
+pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','FEMALE','1980-01-01','2004-01-01','1994-05-01',$1,2,24,400,25.2,55.27,'$2')" | grep -c .; }
 AR="'{AE,BH,DJ,DZ,EG,IQ,JO,KM,KW,LB,LY,MA,MR,OM,PS,QA,SA,SD,SO,SY,TN,YE,TD}'"
 check "any country: 80" "$(pool NULL '{}')" "80"
 check "one country (Morocco): 10" "$(pool "'{MA}'" '{}')" "10"

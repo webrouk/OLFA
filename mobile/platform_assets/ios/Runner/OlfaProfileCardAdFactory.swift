@@ -40,7 +40,7 @@ final class OlfaProfileCardAdFactory: NSObject, FLTNativeAdFactory {
     let scrim = GradientView(colors: [ink.withAlphaComponent(0), ink.withAlphaComponent(0.72)])
     // 3 · "Ad" capsule
     let badge = PaddedLabel()
-    badge.text = lang == "ar" ? "إعلان" : (lang == "fr" ? "Annonce" : "Ad")
+    badge.text = lang == "ar" ? "إعلان" : (lang == "fr" ? "Annonce" : (lang == "es" ? "Anuncio" : "Ad"))
     badge.font = font(12, bold: true)
     badge.textColor = .white
     badge.backgroundColor = ink.withAlphaComponent(0.55)

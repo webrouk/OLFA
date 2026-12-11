@@ -210,8 +210,8 @@ export function deriveStatus(s: StoreSnapshot, now: Date, storedAutoRenew = true
   return { status, entitled, expiresAt: s.expiresAt, autoRenew };
 }
 
-export type PlanLevel = 'FREE' | 'PLUS' | 'PREMIUM';
-const RANK: Record<PlanLevel, number> = { FREE: 0, PLUS: 1, PREMIUM: 2 };
+export type PlanLevel = 'FREE' | 'PREMIUM';
+const RANK: Record<PlanLevel, number> = { FREE: 0, PREMIUM: 1 };
 
 export type PlanChange = 'new' | 'renewal' | 'upgrade' | 'downgrade_scheduled' | 'downgrade' | 'none';
 

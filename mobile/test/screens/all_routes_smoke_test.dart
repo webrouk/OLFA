@@ -42,7 +42,7 @@ const routes = <String, String>{
 };
 
 void main() {
-  for (final lang in const ['ar', 'en', 'fr']) {
+  for (final lang in const ['ar', 'en', 'fr', 'es']) {
     for (final device in kDevices.entries) {
       testWidgets('all 26 screens render without errors — $lang · ${device.key}', (tester) async {
         tester.view.physicalSize = device.value * 3;

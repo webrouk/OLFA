@@ -26,7 +26,7 @@ const USER = '3f1c2a9e-6b7d-4c1e-9a2b-1d2e3f4a5b6c';
 const tx = (o: Partial<AppleTransaction> = {}): AppleTransaction => ({
   transactionId: '2000000101',
   originalTransactionId: '2000000100',
-  productId: 'olfa.plus.monthly',
+  productId: 'olfa.premium.quarterly',
   bundleId: 'app.olfa',
   purchaseDate: NOW.getTime() - 3 * day,
   expiresDate: NOW.getTime() + 27 * day,
@@ -36,7 +36,7 @@ const tx = (o: Partial<AppleTransaction> = {}): AppleTransaction => ({
   currency: 'AED',
   ...o,
 });
-const ren = (o: Partial<AppleRenewalInfo> = {}): AppleRenewalInfo => ({ originalTransactionId: '2000000100', productId: 'olfa.plus.monthly', autoRenewProductId: 'olfa.plus.monthly', autoRenewStatus: 1, ...o });
+const ren = (o: Partial<AppleRenewalInfo> = {}): AppleRenewalInfo => ({ originalTransactionId: '2000000100', productId: 'olfa.premium.quarterly', autoRenewProductId: 'olfa.premium.quarterly', autoRenewStatus: 1, ...o });
 
 // ── Apple ─────────────────────────────────────────────────────────
 
@@ -56,13 +56,13 @@ test('apple: cancelled = auto-renew off, access until the period ends', () => {
   assert.equal(deriveStatus(appleSnapshot(tx(), ren({ autoRenewStatus: 0 }), after), after).status, 'EXPIRED');
 });
 
-test('apple: downgrade is scheduled for the next renewal; upgrade is immediate', () => {
-  const premium = tx({ productId: 'olfa.premium.monthly' });
-  const s = appleSnapshot(premium, ren({ productId: 'olfa.premium.monthly', autoRenewProductId: 'olfa.plus.monthly' }), NOW);
-  assert.equal(s.pendingProductId, 'olfa.plus.monthly');
+test('apple: a change of length (monthly → yearly) waits for the renewal; Free → Premium is an upgrade', () => {
+  const monthly = tx({ productId: 'olfa.premium.monthly' });
+  const s = appleSnapshot(monthly, ren({ productId: 'olfa.premium.monthly', autoRenewProductId: 'olfa.premium.yearly' }), NOW);
+  assert.equal(s.pendingProductId, 'olfa.premium.yearly');
   assert.equal(s.productId, 'olfa.premium.monthly');
-  assert.equal(classifyChange({ plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: null }, { plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: 'PLUS' }), 'downgrade_scheduled');
-  assert.equal(classifyChange({ plan: 'PLUS', expiresAt: s.expiresAt, pendingPlan: null }, { plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: null }), 'upgrade');
+  assert.equal(classifyChange({ plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: null }, { plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: 'FREE' }), 'downgrade_scheduled');
+  assert.equal(classifyChange({ plan: 'FREE', expiresAt: s.expiresAt, pendingPlan: null }, { plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: null }), 'upgrade');
 });
 
 test('apple: billing failure → grace keeps access, then billing retry removes it', () => {
@@ -85,9 +85,9 @@ test('apple: refund and family-sharing revocation remove access immediately', ()
 });
 
 test('apple: renewal moves the expiry forward', () => {
-  const prev = { plan: 'PLUS' as const, expiresAt: new Date(NOW.getTime() + day), pendingPlan: null };
+  const prev = { plan: 'PREMIUM' as const, expiresAt: new Date(NOW.getTime() + day), pendingPlan: null };
   const s = appleSnapshot(tx({ expiresDate: NOW.getTime() + 31 * day, transactionId: '2000000150' }), ren(), NOW);
-  assert.equal(classifyChange(prev, { plan: 'PLUS', expiresAt: s.expiresAt, pendingPlan: null }), 'renewal');
+  assert.equal(classifyChange(prev, { plan: 'PREMIUM', expiresAt: s.expiresAt, pendingPlan: null }), 'renewal');
 });
 
 test('apple: a non-subscription transaction is rejected', () => {
@@ -101,7 +101,7 @@ const g = (o: Partial<GoogleSubscriptionV2> = {}, item: Partial<GoogleSubscripti
   latestOrderId: 'GPA.3333-4444-5555-66666',
   acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
   externalAccountIdentifiers: { obfuscatedExternalAccountId: USER },
-  lineItems: [{ productId: 'olfa_plus', expiryTime: new Date(NOW.getTime() + 20 * day).toISOString(), autoRenewingPlan: { autoRenewEnabled: true }, ...item }],
+  lineItems: [{ productId: 'olfa_premium_quarterly', expiryTime: new Date(NOW.getTime() + 20 * day).toISOString(), autoRenewingPlan: { autoRenewEnabled: true }, ...item }],
   ...o,
 });
 
@@ -134,8 +134,8 @@ test('google: plan change links the old token; deferred downgrade is pending', (
   const up = googleSnapshot('tok-2', g({ linkedPurchaseToken: 'tok-1' }, { productId: 'olfa_premium' }), NOW);
   assert.equal(up.replacesOriginalId, 'tok-1');
   assert.equal(up.productId, 'olfa_premium');
-  const down = googleSnapshot('tok-2', g({}, { productId: 'olfa_premium', deferredItemReplacement: { productId: 'olfa_plus' } }), NOW);
-  assert.equal(down.pendingProductId, 'olfa_plus');
+  const down = googleSnapshot('tok-2', g({}, { productId: 'olfa_premium', deferredItemReplacement: { productId: 'olfa_premium_quarterly' } }), NOW);
+  assert.equal(down.pendingProductId, 'olfa_premium_quarterly');
 });
 
 test('google: expired subscription', () => {
@@ -155,7 +155,7 @@ test('ownership: purchase belongs to the account that bought it; restore can mov
 
 test('manage subscription links', () => {
   assert.equal(manageUrl('APPLE'), 'https://apps.apple.com/account/subscriptions');
-  assert.equal(manageUrl('GOOGLE', { packageName: 'app.olfa', productId: 'olfa_plus' }), 'https://play.google.com/store/account/subscriptions?sku=olfa_plus&package=app.olfa');
+  assert.equal(manageUrl('GOOGLE', { packageName: 'app.olfa', productId: 'olfa_premium_quarterly' }), 'https://play.google.com/store/account/subscriptions?sku=olfa_premium_quarterly&package=app.olfa');
 });
 
 // ── JWS verification with a locally generated chain ───────────────

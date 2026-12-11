@@ -89,6 +89,11 @@ img, svg { max-width: 100%; }
   section { padding: 64px 0; }
   .hero { padding: 72px 0 60px; }
 }
+/* four languages (v0.61): tighter switcher on small phones so the header fits 320 px */
+@media (max-width: 420px) {
+  .langs { gap: 2px; padding: 3px; }
+  .langs a { padding: 6px 8px; font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* connection check (shown only when the API says the connection is refused) */

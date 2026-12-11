@@ -468,3 +468,22 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - **Attachments:** up to **4 photos at their original size** (only EXIF/GPS removed; a light preview for the bubble, the original full screen) or up to **4 documents** (PDF, Word, Excel, PowerPoint, text; ≤ 25 MB; checked by their bytes; macros refused; always downloaded, never opened inside the app).
 - **Writing:** the field and every bubble follow the language typed — Arabic right-to-left, Latin left-to-right — whatever the app language; **1,500 characters** per message, the count appears from 1,300.
 - **Disappearing messages** per chat: off · 1 min · 2 min · 5 min · 1 h · 1 day · 1 week, from the chat menu or the strip under the header; either person can change it, both see a notice; each message gets its deadline from the server clock, leaves both screens at that second and is deleted with its files within a minute.
+
+## v0.61 — One plan (Premium), "interested in", Spanish
+
+- **Premium is the only paid plan.** Plus is gone everywhere (app, server, database, dashboard, policies, site, preview); existing Plus subscriptions became Premium (migration `20261211130000_premium_only`). Free vs Premium:
+
+| | Free | Premium |
+|---|---|---|
+| Likes a day | 25 | 300 |
+| New chats a day | 3 | 50 |
+| Undos a day | 1 | 30 |
+| Compliments a month | 5 | 30 |
+| Boost | every 48 h | every 24 h |
+| Daily exposure share | 60 | 150 |
+| Conversations kept · voice notes | 10 · 15 per chat | unlimited |
+| Filters, other countries, who liked / viewed you, incognito, no ads | basic | all |
+
+- **Three lengths:** 1 month · 3 months · 1 year (store products `olfa.premium.monthly / quarterly / yearly`, `olfa_premium / _quarterly / _yearly`). The plans screen and the paywall show a length picker with the store's own localized price, the price per month and "Save n %"; a year is pre-selected. Changing the length takes effect at the next renewal. Recommended prices per storefront (about USD 15 a month in the Gulf, Europe and North America, regional prices elsewhere, ~22 % off for 3 months and ~50 % off for a year): `shared/pricing/premium_prices.tsv` → `docs/PRICING.md`. The stores remain the source of truth for what members pay.
+- **"Interested in": women · men · both.** Asked right under gender at sign-up, and editable at the top of Partner preferences. Members of any gender can now meet (marriage, a relationship or friendship). Explore reads one pool per gender and mixes every page: women → about 75 % women and 25 % men, men → the other way round, both → a random mix (`backend/src/domain/gender-mix.ts`, same rule in the app's demo `shared/utils/gender_mix.dart`). The opposite-gender trigger on likes/passes, the same-gender `404` on profiles and the opposite-gender filter of the Map were removed (migration `20261211140000_interested_in`); existing members were set to the other gender (man → women, woman → men). Policies, site and help say so.
+- **Spanish, the fourth language** (app, push, SMS, help, compatibility questions, policies, website `/es/`, live preview). The app follows the phone (iOS Settings › Meetedia › Language and Android 13+ per-app language list Spanish too). Reference data in Spanish: countries and languages from CLDR, nationalities (masculine/feminine), 517 occupations, 27 fields, religions and sects, ethnicities, and a new "Spanish-speaking countries" search group (21 countries). The team's dashboard stays in Arabic, English and French; FAQ entries the team adds later without Spanish are shown in English to Spanish-speaking members (migration `20261211150000_spanish`).

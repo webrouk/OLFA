@@ -15,7 +15,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/money.dart';
 import '../../../shared/models/models.dart';
-import '../../../shared/components/subscription_card.dart' show memberPlanFeatures;
+import '../../../shared/components/subscription_card.dart' show memberPlanFeatures, PremiumLengthPicker;
 import '../application/entitlements_controller.dart';
 
 /// Why the paywall opened: the limit that was just reached.
@@ -84,6 +84,8 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   }
 
   String _price(AppLocalizations l, PlanInfo p) {
+    // the lengths and their prices are right under the plan
+    if (p.offers.isNotEmpty) return l.lenChoose;
     final base = p.localizedPrice ?? (p.referencePriceMinor != null && p.currency != null ? money(context, p.referencePriceMinor!, p.currency!) : l.priceFromStore);
     return '$base / ${_period(l, p.durationDays)}';
   }
@@ -97,12 +99,14 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
 
   String _time(DateTime? t) {
     if (t == null) return '';
-    final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', _ => 'en' };
+    final loc = switch (langOf(context)) { 'ar' => 'ar_AE', 'fr' => 'fr', 'es' => 'es', _ => 'en' };
     final local = t.toLocal();
     final now = DateTime.now();
     final sameDay = local.year == now.year && local.month == now.month && local.day == now.day;
     return sameDay ? DateFormat.jm(loc).format(local) : DateFormat.MMMd(loc).add_jm().format(local);
   }
+
+  int _days = 365; // Premium's length; the year is the best value
 
   Future<void> _buy(PlanCode code) async {
     final l = AppLocalizations.of(context);
@@ -116,7 +120,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       _notice = null;
     });
     try {
-      final pending = await ref.read(entitlementsProvider.notifier).purchase(code);
+      final pending = await ref.read(entitlementsProvider.notifier).purchase(code, durationDays: _days);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {
@@ -249,6 +253,15 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                     onTap: () => setState(() => _selected = p.code),
                   ),
                   const SizedBox(height: 10),
+                  if (p.offers.isNotEmpty) ...[
+                    PremiumLengthPicker(
+                      offers: p.offers,
+                      selectedDays: p.offers.any((o) => o.durationDays == _days) ? _days : p.offers.last.durationDays,
+                      onChanged: (d) => setState(() => _days = d),
+                      enabled: !buying,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                 ],
                 if (_notice != null)
                   Padding(
@@ -320,7 +333,7 @@ class _Option extends StatelessWidget {
       PaywallReason.compliments => l.planComplimentsMonth(plan.monthlyCompliments),
     };
     final rest = [for (final f in memberPlanFeatures(l, plan)) if (f != lead) f];
-    final tagline = plan.taglines[langOf(context)];
+    final tagline = plan.taglines[langOf(context)] ?? plan.taglines['en'];
     return Semantics(
       selected: selected,
       button: true,

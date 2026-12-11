@@ -6,6 +6,7 @@ import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AllowPending, AuthUser, CurrentUser, MembersOnly, Public, RateLimit } from '../../common/http';
 import { AuditService, MessageCipher, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
 import { ageOn, profileCompleteness } from '../../domain/security';
+import { defaultInterest } from '../../domain/gender-mix';
 import { profileInclude, toOwnProfile, toPublicProfile } from './profile.mapper';
 import { AccountTypeDto, CreateProfileDto, DeleteAccountDto, FreezeDto, LocaleDto, ManagerDto, PreferencesDto, PrivacyDto, UpdateProfileDto, LocationDto } from './profiles.dto';
 import { privacyOf } from '../../domain/privacy';
@@ -158,7 +159,7 @@ export class ProfilesService {
         },
       });
       await tx.userInterest.createMany({ data: interestIds.map((interestId) => ({ userId, interestId })) });
-      await tx.userPreference.upsert({ where: { userId }, create: { userId, ageMin: Math.max(18, ageOn(birth, new Date()) - 6), ageMax: Math.min(99, ageOn(birth, new Date()) + 8) }, update: {} });
+      await tx.userPreference.upsert({ where: { userId }, create: { userId, ageMin: Math.max(18, ageOn(birth, new Date()) - 6), ageMax: Math.min(99, ageOn(birth, new Date()) + 8), interestedIn: dto.interestedIn ?? defaultInterest(dto.gender) }, update: {} });
       await tx.user.update({ where: { id: userId }, data: { ageConfirmedAt: new Date(), termsVersion: dto.termsVersion, termsAcceptedAt: new Date() } });
     });
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'profile.create', entityType: 'user', entityId: userId });
@@ -221,7 +222,7 @@ export class ProfilesService {
   async preferences(userId: string) {
     const p = await this.prisma.userPreference.findUnique({ where: { userId } });
     return (
-      p ?? { userId, ageMin: 18, ageMax: 60, sameCountryOnly: false, countryCodes: [], cities: [], maritalStatuses: [], educationLevels: [], occupations: [], wantsChildren: null, religions: [], sects: [], updatedAt: null }
+      p ?? { userId, ageMin: 18, ageMax: 60, sameCountryOnly: false, countryCodes: [], cities: [], maritalStatuses: [], educationLevels: [], occupations: [], wantsChildren: null, religions: [], sects: [], interestedIn: 'BOTH', updatedAt: null }
     );
   }
 
@@ -244,6 +245,7 @@ export class ProfilesService {
       wantsChildren: dto.wantsChildren ?? null,
       religions,
       sects,
+      ...(dto.interestedIn ? { interestedIn: dto.interestedIn } : {}),
     };
     // Preference changes invalidate cached scores for this viewer.
     await this.prisma.$transaction([
@@ -326,7 +328,7 @@ export class ProfilesService {
   }
 
   /** Push notifications and SMS use the same language as the app. */
-  async setLocale(userId: string, locale: 'ar' | 'en' | 'fr') {
+  async setLocale(userId: string, locale: 'ar' | 'en' | 'fr' | 'es') {
     await this.prisma.user.update({ where: { id: userId }, data: { locale } });
     return { locale };
   }
@@ -362,9 +364,9 @@ export class ProfilesService {
     if (blocked) throw new AppError(ErrorCode.NOT_FOUND);
     const u = await this.prisma.user.findFirst({ where: { id: targetId, status: 'ACTIVE', deletedAt: null, frozenAt: null }, include: profileInclude });
     if (!u?.profile) throw new AppError(ErrorCode.NOT_FOUND);
-    // a man sees only women and a woman only men — a same-gender profile doesn't exist for the viewer
-    const me = await this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { gender: true } });
-    if (!me || me.gender === u.profile.gender) throw new AppError(ErrorCode.NOT_FOUND);
+    // v0.61: members of any gender can open each other's profile ("interested in" only balances Explore)
+    const me = await this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { userId: true } });
+    if (!me) throw new AppError(ErrorCode.NOT_FOUND);
     const [a, b] = [viewerId, targetId].sort();
     const [score, viewer, match] = await Promise.all([
       this.prisma.compatibilityScore.findUnique({ where: { viewerId_candidateId: { viewerId, candidateId: targetId } }, select: { score: true } }),

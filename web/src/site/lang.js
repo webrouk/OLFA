@@ -1,5 +1,5 @@
-/* meetedia.com — language. English is the main language (the root); Arabic and French live under
- * /ar/ and /fr/. On a first visit to an English page, a browser set to Arabic or French goes to the
+/* meetedia.com — language. English is the main language (the root); Arabic, French and Spanish live under
+ * /ar/, /fr/ and /es/. On a first visit to an English page, a browser set to one of them goes to the
  * same page in that language. Picking a language in the header is remembered in this browser
  * (localStorage, never sent anywhere — no cookie). Plain ES5, loaded in <head> so there is no flash. */
 (function () {
@@ -16,7 +16,7 @@
   for (var i = 0; i < prefs.length; i++) {
     var c = String(prefs[i]).slice(0, 2).toLowerCase();
     if (c === 'en') return;
-    if (c === 'ar' || c === 'fr') {
+    if (c === 'ar' || c === 'fr' || c === 'es') {
       location.replace('/' + c + location.pathname + location.search + location.hash);
       return;
     }

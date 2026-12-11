@@ -17,7 +17,7 @@ describe('boost credits', () => {
     expect(r.nextGrantAt).toEqual(at(96));
     expect(maxBoostCredits(48, 72)).toBe(2);
   });
-  it('Plus 3, Premium 6 at most', () => {
+  it('one a day: 3 at most; every 12 h: 6', () => {
     expect(maxBoostCredits(24, 72)).toBe(3);
     expect(maxBoostCredits(12, 72)).toBe(6);
   });

@@ -447,6 +447,7 @@ class _DialCodeSheetState extends State<_DialCodeSheet> {
         c.en.toLowerCase().contains(q) ||
         c.ar.contains(q) ||
         c.fr.toLowerCase().contains(q) ||
+        c.es.toLowerCase().contains(q) ||
         c.iso.toLowerCase() == q ||
         c.dial.replaceAll('+', '').replaceAll(' ', '').startsWith(q.replaceAll(' ', ''));
     final all = [for (final c in kCountries) if (hit(c)) c]..sort((a, b) => a.label(lang).compareTo(b.label(lang)));

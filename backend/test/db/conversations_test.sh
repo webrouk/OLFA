@@ -129,7 +129,7 @@ check "unread counts only the other person's messages" "$(q "$UNREAD")" "1"
 q "UPDATE conversation_members SET last_read_at=now() WHERE conversation_id='$C3' AND user_id='$ME'" >/dev/null
 check "…and clears after reading" "$(q "$UNREAD")" "0"
 expect_error "height must be realistic" 23514 "INSERT INTO user_profiles (user_id, display_name, birth_date, gender, country_code, city, marital_status, education, occupation, marriage_timeline, bio, height_cm) VALUES ('$ME','n','1990-01-01','MALE','AE','c','NEVER_MARRIED','BACHELOR','doctor','WITHIN_1_YEAR','b',300)"
-check "voice-note plans: Free 15 · Plus 50 · Premium unlimited" "$(q "SELECT string_agg(p.code || '=' || fe.value, ',' ORDER BY CASE p.code::text WHEN 'FREE' THEN 0 WHEN 'PLUS' THEN 1 ELSE 2 END) FROM feature_entitlements fe JOIN subscription_plans p ON p.id=fe.plan_id WHERE fe.feature_key='voice_notes_per_conversation'")" "FREE=15,PLUS=50,PREMIUM=-1"
+check "voice-note plans: Free 15 · Premium unlimited" "$(q "SELECT string_agg(p.code || '=' || fe.value, ',' ORDER BY CASE p.code::text WHEN 'FREE' THEN 0 ELSE 1 END) FROM feature_entitlements fe JOIN subscription_plans p ON p.id=fe.plan_id WHERE fe.feature_key='voice_notes_per_conversation'")" "FREE=15,PREMIUM=-1"
 echo "message ordering"
 CS=00000000-0000-0000-0000-3000000000f1; PS=00000000-0000-0000-0000-1000000000f1; MS=00000000-0000-0000-0000-2000000000f1
 $PSQL -d "$DB" <<SQL >/dev/null

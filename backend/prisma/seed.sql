@@ -2,7 +2,7 @@
 -- roles/permissions and system settings that the platform needs to run.
 
 INSERT INTO subscription_plans (code, name_ar, name_en, sort_order) VALUES
-  ('FREE', 'مجاني', 'Free', 0), ('PLUS', 'Plus', 'Plus', 1), ('PREMIUM', 'Premium', 'Premium', 2)
+  ('FREE', 'مجاني', 'Free', 0), ('PREMIUM', 'Premium', 'Premium', 1)
 ON CONFLICT (code) DO NOTHING;
 
 WITH v(code, key, value) AS (VALUES
@@ -21,27 +21,13 @@ WITH v(code, key, value) AS (VALUES
   ('FREE','see_profile_viewers','false'),
   ('FREE','incognito','false'),
   ('FREE','priority_visibility','false'),
-  ('PLUS','daily_likes','100'),
-  ('PLUS','daily_messages','10'),
-  ('PLUS','daily_undos','5'),
-  ('PLUS','monthly_compliments','15'),
-  ('PLUS','visible_conversations','30'),
-  ('PLUS','voice_notes_per_conversation','50'),
-  ('PLUS','boost_interval_hours','24'),
-  ('PLUS','daily_exposure','90'),
-  ('PLUS','advanced_filters','true'),
-  ('PLUS','search_outside_country','true'),
-  ('PLUS','see_who_liked_you','true'),
-  ('PLUS','see_profile_viewers','false'),
-  ('PLUS','incognito','false'),
-  ('PLUS','priority_visibility','false'),
-  ('PREMIUM','daily_likes','500'),
-  ('PREMIUM','daily_messages','40'),
-  ('PREMIUM','daily_undos','50'),
-  ('PREMIUM','monthly_compliments','40'),
+  ('PREMIUM','daily_likes','300'),
+  ('PREMIUM','daily_messages','50'),
+  ('PREMIUM','daily_undos','30'),
+  ('PREMIUM','monthly_compliments','30'),
   ('PREMIUM','visible_conversations','-1'),
   ('PREMIUM','voice_notes_per_conversation','-1'),
-  ('PREMIUM','boost_interval_hours','8'),
+  ('PREMIUM','boost_interval_hours','24'),
   ('PREMIUM','daily_exposure','150'),
   ('PREMIUM','advanced_filters','true'),
   ('PREMIUM','search_outside_country','true'),
@@ -68,7 +54,6 @@ INSERT INTO system_settings (key, value, description) VALUES
   ('matching.weights', '{"version":1,"interests":30,"timeline":20,"location":15,"lifestyle":15,"education":10,"preferenceFit":10}', 'Compatibility weights (0–100 each)'),
   ('matching.passResurfaceDays', '30', 'Days before a passed profile may be shown again (0 = never)'),
   ('matching.shownCooldownHours', '24', 'Do not re-show a profile that was shown but not acted on within this window'),
-  ('matching.oppositeGenderOnly', 'true', 'Marriage platform: show the opposite gender only'),
   ('profile.minPhotos', '2', 'Minimum approved photos for discovery'),
   ('profile.minAge', '18', 'Minimum age'),
   ('profile.reReviewOnNameOrPhotoChange', 'true', 'Send the profile back to review on name/photo change'),
@@ -123,24 +108,26 @@ ON CONFLICT (plan_id, feature_key) DO NOTHING;
 -- Voice notes per conversation (-1 = unlimited).
 INSERT INTO feature_entitlements (plan_id, feature_key, value)
 SELECT p.id, v.k, v.val::jsonb FROM subscription_plans p
-JOIN (VALUES ('FREE','voice_notes_per_conversation','10'), ('PLUS','voice_notes_per_conversation','30'), ('PREMIUM','voice_notes_per_conversation','-1')) v(code, k, val) ON v.code = p.code::text
+JOIN (VALUES ('FREE','voice_notes_per_conversation','10'), ('PREMIUM','voice_notes_per_conversation','-1')) v(code, k, val) ON v.code = p.code::text
 ON CONFLICT (plan_id, feature_key) DO NOTHING;
 
 -- Plan presentation (migration 20261128090000): French names, "most popular".
 UPDATE subscription_plans SET name_fr = CASE code::text WHEN 'FREE' THEN 'Gratuit' ELSE name_en END WHERE name_fr IS NULL;
-UPDATE subscription_plans SET highlight = true WHERE code = 'PLUS';
+UPDATE subscription_plans SET highlight = true WHERE code = 'PREMIUM';
 
--- Store products (App Store subscription group "OLFA": Premium = level 1, Plus = level 2;
--- Play subscriptions with one monthly base plan each). Product ids must match
+-- Store products (App Store subscription group "OLFA": Premium — 1 month, 3 months, 1 year;
+-- Play: one subscription per duration). Product ids must match
 -- App Store Connect / Play Console and mobile/lib/features/subscriptions/data/store_products.dart.
-INSERT INTO plan_products (plan_id, provider, product_id, duration_days)
-SELECT p.id, v.provider::payment_provider, v.product_id, 30
-FROM (VALUES ('PLUS','APPLE','olfa.plus.monthly'), ('PREMIUM','APPLE','olfa.premium.monthly'),
-             ('PLUS','GOOGLE','olfa_plus'), ('PREMIUM','GOOGLE','olfa_premium')) v(code, provider, product_id)
-JOIN subscription_plans p ON p.code = v.code::plan_code
+-- Reference prices in AED for the dashboard (each storefront's price is set in the store
+-- consoles; recommended table per country: docs/PRICING.md).
+INSERT INTO plan_products (plan_id, provider, product_id, duration_days, reference_price_minor, currency, base_country)
+SELECT p.id, v.provider::payment_provider, v.product_id, v.days, v.minor, 'AED', 'AE'
+FROM (VALUES ('APPLE','olfa.premium.monthly',30,5499), ('APPLE','olfa.premium.quarterly',90,12999), ('APPLE','olfa.premium.yearly',365,32999),
+             ('GOOGLE','olfa_premium',30,5499), ('GOOGLE','olfa_premium_quarterly',90,12999), ('GOOGLE','olfa_premium_yearly',365,32999)) v(provider, product_id, days, minor)
+JOIN subscription_plans p ON p.code = 'PREMIUM'
 ON CONFLICT (provider, product_id) DO NOTHING;
 
--- ───────────── Help: frequently asked questions (ar / en / fr) — only when none exist yet ─────────────
+-- ───────────── Help: frequently asked questions (ar / en / fr, then es below) — only when none exist yet ─────────────
 INSERT INTO faq_entries (category, sort_order, question, answer)
 SELECT v.category::ticket_category, v.sort_order, v.q::jsonb, v.a::jsonb FROM (VALUES
  ('ACCOUNT', 1,
@@ -161,6 +148,9 @@ SELECT v.category::ticket_category, v.sort_order, v.q::jsonb, v.a::jsonb FROM (V
  ('ACCOUNT', 4,
   '{"ar":"من يرى مكاني على الخريطة؟","en":"Who can see where I am on the Map?","fr":"Qui peut voir où je suis sur la carte ?"}',
   '{"ar":"أنت تختار من الخريطة أو من «الخصوصية»: مخفي (لا تظهر على الخريطة ولا في «بالقرب» ولا تظهر مسافتك)، أو ضمن الأقرب فقط (يظهر بُعدك التقريبي دون نقطة على الخريطة)، أو على الخريطة (نقطة في منطقة تقريبية بحجم كيلومترين تقريبًا، وليست مكانك الحقيقي أبدًا). لا يظهر موقعك الدقيق لأحد.","en":"You choose, on the Map or in Privacy: Hidden (not on the map, not in Nearby, no distance on your profile), Nearby only (your approximate distance shows, never a point on the map), or On the map (a point in an approximate area of about 2 km — never your real spot). Nobody ever sees your exact location.","fr":"Vous choisissez, sur la carte ou dans Confidentialité : Masqué (ni sur la carte, ni dans « À proximité », sans distance sur votre profil), À proximité seulement (votre distance approximative s’affiche, jamais un point sur la carte) ou Sur la carte (un point dans une zone approximative d’environ 2 km — jamais votre position réelle). Personne ne voit jamais votre position exacte."}'),
+ ('ACCOUNT', 5,
+  '{"ar": "من سأرى في «استكشف»؟", "en": "Who will I see in Explore?", "fr": "Qui vais-je voir dans Explorer ?"}',
+  '{"ar": "تختار من تودّ التعرّف عليه: إناث أو ذكور أو الاثنان. إن اخترت الإناث فنحو 3 من كل 4 ملفات تراها لإناث والباقي لذكور، وإن اخترت الذكور فالعكس، وإن اخترت الاثنين يظهر لك الجنسان بترتيب عشوائي. غيّر اختيارك متى شئت من «تفضيلات الشريك».", "en": "You choose who you would like to meet: women, men or both. With women, about 3 in 4 profiles you see are women and the rest men; with men, the other way round; with both, women and men are mixed at random. Change it any time in Partner preferences.", "fr": "Vous choisissez qui vous aimeriez rencontrer : des femmes, des hommes ou les deux. Avec « femmes », environ 3 profils sur 4 sont des femmes et les autres des hommes ; avec « hommes », l’inverse ; avec « les deux », femmes et hommes sont mélangés au hasard. Modifiable à tout moment dans les préférences."}'),
  ('PAYMENT', 2,
   '{"ar":"كيف أستعيد اشتراكي على جهاز جديد؟","en":"How do I restore my subscription on a new phone?","fr":"Comment restaurer mon abonnement sur un nouveau téléphone ?"}',
   '{"ar":"سجّل الدخول بنفس رقم الهاتف ثم افتح «الاشتراكات» واضغط «استعادة المشتريات». يُدار الاشتراك وإلغاؤه من متجر التطبيقات.","en":"Sign in with the same phone number, open Subscriptions and tap “Restore purchases”. Billing and cancellation are managed by the app store.","fr":"Connectez-vous avec le même numéro, ouvrez Abonnements et touchez « Restaurer les achats ». La facturation et la résiliation se gèrent dans le store."}'),
@@ -172,3 +162,18 @@ SELECT v.category::ticket_category, v.sort_order, v.q::jsonb, v.a::jsonb FROM (V
   '{"ar":"من «المساعدة والدعم» اضغط «طلب جديد»، اكتب رسالتك وأرفق صورة أو ملف PDF إن لزم. تصلك ردود الفريق في نفس الصفحة وبإشعار.","en":"In Help & Support tap “New request”, write your message and attach an image or a PDF if needed. Replies arrive on the same page and as a notification.","fr":"Dans Aide et support, touchez « Nouvelle demande », écrivez votre message et joignez une image ou un PDF si besoin. Les réponses arrivent sur la même page et par notification."}')
 ) AS v(category, sort_order, q, a)
 WHERE NOT EXISTS (SELECT 1 FROM faq_entries);
+-- Spanish (v0.61; same as migration 20261211150000_spanish)
+UPDATE faq_entries f SET question = f.question || jsonb_build_object('es', v.q), answer = f.answer || jsonb_build_object('es', v.a)
+FROM (VALUES
+  ('Why do I need to verify my phone number?', '¿Por qué tengo que verificar mi número de teléfono?', 'Un código enviado a tu teléfono garantiza que cada cuenta pertenece a una persona real y mantiene fuera las cuentas falsas. Tu número nunca se muestra a otros miembros.'),
+  ('What is the difference between freezing and deleting my account?', '¿Qué diferencia hay entre congelar y eliminar mi cuenta?', 'Congelarla oculta tu perfil por ahora y puedes reactivarla cuando quieras. Eliminarla borra tu cuenta y tus datos definitivamente tras el periodo de recuperación indicado en Ajustes.'),
+  ('Why does it say my account is closed?', '¿Por qué dice que mi cuenta está cerrada?', 'Las cuentas que incumplen la política de la comunidad se cierran durante un periodo determinado (se reabren solas al terminar) o de forma definitiva. La pantalla de cuenta cerrada muestra el motivo y el periodo, y puedes contactar con soporte.'),
+  ('How does Meetedia protect my photos?', '¿Cómo protege Meetedia mis fotos?', 'Las fotos se revisan antes de aparecer. En Android la app bloquea las capturas y la grabación de pantalla; en iOS oculta el contenido mientras se graba la pantalla y en el selector de apps. Ninguna app puede impedir que alguien fotografíe la pantalla con otra cámara, así que comparte solo lo que te resulte cómodo.'),
+  ('Why do I need to take a selfie when I sign up?', '¿Por qué tengo que hacerme un selfie al registrarme?', 'Después de tus fotos te pedimos un selfie en directo con un gesto de la mano al azar, para que el equipo de verificación confirme que las fotos son tuyas y que eres una persona real. El selfie es privado, nunca se muestra en tu perfil y se elimina tras la decisión. Puedes pedir que lo revise una mujer del equipo.'),
+  ('Who can see where I am on the Map?', '¿Quién puede ver dónde estoy en el mapa?', 'Tú eliges, en el mapa o en Privacidad: Oculto (ni en el mapa ni en Cerca, sin distancia en tu perfil), Solo cerca (se muestra tu distancia aproximada, nunca un punto en el mapa) o En el mapa (un punto en una zona aproximada de unos 2 km, nunca tu lugar real). Nadie ve nunca tu ubicación exacta.'),
+  ('Who will I see in Explore?', '¿A quién veré en Explorar?', 'Tú eliges a quién te gustaría conocer: mujeres, hombres o ambos. Con mujeres, unos 3 de cada 4 perfiles que veas serán de mujeres y el resto de hombres; con hombres, al revés; con ambos, mujeres y hombres se mezclan al azar. Puedes cambiarlo cuando quieras en Preferencias de pareja.'),
+  ('How do I restore my subscription on a new phone?', '¿Cómo restauro mi suscripción en un teléfono nuevo?', 'Inicia sesión con el mismo número de teléfono, abre Suscripciones y toca «Restaurar compras». La facturación y la cancelación las gestiona la tienda de apps.'),
+  ('I am not getting notifications — what can I do?', 'No me llegan las notificaciones, ¿qué hago?', 'Asegúrate de que las notificaciones de Meetedia estén permitidas en los ajustes del teléfono y activadas en Notificaciones dentro de la app; después vuelve a abrir la app.'),
+  ('How do I contact support?', '¿Cómo contacto con soporte?', 'En Ayuda y soporte toca «Nueva solicitud», escribe tu mensaje y adjunta una imagen o un PDF si hace falta. Las respuestas llegan a la misma página y como notificación.')
+) AS v(en, q, a)
+WHERE f.question->>'en' = v.en AND NOT (f.question ? 'es');

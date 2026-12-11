@@ -2,11 +2,11 @@
  * Boosts and fair exposure — pure rules, no I/O.
  *
  * Boost credits
- *   Each plan earns one credit every `intervalHours` (Free 48 h, Plus 24 h,
- *   Premium 8 h — admin-editable plan feature `boost_interval_hours`). Every
+ *   Each plan earns one credit every `intervalHours` (Free 48 h, Premium 24 h
+ *   — admin-editable plan feature `boost_interval_hours`). Every
  *   credit lives `expiryHours` (72 h = 3 days) from the moment it was earned;
  *   unused credits add up until they expire, so at most
- *   ceil(expiry / interval) are ever held (Free 2, Plus 3, Premium 6).
+ *   ceil(expiry / interval) are ever held (Free 2, Premium 3).
  *   Credits are granted lazily (on read or use) at their exact schedule
  *   times, so the result is the same whenever it is computed.
  *

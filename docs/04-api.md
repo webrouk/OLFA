@@ -53,7 +53,7 @@ and anything unknown falls back to English.
 | GET | `/me` | pending OK | owner view (phone, birth date, every photo with review status, preferences). |
 | POST | `/me/profile` | pending OK | create — 18+ enforced server-side, `ageConfirmed: true`, `termsVersion`. |
 | PATCH | `/me/profile` | pending OK | update; gender/birth date immutable; a name change on a live account waits for review. |
-| PUT | `/me/preferences` | pending OK | partner preferences (hard filters); invalidates cached scores. |
+| PUT | `/me/preferences` | pending OK | partner preferences (hard filters) and `interestedIn` (WOMEN · MEN · BOTH — the Explore mix, not a filter); invalidates cached scores. |
 | DELETE | `/me` | pending OK | request deletion: hidden immediately, all sessions revoked, purge after 30 days; signing in within 30 days restores. |
 | GET | `/profiles/:id` | user | **public view**: no phone, no birth date, approved CDN photos only, location only if allowed, `isIdentityVerified` only from an ID check. |
 | GET | `/interests` | public | catalogue (ar/en). |
@@ -68,7 +68,7 @@ and anything unknown falls back to English.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/discovery?limit&ageMin&ageMax&countryCode&countryCodes&countryGroups&city&interests` | **Paid filters** `maritalStatuses, educations, occupation, minCompatibility`, multiple/non-basic interests → `402` on Free. **Countries (v0.30):** `countryCodes` (up to 60, ISO 3166-1 from countries.tsv) and `countryGroups` (`ar`, `en`, `fr` — Arabic-, English-, French-speaking countries from `country_language_groups.tsv`, expanded by the server) need Plus/Premium: any country other than the member's own → `402 searchOutsideCountry`; they narrow saved preferences, never widen them. Free filters for every plan: height/weight ranges, ethnicities, several religions/sects, regions (one searched country), languages, practice. Returns ranked public profiles with `compatibility`; each is recorded as shown (not repeated within the cooldown). |
+| GET | `/discovery?limit&ageMin&ageMax&countryCode&countryCodes&countryGroups&city&interests` | **Paid filters** `maritalStatuses, educations, occupation, minCompatibility`, multiple/non-basic interests → `402` on Free. **Countries (v0.30):** `countryCodes` (up to 60, ISO 3166-1 from countries.tsv) and `countryGroups` (`ar`, `en`, `fr` — Arabic-, English-, French-speaking countries from `country_language_groups.tsv`, expanded by the server) need Premium: any country other than the member's own → `402 searchOutsideCountry`; they narrow saved preferences, never widen them. Free filters for every plan: height/weight ranges, ethnicities, several religions/sects, regions (one searched country), languages, practice. Returns ranked public profiles with `compatibility`; each is recorded as shown (not repeated within the cooldown). |
 | POST | `/likes` `{userId}` | account → mutual preferences → quota (atomic) → duplicate → save → mutual check → match (same transaction, per-pair lock) → notify both. `{matched, matchId, likesRemaining}` |
 | POST | `/passes` `{userId}` | resurfaces after `matching.passResurfaceDays`. |
 | POST | `/undo` `{userId}` | plan-limited (`daily_undos`); cannot undo a match. |
@@ -85,7 +85,7 @@ and anything unknown falls back to English.
 | GET | `/plans` | public plan list + features + store product ids. Prices come from App Store / Google Play. |
 | GET | `/me/payments` | payment history. |
 
-Defaults (admin-editable, no app release needed): Free 10 likes / 1 message credit · Plus 100 / 5 · Premium 200 / 10.
+Defaults (admin-editable, no app release needed): Free 25 likes / 3 messages · Premium 300 / 50 (plans are Free and Premium only since v0.61).
 
 ## Messaging
 
@@ -110,7 +110,7 @@ Messages consume quota per `chat.messagesConsumeCredit` (`start_only` default; o
 |---|---|---|
 | POST | `/conversations/:id/attachments {kind: IMAGE\|VOICE, mime, bytes, durationMs?, waveform?}` | returns a presigned S3 POST (private bucket). Photos ≤ 3 per message, compressed on device (≤2048 px, q86, EXIF stripped) and re-sanitised by the `chat-image` worker job. Voice ≤ 60 s, AAC-LC. |
 | POST | `/conversations/:id/messages {clientMessageId, body?, attachmentIds?}` | `body` may be empty when attachments exist. DB trigger `olfa_attachment_guard` rejects >3 photos, more than one voice, or mixing (SQLSTATE P0020). |
-| GET | `/conversations/:id/voice-quota` | `{used, limit}` — entitlement `voice_notes_per_conversation`: Free 10, Plus 30, Premium unlimited (-1). |
+| GET | `/conversations/:id/voice-quota` | `{used, limit}` — entitlement `voice_notes_per_conversation`: Free 15, Premium unlimited (-1). |
 | GET | `/conversations/search?q=` | one field: partner names and message text, photo captions included. Arabic-aware via `olfa_fold()` (أ/إ/آ = ا, ة = ه, ى = ي, ؤ = و, ئ = ي, harakat/tatweel ignored, Arabic digits = 0-9) on trigram expression indexes; returns `{conversations[], messages[]}`. |
 
 `GET /conversations` returns each row's `unread` (one grouped query) and `lastMessage {body, type, senderId, mine}`. `POST /conversations/:id/read` is called when a chat opens and when a message arrives while it is open; the `message:read` event goes to the reader's own devices (to clear badges — clients must not treat it as the peer reading) and to the peer only when both keep read receipts on. `typing` is only relayed where a message could be sent (not unmatched or closed chats).
@@ -131,7 +131,7 @@ Push sounds: APNs `sound` and Android channels `olfa_messages` / `olfa_matches` 
 | GET | `/auth/sessions` · DELETE `/auth/sessions/:id` | signed-in devices (one session per device). |
 | POST | `/me/freeze` · `/me/unfreeze` | hides the account everywhere; data, matches, chats and the store subscription are kept. |
 | GET | `/me/export` | JSON copy of the user's data. |
-| POST | `/likes {toUserId, compliment?}` | compliment ≤ 300 chars; entitlement `monthly_compliments`: Free 3, Plus 10, Premium 20. |
+| POST | `/likes {toUserId, compliment?}` | compliment ≤ 300 chars; entitlement `monthly_compliments`: Free 5, Premium 30. |
 
 Discovery filters accept `heightMin/heightMax` (cm) and `weightMin/weightMax` (kg).
 
@@ -233,7 +233,7 @@ Errors `403 ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` carry `{permanent, until, reas
 
 ## My activity
 - `GET /v1/swipes/recent` (members) → `{ items: [{ kind: LIKE|PASS, at, compliment, matched, profile }], limit: 30 }` — my own last 30 likes and passes, newest first; accounts gone, frozen or blocked either way are left out; `matched` = the like became an active match.
-- **Opposite gender only:** `GET /v1/profiles/:id` answers `404` when the viewer has the same gender; a like or pass between two people of the same gender is refused by a DB trigger (`P0079` → `NOT_ELIGIBLE`).
+- **Interested in (v0.61):** members of any gender can meet. `PUT /v1/profiles/me/preferences {interestedIn: WOMEN|MEN|BOTH}` (also accepted in `POST /v1/profiles` at sign-up; missing = the other gender). Explore reads one pool per gender and mixes each page ~75/25 toward the chosen gender, or at random for BOTH (`src/domain/gender-mix.ts`). The old same-gender `404` and the likes/passes trigger (`P0079`) were removed.
 
 ## v0.24 additions
 - `GET /v1/profile-views` → `{ count, locked, limit: 30, items: [{ at, profile }] }`. Everyone gets `count`; `items` only with the plan feature `see_profile_viewers` (Premium; editable in the dashboard). Opening a profile (`GET /v1/profiles/:id`) records one view per viewer (newest 30 kept by a DB trigger); viewers in incognito are not recorded.

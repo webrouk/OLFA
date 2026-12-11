@@ -20,7 +20,7 @@ class _FakeSubs implements SubscriptionRepository {
   @override
   Future<Entitlements> entitlements() async => Entitlements(
         plan: plan,
-        dailyLikes: plan == PlanCode.free ? 10 : (plan == PlanCode.plus ? 100 : 200),
+        dailyLikes: plan == PlanCode.free ? 10 : 200,
         likesUsed: 10,
         dailyMessages: 1,
         messagesUsed: 1,
@@ -35,14 +35,20 @@ class _FakeSubs implements SubscriptionRepository {
   @override
   Future<List<PlanInfo>> plans() async => const [
         PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false),
-        PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, referencePriceMinor: 3999, currency: 'AED', highlight: true, taglines: {'en': 'More likes, more chances'}),
-        PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, localizedPrice: '\$21.99', durationDays: 365),
+        PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, highlight: true, taglines: {'en': 'Everything, no limits felt'}, offers: [
+          PremiumOffer(durationDays: 30, productId: 'm', price: 'AED 54.99', rawPrice: 54.99, currencyCode: 'AED'),
+          PremiumOffer(durationDays: 90, productId: 'q', price: 'AED 129.99', rawPrice: 129.99, currencyCode: 'AED'),
+          PremiumOffer(durationDays: 365, productId: 'y', price: 'AED 329.99', rawPrice: 329.99, currencyCode: 'AED'),
+        ]),
       ];
 
   @override
-  Future<bool> purchase(PlanCode p, {PlanCode? from}) async {
+  int? days;
+  @override
+  Future<bool> purchase(PlanCode p, {PlanCode? from, int durationDays = 30}) async {
     final o = outcomes.length > bought ? outcomes[bought] : false;
     bought++;
+    days = durationDays;
     if (o is ServerFailure) throw o;
     plan = p;
     return o == true;
@@ -72,23 +78,17 @@ void main() {
     return AppLocalizations.delegate.load(const Locale('en'));
   }
 
-  testWidgets('free member out of likes: says why, offers Plus and Premium with server prices and periods', (tester) async {
+  testWidgets('free member out of likes: says why, offers Premium with its three lengths and store prices', (tester) async {
     final l = await open(tester, _FakeSubs(PlanCode.free));
     expect(find.text(l.paywallLikesTitle), findsOneWidget);
     expect(find.textContaining('10'), findsWidgets, reason: 'the real daily limit');
-    expect(find.text('Plus'), findsOneWidget);
-    expect(find.text('Premium'), findsOneWidget);
-    expect(find.textContaining('AED'), findsOneWidget, reason: 'reference price when the store has none');
-    expect(find.textContaining('\$21.99 / ${l.periodYear}'), findsOneWidget, reason: 'store price + period from the server');
-    expect(find.text('More likes, more chances'), findsOneWidget, reason: 'dashboard tagline');
-    expect(find.text(l.planLikesPerDay(100)), findsOneWidget, reason: 'the limit just reached comes first');
-    expect(find.text(l.mostPopular), findsOneWidget);
-  });
-
-  testWidgets('Plus member: only Premium is offered', (tester) async {
-    await open(tester, _FakeSubs(PlanCode.plus));
-    expect(find.text('Premium'), findsOneWidget);
-    expect(find.text('Plus'), findsNothing);
+    expect(find.text('Premium'), findsWidgets);
+    expect(find.text('Plus'), findsNothing, reason: 'one paid plan');
+    for (final p in ['AED 54.99', 'AED 129.99', 'AED 329.99']) {
+      expect(find.text(p), findsOneWidget, reason: 'the store price of each length');
+    }
+    expect(find.text(l.lenSave(50)), findsOneWidget, reason: 'a year saves half against monthly');
+    expect(find.text(l.planLikesPerDay(200)), findsOneWidget, reason: 'the limit just reached comes first');
   });
 
   testWidgets('top plan: no sale, just when the limits renew', (tester) async {
@@ -101,7 +101,7 @@ void main() {
     final repo = _FakeSubs(PlanCode.free, outcomes: [const ServerFailure('purchase_cancelled'), false]);
     final l = await open(tester, repo);
     Future<void> buy() async {
-      await tester.tap(find.text(l.subscribeTo('Plus')));
+      await tester.tap(find.text(l.subscribeTo('Premium')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l.subscribe).last); // demo build confirms first
       await tester.pumpAndSettle();
@@ -109,16 +109,17 @@ void main() {
 
     await buy();
     expect(find.text(l.paywallCancelled), findsOneWidget);
-    expect(find.text(l.subscribeTo('Plus')), findsOneWidget, reason: 'back to choosing');
+    expect(find.text(l.subscribeTo('Premium')), findsOneWidget, reason: 'back to choosing');
     await buy();
-    expect(find.text(l.paywallSuccessTitle('Plus')), findsOneWidget);
-    expect(repo.plan, PlanCode.plus);
+    expect(find.text(l.paywallSuccessTitle('Premium')), findsOneWidget);
+    expect(repo.plan, PlanCode.premium);
+    expect(repo.days, 365, reason: 'the year is chosen by default');
   });
 
   testWidgets('pending payment (Ask to Buy) is explained, not shown as done', (tester) async {
     final repo = _FakeSubs(PlanCode.free, outcomes: [true]);
     final l = await open(tester, repo);
-    await tester.tap(find.text(l.subscribeTo('Plus')));
+    await tester.tap(find.text(l.subscribeTo('Premium')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.subscribe).last);
     await tester.pumpAndSettle();

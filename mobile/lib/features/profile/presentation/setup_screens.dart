@@ -13,6 +13,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/reference_pickers.dart';
 import '../../../shared/models/models.dart';
+import '../../../shared/utils/gender_mix.dart';
 import '../application/profile_controllers.dart';
 import '../data/profile_repository_impl.dart';
 import '../domain/profile_draft.dart';
@@ -76,15 +77,55 @@ class GenderScreen extends ConsumerWidget {
     final d = ref.watch(profileDraftProvider);
     return FormPage(
       header: SetupProgress(step: 1, total: setupTotal(d)),
-      action: PrimaryButton(label: l.continueLabel, onPressed: g == null ? null : () => context.pushOnce(Routes.accountFor)),
+      action: PrimaryButton(label: l.continueLabel, onPressed: g == null || d.interestedIn == null ? null : () => context.pushOnce(Routes.accountFor)),
       children: [
         PageHeading(l.genderTitle, body: l.genderBody),
         Row(children: [card(Gender.male, l.man, Icons.male_rounded), const SizedBox(width: 12), card(Gender.female, l.woman, Icons.female_rounded)]),
+        // v0.61: right under gender — whom they want to meet (a balance of Explore, not a wall)
+        const SizedBox(height: 26),
+        Text(l.interestedTitle, style: context.type.h3),
+        const SizedBox(height: 6),
+        Text(l.interestedBody, style: context.type.bodyMedium.copyWith(color: OlfaColors.textMuted)),
+        const SizedBox(height: 12),
+        InterestedInChoice(value: d.interestedIn, onChanged: (v) => ctrl.update((x) => x.copyWith(interestedIn: v))),
         // height and weight are asked once, in the "lifestyle" chapter of About you
         const SizedBox(height: 22),
         InfoBanner(text: l.genderNote),
       ],
     );
+  }
+}
+
+/// Women · Men · Both, with one line saying what the choice means for Explore.
+/// Used under gender at sign-up and at the top of Partner preferences.
+class InterestedInChoice extends StatelessWidget {
+  const InterestedInChoice({super.key, required this.value, required this.onChanged});
+  final InterestedIn? value;
+  final ValueChanged<InterestedIn> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    String label(InterestedIn i) => switch (i) {
+          InterestedIn.women => l.interestedWomen,
+          InterestedIn.men => l.interestedMen,
+          InterestedIn.both => l.interestedBoth,
+        };
+    final v = value;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ChoiceWrap<InterestedIn>(options: InterestedIn.values, label: label, isSelected: (i) => i == v, onTap: onChanged),
+      if (v != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          switch (v) {
+            InterestedIn.women => l.interestedMixWomen,
+            InterestedIn.men => l.interestedMixMen,
+            InterestedIn.both => l.interestedMixBoth,
+          },
+          style: context.type.caption,
+        ),
+      ],
+    ]);
   }
 }
 
@@ -486,7 +527,7 @@ class PreferencesScreen extends ConsumerWidget {
       action: PrimaryButton(label: l.continueLabel, onPressed: () => context.pushOnce(Routes.location)),
       children: [
         PageHeading(l.prefsTitle, body: l.prefsBody),
-        PartnerPreferencesFields(draft: d, onChanged: (next) => ctrl.update((_) => next)),
+        PartnerPreferencesFields(draft: d, showInterest: false, onChanged: (next) => ctrl.update((_) => next)),
       ],
     );
   }
@@ -495,9 +536,11 @@ class PreferencesScreen extends ConsumerWidget {
 /// Age range, country, marital status, children and religion — one widget for
 /// sign-up and for editing later, so both always offer the same choices.
 class PartnerPreferencesFields extends StatelessWidget {
-  const PartnerPreferencesFields({super.key, required this.draft, required this.onChanged});
+  const PartnerPreferencesFields({super.key, required this.draft, required this.onChanged, this.showInterest = true});
   final ProfileDraft draft;
   final ValueChanged<ProfileDraft> onChanged;
+  /// Sign-up asks "who would you like to meet" under gender, so its partner step leaves it out.
+  final bool showInterest;
 
   @override
   Widget build(BuildContext context) {
@@ -505,6 +548,12 @@ class PartnerPreferencesFields extends StatelessWidget {
     final d = draft;
     void set(ProfileDraft Function(ProfileDraft x) f) => onChanged(f(d));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (showInterest) ...[
+        Text(l.interestedTitle, style: context.type.inputLabel),
+        const SizedBox(height: 8),
+        InterestedInChoice(value: d.interestedIn ?? defaultInterest(d.gender), onChanged: (v) => set((x) => x.copyWith(interestedIn: v))),
+        const SizedBox(height: 22),
+      ],
       Text(l.ageRange, style: context.type.inputLabel),
       const SizedBox(height: 8),
       Row(
@@ -597,6 +646,7 @@ class _EditPartnerPreferencesScreenState extends ConsumerState<EditPartnerPrefer
       a.prefAgeMin == b.prefAgeMin &&
       a.prefAgeMax == b.prefAgeMax &&
       a.prefSameCountry == b.prefSameCountry &&
+      a.interestedIn == b.interestedIn &&
       a.prefWantsChildren == b.prefWantsChildren &&
       a.prefMarital.length == b.prefMarital.length &&
       a.prefMarital.containsAll(b.prefMarital) &&

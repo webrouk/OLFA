@@ -1,22 +1,69 @@
-# Subscription pricing by country
+# Premium pricing (v0.61)
 
-Meetedia sells subscriptions **only** through Apple In-App Purchase and Google Play Billing. Prices are set in the store consoles, never in Meetedia's code or database.
+Meetedia has **one paid plan, Premium**, sold for **1 month, 3 months or 1 year**
+(store products `olfa.premium.monthly` / `.quarterly` / `.yearly` on the App Store,
+`olfa_premium` / `_quarterly` / `_yearly` on Google Play).
 
-## How prices are set (store consoles)
-- **App Store Connect** → each subscription → *Subscription Prices*: choose **one base country/region** (Meetedia: United Arab Emirates, AED) and one of Apple's price points. Apple generates comparable prices for all other storefronts, accounting for exchange rates and certain taxes, in each storefront's currency and local price conventions, and keeps them equalized as rates and taxes change (with advance notice). The base country's price is never changed by Apple.
-- **Google Play Console** → each subscription → *Base plan* → *Price and availability*: set the base price; Play converts it to each country's currency, adds tax where prices include tax, and applies local price patterns. Use *Update exchange rates* when rates move.
-- Adjusting a single storefront by hand is allowed by both stores, but must stay a valid price point / within Google's allowed price range for that country.
+## What Premium includes
 
-## What Meetedia does
-- **App:** shows the localized price from StoreKit / Play Billing for the buyer's storefront — this is exactly what is charged. No price is hard-coded.
-- **Server:** `store_product_prices` is a **read-only mirror** of every storefront's price, synced daily by the worker (`store-prices` job, 04:23 UTC) and on demand from the dashboard (*Plans → Prices by country → Sync now*):
-  - Apple: App Store Connect API (`/v1/apps/{id}/subscriptionGroups` → `/v1/subscriptions/{id}/prices`), current entry per territory (scheduled future prices ignored), alpha-3 territories mapped to ISO country codes.
-  - Google: Play Developer API `monetization.subscriptions` base plan `regionalConfigs` (product id `subscriptionId` or `subscriptionId:basePlanId`).
-  - Amounts are stored in ISO 4217 minor units (KWD/BHD/OMR/JOD 3 decimals, JPY 0, others 2).
-- `GET /v1/plans?country=XX` returns, per product, the synced price of storefront `XX` (`priceCountry`) as the fallback label, else the base reference price. The app sends the device region; the store's own price still wins.
-- Credentials come from the secret manager (`ASC_ISSUER_ID`, `ASC_KEY_ID`, `ASC_PRIVATE_KEY`, `ASC_APP_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_PACKAGE_NAME`) — never from code.
+| | Free | Premium |
+|---|---|---|
+| Likes a day | 25 (50 in the first 14 days) | 300 |
+| New chats a day | 3 | 50 |
+| Undo a pass | 1 a day | 30 a day |
+| Compliments | 5 a month | 30 a month |
+| Open conversations | 10 | unlimited |
+| Voice notes per chat | 15 | unlimited |
+| Boost | every 48 h | every day |
+| Who liked you · who viewed you | — | ✓ |
+| Advanced filters · other countries | — | ✓ |
+| Incognito · priority in Explore | — | ✓ |
+| Ads | a few sponsored cards | none |
 
-## Rules that keep us within Apple / Google policy
-- Digital subscriptions are sold only through the stores' billing in the apps; no link or price for paying elsewhere.
-- The app never shows a price different from the store's; the fallback label is the store's own published price for that storefront.
-- Prices, free trials and renewals are disclosed as the stores require (the plans screen shows the store price, period and auto-renew terms).
+Limits are editable in the dashboard (Subscription management › Features & limits).
+
+## Recommended prices per storefront
+
+Set in App Store Connect / Play Console (they add VAT where it applies and stay the source of truth;
+the app always shows the store's price). Source: `shared/pricing/premium_prices.tsv`.
+
+| Country | Currency | 1 month | 3 months | 1 year |
+|---|---|---:|---:|---:|
+| AE | AED | 54.99 | 129.99 | 329.99 |
+| SA | SAR | 54.99 | 129.99 | 329.99 |
+| QA | QAR | 54.99 | 129.99 | 329.99 |
+| KW | KWD | 4.49 | 10.49 | 26.99 |
+| BH | BHD | 5.49 | 12.99 | 33.99 |
+| OM | OMR | 5.49 | 12.99 | 33.99 |
+| EG | EGP | 249.99 | 599.99 | 1499.99 |
+| JO | JOD | 7.99 | 18.99 | 47.99 |
+| MA | MAD | 99.00 | 239.00 | 599.00 |
+| DZ | DZD | 1490.00 | 3490.00 | 8990.00 |
+| TN | TND | 29.90 | 69.90 | 179.90 |
+| IQ | USD | 9.99 | 23.99 | 59.99 |
+| LB | USD | 9.99 | 23.99 | 59.99 |
+| TR | TRY | 349.99 | 849.99 | 2099.99 |
+| GB | GBP | 12.99 | 29.99 | 74.99 |
+| FR | EUR | 14.99 | 34.99 | 89.99 |
+| DE | EUR | 14.99 | 34.99 | 89.99 |
+| ES | EUR | 13.99 | 32.99 | 84.99 |
+| IT | EUR | 13.99 | 32.99 | 84.99 |
+| NL | EUR | 14.99 | 34.99 | 89.99 |
+| BE | EUR | 14.99 | 34.99 | 89.99 |
+| US | USD | 14.99 | 34.99 | 89.99 |
+| CA | CAD | 19.99 | 46.99 | 119.99 |
+| AU | AUD | 22.99 | 52.99 | 134.99 |
+| MX | MXN | 199.00 | 479.00 | 1199.00 |
+| CO | COP | 39900 | 94900 | 239900 |
+| AR | USD | 7.99 | 18.99 | 47.99 |
+| CL | CLP | 9990 | 23990 | 59990 |
+| PE | PEN | 34.90 | 82.90 | 209.90 |
+| IN | INR | 699.00 | 1699.00 | 4299.00 |
+| PK | PKR | 2499.00 | 5999.00 | 14999.00 |
+| ID | IDR | 149000 | 349000 | 899000 |
+| MY | MYR | 49.90 | 119.90 | 299.90 |
+| Other countries | USD | 14.99 | 34.99 | 89.99 |
+
+Benchmarks (2026): comparable dating subscriptions cost about USD 15–20 a month in the Gulf, Europe and
+North America, with strong regional discounts in markets such as Egypt, Turkey and India. 3 months save about
+22 % a month and a year about 50 %, the usual pattern for dating apps.

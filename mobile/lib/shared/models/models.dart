@@ -6,6 +6,9 @@ export '../reference/reference_data.dart';
 
 enum Gender { male, female }
 
+/// Whom a member wants to meet (v0.61): Explore shows ~75 % of that gender, a random mix for [both].
+enum InterestedIn { women, men, both }
+
 enum MaritalStatus { neverMarried, divorced, widowed }
 
 enum Education { highSchool, diploma, bachelor, master, doctorate }
@@ -50,35 +53,37 @@ ActivityLevel? activityLevel({required bool online, ActivityBucket? activity}) {
 }
 
 /// Member plans.
-enum PlanCode { free, plus, premium }
+/// v0.61: one paid plan.
+enum PlanCode { free, premium }
 
 T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
     values.firstWhere((e) => e.name == name, orElse: () => fallback);
 
 class Interest {
-  const Interest(this.key, this.ar, this.en, this.fr, {this.basic = true});
+  const Interest(this.key, this.ar, this.en, this.fr, {this.basic = true, this.es = ''});
   final String key;
   final String ar;
   final String en;
   final String fr;
+  final String es;
   final bool basic; // usable in free filters
 
-  String label(String lang) => switch (lang) { 'ar' => ar, 'fr' => fr, _ => en };
+  String label(String lang) => switch (lang) { 'ar' => ar, 'fr' => fr, 'es' when es.isNotEmpty => es, _ => en };
 }
 
 const kInterests = <Interest>[
-  Interest('reading', 'القراءة', 'Reading', 'Lecture'),
-  Interest('travel', 'السفر', 'Travel', 'Voyages'),
-  Interest('cooking', 'الطبخ', 'Cooking', 'Cuisine'),
-  Interest('fitness', 'الرياضة', 'Fitness', 'Sport'),
-  Interest('nature', 'الطبيعة', 'Nature', 'Nature'),
-  Interest('volunteering', 'العمل التطوعي', 'Volunteering', 'Bénévolat', basic: false),
-  Interest('technology', 'التقنية', 'Technology', 'Technologie', basic: false),
-  Interest('languages', 'اللغات', 'Languages', 'Langues', basic: false),
-  Interest('arts', 'الفنون', 'Arts', 'Arts', basic: false),
-  Interest('photography', 'التصوير', 'Photography', 'Photographie', basic: false),
-  Interest('family', 'الأسرة', 'Family time', 'Moments en famille', basic: false),
-  Interest('hiking', 'المشي', 'Hiking', 'Randonnée', basic: false),
+  Interest('reading', 'القراءة', 'Reading', 'Lecture', es: 'Lectura'),
+  Interest('travel', 'السفر', 'Travel', 'Voyages', es: 'Viajes'),
+  Interest('cooking', 'الطبخ', 'Cooking', 'Cuisine', es: 'Cocina'),
+  Interest('fitness', 'الرياضة', 'Fitness', 'Sport', es: 'Deporte'),
+  Interest('nature', 'الطبيعة', 'Nature', 'Nature', es: 'Naturaleza'),
+  Interest('volunteering', 'العمل التطوعي', 'Volunteering', 'Bénévolat', basic: false, es: 'Voluntariado'),
+  Interest('technology', 'التقنية', 'Technology', 'Technologie', basic: false, es: 'Tecnología'),
+  Interest('languages', 'اللغات', 'Languages', 'Langues', basic: false, es: 'Idiomas'),
+  Interest('arts', 'الفنون', 'Arts', 'Arts', basic: false, es: 'Artes'),
+  Interest('photography', 'التصوير', 'Photography', 'Photographie', basic: false, es: 'Fotografía'),
+  Interest('family', 'الأسرة', 'Family time', 'Moments en famille', basic: false, es: 'Tiempo en familia'),
+  Interest('hiking', 'المشي', 'Hiking', 'Randonnée', basic: false, es: 'Senderismo'),
 ];
 
 Interest? interestByKey(String key) {
@@ -302,7 +307,7 @@ class Entitlements {
   /// Free accounts in their first days: the raised welcome limits end then (null = none).
   final DateTime? welcomeUntil;
 
-  /// Compliments (a message sent with a like) per calendar month: Free 3, Plus 10, Premium 20.
+  /// Compliments (a message sent with a like) per calendar month (Free 5, Premium 30 by default).
   final int monthlyCompliments;
   final int complimentsUsed;
   final DateTime? complimentsResetAt;
@@ -311,7 +316,7 @@ class Entitlements {
   /// False while the profile awaits review: discovery is read-only.
   final bool accountActive;
 
-  /// Discovery beyond the user's current country (Plus / Premium).
+  /// Discovery beyond the user's current country (Premium).
   final bool searchOutsideCountry;
 
   /// Inbox + archive conversations shown; -1 = unlimited.
@@ -435,8 +440,13 @@ class PlanInfo {
     this.searchOutsideCountry = false,
     this.incognito = false,
     this.showAds = false,
+    this.offers = const [],
   });
   final PlanCode code;
+
+  /// Premium: the lengths on sale (1 month, 3 months, 1 year), shortest first,
+  /// each with the store's price for this storefront.
+  final List<PremiumOffer> offers;
 
   /// Compliments a month; conversations kept visible and voice notes per chat
   /// (-1 = unlimited); search in other countries; incognito; ads (Free only).
@@ -461,8 +471,18 @@ class PlanInfo {
   /// Short line per language ('ar' / 'en' / 'fr'), dashboard-managed.
   final Map<String, String> taglines;
 
-  /// Plan name per language from the dashboard (falls back to Plus / Premium).
+  /// Plan name per language from the dashboard (falls back to Premium).
   final Map<String, String> names;
+
+  PlanInfo withOffers(List<PremiumOffer> o) => PlanInfo(
+        code: code, dailyLikes: dailyLikes, dailyMessages: dailyMessages, dailyUndos: dailyUndos, advancedFilters: advancedFilters,
+        seeWhoLikedYou: seeWhoLikedYou, priorityVisibility: priorityVisibility, seeProfileViewers: seeProfileViewers,
+        boostIntervalHours: boostIntervalHours, dailyExposure: dailyExposure, storeProductId: o.isEmpty ? storeProductId : o.first.productId,
+        localizedPrice: o.isEmpty ? localizedPrice : o.first.price, durationDays: durationDays, referencePriceMinor: referencePriceMinor,
+        currency: currency, highlight: highlight, taglines: taglines, names: names, monthlyCompliments: monthlyCompliments,
+        visibleConversations: visibleConversations, voiceNotesPerConversation: voiceNotesPerConversation,
+        searchOutsideCountry: searchOutsideCountry, incognito: incognito, showAds: showAds, offers: o,
+      );
 
   PlanInfo withStore({String? productId, String? price}) => PlanInfo(
         code: code,
@@ -483,6 +503,13 @@ class PlanInfo {
         highlight: highlight,
         taglines: taglines,
         names: names,
+        monthlyCompliments: monthlyCompliments,
+        visibleConversations: visibleConversations,
+        voiceNotesPerConversation: voiceNotesPerConversation,
+        searchOutsideCountry: searchOutsideCountry,
+        incognito: incognito,
+        showAds: showAds,
+        offers: offers,
       );
 
   final int dailyLikes;
@@ -506,14 +533,38 @@ class PlanInfo {
 
 /// One store product from the server's catalogue (`GET /subscriptions/products`).
 class StoreProductRef {
-  const StoreProductRef({required this.plan, required this.provider, required this.productId});
+  const StoreProductRef({required this.plan, required this.provider, required this.productId, this.durationDays = 30});
   final PlanCode plan;
   final String provider; // APPLE | GOOGLE
   final String productId;
+  final int durationDays; // 30 · 90 · 365
+}
+
+/// One length of Premium on sale, with the store's price for this storefront
+/// (never hard-coded). [rawPrice] lets the app show the price per month and
+/// what a longer length saves.
+class PremiumOffer {
+  const PremiumOffer({required this.durationDays, required this.productId, this.price, this.rawPrice, this.currencyCode});
+  final int durationDays;
+  final String productId;
+  final String? price;
+  final double? rawPrice;
+  final String? currencyCode;
+
+  int get months => (durationDays / 30).round().clamp(1, 12);
+  double? get perMonth => rawPrice == null ? null : rawPrice! / months;
+
+  /// Percent saved a month against [monthly] (null when prices are unknown or not lower).
+  int? savingAgainst(PremiumOffer? monthly) {
+    final a = perMonth, b = monthly?.perMonth;
+    if (a == null || b == null || b <= 0 || months <= 1) return null;
+    final s = ((1 - a / b) * 100).round();
+    return s >= 5 ? s : null;
+  }
 }
 
 /// Where discovery looks. Nearest first is always the order; outside the
-/// user's current country requires Plus or Premium (enforced by the server).
+/// user's current country requires Premium (enforced by the server).
 enum DiscoveryScope { nearby, myCountry, otherCountry }
 
 /// Order of Explore: closest first (then own country), or best compatibility.
@@ -549,8 +600,8 @@ class DiscoverFilters {
 
   final DiscoverySort sort;
 
-  /// Plus / Premium, with [DiscoveryScope.otherCountry]: single countries
-  /// (ISO 3166-1) and whole language groups ('ar' | 'en' | 'fr', expanded by
+  /// Premium, with [DiscoveryScope.otherCountry]: single countries
+  /// (ISO 3166-1) and whole language groups ('ar' | 'en' | 'fr' | 'es', expanded by
   /// the server). Both empty = no country chosen yet.
   final Set<String> countries;
   final Set<String> countryGroups;
@@ -1563,7 +1614,7 @@ class BoostWindow {
 }
 
 /// Boost credits and exposure (GET /v1/boosts). One credit is earned every
-/// [intervalHours] (Free 48, Plus 24, Premium 12); each lives [expiryHours]
+/// [intervalHours] (Free 48, Premium 24); each lives [expiryHours]
 /// (72) and unused ones add up until then, at most [maxHeld].
 class BoostStatus {
   const BoostStatus({

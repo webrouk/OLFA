@@ -31,8 +31,8 @@ class DiscoveryQuery {
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMin?: number;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMax?: number;
   @ApiPropertyOptional({ description: 'ISO 3166-1 alpha-2 (countries.tsv; includes XK)' }) @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value)) @IsIn(ref.countries) countryCode?: string;
-  @ApiPropertyOptional({ description: 'Plus/Premium · comma-separated ISO 3166-1 codes (up to 60)' }) @IsOptional() @Transform((x) => upperCsv(x)) @IsArray() @ArrayMaxSize(60) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
-  @ApiPropertyOptional({ description: 'Plus/Premium · ar | en | fr: Arabic-, English- or French-speaking countries', enum: Object.keys(ref.countryGroups), isArray: true }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(3) @IsIn(Object.keys(ref.countryGroups), { each: true }) countryGroups?: string[];
+  @ApiPropertyOptional({ description: 'Premium · comma-separated ISO 3166-1 codes (up to 60)' }) @IsOptional() @Transform((x) => upperCsv(x)) @IsArray() @ArrayMaxSize(60) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
+  @ApiPropertyOptional({ description: 'Premium · ar | en | fr | es: Arabic-, English-, French- or Spanish-speaking countries', enum: Object.keys(ref.countryGroups), isArray: true }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(3) @IsIn(Object.keys(ref.countryGroups), { each: true }) countryGroups?: string[];
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) city?: string;
   @ApiPropertyOptional({ description: 'comma-separated; free plans: one basic interest' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) interests?: string[];
   @ApiPropertyOptional({ enum: MaritalStatus, isArray: true, description: 'paid' }) @IsOptional() @Transform(csv) @IsArray() @IsEnum(MaritalStatus, { each: true }) maritalStatuses?: MaritalStatus[];

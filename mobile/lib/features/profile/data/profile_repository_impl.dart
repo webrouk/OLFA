@@ -9,6 +9,7 @@ import '../../../core/network/api_errors.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/services/api_mappers.dart';
 import '../../../shared/services/demo_backend.dart';
+import '../../../shared/utils/gender_mix.dart';
 import '../../legal/legal_content.dart';
 import '../domain/profile_draft.dart';
 import '../domain/profile_repository.dart';
@@ -42,6 +43,7 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         'displayName': d.name.trim(),
         if (create) 'birthDate': d.birthDate!.toIso8601String().substring(0, 10),
         if (create) 'gender': toApiEnum(d.gender!),
+        if (create && d.interestedIn != null) 'interestedIn': toApiEnum(d.interestedIn!),
         'countryCode': d.countryIso,
         if (d.nationality != null) 'nationality': d.nationality,
         'city': d.city.trim(),
@@ -92,6 +94,7 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         'ageMin': d.prefAgeMin,
         'ageMax': d.prefAgeMax,
         'sameCountryOnly': d.prefSameCountry,
+        if (d.interestedIn != null) 'interestedIn': toApiEnum(d.interestedIn!),
         'maritalStatuses': d.prefMarital.map(toApiEnum).toList(),
         'wantsChildren': d.prefWantsChildren,
         'religions': d.prefReligions.toList(),
@@ -107,6 +110,7 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
           prefAgeMin: (j['ageMin'] as num?)?.toInt() ?? base.prefAgeMin,
           prefAgeMax: (j['ageMax'] as num?)?.toInt() ?? base.prefAgeMax,
           prefSameCountry: j['sameCountryOnly'] == true,
+          interestedIn: fromApiEnum(InterestedIn.values, j['interestedIn'], defaultInterest(base.gender)),
           prefMarital: marital.isEmpty ? MaritalStatus.values.toSet() : marital,
           prefWantsChildren: () => j['wantsChildren'] as bool?,
           prefReligions: (j['religions'] as List? ?? const []).whereType<String>().toSet(),
@@ -190,6 +194,7 @@ class DemoProfileRepository implements ProfileRepository, PhotoRepository {
   @override
   Future<void> submitForReview(ProfileDraft draft) {
     if (draft.gender != null) _b.myGender = draft.gender!;
+    _b.interestedIn = draft.interestedIn ?? defaultInterest(draft.gender);
     return _b.submitForReview();
   }
 
@@ -203,11 +208,12 @@ class DemoProfileRepository implements ProfileRepository, PhotoRepository {
   Future<ProfileDraft> loadPreferences(ProfileDraft base) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     final p = _prefs;
-    if (p == null) return base;
+    if (p == null) return base.copyWith(interestedIn: base.interestedIn ?? _b.interestedIn);
     return base.copyWith(
       prefAgeMin: p.prefAgeMin,
       prefAgeMax: p.prefAgeMax,
       prefSameCountry: p.prefSameCountry,
+      interestedIn: p.interestedIn,
       prefMarital: p.prefMarital,
       prefWantsChildren: () => p.prefWantsChildren,
       prefReligions: p.prefReligions,
@@ -219,6 +225,7 @@ class DemoProfileRepository implements ProfileRepository, PhotoRepository {
   Future<void> savePreferences(ProfileDraft draft) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     _prefs = draft;
+    if (draft.interestedIn != null) _b.interestedIn = draft.interestedIn!;
   }
 
   AccountManagerInfo? _manager;

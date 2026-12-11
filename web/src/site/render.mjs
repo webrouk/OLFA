@@ -9,9 +9,9 @@ export const assets = { css: '/site.css', js: '' };
 export const ORIGIN = (process.env.SITE_ORIGIN ?? 'https://meetedia.com').replace(/\/+$/, '');
 if (!/^https:\/\/[a-z0-9.-]+$/.test(ORIGIN)) throw new Error('SITE_ORIGIN must be https://host');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** English is the site's main language and lives at the root; Arabic and French under /ar/ and /fr/. */
+/** English is the site's main language and lives at the root; Arabic, French and Spanish under /ar/, /fr/ and /es/. */
 const base = (lang) => (lang === 'en' ? '/' : `/${lang}/`);
-const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français' };
+const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français', es: 'Español' };
 // only the weights the pages use; display=swap: text shows at once in a system font
 const FONTS = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
 
@@ -29,7 +29,7 @@ function head(lang, title, desc, path, net = false) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${ORIGIN}${base(lang)}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${ORIGIN}/${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
-<meta property="og:url" content="${ORIGIN}${base(lang)}${path}"><meta property="og:locale" content="${{ ar: 'ar_AE', en: 'en_US', fr: 'fr_FR' }[lang]}"><meta property="og:site_name" content="${esc(site[lang].name)}"><meta name="twitter:card" content="summary">
+<meta property="og:url" content="${ORIGIN}${base(lang)}${path}"><meta property="og:locale" content="${{ ar: 'ar_AE', en: 'en_US', fr: 'fr_FR', es: 'es_ES' }[lang]}"><meta property="og:site_name" content="${esc(site[lang].name)}"><meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFFFFF"><meta name="color-scheme" content="light"><meta name="format-detection" content="telephone=no">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

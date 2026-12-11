@@ -217,7 +217,7 @@ class DemoSupportRepository implements SupportRepository {
     Timer(const Duration(seconds: 4), () {
       final t = _tickets.where((x) => x.id == id).firstOrNull;
       if (t == null || t.status == TicketStatus.closed) return;
-      final ar = _b.lang == 'ar', fr = _b.lang == 'fr';
+      final ar = _b.lang == 'ar', fr = _b.lang == 'fr', es = _b.lang == 'es';
       final m = TicketMessage(
         id: 'm${_seq++}',
         fromStaff: true,
@@ -225,7 +225,9 @@ class DemoSupportRepository implements SupportRepository {
             ? 'مرحباً، شكراً لتواصلك مع دعم ميتيديا. استلمنا رسالتك وسيتابعها أحد أعضاء الفريق هنا في هذه الصفحة.'
             : fr
                 ? 'Bonjour, merci d’avoir contacté le support Meetedia. Nous avons bien reçu votre message ; un membre de l’équipe vous répondra ici.'
-                : 'Hello, thanks for contacting Meetedia support. We received your message and a team member will follow up right here.',
+                : es
+                    ? 'Hola, gracias por contactar con el soporte de Meetedia. Hemos recibido tu mensaje y alguien del equipo te responderá aquí mismo.'
+                    : 'Hello, thanks for contacting Meetedia support. We received your message and a team member will follow up right here.',
         createdAt: DateTime.now(),
       );
       _replace(SupportTicket(id: t.id, category: t.category, subject: t.subject, status: TicketStatus.pendingUser, lastMessageAt: m.createdAt, unread: t.unread + 1, lastBody: m.body, lastFromStaff: true, messages: [...t.messages, m]));

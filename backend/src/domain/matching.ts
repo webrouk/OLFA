@@ -76,7 +76,6 @@ export const DEFAULT_WEIGHTS: Weights = {
 };
 
 export type HardFilterReason =
-  | 'same_gender'
   | 'age'
   | 'country'
   | 'marital_status'
@@ -91,7 +90,7 @@ const TIMELINE_ORDER: Timeline[] = ['WITHIN_6_MONTHS', 'WITHIN_1_YEAR', 'WITHIN_
 export function acceptsOneWay(viewer: Member, other: Member): HardFilterReason | null {
   const p = viewer.prefs;
   const o = other.profile;
-  if (o.gender === viewer.profile.gender) return 'same_gender';
+  // v0.61: no gender rule here — members of any gender can meet; "interested in" only balances Explore (domain/gender-mix.ts)
   if (o.age < p.ageMin || o.age > p.ageMax) return 'age';
   if (p.sameCountryOnly && o.countryCode !== viewer.profile.countryCode) return 'country';
   if (p.countryCodes.length > 0 && !p.countryCodes.includes(o.countryCode)) return 'country';

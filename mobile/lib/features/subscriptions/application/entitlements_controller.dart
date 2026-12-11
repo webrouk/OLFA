@@ -19,9 +19,9 @@ class EntitlementsController extends AsyncNotifier<Entitlements> {
   }
 
   /// Returns true when the store reports the payment as pending.
-  Future<bool> purchase(PlanCode plan) async {
+  Future<bool> purchase(PlanCode plan, {int durationDays = 30}) async {
     final from = state.valueOrNull?.plan;
-    final pending = await ref.read(subscriptionRepositoryProvider).purchase(plan, from: from);
+    final pending = await ref.read(subscriptionRepositoryProvider).purchase(plan, from: from, durationDays: durationDays);
     await refresh();
     ref.invalidate(storeSubscriptionProvider);
     ref.invalidate(paymentsProvider);

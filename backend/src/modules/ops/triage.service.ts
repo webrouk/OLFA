@@ -12,32 +12,38 @@ const ANSWERS: Record<AutoAnswer, Record<AppLocaleCode, string>> = {
     ar: 'تأكد من أن الرقم مكتوب كاملًا مع رمز الدولة، وانتظر دقيقة قبل طلب رمز جديد. إن لم يصل بعد 3 محاولات جرّب «الاتصال بدلًا من الرسالة» أو انتظر 15 دقيقة. إن استمرت المشكلة ردّ على هذه الرسالة وسيتابع معك فريقنا.',
     en: 'Check the number is complete with the country code and wait a minute before asking for a new code. If it still doesn’t arrive after 3 tries, use "call me instead" or wait 15 minutes. If it keeps failing, reply here and our team will help.',
     fr: 'Vérifiez que le numéro est complet avec l’indicatif et attendez une minute avant de redemander un code. Après 3 essais, choisissez « m’appeler » ou attendez 15 minutes. Si le problème persiste, répondez ici et notre équipe vous aidera.',
+    es: 'Comprueba que el número esté completo con el prefijo del país y espera un minuto antes de pedir un código nuevo. Si tras 3 intentos sigue sin llegar, usa «llamarme» o espera 15 minutos. Si sigue fallando, responde aquí y nuestro equipo te ayudará.',
   },
   VERIFICATION_STATUS: {
     ar: 'نراجع الملفات بالترتيب خلال 24 ساعة عادةً. ستصلك رسالة عند الاعتماد أو إن احتجنا تعديلًا. تأكد من أن صورك واضحة وأن السيلفي يُظهر وجهك. إن مرّ أكثر من يومين ردّ على هذه الرسالة.',
     en: 'Profiles are reviewed in order, usually within 24 hours. You’ll be told when it’s approved or if something needs changing. Make sure your photos are clear and the selfie shows your face. If it has been more than two days, reply here.',
     fr: 'Les profils sont examinés dans l’ordre, en général sous 24 heures. Vous serez prévenu(e) de l’approbation ou d’une modification nécessaire. Si plus de deux jours sont passés, répondez ici.',
+    es: 'Los perfiles se revisan por orden, normalmente en menos de 24 horas. Te avisaremos cuando se apruebe o si hay que cambiar algo. Asegúrate de que tus fotos sean nítidas y de que el selfie muestre tu cara. Si han pasado más de dos días, responde aquí.',
   },
   CANCEL_SUBSCRIPTION: {
     ar: 'يُلغى التجديد من المتجر الذي اشتركت منه: في iPhone من الإعدادات › اسمك › الاشتراكات، وفي Android من Google Play › الاشتراكات. تبقى مزاياك حتى نهاية الفترة المدفوعة. لأي مشكلة في الدفع ردّ هنا.',
     en: 'Renewal is cancelled in the store you subscribed from: on iPhone, Settings › your name › Subscriptions; on Android, Google Play › Subscriptions. You keep your plan until the end of the paid period. For a payment problem, reply here.',
     fr: 'Le renouvellement s’annule dans la boutique d’achat : sur iPhone, Réglages › votre nom › Abonnements ; sur Android, Google Play › Abonnements. Vous gardez votre offre jusqu’à la fin de la période payée. Pour un problème de paiement, répondez ici.',
+    es: 'La renovación se cancela en la tienda donde te suscribiste: en iPhone, Ajustes › tu nombre › Suscripciones; en Android, Google Play › Suscripciones. Conservas tu plan hasta el final del periodo pagado. Si tienes un problema con el pago, responde aquí.',
   },
   CHANGE_PHONE: {
     ar: 'من الإعدادات › الحساب › رقم الجوال، أدخل الرقم الجديد وسيصلك رمز للتأكيد عليه. إن لم يعد الرقم القديم معك وتعذّر الدخول ردّ على هذه الرسالة.',
     en: 'Go to Settings › Account › Mobile number, enter the new number and confirm it with the code we send to it. If you no longer have the old number and can’t sign in, reply here.',
     fr: 'Allez dans Réglages › Compte › Numéro de mobile, saisissez le nouveau numéro et confirmez-le avec le code reçu. Si vous n’avez plus l’ancien numéro et ne pouvez pas vous connecter, répondez ici.',
+    es: 'Ve a Ajustes › Cuenta › Número de móvil, introduce el nuevo número y confírmalo con el código que te enviaremos. Si ya no tienes el número antiguo y no puedes entrar, responde aquí.',
   },
   DELETE_ACCOUNT: {
     ar: 'من الإعدادات › إجراءات الحساب › حذف الحساب. يُخفى حسابك فورًا ويُحذف نهائيًا بعد 30 يومًا، ويمكنك التراجع خلالها بتسجيل الدخول. يمكنك أيضًا «تجميد الحساب» مؤقتًا بدل الحذف.',
     en: 'Settings › Account actions › Delete account. Your account is hidden at once and deleted for good after 30 days; signing in within that time cancels it. You can also freeze it for a while instead.',
     fr: 'Réglages › Actions du compte › Supprimer le compte. Il est masqué immédiatement et supprimé définitivement après 30 jours ; vous connecter entre-temps annule la suppression. Vous pouvez aussi le geler temporairement.',
+    es: 'Ajustes › Acciones de la cuenta › Eliminar cuenta. Tu cuenta se oculta al instante y se elimina definitivamente a los 30 días; si inicias sesión antes, se cancela. También puedes congelarla un tiempo en su lugar.',
   },
 };
 const ACK: Record<AppLocaleCode, string> = {
   ar: 'وصلت رسالتك وصُنّفت عاجلة — سيتابعها أحد أعضاء فريقنا في أقرب وقت. إن كنت في خطر الآن فاتصل بالطوارئ في بلدك.',
   en: 'We have your message and marked it urgent — a member of our team will follow up as soon as possible. If you are in danger right now, call your local emergency number.',
   fr: 'Nous avons bien reçu votre message, marqué comme urgent — un membre de l’équipe vous répondra au plus vite. Si vous êtes en danger, appelez les urgences.',
+  es: 'Hemos recibido tu mensaje y lo marcamos como urgente: alguien de nuestro equipo te responderá lo antes posible. Si estás en peligro ahora mismo, llama al número de emergencias local.',
 };
 const PERM: Record<CaseSource, string> = { TICKET: 'support.manage', REPORT: 'reports.manage' };
 const SYSTEM_AUTHOR = '00000000-0000-0000-0000-000000000000';

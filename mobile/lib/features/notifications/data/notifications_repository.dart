@@ -109,7 +109,22 @@ class DemoNotificationsRepository implements NotificationsRepository {
     'push.subscription_billing_issue': ('Problème de paiement de l’abonnement', 'Mettez à jour votre moyen de paiement dans la boutique pour garder votre offre'),
     'push.subscription_expired': ('Votre abonnement a pris fin', 'Renouvelez à tout moment depuis les Offres'),
   };
-  final t = (switch (lang) { 'ar' => ar, 'fr' => fr, _ => en })[key];
+  const es = <String, (String, String)>{
+    'push.new_match': ('¡Es un match!', 'Os habéis gustado mutuamente: saluda'),
+    'push.new_like': ('Nuevo me gusta', 'A alguien le gustó tu perfil'),
+    'push.new_message': ('Mensaje nuevo', 'Tienes un mensaje nuevo'),
+    'push.new_photo': ('Foto nueva', 'Has recibido una foto'),
+    'push.new_voice': ('Mensaje de voz', 'Has recibido un mensaje de voz'),
+    'push.verification_approved': ('Perfil aprobado', 'Tu perfil ya está publicado'),
+    'push.verification_rejected': ('Hacen falta cambios', 'Mira el motivo y vuelve a enviarlo'),
+    'push.new_compliment': ('Un cumplido para ti', 'A alguien le gustaste y te dejó un cumplido'),
+    'push.rematch_request': ('Solicitud de nuevo match', 'Alguien quiere volver a hacer match'),
+    'push.rematch_accepted': ('Match de nuevo', 'Tu chat vuelve a estar abierto'),
+    'push.conversation_expiring': ('Un chat caduca pronto', 'Envía un mensaje para conservarlo'),
+    'push.subscription_billing_issue': ('Problema con el pago de la suscripción', 'Actualiza tu método de pago en la tienda para conservar tu plan'),
+    'push.subscription_expired': ('Tu suscripción terminó', 'Renueva cuando quieras desde Planes'),
+  };
+  final t = (switch (lang) { 'ar' => ar, 'fr' => fr, 'es' => es, _ => en })[key] ?? en[key];
   return t == null ? (key, null) : (t.$1, t.$2);
 }
 

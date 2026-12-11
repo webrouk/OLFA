@@ -21,7 +21,7 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
           'limit': 10,
           'ageMin': f.ageMin,
           'ageMax': f.ageMax,
-          // my country (any plan) · chosen countries / language groups (Plus · Premium, checked by the server)
+          // my country (any plan) · chosen countries / language groups (Premium, checked by the server)
           if (f.scope == DiscoveryScope.myCountry && f.countryIso != null) 'countryCode': f.countryIso,
           if (f.scope == DiscoveryScope.otherCountry && f.countries.isNotEmpty) 'countryCodes': f.countries.join(','),
           if (f.scope == DiscoveryScope.otherCountry && f.countryGroups.isNotEmpty) 'countryGroups': f.countryGroups.join(','),

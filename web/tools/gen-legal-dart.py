@@ -3,7 +3,7 @@
 
 web/content/legal.json is the single source for every policy (Terms, Privacy,
 Professional policy, Community guidelines, Child safety standards, Account
-deletion) in Arabic, English and French. The website renders it directly; this
+deletion) in Arabic, English, French and Spanish. The website renders it directly; this
 script writes mobile/lib/features/legal/legal_content.dart so the app shows
 exactly the same words. Run from the repository root:
 
@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / 'web/content/legal.json'
 OUT = ROOT / 'mobile/lib/features/legal/legal_content.dart'
 KINDS = ['terms', 'privacy', 'community', 'child_safety', 'delete_account']
-LANGS = ['ar', 'en', 'fr']
+LANGS = ['ar', 'en', 'fr', 'es']
 VERSION = '2026-12'
 
 
@@ -62,7 +62,7 @@ def render(docs: dict) -> str:
         '  final List<LegalSection> sections;',
         '}',
         '',
-        '/// The document in Arabic, English or French; any other language gets English.',
+        '/// The document in Arabic, English, French or Spanish; any other language gets English.',
         'LegalDoc legalDoc(LegalKind kind, String lang) => _docs[kind]![lang] ?? _docs[kind]![\'en\']!;',
         '',
         'LegalDoc termsOf(String lang) => legalDoc(LegalKind.terms, lang);',

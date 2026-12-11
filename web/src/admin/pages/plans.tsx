@@ -223,7 +223,7 @@ function Products({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
           <option value="APPLE">App Store</option>
           <option value="GOOGLE">Google Play</option>
         </select>
-        <input dir="ltr" style={{ flex: '1 1 220px', width: 'auto' }} placeholder={n.provider === 'APPLE' ? 'olfa.plus.yearly' : 'olfa_plus_yearly'} value={n.productId} maxLength={100} onChange={(e) => setN({ ...n, productId: e.target.value.trim() })} aria-label={t('sm.productId')} aria-invalid={n.productId !== '' && !idOk} />
+        <input dir="ltr" style={{ flex: '1 1 220px', width: 'auto' }} placeholder={n.provider === 'APPLE' ? 'olfa.premium.yearly' : 'olfa_premium_yearly'} value={n.productId} maxLength={100} onChange={(e) => setN({ ...n, productId: e.target.value.trim() })} aria-label={t('sm.productId')} aria-invalid={n.productId !== '' && !idOk} />
         <select value={n.durationDays} onChange={(e) => setN({ ...n, durationDays: Number(e.target.value) })} aria-label={t('sm.period')}>
           {DURATIONS.map((d) => (
             <option key={d} value={d}>
@@ -498,7 +498,7 @@ function Subscriptions() {
         </select>
         <select value={flt.plan} onChange={(e) => (setCursor(undefined), setFlt((x) => ({ ...x, plan: e.target.value })))} aria-label={t('sm.plan')}>
           <option value="">{t('sm.allPlans')}</option>
-          {['PLUS', 'PREMIUM', 'PRO_PLUS', 'PRO_PREMIUM'].map((p) => (
+          {['PREMIUM'].map((p) => (
             <option key={p} value={p}>
               {p}
             </option>

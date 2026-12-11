@@ -4,24 +4,19 @@ import { DEFAULT_WELCOME, parseWelcome, PLAN_TIERS, welcomeProblems, withWelcome
 
 const lim = (n: number) => (n === -1 ? Infinity : n);
 
-describe('plan ladder (v0.33)', () => {
-  test('every number climbs Free < Plus < Premium', () => {
+describe('plans (v0.61): Free and Premium', () => {
+  test('only two plans', () => assert.deepEqual(Object.keys(PLAN_TIERS), ['FREE', 'PREMIUM']));
+  test('every number is higher on Premium', () => {
     for (const k of ['daily_likes', 'daily_messages', 'daily_undos', 'monthly_compliments', 'visible_conversations', 'voice_notes_per_conversation', 'daily_exposure'] as const) {
-      assert.ok(lim(PLAN_TIERS.FREE[k]) < lim(PLAN_TIERS.PLUS[k]), `${k} free<plus`);
-      assert.ok(lim(PLAN_TIERS.PLUS[k]) < lim(PLAN_TIERS.PREMIUM[k]), `${k} plus<premium`);
+      assert.ok(lim(PLAN_TIERS.FREE[k]) < lim(PLAN_TIERS.PREMIUM[k]), `${k} free<premium`);
     }
-    // boosts come more often on higher plans
-    assert.ok(PLAN_TIERS.FREE.boost_interval_hours > PLAN_TIERS.PLUS.boost_interval_hours);
-    assert.ok(PLAN_TIERS.PLUS.boost_interval_hours > PLAN_TIERS.PREMIUM.boost_interval_hours);
+    assert.ok(PLAN_TIERS.FREE.boost_interval_hours > PLAN_TIERS.PREMIUM.boost_interval_hours, 'boosts come more often on Premium');
   });
-  test('Premium is far ahead of Plus, Plus well ahead of Free', () => {
-    assert.ok(PLAN_TIERS.PREMIUM.daily_likes >= 4 * PLAN_TIERS.PLUS.daily_likes);
-    assert.ok(PLAN_TIERS.PLUS.daily_likes >= 4 * PLAN_TIERS.FREE.daily_likes);
-    // Premium-only features
-    for (const k of ['see_profile_viewers', 'incognito', 'priority_visibility'] as const) assert.equal(PLAN_TIERS.PLUS[k], false, k), assert.equal(PLAN_TIERS.PREMIUM[k], true, k);
-    // paid plans never show ads
-    assert.equal(PLAN_TIERS.PLUS.show_ads, false);
+  test('Premium includes every feature, never ads, and limits high enough not to be felt', () => {
+    for (const k of ['advanced_filters', 'search_outside_country', 'see_who_liked_you', 'see_profile_viewers', 'incognito', 'priority_visibility'] as const) assert.equal(PLAN_TIERS.PREMIUM[k], true, k);
     assert.equal(PLAN_TIERS.PREMIUM.show_ads, false);
+    assert.ok(PLAN_TIERS.PREMIUM.daily_likes >= 10 * PLAN_TIERS.FREE.daily_likes);
+    assert.equal(PLAN_TIERS.PREMIUM.visible_conversations, -1);
   });
   test('Free stays usable every day', () => {
     assert.ok(PLAN_TIERS.FREE.daily_likes >= 20);
