@@ -48,7 +48,7 @@ A selfie reject code also rejects the waiting selfie. The app then shows **Take 
 - Reviewers see it through a short-lived signed link (5 minutes).
 - It is **deleted after the decision**: `verification.selfieRetentionDays` (default 30) after review. Abandoned captures are deleted after one day. Only the decision is kept.
 - On-device face detection (Google ML Kit) runs locally. The picture is not sent to Google.
-- **Female reviewer.** A person can ask that a woman from the team reviews their selfie (`preferFemaleReviewer`). The queue shows this flag so the admin panel can route the selfie accordingly.
+- **Female reviewer.** (v0.63: no longer offered in the app, whose copy only says the selfie will be verified; the API field remains, default `false`.) A person could ask that a woman from the team reviews their selfie (`preferFemaleReviewer`). The queue shows this flag so the admin panel can route the selfie accordingly.
 
 ## Settings
 

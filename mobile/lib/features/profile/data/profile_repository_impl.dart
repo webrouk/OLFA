@@ -46,7 +46,8 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         if (create && d.interestedIn != null) 'interestedIn': toApiEnum(d.interestedIn!),
         'countryCode': d.countryIso,
         if (d.nationality != null) 'nationality': d.nationality,
-        'city': d.city.trim(),
+        // v0.63: no city field — the server still stores a place: the region (or country) name
+        'city': d.city.trim().length >= 2 ? d.city.trim() : (regionByCode(d.regionCode)?.en ?? countryByIso(d.countryIso).en),
         'maritalStatus': toApiEnum(d.maritalStatus!),
         'education': toApiEnum(d.education!),
         'occupation': d.occupation, // reference key

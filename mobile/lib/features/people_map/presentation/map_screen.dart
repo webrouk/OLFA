@@ -39,22 +39,64 @@ class MapScreen extends ConsumerStatefulWidget {
   ConsumerState<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends ConsumerState<MapScreen> {
+class _MapScreenState extends ConsumerState<MapScreen> with SingleTickerProviderStateMixin {
+  static const _minZoom = 8.0;
+  static const _maxZoom = 14.0; // never closer than an approximate area deserves
+
   final _map = MapController();
   final _cards = PageController(viewportFraction: 0.82);
+  late final _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
   String? _selected;
   bool _mapReady = false;
+  bool _refreshing = false;
 
   @override
   void dispose() {
+    _fly.dispose();
     _cards.dispose();
     super.dispose();
   }
 
+  /// v0.63: the camera glides to a point instead of jumping (instant when the
+  /// system asks for reduced motion).
+  void _flyTo(LatLng to, double zoom) {
+    if (!_mapReady) return;
+    final z = zoom.clamp(_minZoom, _maxZoom).toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _map.move(to, z);
+      return;
+    }
+    final from = _map.camera.center;
+    final fromZ = _map.camera.zoom;
+    final lat = Tween(begin: from.latitude, end: to.latitude);
+    final lng = Tween(begin: from.longitude, end: to.longitude);
+    final zt = Tween(begin: fromZ, end: z);
+    final curve = CurvedAnimation(parent: _fly, curve: Curves.easeInOutCubic);
+    void tick() => _map.move(LatLng(lat.evaluate(curve), lng.evaluate(curve)), zt.evaluate(curve));
+    _fly
+      ..stop()
+      ..reset();
+    _fly.addListener(tick);
+    _fly.forward().whenCompleteOrCancel(() => _fly.removeListener(tick));
+  }
+
+  void _zoom(double by) {
+    if (!_mapReady) return;
+    HapticFeedback.selectionClick();
+    _flyTo(_map.camera.center, _map.camera.zoom + by);
+  }
+
   void _select(PeopleMap m, String id, {bool fromCard = false}) {
+    // a second tap on the chosen point opens that member
+    if (!fromCard && _selected == id) {
+      final p = m.nearby.where((p) => p.id == id).firstOrNull;
+      if (p != null) context.push(Routes.profile(p.id), extra: p);
+      return;
+    }
+    HapticFeedback.selectionClick();
     setState(() => _selected = id);
     final pin = m.pins.where((p) => p.id == id).firstOrNull;
-    if (pin != null && _mapReady) _map.move(LatLng(pin.lat, pin.lng), _map.camera.zoom < 12 ? 12 : _map.camera.zoom);
+    if (pin != null && _mapReady) _flyTo(LatLng(pin.lat, pin.lng), _map.camera.zoom < 12 ? 12 : _map.camera.zoom);
     if (!fromCard) {
       final i = m.nearby.indexWhere((p) => p.id == id);
       if (i >= 0 && _cards.hasClients) _cards.animateToPage(i, duration: motion(context, const Duration(milliseconds: 280)), curve: Curves.easeOutCubic);
@@ -63,8 +105,29 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   void _recentre(PeopleMap m) {
     if (!_mapReady || m.centreLat == null) return;
-    _map.move(LatLng(m.centreLat!, m.centreLng!), 12);
+    _flyTo(LatLng(m.centreLat!, m.centreLng!), 12);
     setState(() => _selected = null);
+  }
+
+  /// Everyone on the map (and me) in view at once.
+  void _showAll(PeopleMap m) {
+    if (!_mapReady || m.centreLat == null) return;
+    final points = [LatLng(m.centreLat!, m.centreLng!), for (final p in m.pins) LatLng(p.lat, p.lng)];
+    if (points.length < 2) return _recentre(m);
+    _map.fitCamera(CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.fromLTRB(48, 160, 48, 240), minZoom: _minZoom, maxZoom: 13));
+    setState(() => _selected = null);
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await ref.refresh(peopleMapProvider.future);
+    } catch (_) {
+      // the error state of the page explains it
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   @override
@@ -96,8 +159,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           options: MapOptions(
             initialCenter: centre,
             initialZoom: 12,
-            minZoom: 8,
-            maxZoom: 14, // never closer than an approximate area deserves
+            minZoom: _minZoom,
+            maxZoom: _maxZoom,
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
             onMapReady: () => _mapReady = true,
             onTap: (_, __) => setState(() => _selected = null),
@@ -168,11 +231,21 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         right: 0,
         bottom: bottom,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // v0.63: map controls — zoom, everyone in view, refresh and my area
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 14, bottom: 10),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: OlfaIconButton(icon: Icons.my_location_rounded, tooltip: l.mapMyArea, style: OlfaIconStyle.elevated, circle: true, onPressed: () => _recentre(m)),
+              child: _MapControls(
+                l: l,
+                refreshing: _refreshing,
+                canShowAll: m.pins.isNotEmpty,
+                onZoomIn: () => _zoom(1),
+                onZoomOut: () => _zoom(-1),
+                onShowAll: () => _showAll(m),
+                onRefresh: _refresh,
+                onMyArea: () => _recentre(m),
+              ),
             ),
           ),
           if (m.nearby.isEmpty)
@@ -196,6 +269,58 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
         ]),
       ),
+    ]);
+  }
+}
+
+/// The column of round buttons on the map.
+class _MapControls extends StatelessWidget {
+  const _MapControls({
+    required this.l,
+    required this.refreshing,
+    required this.canShowAll,
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onShowAll,
+    required this.onRefresh,
+    required this.onMyArea,
+  });
+  final AppLocalizations l;
+  final bool refreshing;
+  final bool canShowAll;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onShowAll;
+  final VoidCallback onRefresh;
+  final VoidCallback onMyArea;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget zoomBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
+          message: tip,
+          child: InkResponse(onTap: onTap, radius: 22, child: SizedBox(width: 44, height: 40, child: Icon(icon, size: 22, color: OlfaColors.black))),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      // zoom: one pill with + and −
+      Material(
+        color: OlfaColors.white,
+        shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(22), side: const BorderSide(color: OlfaColors.gray)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          zoomBtn(Icons.add_rounded, l.mapZoomIn, onZoomIn),
+          const SizedBox(width: 28, child: Divider(height: 1)),
+          zoomBtn(Icons.remove_rounded, l.mapZoomOut, onZoomOut),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      if (canShowAll) ...[
+        OlfaIconButton(icon: Icons.fit_screen_outlined, tooltip: l.mapShowAll, style: OlfaIconStyle.elevated, circle: true, onPressed: onShowAll),
+        const SizedBox(height: 8),
+      ],
+      refreshing
+          ? const SizedBox.square(dimension: 44, child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: OlfaColors.black)))
+          : OlfaIconButton(icon: Icons.refresh_rounded, tooltip: l.mapRefresh, style: OlfaIconStyle.elevated, circle: true, onPressed: onRefresh),
+      const SizedBox(height: 8),
+      OlfaIconButton(icon: Icons.my_location_rounded, tooltip: l.mapMyArea, style: OlfaIconStyle.elevated, circle: true, onPressed: onMyArea),
     ]);
   }
 }

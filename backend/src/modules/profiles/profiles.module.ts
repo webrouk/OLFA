@@ -114,7 +114,7 @@ export class ProfilesService {
           gender: dto.gender,
           countryCode: dto.countryCode,
           nationality: dto.nationality ?? defaultNationality(dto.countryCode),
-          city: dto.city.trim(),
+          city: dto.city?.trim() || dto.regionCode || dto.countryCode,
           showLocation: dto.showLocation ?? true,
           maritalStatus: dto.maritalStatus,
           hasChildren: dto.hasChildren,

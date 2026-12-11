@@ -8,6 +8,7 @@ import '../../../core/theme/olfa_colors.dart';
 import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
+import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
 import '../data/discovery_repository_impl.dart';
 
@@ -89,7 +90,7 @@ class _PickTile extends ConsumerWidget {
     final p = profile;
     return Semantics(
       button: true,
-      label: '${p.name}, ${p.age} · ${p.city}${p.compatibility > 0 ? ' · ${l.compatibility(p.compatibility)}' : ''}${seen ? '' : ' · ${l.pickNew}'}',
+      label: '${p.name}, ${p.age} · ${placeLabel(context, p)}${p.compatibility > 0 ? ' · ${l.compatibility(p.compatibility)}' : ''}${seen ? '' : ' · ${l.pickNew}'}',
       child: ExcludeSemantics(
         child: GestureDetector(
           onTap: () {
@@ -112,7 +113,7 @@ class _PickTile extends ConsumerWidget {
                 bottom: 12,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${p.name}, ${p.age}', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge.copyWith(color: OlfaColors.white, fontWeight: FontWeight.w700)),
-                  Text(p.city, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption.copyWith(color: OlfaColors.white)),
+                  Text(placeLabel(context, p), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption.copyWith(color: OlfaColors.white)),
                   if (p.compatibility > 0) ...[
                     const SizedBox(height: 6),
                     OlfaTag(l.compatibility(p.compatibility), style: OlfaTagStyle.onImage, icon: Icons.people_alt_outlined),

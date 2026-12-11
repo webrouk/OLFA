@@ -47,7 +47,7 @@ extension ProfileSectionInfo on ProfileSection {
 
   /// Field keys of the section (also the anchors used to scroll to an error).
   List<String> get fields => switch (this) {
-        ProfileSection.basics => const ['name', 'country', 'region', 'city', 'nationality'],
+        ProfileSection.basics => const ['name', 'country', 'region', 'nationality'],
         ProfileSection.family => const ['marital', 'hasChildren', 'wantsChildren'],
         ProfileSection.work => const ['education', 'job', 'languages'],
         ProfileSection.faith => const ['religion', 'religiosity', 'ethnicity'],
@@ -58,7 +58,7 @@ extension ProfileSectionInfo on ProfileSection {
   /// (answered, total) for the progress shown on the edit page.
   (int, int) progress(ProfileDraft d) {
     final done = switch (this) {
-      ProfileSection.basics => [d.name.trim().isNotEmpty, true, d.regionCode != null || regionsOf(d.countryIso).isEmpty, d.city.trim().isNotEmpty, d.nationality != null],
+      ProfileSection.basics => [d.name.trim().isNotEmpty, true, d.regionCode != null || regionsOf(d.countryIso).isEmpty, d.nationality != null],
       ProfileSection.family => [d.maritalStatus != null, d.hasChildren != null, d.wantsChildren != null],
       ProfileSection.work => [d.education != null, d.occupation.isNotEmpty, d.languages.isNotEmpty],
       ProfileSection.faith => [d.religion != null, d.religiosity != null || d.religion == 'undisclosed', d.ethnicity != null],
@@ -176,8 +176,8 @@ class ProfileSectionFields extends ConsumerWidget {
       ProfileSection.basics => [
           a('name', OlfaTextField(key: ValueKey('name$restored'), label: l.displayName, hint: l.displayNameHint, initialValue: d.name, error: e('name'), autofillHints: const [AutofillHints.givenName], onChanged: (v) => ctrl.update((x) => x.copyWith(name: v)))),
           CountryField(label: l.countryOfResidence, value: d.countryIso, onChanged: (v) => ctrl.update((x) => v == null ? x : x.withCountry(v))),
-          a('region', RegionField(country: d.countryIso, value: d.regionCode, onChanged: (v) => ctrl.update((x) => x.copyWith(regionCode: () => v)))),
-          a('city', OlfaTextField(key: ValueKey('city$restored'), label: l.cityOrArea, initialValue: d.city, error: e('city'), onChanged: (v) => ctrl.update((x) => x.copyWith(city: v)))),
+          // v0.63: country and region (emirate / province / state) only — no separate city field
+          a('region', RegionField(country: d.countryIso, value: d.regionCode, error: e('region'), onChanged: (v) => ctrl.update((x) => x.copyWith(regionCode: () => v)))),
           NationalityField(
             label: l.nationality,
             value: d.nationality,

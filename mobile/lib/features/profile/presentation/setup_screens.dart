@@ -60,12 +60,12 @@ class GenderScreen extends ConsumerWidget {
               borderRadius: OlfaRadius.all(18),
               onTap: () => ctrl.update((d) => d.copyWith(gender: value)),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 8),
+                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
                 child: Column(
                   children: [
-                    CircleAvatar(radius: 32, backgroundColor: on ? OlfaColors.primary : OlfaColors.gray, child: Icon(icon, size: 30, color: on ? OlfaColors.white : OlfaColors.black)),
-                    const SizedBox(height: 14),
-                    Text(label, style: context.type.h3.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                    CircleAvatar(radius: 26, backgroundColor: on ? OlfaColors.primary : OlfaColors.gray, child: Icon(icon, size: 26, color: on ? OlfaColors.white : OlfaColors.black)),
+                    const SizedBox(height: 10),
+                    Text(label, style: context.type.h3.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
@@ -83,15 +83,20 @@ class GenderScreen extends ConsumerWidget {
         PageHeading(l.genderTitle, body: l.genderBody),
         Row(children: [card(Gender.male, l.man, Icons.male_rounded), const SizedBox(width: 12), card(Gender.female, l.woman, Icons.female_rounded)]),
         // v0.61: right under gender — whom they want to meet (a balance of Explore, not a wall)
-        const SizedBox(height: 26),
-        Text(l.interestedTitle, style: context.type.h3),
-        const SizedBox(height: 6),
-        Text(l.interestedBody, style: context.type.bodyMedium.copyWith(color: OlfaColors.textMuted)),
-        const SizedBox(height: 12),
+        // v0.63: a section of its own, with a divider, a title, one line and three tiles
+        const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Divider(height: 1)),
+        Text(l.interestedTitle, style: context.type.h2.copyWith(fontSize: 19)),
+        const SizedBox(height: 4),
+        Text(l.interestedBody, style: context.type.bodySmall.copyWith(color: OlfaColors.textMuted)),
+        const SizedBox(height: 14),
         InterestedInChoice(value: d.interestedIn, onChanged: (v) => ctrl.update((x) => x.copyWith(interestedIn: v))),
         // height and weight are asked once, in the "lifestyle" chapter of About you
         const SizedBox(height: 22),
-        InfoBanner(text: l.genderNote),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.lock_outline_rounded, size: 16, color: OlfaColors.textMuted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l.genderNote, style: context.type.caption)),
+        ]),
       ],
     );
   }
@@ -112,20 +117,62 @@ class InterestedInChoice extends StatelessWidget {
           InterestedIn.men => l.interestedMen,
           InterestedIn.both => l.interestedBoth,
         };
+    IconData icon(InterestedIn i) => switch (i) {
+          InterestedIn.women => Icons.female_rounded,
+          InterestedIn.men => Icons.male_rounded,
+          InterestedIn.both => Icons.people_alt_outlined,
+        };
     final v = value;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ChoiceWrap<InterestedIn>(options: InterestedIn.values, label: label, isSelected: (i) => i == v, onTap: onChanged),
-      if (v != null) ...[
-        const SizedBox(height: 8),
-        Text(
-          switch (v) {
-            InterestedIn.women => l.interestedMixWomen,
-            InterestedIn.men => l.interestedMixMen,
-            InterestedIn.both => l.interestedMixBoth,
-          },
-          style: context.type.caption,
+    Widget tile(InterestedIn i) {
+      final on = v == i;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: Material(
+            color: on ? OlfaColors.primary : OlfaColors.white,
+            shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(14), side: BorderSide(color: on ? OlfaColors.primary : OlfaColors.gray, width: 1.5)),
+            child: InkWell(
+              borderRadius: OlfaRadius.all(14),
+              onTap: () => onChanged(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                child: Column(children: [
+                  Icon(icon(i), size: 22, color: on ? OlfaColors.white : OlfaColors.black),
+                  const SizedBox(height: 6),
+                  Text(label(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: on ? OlfaColors.white : OlfaColors.black)),
+                ]),
+              ),
+            ),
+          ),
         ),
-      ],
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [tile(InterestedIn.women), const SizedBox(width: 10), tile(InterestedIn.men), const SizedBox(width: 10), tile(InterestedIn.both)]),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        child: v == null
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  const Icon(Icons.pie_chart_outline_rounded, size: 16, color: OlfaColors.textMuted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      switch (v) {
+                        InterestedIn.women => l.interestedMixWomen,
+                        InterestedIn.men => l.interestedMixMen,
+                        InterestedIn.both => l.interestedMixBoth,
+                      },
+                      style: context.type.caption,
+                    ),
+                  ),
+                ]),
+              ),
+      ),
     ]);
   }
 }
@@ -431,7 +478,7 @@ class _Review extends ConsumerWidget {
     final pct = draftCompletion(d);
     String summary(ProfileSection s) {
       final parts = switch (s) {
-        ProfileSection.basics => [d.name.trim(), d.city.trim()],
+        ProfileSection.basics => [d.name.trim(), if (d.regionCode != null) regionByCode(d.regionCode)?.label(langOf(context)) ?? ''],
         ProfileSection.family => [if (d.maritalStatus != null) l.maritalLabel(d.maritalStatus!)],
         ProfileSection.work => [if (d.education != null) l.educationLabel(d.education!), if (d.occupation.isNotEmpty) occupationLabel(context, d.occupation)],
         ProfileSection.faith => [if (d.religion != null) religionLabel(context, d.religion)],
@@ -499,7 +546,7 @@ class _Review extends ConsumerWidget {
 /// Required answers of the member profile (error key per field, null = fine).
 Map<String, String?> profileErrors(ProfileDraft d) => {
       'name': ProfileValidators.name(d.name),
-      'city': ProfileValidators.required(d.city),
+      'region': regionsOf(d.countryIso).isNotEmpty && d.regionCode == null ? 'required' : null,
       'marital': ProfileValidators.required(d.maritalStatus),
       'education': ProfileValidators.required(d.education),
       'job': ProfileValidators.required(d.occupation),
@@ -727,12 +774,13 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         PageHeading(l.photosTitle, body: l.photosBody),
         PhotoGrid(slots: d.photoSlots, videos: d.videoSlots, onToggle: ctrl.togglePhoto, onAddVideo: ctrl.addVideo),
         const SizedBox(height: 18),
-        for (final tip in [l.photoTip1, l.photoTip2, l.photoTip3, l.videoTip])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(children: [const Icon(Icons.check_rounded, color: OlfaColors.primary, size: 18), const SizedBox(width: 10), Expanded(child: Text(tip, style: context.type.bodyMedium))]),
-          ),
-        const SizedBox(height: 10),
+        // v0.63: one short paragraph instead of four separate tip lines
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.tips_and_updates_outlined, size: 18, color: OlfaColors.textMuted)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l.photoTipsShort, style: context.type.bodySmall.copyWith(color: OlfaColors.textMuted, height: 1.5))),
+        ]),
+        const SizedBox(height: 14),
         InfoBanner(text: l.selfieNextNote, icon: Icons.photo_camera_front_outlined, accent: true),
         const SizedBox(height: 14),
         OlfaCheck(value: d.photoRightsConfirmed, onChanged: (v) => ctrl.update((x) => x.copyWith(photoRightsConfirmed: v)), label: l.photoRights),

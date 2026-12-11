@@ -494,3 +494,15 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - **Every account is its owner's.** "Who is this account for?", family-managed accounts, the "Managed by …" notice, Settings › Account management and the dashboard panel are removed for good (app, server endpoints `/me/manager`, table `account_managers` dropped by migration `20261211170000_no_managed_accounts`, policies, preview). Sign-up: gender → about you → partner → location → photos → selfie (6 steps).
 - **Create your account:** no notes under the number, no name inside the number field (only an example number; screen readers still hear "Mobile number"), and two separate agreements, each with its own check and a "Read" link: Terms of Use, Privacy Policy. Both are required.
 - The minimum age stays 18 (law, App Store / Google Play rules for dating apps).
+
+## v0.63 — Centred age page, lighter sign-in and profile pages, heart boxes, map controls
+
+- **Confirm your age:** icon, title, text and the date field are centred, like the code page.
+- **Sign in:** the two notes under the number ("the code arrives in seconds…", "no password…") are removed (keys `signInPointCode`, `signInPointNoPassword` deleted).
+- **About you › basics:** no city field — country and region/emirate only. The region is required when the country has regions. Cards and profiles show the region name (`placeLabel`). The server's `city` is now optional in `POST /me/profile` (missing = the region code, else the country), so older apps keep working; the column is unchanged.
+- **Gender page:** "Who would you like to meet?" is its own section (divider, title, three tiles with icons and a one-line mix); the support note is a small lock caption.
+- **Verification selfie:** the copy says only that the selfie **will be verified** — no mention of a team, manual review or who looks at it. The "a woman from the team reviews my selfie" switch is removed from the app (the server field `preferFemaleReviewer` stays, sent as `false`). The privacy policy keeps its legal disclosure of how verification works.
+- **Add your photos:** the four tip lines become one short paragraph.
+- **Heart page:** Liked you · Matches · Viewed you · My activity are four boxes with icons and counts.
+- **Privacy & security:** no banner at the top; the settings start right away (the Privacy section note in Settings is removed too). "Show my city" reads "Show my region".
+- **Map:** the camera glides (instant with reduced motion); zoom +/− buttons; "show everyone" fits all points; refresh with a spinner; my area. Tapping a point selects it and centres the map, tapping it again opens the profile. The preview supports drag, wheel and double-click zoom.

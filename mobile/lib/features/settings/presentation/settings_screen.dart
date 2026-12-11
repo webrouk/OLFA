@@ -430,7 +430,6 @@ class SettingsSectionScreen extends ConsumerWidget {
     final items = _entries(context, ref).where((e) => e.section == section).toList();
     final note = switch (section) {
       SettingsSection.notifications => l.setNotifNote,
-      SettingsSection.privacy => l.setPrivacyNote,
       SettingsSection.language => l.languageNote,
       _ => null,
     };

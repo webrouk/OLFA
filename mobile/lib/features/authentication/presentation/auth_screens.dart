@@ -86,9 +86,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           error: phoneError,
         ),
         if (signIn) ...[
-          const SizedBox(height: 14),
-          _Points(points: [(Icons.sms_outlined, l.signInPointCode), (Icons.key_off_outlined, l.signInPointNoPassword)]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 22),
           Text(l.signInAgree, style: t.caption),
           // Apple 1.2 / Play: the terms and privacy policy are readable before accepting.
           Wrap(spacing: 4, children: [
@@ -121,29 +119,6 @@ class _Agree extends StatelessWidget {
       Expanded(child: OlfaCheck(value: value, onChanged: onChanged, label: label)),
       TextButton(onPressed: onRead, child: Text(l.readDoc)),
     ]);
-  }
-}
-
-class _Points extends StatelessWidget {
-  const _Points({required this.points});
-  final List<(IconData, String)> points;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.type;
-    return Column(
-      children: [
-        for (final (icon, text) in points)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ExcludeSemantics(child: Icon(icon, size: 20, color: OlfaColors.primary)),
-              const SizedBox(width: 10),
-              Expanded(child: Text(text, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted))),
-            ]),
-          ),
-      ],
-    );
   }
 }
 
@@ -413,14 +388,17 @@ class _AgeScreenState extends ConsumerState<AgeScreen> {
             : null,
       ),
       children: [
-        Container(
-          width: 64,
-          height: 64,
-          margin: const EdgeInsets.only(bottom: 20),
-          decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(20)),
-          child: const Icon(Icons.verified_user_outlined, color: OlfaColors.primary, size: 30),
+        // v0.63: laid out like the code page — icon, title and text centred
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            margin: const EdgeInsets.only(bottom: 18),
+            decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(20)),
+            child: const Icon(Icons.verified_user_outlined, color: OlfaColors.primary, size: 30),
+          ),
         ),
-        PageHeading(l.ageTitle, body: l.ageBody),
+        PageHeading(l.ageTitle, body: l.ageBody, center: true),
         InkWell(
           key: const Key('dobPicker'),
           borderRadius: OlfaRadius.all(OlfaRadius.input),
@@ -436,9 +414,10 @@ class _AgeScreenState extends ConsumerState<AgeScreen> {
             if (picked != null) setState(() => _dob = picked);
           },
           child: InputDecorator(
-            decoration: InputDecoration(labelText: l.dateOfBirth, errorText: under ? l.under18 : null, suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20)),
+            decoration: InputDecoration(labelText: l.dateOfBirth, floatingLabelAlignment: FloatingLabelAlignment.center, errorText: under ? l.under18 : null, prefixIcon: const SizedBox(width: 44), suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20)),
             child: Text(
               _dob == null ? l.selectDate : MaterialLocalizations.of(context).formatMediumDate(_dob!),
+              textAlign: TextAlign.center,
               style: context.type.bodyLarge.copyWith(color: _dob == null ? OlfaColors.textDisabled : null),
             ),
           ),

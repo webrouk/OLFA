@@ -52,36 +52,102 @@ class _HeartScreenState extends ConsumerState<HeartScreen> with SingleTickerProv
     final l = AppLocalizations.of(context);
     final likes = ref.watch(likesReceivedProvider.select((v) => v.valueOrNull?.count ?? 0));
     final newMatches = ref.watch(matchesProvider.select((v) => v.valueOrNull?.where((m) => m.isNew && m.conversationId == null).length ?? 0));
-    Widget tab(String text, bool dot) => Tab(
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
-            if (dot) ...[
-              const SizedBox(width: 6),
-              const DecoratedBox(decoration: BoxDecoration(color: OlfaColors.primary, shape: BoxShape.circle), child: SizedBox.square(dimension: 7)),
-            ],
-          ]),
-        );
+    final viewers = ref.watch(profileViewersProvider.select((v) => v.valueOrNull?.count ?? 0));
     return Scaffold(
       appBar: AppBar(
         title: Text(l.navLikes),
         automaticallyImplyLeading: false,
-        bottom: TabBar(
-          controller: _tabs,
-          labelColor: OlfaColors.primary,
-          unselectedLabelColor: OlfaColors.textMuted,
-          indicatorColor: OlfaColors.primary,
-          indicatorSize: TabBarIndicatorSize.label,
-          // four tabs: scroll rather than squeeze the labels on small phones
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          labelStyle: context.type.bodyMedium.copyWith(fontWeight: FontWeight.w700),
-          unselectedLabelStyle: context.type.bodyMedium,
-          tabs: [tab(l.likedYou, likes > 0), tab(l.screenMatches, newMatches > 0), tab(l.viewedYou, false), tab(l.myActivity, false)],
+        // v0.63: four boxes with an icon, a label and a count instead of text tabs
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(92),
+          child: AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Row(children: [
+                for (final (i, tab) in [
+                  (Icons.favorite_rounded, l.likedYou, likes, likes > 0),
+                  (Icons.handshake_outlined, l.screenMatches, null, newMatches > 0),
+                  (Icons.visibility_outlined, l.viewedYou, viewers, false),
+                  (Icons.history_rounded, l.myActivity, null, false),
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _HeartTile(
+                      icon: tab.$1,
+                      label: tab.$2,
+                      count: tab.$3,
+                      dot: tab.$4,
+                      selected: _tabs.index == i,
+                      onTap: () => _tabs.animateTo(i),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+          ),
         ),
       ),
       body: TabBarView(
         controller: _tabs,
         children: const [LikesScreen(embedded: true), MatchesScreen(embedded: true), _ViewersTab(), _ActivityTab()],
+      ),
+    );
+  }
+}
+
+/// One of the four boxes at the top of the heart page.
+class _HeartTile extends StatelessWidget {
+  const _HeartTile({required this.icon, required this.label, required this.selected, required this.onTap, this.count, this.dot = false});
+  final IconData icon;
+  final String label;
+  final int? count;
+  final bool dot;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? OlfaColors.white : OlfaColors.black;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: count != null && count! > 0 ? '$label, $count' : label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? OlfaColors.primary : OlfaColors.white,
+        shape: RoundedRectangleBorder(borderRadius: OlfaRadius.all(16), side: BorderSide(color: selected ? OlfaColors.primary : OlfaColors.gray, width: 1.2)),
+        child: InkWell(
+          borderRadius: OlfaRadius.all(16),
+          onTap: onTap,
+          child: SizedBox(
+            height: 76,
+            child: Stack(children: [
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 22, color: fg),
+                    const SizedBox(height: 6),
+                    Text(label, maxLines: 2, textAlign: TextAlign.center, style: context.type.caption.copyWith(color: fg, fontWeight: FontWeight.w600, height: 1.2)),
+                  ]),
+                ),
+              ),
+              if ((count ?? 0) > 0 || dot)
+                PositionedDirectional(
+                  top: 6,
+                  end: 6,
+                  child: (count ?? 0) > 0
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(color: selected ? OlfaColors.white : OlfaColors.primary, borderRadius: OlfaRadius.all(8)),
+                          child: Text(count! > 99 ? '99+' : '$count', style: context.type.caption.copyWith(fontSize: 10, fontWeight: FontWeight.w700, color: selected ? OlfaColors.primary : OlfaColors.white)),
+                        )
+                      : DecoratedBox(decoration: BoxDecoration(color: selected ? OlfaColors.white : OlfaColors.primary, shape: BoxShape.circle), child: const SizedBox.square(dimension: 7)),
+                ),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -213,7 +279,7 @@ class _ViewerRow extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${p.name}  ${p.age}', style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(p.showLocation ? '${p.city} · $when' : when, style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(p.showLocation ? '${placeLabel(context, p)} · $when' : when, style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
             Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: OlfaColors.textMuted),
@@ -335,7 +401,7 @@ class _ActivityRow extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${p.name}  ${p.age}', style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(p.showLocation ? '${p.city} · ${_when(context, l)}' : _when(context, l), style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(p.showLocation ? '${placeLabel(context, p)} · ${_when(context, l)}' : _when(context, l), style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
             const SizedBox(width: 8),

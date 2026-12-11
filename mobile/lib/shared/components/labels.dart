@@ -65,3 +65,7 @@ String shortTime(BuildContext context, DateTime t) {
   return DateFormat.yMd(locale).format(t);
 }
 
+
+/// Where a member lives, as shown on cards and profiles (v0.63): the region
+/// (emirate / province / state) in the reader's language, else the stored place.
+String placeLabel(BuildContext context, UserProfile p) => regionByCode(p.regionCode)?.label(langOf(context)) ?? p.city;

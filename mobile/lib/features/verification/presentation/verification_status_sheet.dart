@@ -38,7 +38,7 @@ class _VerificationStatusSheet extends ConsumerWidget {
     final steps = [
       (Icons.person_outline_rounded, l.vsStepProfile, true),
       (Icons.face_retouching_natural_rounded, l.vsStepSelfie, selfieDone),
-      (Icons.admin_panel_settings_outlined, l.vsStepReview, info?.status == VerificationStatus.approved),
+      (Icons.verified_user_outlined, l.vsStepReview, info?.status == VerificationStatus.approved),
       (Icons.visibility_outlined, l.vsStepVisible, info?.status == VerificationStatus.approved),
     ];
     final current = steps.indexWhere((s) => !s.$3);

@@ -232,7 +232,7 @@ class _DetailsState extends ConsumerState<_Details> {
     final basics = <(String, String)>[
       if (p.showLocation && p.countryIso.isNotEmpty) (l.countryOfResidence, countryLabel(context, p.countryIso)),
       if (p.showLocation && p.regionCode != null) (l.region, regionLabel(context, p.regionCode)),
-      if (p.showLocation && p.city.isNotEmpty) (l.cityOrArea, p.city),
+      if (p.showLocation && placeLabel(context, p).isNotEmpty) (l.region, placeLabel(context, p)),
       if (p.nationality != null) (l.nationality, nationalityByIso(p.nationality)?.label(lang, female: p.gender == Gender.female) ?? p.nationality!),
       if (p.languages.isNotEmpty) (l.languagesSpoken, [for (final c in p.languages) languageLabel(context, c)].join(listSeparator(lang))),
     ];
@@ -422,7 +422,7 @@ class _DetailsState extends ConsumerState<_Details> {
                         Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.place_outlined, size: 16, color: OlfaColors.textMuted),
                           const SizedBox(width: 4),
-                          Text('${p.city} · ${countryLabel(context, p.countryIso)}', style: t.caption),
+                          Text('${placeLabel(context, p)} · ${countryLabel(context, p.countryIso)}', style: t.caption),
                           if (p.distanceKm != null) Text(' · ${l.kmAway(p.distanceKm!)}', style: t.caption),
                         ]),
                       if (!widget.own && activityLevel(online: p.online, activity: p.activity) != null)

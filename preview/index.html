@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.62</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.63</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -3920,7 +3920,7 @@ L8({abT:['الحماية من إساءة الاستخدام','Abuse protection',
 /* ===== v0.39 — "About you" as a guided journey: six short chapters, a live completion ring, encouragement, a last look ===== */
 {
 const AY=[
- {k:'basics',ic:'user',t:'secBasics',q:'ayQB',w:'ayWB',tip:['lock','ayTB'],f:['info.name','infoCountry','meReg','__city','infoNat'],req:()=>S.info.name.trim().length>=2&&(S.info.city||'').trim().length>=2,min:1},
+ {k:'basics',ic:'user',t:'secBasics',q:'ayQB',w:'ayWB',tip:['lock','ayTB'],f:['info.name','infoCountry','meReg','infoNat'],req:()=>S.info.name.trim().length>=2,min:1},
  {k:'family',ic:'fam',t:'secFamily',q:'ayQF',w:'ayWF',tip:['eye','ayTF'],f:['infoM','tri:hk','tri:wk'],req:()=>!!S.info.m,min:1},
  {k:'work',ic:'work',t:'secWork',q:'ayQW',w:'ayWW',tip:['globe','ayTW'],f:['infoOcc','pickMyLang'],req:()=>!!S.info.edu,min:1},
  {k:'faith',ic:'shield',t:'secFaith',q:'ayQR',w:'ayWR',tip:['shield','ayTR'],f:['relR','ethK'],req:()=>true,min:1},
@@ -5530,6 +5530,110 @@ Object.assign(ACT,{agT:()=>{S.agT=!S.agT;S.terms=S.agT&&S.agP;render()},agP:()=>
  h=h.replace(/<div style="margin-top:6px"><button class="check[\s\S]*?<\/button><\/div>\s*<p class="cap" style="margin-top:8px">[\s\S]*?<\/p>/,`<div style="margin-top:22px">${row(S.agT,'agT',t('agreeTOU'),'terms')}${row(S.agP,'agP',t('agreePP'),'privpol')}</div>`);
  return h}}
 {const st=document.createElement('style');st.textContent=`.agr62{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agr62 .check{flex:1;margin:0}.lnk62{border:0;background:none;color:var(--p);font:inherit;font-weight:600;font-size:13px;padding:6px 4px;cursor:pointer}`;document.head.appendChild(st)}
+/* ===== v0.63 — centred age page · no sign-in notes · country + region only · gender page · selfie wording · photo tips · heart tiles · privacy without banners · map controls ===== */
+L9({
+ phTips63:['استخدم صوراً واضحة وحديثة لوجهك بملابس محتشمة، دون صور جماعية أو فلاتر. يمكنك أيضاً إضافة فيديو قصير حتى 15 ثانية.','Use clear, recent photos of your face, with modest clothing and no groups or filters. You can also add a short video of up to 15 seconds.','Utilisez des photos claires et récentes de votre visage, avec une tenue correcte, sans groupe ni filtre. Vous pouvez aussi ajouter une courte vidéo de 15 secondes maximum.','Usa fotos claras y recientes de tu cara, con ropa discreta y sin grupos ni filtros. También puedes añadir un vídeo corto de hasta 15 segundos.'],
+ sfD:['الخطوة الأخيرة: صورة سيلفي مباشرة مع إشارة يد نختارها عشوائياً. سيتم التحقق منها مقارنةً بصورك حتى يكون كل ملف لشخص حقيقي.','Last step: a live selfie showing a hand gesture we pick at random. It is verified against your photos so every profile belongs to a real person.','Dernière étape : un selfie en direct avec un geste de la main choisi au hasard. Il sera vérifié par rapport à vos photos pour que chaque profil appartienne à une vraie personne.','Último paso: un selfie en directo haciendo un gesto con la mano que elegimos al azar. Se verificará con tus fotos para que cada perfil pertenezca a una persona real.'],
+ byTeam:['يتم التحقق منه قبل الموافقة','Verified before approval','Vérifié avant validation','Se verifica antes de la aprobación'],
+ sfPriv:['صورة السيلفي خاصة: تُستخدم للتحقق فقط، ولا تظهر في ملفك أبداً، وتُحذف بعد اتخاذ القرار.','Your selfie is private: it is used only for verification, never shown on your profile, and deleted after the decision.','Votre selfie est privé : il sert uniquement à la vérification, n’apparaît jamais sur votre profil et est supprimé après la décision.','Tu selfie es privado: solo se usa para la verificación, nunca se muestra en tu perfil y se elimina tras la decisión.'],
+ sfOkD:['اجتازت الصورة الفحص التلقائي. أرسلها لإكمال التحقق.','The automatic checks passed. Send it to complete the verification.','Les contrôles automatiques sont validés. Envoyez-le pour terminer la vérification.','Las comprobaciones automáticas se superaron. Envíalo para completar la verificación.'],
+ sfPend:['تم استلام السيلفي — جارٍ التحقق.','Selfie received — verification in progress.','Selfie reçu — vérification en cours.','Selfie recibido: verificación en curso.'],
+ ruleTeam:['سيتم التحقق من صورتك، ويظهر حسابك للأعضاء بعد اكتمال التحقق.','Your photo will be verified; your account is shown to members once verification is complete.','Votre photo sera vérifiée ; votre compte devient visible une fois la vérification terminée.','Tu foto se verificará; tu cuenta se muestra a los miembros cuando termine la verificación.'],
+ vsS3:['التحقق','Verification','Vérification','Verificación'],
+ vsSelfD:['التقط صورة التحقق لتوثيق حسابك.','Take your verification selfie to verify your account.','Prenez votre selfie de vérification pour vérifier votre compte.','Hazte el selfie de verificación para verificar tu cuenta.'],
+ vPendingD:['يتم التحقق من كل ملف قبل ظهوره لضمان مجتمع جاد وآمن. عادةً خلال 24 ساعة.','Every profile is verified before it goes live, to keep Meetedia serious and safe. Usually within 24 hours.','Chaque profil est vérifié avant sa publication, pour que Meetedia reste sérieux et sûr. Généralement sous 24 heures.','Cada perfil se verifica antes de publicarse, para que Meetedia sea serio y seguro. Normalmente en menos de 24 horas.'],
+ a1:['يتم التحقق من كل ملف وصوره قبل ظهوره للآخرين، مع فحوص تلقائية للصور. يكتمل التحقق عادةً خلال أقل من 24 ساعة.','Every profile and its photos are verified before they are shown to others, alongside automated photo checks. Verification usually takes under 24 hours.','Chaque profil et ses photos sont vérifiés avant d’être montrés aux autres, avec des contrôles automatiques. La vérification prend généralement moins de 24 heures.','Cada perfil y sus fotos se verifican antes de mostrarse a otros, junto con comprobaciones automáticas. La verificación suele tardar menos de 24 horas.'],
+ showCity:['إظهار المنطقة في ملفي','Show my region on my profile','Afficher ma région sur mon profil','Mostrar mi región en mi perfil'],
+ mapZoomIn:['تكبير','Zoom in','Zoom avant','Acercar'],mapZoomOut:['تصغير','Zoom out','Zoom arrière','Alejar'],
+ mapShowAll:['عرض الجميع','Show everyone','Afficher tout le monde','Mostrar a todos'],mapRefresh:['تحديث','Refresh','Actualiser','Actualizar'],
+ mapUpd63:['تم التحديث الآن','Updated just now','Mis à jour à l’instant','Actualizado ahora mismo'],
+ mapTapAgain:['اضغط مرة أخرى لفتح الملف','Tap again to open the profile','Touchez à nouveau pour ouvrir le profil','Toca de nuevo para abrir el perfil']
+});
+Object.assign(P,{minus:'<path d="M5 12h14"/>',fit63:'<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/>'});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.g63sec{margin-top:24px;padding-top:22px;border-top:1px solid var(--g2,#E6E6E6)}
+.g63sec .h63{font-size:19px;font-weight:700;margin:0 0 4px}
+.g63tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.g63t{display:grid;justify-items:center;gap:6px;padding:14px 6px;border-radius:14px;border:1.5px solid var(--g2,#E6E6E6);background:#fff;color:var(--k);font:inherit;font-weight:600;font-size:14px;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.g63t.on{background:var(--p);border-color:var(--p);color:#fff}
+.g63mix{display:flex;gap:6px;align-items:center;margin-top:10px}
+.g63note{display:flex;gap:8px;align-items:flex-start;margin-top:22px;color:var(--mut,#6B6B6B);font-size:12.5px;line-height:1.5}
+.ph63{display:flex;gap:8px;align-items:flex-start;margin:16px 0 14px;color:var(--mut,#6B6B6B);font-size:13px;line-height:1.6}
+.ht63{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 16px 12px}
+.ht63 button{position:relative;height:76px;border-radius:16px;border:1.2px solid var(--g2,#E6E6E6);background:#fff;color:var(--k);display:grid;place-content:center;justify-items:center;gap:6px;font:inherit;font-size:12px;font-weight:600;line-height:1.2;text-align:center;padding:0 4px;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.ht63 button.on{background:var(--p);border-color:var(--p);color:#fff}
+.ht63 .bdg{position:absolute;top:6px;inset-inline-end:6px;min-width:18px;height:16px;padding:0 5px;border-radius:8px;background:var(--p);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;font-family:Montserrat,sans-serif}
+.ht63 .on .bdg{background:#fff;color:var(--p)}
+.ht63 .dt{position:absolute;top:8px;inset-inline-end:8px;width:7px;height:7px;border-radius:50%;background:var(--p)}.ht63 .on .dt{background:#fff}
+.mp-layer{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .42s cubic-bezier(.65,0,.35,1);touch-action:none;cursor:grab}
+.mp-layer.drag{transition:none;cursor:grabbing}
+.mp-layer .mp-pin,.mp-layer .mp-me,.mp-layer .mp-area{scale:calc(1 / var(--z,1))}
+.mp-layer .mp-pin{transform-origin:50% 100%}
+.mp-bot{pointer-events:none}.mp-bot>*{pointer-events:auto}
+.mp-ctl{justify-self:end;margin-inline-end:14px;display:grid;gap:8px;justify-items:center}
+.mp-ctl .zp{display:grid;background:#fff;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden}
+.mp-ctl .zp button{width:44px;height:40px;border:0;background:none;color:#000;display:grid;place-items:center;cursor:pointer}
+.mp-ctl .zp i{display:block;height:1px;width:26px;margin:0 auto;background:#E6E6E6}
+.mp-ctl .rb{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+.mp-ctl .rb.spin svg{animation:mp63spin .8s linear infinite}@keyframes mp63spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.mp-layer{transition:none}.mp-ctl .rb.spin svg{animation:none}}
+</style>`);
+/* 1 · age: everything centred, like the code page */
+{const _a63=SC.age;SC.age=()=>{let h=_a63();
+ h=h.replace(/(<div class="eic" style="[^"]*?)margin-bottom:20px/,'$1margin:0 auto 20px')
+  .replace('<div class="h1">','<div class="h1" style="text-align:center">')
+  .replace(/<p class="bm mut" style="margin:8px 0 26px">/,'<p class="bm mut" style="margin:8px 0 26px;text-align:center">')
+  .replace('<label class="lbl">','<label class="lbl" style="display:block;text-align:center">');
+ return h}}
+/* 2 · sign in: no notes under the number */
+{const _p63=SC.phone;SC.phone=()=>{const h=_p63();return S.signIn?h.replace(/<div class="sipts">(?:<div class="sipt">[\s\S]*?<\/span><\/div>)*<\/div>/,''):h}}
+/* 3 · about you: country and region only (no city) */
+{/* the basics step lists country, region and nationality only (AY above) */
+ try{Object.defineProperty(S.info,'city',{configurable:true,get:()=>{const r=(S.me28||{}).reg;return r?regName(r):''},set(){}})}catch(e){}
+ const _i63=SC.info;SC.info=()=>_i63().replace(/<div class="fld"><label class="lbl">[^<]*<\/label><input class="inp"[^>]*data-in="info\.city"[^>]*><\/div>/,'')}
+/* 4 · gender: whom to meet as its own section, three tiles */
+const intPick63=()=>{const v=S.int61;return `<div class="g63sec"><div class="h63">${t('i61T')}</div><p class="cap" style="margin:0">${t('i61D')}</p><div class="g63tiles" role="radiogroup">${[['W','i61W','female'],['M','i61M','male'],['B','i61B','users']].map(([k,l,ic])=>`<button class="g63t ${v===k?'on':''}" role="radio" aria-checked="${v===k}" data-act="int61" data-a="${k}">${I(ic,22)}<span>${t(l)}</span></button>`).join('')}</div>${v?`<div class="g63mix cap">${I('chart',15)}<span>${t('i61m'+v)}</span></div>`:''}</div>`};
+{const _g63=SC.gender;SC.gender=()=>{let h=_g63().replace(intPick61(true),intPick63());
+ h=h.replace(/<div class="banner" style="margin-top:\d+px">[\s\S]*?<span>([\s\S]*?)<\/span><\/div>/,(m,x)=>`<div class="g63note">${I('lock',15)}<span>${x}</span></div>`);return h}}
+/* 5 · selfie: it will be verified — no mention of who checks it */
+{const _s63=SC.selfie;SC.selfie=()=>_s63().replace(/<button class="check[^"]*" data-act="sfFem">[\s\S]*?<\/button>/,'')}
+/* 6 · photos: one short paragraph instead of four tip lines */
+{const _f63=SC.photos;SC.photos=()=>_f63().replace(/<div style="margin:18px 0;display:grid;gap:8px">[\s\S]*?(?=\s*<div class="banner p")/,`<div class="ph63">${I('info',17)}<span>${t('phTips63')}</span></div>`)}
+/* 7 · heart: four boxes with icons instead of text tabs */
+{const _l63=SC.likes;SC.likes=()=>{const h=_l63(),tab=S.heartTab||'likes',n=opp().filter(p=>p.likesYou).length;
+ const tiles=`<div class="ht63" role="tablist">${[['likes','hLiked','heart',n],['matches','hMatches','match',0],['viewers','viewedYou','eye',0],['activity','hAct','clock',0]].map(([k,l,ic,c])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="heartTab" data-a="${k}">${I(ic,22)}<span>${t(l)}</span>${c?`<span class="bdg">${c>99?'99+':c}</span>`:''}</button>`).join('')}</div>`;
+ return h.replace(/<div class="htabs" role="tablist">[\s\S]*?<\/button><\/div>/,tiles)}}
+/* 8 · privacy: no banners at the top */
+{const _v63=SC.privacy;SC.privacy=()=>_v63().replace(/(<div class="pad">)[\s\S]*?(<div class="sec">)/,'$1$2')}
+/* 9 · map: zoom, pan, everyone in view, refresh; a second tap on a point opens the profile */
+S.mapZ=S.mapZ||1;S.mapPan=S.mapPan||{x:0,y:0};
+const mpClamp=()=>{const z=S.mapZ,m=50*(z-1)+20;S.mapPan.x=Math.max(-m,Math.min(m,S.mapPan.x));S.mapPan.y=Math.max(-m,Math.min(m,S.mapPan.y))};
+const mpTf=()=>`--z:${S.mapZ};transform:translate(${S.mapPan.x}%,${S.mapPan.y}%) scale(${S.mapZ})`;
+const mpApply=()=>{const l=document.querySelector('#scr .mp-layer');if(l)l.setAttribute('style',mpTf())};
+{const _m63=SC.map;SC.map=()=>{let h=_m63();const a=h.indexOf('>')+1,b=h.indexOf('<div class="mp-top">');
+ if(a>0&&b>a)h=h.slice(0,a)+`<div class="mp-layer" style="${mpTf()}">`+h.slice(a,b)+'</div>'+h.slice(b);
+ const ctl=`<div class="mp-ctl"><div class="zp"><button data-act="mapZoom" data-a="1" aria-label="${t('mapZoomIn')}" title="${t('mapZoomIn')}">${I('plus',20,2)}</button><i></i><button data-act="mapZoom" data-a="-1" aria-label="${t('mapZoomOut')}" title="${t('mapZoomOut')}">${I('minus',20,2)}</button></div>
+ <button class="rb" data-act="mapFit" aria-label="${t('mapShowAll')}" title="${t('mapShowAll')}">${I('fit63',20)}</button>
+ <button class="rb ${S.mapBusy?'spin':''}" data-act="mapRefresh" aria-label="${t('mapRefresh')}" title="${t('mapRefresh')}">${I('refresh',20)}</button>
+ <button class="rb" data-act="mapHome" aria-label="${t('mapMyArea')}" title="${t('mapMyArea')}">${I('locate',21,2)}</button></div>`;
+ return h.replace(/<button class="mp-loc"[\s\S]*?<\/button>/,ctl)}}
+{const _sel=ACT.mapSel,_home=ACT.mapHome;Object.assign(ACT,{
+ mapZoom:a=>{S.mapZ=Math.max(1,Math.min(2.6,+(S.mapZ+(+a)*0.4).toFixed(2)));if(S.mapZ===1)S.mapPan={x:0,y:0};mpClamp();mpApply()},
+ mapFit:()=>{S.mapZ=1;S.mapPan={x:0,y:0};S.mapSel=null;render()},
+ mapRefresh:()=>{if(S.mapBusy)return;S.mapBusy=true;render();setTimeout(()=>{S.mapBusy=false;render();toast(t('mapUpd63'))},900)},
+ mapHome:(...x)=>{S.mapZ=1;S.mapPan={x:0,y:0};return _home(...x)},
+ mapSel:a=>{if(S.mapSel===+a){const o=ACT.openDetail;return o&&o(a)}
+  const pin=document.querySelector(`#scr .mp-pin[data-a="${a}"]`);
+  if(pin){const px=parseFloat(pin.style.left),py=parseFloat(pin.style.top);S.mapZ=Math.max(S.mapZ,1.6);S.mapPan={x:-(px-50)*S.mapZ,y:-(py-46)*S.mapZ};mpClamp()}
+  _sel(a);toast(t('mapTapAgain'))}})}
+/* drag to pan, wheel / double-click to zoom */
+{let d=null;
+ document.addEventListener('pointerdown',e=>{const l=e.target.closest&&e.target.closest('#scr .mp-layer');if(!l||e.target.closest('.mp-pin'))return;const r=l.parentElement.getBoundingClientRect();d={x:e.clientX,y:e.clientY,px:S.mapPan.x,py:S.mapPan.y,w:r.width,h:r.height,l};l.classList.add('drag')});
+ document.addEventListener('pointermove',e=>{if(!d)return;S.mapPan.x=d.px+(e.clientX-d.x)/d.w*100;S.mapPan.y=d.py+(e.clientY-d.y)/d.h*100;mpClamp();mpApply();d.l=document.querySelector('#scr .mp-layer');d.l&&d.l.classList.add('drag')});
+ document.addEventListener('pointerup',()=>{if(!d)return;d.l&&d.l.classList.remove('drag');d=null});
+ document.addEventListener('wheel',e=>{if(!(e.target.closest&&e.target.closest('#scr .mp-layer')))return;e.preventDefault();ACT.mapZoom(e.deltaY<0?1:-1)},{passive:false});
+ document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#scr .mp-layer')&&!e.target.closest('.mp-pin'))ACT.mapZoom(1)})}
+
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
 </script>

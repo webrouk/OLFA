@@ -37,7 +37,8 @@ export class CreateProfileDto {
   @ApiPropertyOptional({ enum: InterestedIn }) @IsOptional() @IsEnum(InterestedIn) interestedIn?: InterestedIn;
   @ApiProperty({ example: 'AE', description: 'Country of residence' }) @IsIn(ref.countries) countryCode: string;
   @ApiPropertyOptional({ example: 'AE', description: 'Defaults to the residence country\'s nationality' }) @IsOptional() @IsIn(ref.nationalities) nationality?: string;
-  @ApiProperty() @IsString() @Length(2, 80) city: string;
+  /** v0.63: the app no longer asks for a city (country + region only); missing = the region, else the country. */
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 80) city?: string;
   @ApiProperty({ enum: MaritalStatus }) @IsEnum(MaritalStatus) maritalStatus: MaritalStatus;
   @ApiProperty({ enum: EducationLevel }) @IsEnum(EducationLevel) education: EducationLevel;
   @ApiProperty({ example: 'software_engineer', description: 'Key from shared/reference/occupations.tsv' }) @IsIn(ref.occupations) occupation: string;

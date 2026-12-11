@@ -178,7 +178,7 @@ class _ProfileCardState extends State<ProfileCard> {
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
-                              '${p.city} · ${occupationLabel(context, p.occupation)}${p.distanceKm != null ? ' · ${p.distanceKm} km' : ''}',
+                              '${placeLabel(context, p)} · ${occupationLabel(context, p.occupation)}${p.distanceKm != null ? ' · ${p.distanceKm} km' : ''}',
                               style: t.bodySmall.copyWith(color: soft),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -275,7 +275,7 @@ class ProfileIdentityOverlay extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  [if (p.showLocation && p.city.isNotEmpty) p.city, occupationLabel(context, p.occupation)].join(' · '),
+                  [if (p.showLocation && placeLabel(context, p).isNotEmpty) placeLabel(context, p), occupationLabel(context, p.occupation)].join(' · '),
                   style: t.bodySmall.copyWith(color: soft),
                 ),
               ),

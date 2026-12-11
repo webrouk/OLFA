@@ -40,7 +40,6 @@ enum _Stage { intro, gesture, checking, result, sending }
 
 class _SelfieScreenState extends ConsumerState<SelfieScreen> {
   _Stage _stage = _Stage.intro;
-  bool _femaleReviewer = false;
   SelfieChallenge? _challenge;
   Uint8List? _jpeg;
   DeviceChecks? _checks;
@@ -116,7 +115,7 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
     if (c == null || jpeg == null || checks == null) return;
     setState(() => _stage = _Stage.sending);
     try {
-      await ref.read(selfieRepositoryProvider).submit(c, jpeg, checks, preferFemaleReviewer: _femaleReviewer);
+      await ref.read(selfieRepositoryProvider).submit(c, jpeg, checks, preferFemaleReviewer: false);
       _jpeg = null; // nothing kept on the phone
       if (!widget.retake) await ref.read(profileDraftProvider.notifier).submit();
       ref.invalidate(verificationProvider);
@@ -148,16 +147,8 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
             PageHeading(l.selfieTitle, body: l.selfieBody),
             const _ThreeRules(),
             const SizedBox(height: 14),
+            // v0.63: the page only says the selfie will be verified (no mention of who checks it)
             InfoBanner(text: l.selfiePrivacy, icon: Icons.lock_outline_rounded, accent: true),
-            const SizedBox(height: 10),
-            OlfaCard(
-              child: SwitchListTile.adaptive(
-                value: _femaleReviewer,
-                onChanged: (v) => setState(() => _femaleReviewer = v),
-                title: Text(l.selfieFemaleReviewer, style: context.type.bodyMedium),
-                subtitle: Text(l.selfieFemaleReviewerHint, style: context.type.caption),
-              ),
-            ),
           ],
         ),
       _Stage.gesture => FormPage(
@@ -311,7 +302,7 @@ class _ThreeRules extends StatelessWidget {
           ),
         ),
       Row(children: [
-        const Icon(Icons.admin_panel_settings_outlined, size: 18, color: OlfaColors.textMuted),
+        const Icon(Icons.verified_user_outlined, size: 18, color: OlfaColors.textMuted),
         const SizedBox(width: 6),
         Expanded(child: Text(l.selfieReviewedByTeam, style: t.caption)),
       ]),

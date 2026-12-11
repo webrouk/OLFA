@@ -48,8 +48,7 @@ class PrivacyScreen extends ConsumerWidget {
         data: (s) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
-            const SizedBox(height: 4),
-            VisibilityCard(settings: s),
+            // v0.63: no summary banner at the top — the switches below say it all
             SectionLabel(l.visibility),
             TileGroup(children: [
               _SwitchTile(icon: Icons.travel_explore_rounded, title: l.showInDiscovery, subtitle: l.showInDiscoverySub, value: s.discoverable, onChanged: (v) => change(s.copyWith(discoverable: v))),
