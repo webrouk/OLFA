@@ -11,18 +11,28 @@ import '../domain/thread_order.dart';
 import '../domain/messaging_repository.dart';
 
 class ChatState {
-  const ChatState({this.messages = const [], this.hasMore = true, this.loadingMore = false, this.peerTyping = false});
+  const ChatState({this.messages = const [], this.hasMore = true, this.loadingMore = false, this.peerTyping = false, this.disappearSeconds = 0});
   final List<ChatMessage> messages; // oldest → newest
   final bool hasMore;
   final bool loadingMore;
   final bool peerTyping;
 
-  ChatState copyWith({List<ChatMessage>? messages, bool? hasMore, bool? loadingMore, bool? peerTyping}) => ChatState(
+  /// Disappearing messages in this chat (0 = off).
+  final int disappearSeconds;
+
+  ChatState copyWith({List<ChatMessage>? messages, bool? hasMore, bool? loadingMore, bool? peerTyping, int? disappearSeconds}) => ChatState(
         messages: messages ?? this.messages,
         hasMore: hasMore ?? this.hasMore,
         loadingMore: loadingMore ?? this.loadingMore,
         peerTyping: peerTyping ?? this.peerTyping,
+        disappearSeconds: disappearSeconds ?? this.disappearSeconds,
       );
+}
+
+/// The timer a "disappearing messages" notice sets ("disappear:300" → 300; 0 = off).
+int? disappearOf(ChatMessage m) {
+  if (m.kind != MessageKind.system || !m.body.startsWith('disappear:')) return null;
+  return int.tryParse(m.body.substring('disappear:'.length));
 }
 
 /// RFC 4122 v4 UUID — the server's idempotency key for messages.
@@ -48,6 +58,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   StreamSubscription<OutboxResult>? _outSub;
   Timer? _readDebounce;
   Timer? _peerTypingOff;
+  Timer? _expiry; // the next disappearing message to hide
   bool _catchingUp = false;
   int? _peerRead;
   int? _peerDelivered;
@@ -56,15 +67,47 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   late MessagingRepository _repo;
   late Outbox _outbox;
 
-  void _set(List<ChatMessage> messages, {bool? hasMore, bool? loadingMore, bool? peerTyping}) {
+  void _set(List<ChatMessage> messages, {bool? hasMore, bool? loadingMore, bool? peerTyping, int? disappearSeconds}) {
     final cur = state.valueOrNull;
     if (cur == null) return;
+    final now = DateTime.now();
     state = AsyncData(cur.copyWith(
-      messages: applyPeerPositions(messages, deliveredUpTo: _peerDelivered, readUpTo: _peerRead),
+      // a disappearing message leaves both phones at its time (the server deletes it within a minute)
+      messages: applyPeerPositions([for (final m in messages) if (!m.isExpired(now)) m], deliveredUpTo: _peerDelivered, readUpTo: _peerRead),
       hasMore: hasMore,
       loadingMore: loadingMore,
       peerTyping: peerTyping,
+      disappearSeconds: disappearSeconds,
     ));
+    _armExpiry();
+  }
+
+  /// One timer for the soonest deadline in the thread: at that second the message goes.
+  void _armExpiry() {
+    _expiry?.cancel();
+    final next = state.valueOrNull?.messages.map((m) => m.expiresAt).whereType<DateTime>().fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    if (next == null) return;
+    final wait = next.difference(DateTime.now());
+    _expiry = Timer(wait.isNegative ? Duration.zero : wait + const Duration(milliseconds: 50), () {
+      final s = state.valueOrNull;
+      if (s != null) _set(s.messages);
+    });
+  }
+
+  /// Turns disappearing messages on (seconds) or off (0); both people see a notice.
+  Future<Failure?> setDisappearing(int seconds) async {
+    final s = state.valueOrNull;
+    if (s == null) return null;
+    final before = s.disappearSeconds;
+    state = AsyncData(s.copyWith(disappearSeconds: seconds)); // shown at once
+    try {
+      await _repo.setDisappearing(arg, seconds);
+      return null;
+    } on Failure catch (e) {
+      final now = state.valueOrNull;
+      if (now != null) state = AsyncData(now.copyWith(disappearSeconds: before));
+      return e;
+    }
   }
 
   @override
@@ -81,6 +124,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
       _outSub?.cancel();
       _readDebounce?.cancel();
       _peerTypingOff?.cancel();
+      _expiry?.cancel();
       _stopTyping();
       Future.microtask(() {
         if (open.mounted && open.state == conversationId) open.state = null;
@@ -94,9 +138,11 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
     final waiting = [
       for (final e in outbox.pendingFor(conversationId)) e.toBubble(status: e.failedCode != null ? MessageStatus.failed : MessageStatus.queued),
     ];
+    Future.microtask(_armExpiry);
     return ChatState(
       messages: applyPeerPositions(mergeThread(page.items, waiting), deliveredUpTo: _peerDelivered, readUpTo: _peerRead),
       hasMore: page.hasMore,
+      disappearSeconds: page.disappearSeconds,
     );
   }
 
@@ -133,7 +179,8 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         unawaited(_catchUp());
       }
       _peerTypingOff?.cancel();
-      _set(mergeThread(s.messages, [msg]), peerTyping: msg.fromMe ? s.peerTyping : false);
+      // a timer notice from either person changes this chat's timer for both
+      _set(mergeThread(s.messages, [msg]), peerTyping: msg.fromMe ? s.peerTyping : false, disappearSeconds: disappearOf(msg));
       // A message arriving while the chat is open is read straight away.
       if (!msg.fromMe) _scheduleRead();
     }
@@ -255,6 +302,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
       body: text,
       createdAt: DateTime.now(),
       photos: media == null || media.isVoice ? const [] : [for (final f in media.files) (path: f.path, width: f.width, height: f.height)],
+      documents: media == null ? const [] : [for (final d in media.documents) (path: d.path, name: d.name, mime: d.mime, bytes: d.bytes.length)],
       voice: media?.voice == null ? null : (path: media!.voice!.path, durationMs: media.voice!.durationMs, waveform: media.voice!.waveform),
       // only a message the server already has can be quoted
       replyTo: replyTo != null && !replyTo.id.startsWith('local-') ? replyTo : null,

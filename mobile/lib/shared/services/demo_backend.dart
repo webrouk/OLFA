@@ -617,6 +617,25 @@ class DemoBackend {
     if (changed) _events.add(ChatEvent.readByMeEvent(convId));
   }
 
+  /// Demo: disappearing-message timers per chat, and the notice both people see.
+  final _disappear = <String, int>{};
+  int disappearOf(String convId) => _disappear[convId] ?? 0;
+  Future<void> setDisappearing(String convId, int seconds) => _call(() {
+        _disappear[convId] = seconds;
+        final m = ChatMessage(
+          id: 'srv-sys-${DateTime.now().microsecondsSinceEpoch}',
+          clientId: 'sys-${DateTime.now().microsecondsSinceEpoch}',
+          conversationId: convId,
+          fromMe: true,
+          body: 'disappear:$seconds',
+          sentAt: DateTime.now(),
+          status: MessageStatus.sent,
+          kind: MessageKind.system,
+        );
+        _messages.putIfAbsent(convId, () => []).add(m);
+        _events.add(ChatEvent.newMessage(m));
+      }, ms: 200);
+
   Future<ChatMessage> send(String convId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => _call(() {
         final list = _messages.putIfAbsent(convId, () => []);
         if (_sentClientIds.contains(clientId)) {
@@ -641,7 +660,8 @@ class DemoBackend {
           body: body.trim(),
           sentAt: DateTime.now(),
           status: MessageStatus.sent,
-          kind: media == null ? MessageKind.text : (media.isVoice ? MessageKind.voice : MessageKind.image),
+          kind: media == null ? MessageKind.text : (media.isVoice ? MessageKind.voice : (media.isDocuments ? MessageKind.file : MessageKind.image)),
+          expiresAt: (_disappear[convId] ?? 0) > 0 ? DateTime.now().add(Duration(seconds: _disappear[convId]!)) : null,
           containsPhone: containsPhoneNumber(body),
           replyTo: replyToId == null
               ? null
@@ -650,7 +670,9 @@ class DemoBackend {
               ? const []
               : media.isVoice
                   ? [ChatAttachment(kind: MessageKind.voice, localPath: media.voice!.path, durationMs: media.voice!.durationMs, waveform: media.voice!.waveform)]
-                  : [for (final f in media.files) ChatAttachment(kind: MessageKind.image, localPath: f.path, width: f.width, height: f.height)],
+                  : media.isDocuments
+                      ? [for (final d in media.documents) ChatAttachment(kind: MessageKind.file, localPath: d.path, fileName: d.name, bytes: d.bytes.length)]
+                      : [for (final f in media.files) ChatAttachment(kind: MessageKind.image, localPath: f.path, width: f.width, height: f.height)],
         );
         list.add(msg);
         _events.add(ChatEvent.newMessage(msg)); // like the server's echo to my devices

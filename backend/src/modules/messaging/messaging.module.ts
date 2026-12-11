@@ -21,7 +21,8 @@ import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AuthUser, CurrentUser, RateLimit } from '../../common/http';
 import { MessageCipher, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
-import { NotificationsService } from '../notifications/notifications.module';
+import { NotificationsService, SyncEvents } from '../notifications/notifications.module';
+import { charCount, DISAPPEAR_OPTIONS, isAllowedFile, MAX_MESSAGE_CHARS, safeFileName } from '../../domain/chat-files';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
 import { privacyOf, readReceiptsVisible } from '../../domain/privacy';
 
@@ -31,22 +32,37 @@ class DeliveredDto {
 
 export class SendMessageDto {
   @ApiProperty({ description: 'Client-generated UUID (idempotency key)' }) @IsUUID() clientMessageId: string;
-  /** Text, or the caption of photos (may be empty when attachments are sent). */
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) body?: string;
-  @ApiPropertyOptional({ description: 'Up to 3 photos, or one voice note, from POST :id/attachments', type: [String] })
-  @IsOptional() @IsArray() @ArrayMaxSize(3) @ArrayUnique() @IsUUID('all', { each: true }) attachmentIds?: string[];
+  /** Text, or the caption of photos / documents (may be empty when attachments are sent). ≤ 1,500 characters. */
+  @ApiPropertyOptional({ maxLength: MAX_MESSAGE_CHARS, description: 'Counted in characters as people see them (an emoji is one)' }) @IsOptional() @IsString() @MaxLength(MAX_MESSAGE_CHARS * 4) body?: string;
+  @ApiPropertyOptional({ description: 'Up to 4 photos, or up to 4 documents, or one voice note, from POST :id/attachments', type: [String] })
+  @IsOptional() @IsArray() @ArrayMaxSize(4) @ArrayUnique() @IsUUID('all', { each: true }) attachmentIds?: string[];
   /** Reply to one message of this conversation (quoted above the new one). */
   @ApiPropertyOptional({ description: 'id of a message in the same conversation' }) @IsOptional() @IsUUID() replyToId?: string;
 }
 
-/** Ask for an upload slot: photos ≤ 3 per message (compressed on the device), voice ≤ 60 s. */
+const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+const AUDIO_MIMES = ['audio/mp4', 'audio/aac', 'audio/mpeg'];
+export const FILE_MIMES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+  'text/csv',
+];
+
+/** Ask for an upload slot: up to 4 photos at their original size or 4 documents (≤ 25 MB each), voice ≤ 60 s. */
 export class AttachmentDto {
-  @ApiProperty({ enum: ['IMAGE', 'VOICE'] }) @IsIn(['IMAGE', 'VOICE']) kind: 'IMAGE' | 'VOICE';
-  @ApiProperty({ enum: ['image/jpeg', 'image/webp', 'image/heic', 'audio/mp4', 'audio/aac', 'audio/mpeg'] })
-  @IsIn(['image/jpeg', 'image/webp', 'image/heic', 'audio/mp4', 'audio/aac', 'audio/mpeg']) mime: string;
-  @ApiProperty() @Type(() => Number) @IsInt() @Min(1) @Max(8_388_608) bytes: number;
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(8000) width?: number;
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(8000) height?: number;
+  @ApiProperty({ enum: ['IMAGE', 'VOICE', 'FILE'] }) @IsIn(['IMAGE', 'VOICE', 'FILE']) kind: 'IMAGE' | 'VOICE' | 'FILE';
+  @ApiProperty({ enum: [...IMAGE_MIMES, ...AUDIO_MIMES, ...FILE_MIMES] }) @IsIn([...IMAGE_MIMES, ...AUDIO_MIMES, ...FILE_MIMES]) mime: string;
+  @ApiProperty() @Type(() => Number) @IsInt() @Min(1) @Max(26_214_400) bytes: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(16_000) width?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(16_000) height?: number;
+  /** Documents: the original file name (shown on the bubble; cleaned by the server). */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) fileName?: string;
   @ApiPropertyOptional({ description: 'Voice only, ≤ 60000' }) @IsOptional() @Type(() => Number) @IsInt() @Min(300) @Max(60_000) durationMs?: number;
   @ApiPropertyOptional({ description: '48 peaks 0–100 for the voice bubble' }) @IsOptional() @IsArray() @ArrayMaxSize(64) @IsInt({ each: true }) @Min(0, { each: true }) @Max(100, { each: true }) waveform?: number[];
 }
@@ -59,6 +75,11 @@ class ListQuery {
   @ApiPropertyOptional({ enum: ['INBOX', 'ARCHIVE', 'UNMATCHED'] }) @IsOptional() @IsIn(['INBOX', 'ARCHIVE', 'UNMATCHED']) section?: string;
   /** Search by the other person's name or the last message (case and diacritics folded on the device too). */
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 60) q?: string;
+}
+
+class DisappearingDto {
+  /** 0 = off; otherwise 60 · 120 · 300 · 3600 · 86400 · 604800 seconds. */
+  @ApiProperty({ enum: [0, ...DISAPPEAR_OPTIONS] }) @Type(() => Number) @IsIn([0, ...DISAPPEAR_OPTIONS]) seconds: number;
 }
 
 class RematchResponseDto {
@@ -93,13 +114,20 @@ const attachmentSelect = {
   waveform: true,
   position: true,
   storageKey: true,
+  previewKey: true,
+  fileName: true,
+  bytes: true,
 } as const;
+
+/** Messages whose disappearing timer has run out are never shown, even before the minute sweep removes them. */
+const notExpired = (): Prisma.MessageWhereInput => ({ OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] });
 
 @Injectable()
 export class ChatEvents extends EventEmitter {}
 
 @Injectable()
 export class MessagingService {
+  private readonly log = new Logger('Messaging');
   constructor(
     private readonly prisma: PrismaService,
     private readonly quotas: QuotaService,
@@ -112,6 +140,7 @@ export class MessagingService {
     @Inject(ENV) private readonly env: Env,
     private readonly cipher: MessageCipher,
     private readonly limiter: RateLimiter,
+    private readonly sync: SyncEvents,
   ) {}
 
   /**
@@ -163,11 +192,12 @@ export class MessagingService {
         id: true,
         kind: true,
         lastMessageAt: true,
+        disappearSeconds: true,
         rematch: { select: { requestedBy: true, status: true } },
         match: { select: { userAId: true, endedAt: true, endedBy: true, userA: { include: profileInclude }, userB: { include: profileInclude } } },
         members: { where: { userId }, select: { lastReadAt: true } },
         lastSeq: true,
-        messages: { where: { deletedAt: null }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true, receipts: { select: { userId: true, deliveredAt: true, readAt: true } } } },
+        messages: { where: { deletedAt: null, ...notExpired() }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true, expiresAt: true, receipts: { select: { userId: true, deliveredAt: true, readAt: true } } } },
       },
     });
     const byId = new Map(convs.map((c) => [c.id, c]));
@@ -177,6 +207,7 @@ export class MessagingService {
       FROM messages m
       JOIN conversation_members cm ON cm.conversation_id = m.conversation_id AND cm.user_id = ${userId}::uuid
       WHERE m.conversation_id = ANY(${ids}::uuid[]) AND m.deleted_at IS NULL AND m.sender_id <> ${userId}::uuid
+        AND (m.expires_at IS NULL OR m.expires_at > now()) AND m.type <> 'SYSTEM'
         AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       GROUP BY m.conversation_id`;
     const unreadOf = new Map(unreadRows.map((r) => [r.conversation_id, r.n]));
@@ -211,6 +242,7 @@ export class MessagingService {
         return {
           ...base,
           kind: c.kind,
+          disappearSeconds: c.disappearSeconds ?? 0,
           unread,
           lastMessage: last(c),
           lastMessageAt: c.lastMessageAt,
@@ -292,6 +324,7 @@ export class MessagingService {
     const where: Prisma.MessageWhereInput = {
       conversationId,
       deletedAt: null,
+      ...notExpired(),
       ...(after ? { seq: { gt: BigInt(q.afterSeq!) } } : q.beforeSeq ? { seq: { lt: BigInt(q.beforeSeq) } } : q.before ? { createdAt: { lt: new Date(q.before) } } : {}),
     };
     const limit = after ? Math.max(q.limit, 100) : q.limit;
@@ -300,7 +333,7 @@ export class MessagingService {
       orderBy: { seq: after ? 'asc' : 'desc' },
       take: limit + 1,
       select: {
-        id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect },
+        id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, expiresAt: true, containsPhone: true, replyTo: { select: replySelect },
         receipts: { select: { userId: true, deliveredAt: true, readAt: true } },
         attachments: { orderBy: { position: 'asc' }, select: attachmentSelect },
       },
@@ -312,7 +345,7 @@ export class MessagingService {
     const theirs = privacyOf(prefs.find((p) => p.userId === peerId));
     const showRead = readReceiptsVisible(mine, theirs);
     const [conv, peer] = await Promise.all([
-      this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { lastSeq: true } }),
+      this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { lastSeq: true, disappearSeconds: true } }),
       this.prisma.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId: peerId } }, select: { lastReadSeq: true, lastDeliveredSeq: true } }),
     ]);
     const page = items.slice(0, limit);
@@ -332,6 +365,7 @@ export class MessagingService {
       hasMore,
       readReceipts: showRead,
       lastSeq: Number(conv.lastSeq),
+      disappearSeconds: conv.disappearSeconds ?? 0,
       // positions of the other person: "delivered / read up to N" for my messages
       peerDeliveredSeq: Number(peer?.lastDeliveredSeq ?? 0),
       peerReadSeq: showRead ? Number(peer?.lastReadSeq ?? 0) : null,
@@ -368,6 +402,7 @@ export class MessagingService {
     if (existing) return this.messageOut(existing.id);
 
     const body = (dto.body ?? '').trim();
+    if (charCount(body) > MAX_MESSAGE_CHARS) throw new AppError(ErrorCode.VALIDATION, 'Message too long', { field: 'body', max: MAX_MESSAGE_CHARS });
     const attachmentIds = dto.attachmentIds ?? [];
     if (!body && attachmentIds.length === 0) throw new AppError(ErrorCode.VALIDATION, 'Empty message');
     const atts = attachmentIds.length
@@ -375,22 +410,24 @@ export class MessagingService {
       : [];
     if (atts.length !== attachmentIds.length) throw new AppError(ErrorCode.VALIDATION, 'Unknown or already used attachment');
     const kinds = new Set(atts.map((a) => a.kind));
-    if (kinds.size > 1) throw new AppError(ErrorCode.VALIDATION, 'Photos and a voice note go in separate messages');
-    const type = atts.length === 0 ? 'TEXT' : atts[0].kind === 'VOICE' ? 'VOICE' : 'IMAGE';
+    if (kinds.size > 1) throw new AppError(ErrorCode.VALIDATION, 'Photos, documents and voice notes go in separate messages');
+    const type = atts.length === 0 ? 'TEXT' : atts[0].kind === 'VOICE' ? 'VOICE' : atts[0].kind === 'FILE' ? 'FILE' : 'IMAGE';
     if (type === 'VOICE' && atts.length > 1) throw new AppError(ErrorCode.VALIDATION, 'One voice note per message');
-    // The upload must really be there (and within the signed size) before it is attached.
-    for (const a of atts) await this.storage.head(a.storageKey).catch(() => { throw new AppError(ErrorCode.VALIDATION, 'Upload not finished'); });
+    // The uploads must really be there (and within the signed size) before they are attached — checked together.
+    await Promise.all(atts.map((a) => this.storage.head(a.storageKey).catch(() => { throw new AppError(ErrorCode.VALIDATION, 'Upload not finished'); })));
     if (dto.replyToId) {
       const quoted = await this.prisma.message.findFirst({ where: { id: dto.replyToId, conversationId, deletedAt: null }, select: { id: true } });
       if (!quoted) throw new AppError(ErrorCode.VALIDATION, 'The quoted message is not in this conversation', { field: 'replyToId' });
     }
     const containsPhone = containsPhoneNumber(body);
     await this.antiSpam(userId, conversationId, body, kind);
-    const policy = await this.settings.get<string>('chat.messagesConsumeCredit', 'start_only');
-    const contLimit = await this.settings.get('chat.continuationDailyLimit', 200);
-    // A chat the server opened on a mutual like: the first message is the "start",
-    // and spends the start credit exactly as pressing "start a chat" used to.
-    const conv = await this.prisma.conversation.findUnique({ where: { id: conversationId }, select: { autoOpened: true, lastSeq: true } });
+    const [policy, contLimit, conv] = await Promise.all([
+      this.settings.get<string>('chat.messagesConsumeCredit', 'start_only'),
+      this.settings.get('chat.continuationDailyLimit', 200),
+      // A chat the server opened on a mutual like: the first message is the "start",
+      // and spends the start credit exactly as pressing "start a chat" used to.
+      this.prisma.conversation.findUnique({ where: { id: conversationId }, select: { autoOpened: true, lastSeq: true, disappearSeconds: true } }),
+    ]);
     const firstOfAutoChat = kind === 'MATCH' && policy !== 'every_message' && !!conv?.autoOpened && conv.lastSeq === 0n;
 
     let msg;
@@ -426,18 +463,56 @@ export class MessagingService {
       throw err ?? e;
     }
 
-    // Photos are re-encoded in the worker: metadata (incl. GPS) stripped, ≤ 2048 px.
-    for (const a of atts.filter((x) => x.kind === 'IMAGE')) await this.mediaQueue.add('chat-image', { attachmentId: a.id }, { attempts: 3, backoff: { type: 'exponential', delay: 2000 } });
+    // Photos: metadata (incl. GPS) stripped at the original size, plus a light preview; documents: the type is verified.
+    await Promise.all(
+      atts.filter((a) => a.kind !== 'VOICE').map((a) => this.mediaQueue.add(a.kind === 'FILE' ? 'chat-file' : 'chat-image', { attachmentId: a.id }, { attempts: 3, backoff: { type: 'exponential', delay: 2000 } })),
+    );
     const full = await this.prisma.message.findUniqueOrThrow({
       where: { id: msg.id },
-      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
+      select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, expiresAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
     const out = { ...full, body, replyTo: quoteOf(full.replyTo, conversationId, this.cipher), seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
+    // live first: both people's open apps get it now; the push goes out without holding the reply
     this.events.emit('message', { conversationId, userIds: [userId, peerId], message: out });
-    // A burst of messages in one chat makes one alert (the chat itself shows every message live).
-    const gap = await this.settings.get('notifications.messageGapSeconds', 60);
-    await this.notifications.push(peerId, type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : 'push.new_message', { conversationId }, gap > 0 ? { dedupe: { key: `msg:${conversationId}`, seconds: gap } } : {});
+    void this.alert(userId, peerId, conversationId, type, body, !!conv?.disappearSeconds).catch((e: unknown) => this.log.warn(`push failed: ${String(e)}`));
     return out;
+  }
+
+  /**
+   * The push for a new message (the app may be closed). A burst in one chat makes one alert —
+   * the open chat shows every message live. With previews on, the sender's name and the first
+   * words are shown; never for disappearing messages.
+   */
+  private async alert(senderId: string, peerId: string, conversationId: string, type: string, body: string, disappearing: boolean) {
+    const gap = await this.settings.get('notifications.messageGapSeconds', 60);
+    const key = type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : type === 'FILE' ? 'push.new_file' : 'push.new_message';
+    const sender = disappearing ? null : await this.prisma.userProfile.findUnique({ where: { userId: senderId }, select: { displayName: true } });
+    await this.notifications.push(peerId, key, { conversationId }, {
+      ...(gap > 0 ? { dedupe: { key: `msg:${conversationId}`, seconds: gap } } : {}),
+      ...(sender ? { preview: { name: sender.displayName, text: body } } : {}),
+    });
+  }
+
+  /**
+   * Disappearing messages for this chat (either member may set it; both see a notice).
+   * New messages get their deadline from the database; already-sent ones keep theirs.
+   */
+  async setDisappearing(userId: string, conversationId: string, seconds: number) {
+    const { peerId } = await this.assertCanChat(userId, conversationId, { forWrite: true });
+    const value = seconds > 0 ? seconds : null;
+    const current = await this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { disappearSeconds: true } });
+    if ((current.disappearSeconds ?? null) === value) return { disappearSeconds: value ?? 0 };
+    const notice = await this.prisma.$transaction(async (tx) => {
+      await tx.conversation.update({ where: { id: conversationId }, data: { disappearSeconds: value, disappearSetBy: userId, disappearSetAt: new Date() } });
+      // the notice itself never disappears: both people always know the timer changed
+      const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: randomUUID(), type: 'SYSTEM', body: this.cipher.seal(conversationId, userId, `disappear:${value ?? 0}`) } });
+      await tx.messageReceipt.create({ data: { messageId: m.id, userId: peerId } });
+      return m;
+    });
+    const out = await this.messageOut(notice.id);
+    this.events.emit('message', { conversationId, userIds: [userId, peerId], message: out });
+    this.sync.touch([userId, peerId], ['conversations']);
+    return { disappearSeconds: value ?? 0 };
   }
 
   /**
@@ -465,7 +540,7 @@ export class MessagingService {
   async messageOut(id: string) {
     const m = await this.prisma.message.findUniqueOrThrow({
       where: { id },
-      select: { id: true, conversationId: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
+      select: { id: true, conversationId: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, expiresAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
     const { conversationId, ...rest } = m;
     const [withCard] = await this.attachCompat([{ ...rest, body: this.cipher.open(conversationId, m.senderId, m.body), replyTo: quoteOf(m.replyTo, conversationId, this.cipher), seq: Number(m.seq), attachments: await this.signAttachments(m.attachments) }]);
@@ -510,8 +585,17 @@ export class MessagingService {
   async createAttachment(userId: string, conversationId: string, dto: AttachmentDto) {
     await this.assertCanChat(userId, conversationId, { forWrite: true });
     const isVoice = dto.kind === 'VOICE';
-    if (isVoice !== dto.mime.startsWith('audio/')) throw new AppError(ErrorCode.VALIDATION, 'mime does not match kind');
+    const kindOk = dto.kind === 'VOICE' ? AUDIO_MIMES.includes(dto.mime) : dto.kind === 'IMAGE' ? IMAGE_MIMES.includes(dto.mime) : FILE_MIMES.includes(dto.mime);
+    if (!kindOk) throw new AppError(ErrorCode.VALIDATION, 'mime does not match kind');
     if (isVoice && !dto.durationMs) throw new AppError(ErrorCode.VALIDATION, 'durationMs is required for voice notes');
+    const maxMb = await this.settings.get('chat.maxAttachmentMb', 25);
+    const maxBytes = isVoice ? 8_388_608 : Math.min(26_214_400, Math.max(1, maxMb) * 1_048_576);
+    if (dto.bytes > maxBytes) throw new AppError(ErrorCode.VALIDATION, 'File too large', { field: 'bytes', max: maxBytes });
+    let fileName: string | null = null;
+    if (dto.kind === 'FILE') {
+      fileName = safeFileName(dto.fileName ?? '', dto.mime);
+      if (!isAllowedFile(fileName, dto.mime)) throw new AppError(ErrorCode.VALIDATION, 'This kind of file cannot be sent', { field: 'fileName' });
+    }
     if (isVoice) {
       const left = await this.voiceLeft(userId, conversationId);
       if (left.remaining === 0) throw new AppError(ErrorCode.QUOTA_EXCEEDED, 'Voice note limit for this conversation', { quota: 'voice', limit: left.limit });
@@ -527,17 +611,28 @@ export class MessagingService {
         storageKey: key,
         mime: dto.mime,
         bytes: dto.bytes,
-        width: dto.width ?? null,
-        height: dto.height ?? null,
+        width: dto.kind === 'IMAGE' ? (dto.width ?? null) : null,
+        height: dto.kind === 'IMAGE' ? (dto.height ?? null) : null,
+        fileName,
         durationMs: isVoice ? dto.durationMs : null,
         waveform: isVoice ? (dto.waveform ?? []).slice(0, 64) : [],
       },
     });
-    return { id: a.id, upload: await this.storage.presignUpload(key, dto.mime, Math.min(dto.bytes + 1024, 8_388_608)) };
+    return { id: a.id, upload: await this.storage.presignUpload(key, dto.mime, Math.min(dto.bytes + 1024, maxBytes)) };
   }
 
-  private async signAttachments<T extends { storageKey: string }>(list: T[]) {
-    return Promise.all(list.map(async ({ storageKey, ...rest }) => ({ ...rest, url: await this.storage.signedPrivateUrl(storageKey, 3600) })));
+  /**
+   * Short-lived links: photos get the original (`url`) and the light preview (`previewUrl`, falls back to
+   * the original until the worker made it); documents always download (never open in the page) under their name.
+   */
+  private async signAttachments<T extends { storageKey: string; previewKey?: string | null; kind: string; fileName?: string | null }>(list: T[]) {
+    return Promise.all(
+      list.map(async ({ storageKey, previewKey, ...rest }) => {
+        const url = rest.kind === 'FILE' ? await this.storage.signedDownloadUrl(storageKey, rest.fileName ?? 'document', 3600) : await this.storage.signedPrivateUrl(storageKey, 3600);
+        const previewUrl = rest.kind === 'IMAGE' ? (previewKey ? await this.storage.signedPrivateUrl(previewKey, 3600) : url) : null;
+        return { ...rest, url, previewUrl };
+      }),
+    );
   }
 
   /**
@@ -563,7 +658,7 @@ export class MessagingService {
       // the newest 3,000 text/photo messages of the user's own open chats are
       // opened here and matched with the same Arabic-aware folding.
       this.prisma.message.findMany({
-        where: { conversationId: { in: allowed }, deletedAt: null, type: { in: ['TEXT', 'IMAGE'] }, NOT: { body: '' } },
+        where: { conversationId: { in: allowed }, deletedAt: null, type: { in: ['TEXT', 'IMAGE', 'FILE'] }, NOT: { body: '' }, ...notExpired() },
         orderBy: { createdAt: 'desc' },
         take: 3000,
         select: { id: true, conversationId: true, body: true, createdAt: true, senderId: true },
@@ -620,8 +715,11 @@ export class ChatGateway implements OnGatewayConnection {
     private readonly limiter: RateLimiter,
     events: ChatEvents,
     @Inject(ENV) private readonly env: Env,
+    sync: SyncEvents,
     @Optional() private readonly net?: NetworkService,
   ) {
+    // live updates: likes, matches, notifications, plan, profile, map — the app refetches only that part
+    sync.on('sync', (e: { userIds: string[]; topics: string[] }) => e.userIds.forEach((u) => this.server?.to(`user:${u}`).emit('sync', { topics: e.topics })));
     events.on('message', (e: { userIds: string[]; message: unknown; conversationId: string }) =>
       e.userIds.forEach((u) => this.server?.to(`user:${u}`).emit('message:new', { conversationId: e.conversationId, message: e.message })),
     );
@@ -800,6 +898,12 @@ export class MessagingController {
   @RateLimit(60, 60) @Post(':id/attachments')
   attach(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AttachmentDto) {
     return this.messaging.createAttachment(u.id, id, dto);
+  }
+
+  /** Disappearing messages: 0 (off) · 60 · 120 · 300 · 3600 · 86400 · 604800 seconds. */
+  @RateLimit(30, 3600) @Post(':id/disappearing') @HttpCode(200)
+  disappearing(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DisappearingDto) {
+    return this.messaging.setDisappearing(u.id, id, dto.seconds);
   }
 
   @Get(':id/voice-quota')

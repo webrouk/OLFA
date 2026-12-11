@@ -51,11 +51,11 @@ Point the app at it: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:300
 
 All variables are validated at boot (`src/config/env.ts`); the API refuses to start with missing or weak secrets. See `/.env.example`.
 
-Added for professional accounts and store subscriptions (values come from the secret manager, never the repo):
+Added for bans and store subscriptions (values come from the secret manager, never the repo):
 
 | Variable | Purpose |
 |---|---|
-| `IDENTITY_HMAC_SECRET` | HMAC key for fingerprints of permanently banned phones, devices, licences and payout accounts |
+| `IDENTITY_HMAC_SECRET` | HMAC key for fingerprints of permanently banned phones and devices |
 | `APPLE_BUNDLE_ID`, `APPLE_ROOT_CA_PATH`, `APPLE_ALLOW_SANDBOX` | StoreKit 2 JWS verification |
 | `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | App Store Server API |
 | `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_RTDN_TOKEN` | Play Developer API and the RTDN push endpoint |

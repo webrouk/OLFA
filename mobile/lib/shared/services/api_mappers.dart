@@ -159,10 +159,11 @@ abstract final class ApiMappers {
       body: j['body'] as String? ?? '',
       sentAt: DateTime.parse(j['createdAt'] as String).toLocal(),
       status: !mine ? MessageStatus.delivered : (read ? MessageStatus.read : (delivered ? MessageStatus.delivered : MessageStatus.sent)),
-      kind: switch (j['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+      kind: messageKind(j['type']),
       compat: j['compat'] is Map ? compatResult(Map<String, dynamic>.from(j['compat'] as Map)) : null,
       containsPhone: j['containsPhone'] == true,
       seq: (j['seq'] as num?)?.toInt(),
+      expiresAt: _date(j['expiresAt']),
       deliveredAt: mine ? at('deliveredAt') : null,
       readAt: mine ? at('readAt') : null,
       replyTo: rq == null
@@ -170,7 +171,7 @@ abstract final class ApiMappers {
           : MessageQuote(
               id: rq['id'] as String,
               fromMe: rq['senderId'] == myId,
-              kind: switch (rq['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+              kind: messageKind(rq['type']),
               body: rq['body'] as String? ?? '',
               deleted: rq['deleted'] == true,
             ),
@@ -178,8 +179,11 @@ abstract final class ApiMappers {
           .map((x) => Map<String, dynamic>.from(x as Map))
           .map((a) => ChatAttachment(
                 id: a['id'] as String?,
-                kind: a['kind'] == 'VOICE' ? MessageKind.voice : MessageKind.image,
+                kind: switch (a['kind']) { 'VOICE' => MessageKind.voice, 'FILE' => MessageKind.file, _ => MessageKind.image },
                 url: a['url'] as String?,
+                previewUrl: a['previewUrl'] as String?,
+                fileName: a['fileName'] as String?,
+                bytes: (a['bytes'] as num?)?.toInt(),
                 width: (a['width'] as num?)?.toInt(),
                 height: (a['height'] as num?)?.toInt(),
                 durationMs: (a['durationMs'] as num?)?.toInt(),
@@ -292,7 +296,7 @@ abstract final class ApiMappers {
       section: fromApiEnum(ConversationSection.values, j['section'], ConversationSection.inbox),
       peer: j['peer'] is Map ? profile(Map<String, dynamic>.from(j['peer'] as Map)) : null,
       lastMessage: last?['body'] as String?,
-      lastMessageKind: switch (last?['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
+      lastMessageKind: messageKind(last?['type']),
       lastFromMe: last?['mine'] == true,
       lastStatus: last?['mine'] == true ? switch (last?['status']) { 'READ' => MessageStatus.read, 'DELIVERED' => MessageStatus.delivered, _ => MessageStatus.sent } : null,
       lastAt: _date(j['lastMessageAt']),
@@ -301,8 +305,18 @@ abstract final class ApiMappers {
       expiringSoon: j['expiringSoon'] == true,
       unmatchedByMe: j['unmatchedByMe'] as bool?,
       rematch: rm == null ? null : RematchInfo(status: fromApiEnum(RematchStatus.values, rm['status'], RematchStatus.pending), byMe: rm['byMe'] == true),
+      disappearSeconds: (j['disappearSeconds'] as num?)?.toInt() ?? 0,
     );
   }
+
+  static MessageKind messageKind(Object? type) => switch (type) {
+        'IMAGE' => MessageKind.image,
+        'VOICE' => MessageKind.voice,
+        'COMPAT' => MessageKind.compat,
+        'FILE' => MessageKind.file,
+        'SYSTEM' => MessageKind.system,
+        _ => MessageKind.text,
+      };
 
   /// GET /map/people
   static PeopleMap peopleMap(Map<String, dynamic> j) {
@@ -319,6 +333,8 @@ abstract final class ApiMappers {
           .map((p) => MapPin(id: p['id'] as String, lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble()))
           .toList(),
       nearby: (j['nearby'] as List? ?? const []).map((x) => profile(Map<String, dynamic>.from(x as Map))).toList(),
+      version: j['version'] as String? ?? '',
+      refreshSeconds: (j['refreshSeconds'] as num?)?.toInt().clamp(20, 600) ?? 60,
     );
   }
 }

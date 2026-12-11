@@ -117,6 +117,7 @@ enum MessageType {
   IMAGE
   VOICE
   COMPAT
+  FILE
 
   @@map("message_type")
 }
@@ -597,6 +598,10 @@ model Conversation {
   kind          ConversationKind     @default(MATCH)
   /// opened by the server when the like became mutual (the first message spends the start credit)
   autoOpened    Boolean              @default(false) @map("auto_opened")
+  /// Disappearing messages: 60 · 120 · 300 · 3600 · 86400 · 604800 seconds, or off (null).
+  disappearSeconds Int?              @map("disappear_seconds")
+  disappearSetBy   String?           @map("disappear_set_by") @db.Uuid
+  disappearSetAt   DateTime?         @map("disappear_set_at") @db.Timestamptz
   match         Match?               @relation(fields: [matchId], references: [id], onDelete: Cascade)
   starter       User                 @relation(fields: [startedBy], references: [id])
   members       ConversationMember[]
@@ -642,6 +647,8 @@ model Message {
   containsPhone   Boolean          @default(false) @map("contains_phone")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
   deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz
+  /// Disappearing messages: set by the database from the conversation's timer; removed after it.
+  expiresAt       DateTime?        @map("expires_at") @db.Timestamptz
   conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender          User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
   receipts        MessageReceipt[]
@@ -684,7 +691,6 @@ model SubscriptionPlan {
   taglineFr     String?              @map("tagline_fr") @db.VarChar(120)
   isActive      Boolean              @default(true) @map("is_active")
   sortOrder     Int                  @default(0) @map("sort_order") @db.SmallInt
-  /// Who can subscribe: members or licensed professionals (PRO_* codes).
   updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   entitlements  FeatureEntitlement[]
   products      PlanProduct[]
@@ -1148,6 +1154,7 @@ model UserPrivacySettings {
 enum AttachmentKind {
   IMAGE
   VOICE
+  FILE
 
   @@map("attachment_kind")
 }
@@ -1161,10 +1168,14 @@ model MessageAttachment {
   conversationId String         @map("conversation_id") @db.Uuid
   kind           AttachmentKind
   storageKey     String         @unique @map("storage_key") @db.VarChar(200)
-  mime           String         @db.VarChar(40)
+  mime           String         @db.VarChar(100)
   bytes          Int
-  width          Int?           @db.SmallInt
-  height         Int?           @db.SmallInt
+  width          Int?
+  height         Int?
+  /// Documents: the name shown on the bubble (sanitised by the API).
+  fileName       String?        @map("file_name") @db.VarChar(200)
+  /// Photos: a light preview (≤ 1280 px) next to the original.
+  previewKey     String?        @unique @map("preview_key") @db.VarChar(200)
   durationMs     Int?           @map("duration_ms")
   waveform       Int[]          @db.SmallInt
   position       Int            @default(0) @db.SmallInt
@@ -1641,6 +1652,8 @@ model NotificationPreference {
   likes       Boolean  @default(true)
   messages    Boolean  @default(true)
   suggestions Boolean  @default(true)
+  /// Show the sender's name and the first words in push notifications.
+  previews    Boolean  @default(false)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -11,7 +11,7 @@ export const site = {
     name: 'ميتيديا',
     metaTitle: 'ميتيديا — للتعارف الجاد بنيّة الزواج',
     metaDesc: 'ميتيديا مجتمع للبالغين الباحثين عن علاقة جادة بنيّة الزواج: حسابات موثّقة بصورة سيلفي، خصوصية أولاً، وخريطة للقريبين منك تختار فيها طريقة ظهورك.',
-    nav: { how: 'كيف تعمل', safety: 'الأمان', experts: 'الخريطة', faq: 'أسئلة', legal: 'السياسات' },
+    nav: { how: 'كيف تعمل', safety: 'الأمان', map: 'الخريطة', faq: 'أسئلة', legal: 'السياسات' },
     hero: {
       kicker: 'تعارف جاد · بنيّة الزواج',
       title: 'تعارفٌ يبدأ بالاحترام،\nوينتهي بميتيديا.',
@@ -41,7 +41,7 @@ export const site = {
         ['قواعد واضحة', 'حظر مؤقت أو دائم لمن يخالف الشروط، مع حق التظلّم.'],
       ],
     },
-    experts: {
+    map: {
       title: 'من بالقرب منك — كما يختارون هم',
       body: 'صفحة خريطة بحجم الشاشة تعرض الأعضاء القريبين منك الذين اختاروا الظهور. كل عضو يقرّر بضغطة: مخفي، أو ضمن الأقرب فقط بمسافة تقريبية، أو على الخريطة في منطقة تقريبية بحجم كيلومترين تقريبًا — وليس مكانه الحقيقي أبدًا.',
     },
@@ -64,7 +64,7 @@ export const site = {
     name: 'Meetedia',
     metaTitle: 'Meetedia — Serious dating with marriage in mind',
     metaDesc: 'Meetedia is a community for adults looking for a serious relationship with marriage in mind: selfie-verified profiles, privacy first, and a map of people near you where you choose how you appear.',
-    nav: { how: 'How it works', safety: 'Safety', experts: 'The Map', faq: 'FAQ', legal: 'Policies' },
+    nav: { how: 'How it works', safety: 'Safety', map: 'The Map', faq: 'FAQ', legal: 'Policies' },
     hero: {
       kicker: 'Serious dating · Marriage in mind',
       title: 'Meeting that begins with respect,\nand grows into belonging.',
@@ -94,7 +94,7 @@ export const site = {
         ['Clear rules', 'Temporary or permanent bans for breaking the Terms, with the right to appeal.'],
       ],
     },
-    experts: {
+    map: {
       title: 'People near you — the way they choose',
       body: 'A full-screen map of members near you who chose to appear. Everyone decides in one tap: hidden, nearby only with an approximate distance, or on the map in an approximate area of about 2 km — never their real location.',
     },
@@ -117,7 +117,7 @@ export const site = {
     name: 'Meetedia',
     metaTitle: 'Meetedia — Des rencontres sérieuses en vue du mariage',
     metaDesc: 'Meetedia est une communauté d’adultes qui cherchent une relation sérieuse en vue du mariage : profils vérifiés par selfie, confidentialité d’abord et une carte des personnes proches où vous choisissez comment apparaître.',
-    nav: { how: 'Fonctionnement', safety: 'Sécurité', experts: 'La carte', faq: 'FAQ', legal: 'Politiques' },
+    nav: { how: 'Fonctionnement', safety: 'Sécurité', map: 'La carte', faq: 'FAQ', legal: 'Politiques' },
     hero: {
       kicker: 'Rencontres sérieuses · En vue du mariage',
       title: 'Une rencontre qui commence par le respect,\net grandit en complicité.',
@@ -147,7 +147,7 @@ export const site = {
         ['Des règles claires', 'Suspension temporaire ou définitive en cas de manquement aux conditions, avec droit de recours.'],
       ],
     },
-    experts: {
+    map: {
       title: 'Les personnes proches — comme elles le choisissent',
       body: 'Une carte plein écran des membres proches de vous qui ont choisi d’y apparaître. Chacun décide d’un geste : masqué, à proximité seulement avec une distance approximative, ou sur la carte dans une zone approximative d’environ 2 km — jamais sa position réelle.',
     },

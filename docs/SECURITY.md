@@ -36,7 +36,7 @@ The server never trusts the app about **who** is calling, **what** they may do o
 
 ## 3. Permissions
 - **RBAC** for the dashboard: roles → permissions, one `@RequirePermissions` per admin route. Admin TOTP is required (`domain/rbac.ts`, `test/unit/rbac.test.ts`, `test/db/rbac_test.sh`).
-- **Account types**: `@MembersOnly` and `@ProfessionalsOnly` on every route. The type is immutable by DB trigger.
+- **Members only**: app routes carry `@MembersOnly`; every app account is a member account (professional accounts were removed in v0.59).
 - **Ownership on every id**: every user route filters by the caller (`where: { id, userId }`, conversation membership through `assertCanChat`). Another person's id answers **404**, identical to a missing one, so ids can't be probed. Socket events validate ids before use.
 - Database triggers keep the rules even if the API had a bug: blocked users, unmatched chats, quoted messages from the same conversation, plan audience, commission range.
 
@@ -58,7 +58,7 @@ The server never trusts the app about **who** is calling, **what** they may do o
   - **HARDWARE**: a fingerprint that survives reinstalling the app. On Android it is ANDROID_ID with the make and model; on iOS it is a Keychain id kept on this device only. The app sends only SHA-256 of it (`deviceFp`; `platform_assets/*/DeviceIdentity.*`).
 - A device may **create** at most `antiabuse.maxAccountsPerDevice` accounts (default 2, dashboard range 1–5) within 365 days. Deleted accounts still count. Signing in to an existing account is never blocked.
 - The limit is enforced by a database trigger under an advisory lock (P0096 → `DEVICE_LIMIT`), so two sign-ups at the same moment can't both pass.
-- A ban (from the member page or an integrity case) blocks the phone, every install id, every hardware fingerprint, the licence and the payout accounts from opening a new account. Lifting the ban lifts them.
+- A ban (from the member page) blocks the phone, every install id and every hardware fingerprint from opening a new account. Lifting the ban lifts them.
 - The IP address is used only for rate limits.
 - Not done yet: Play Integrity / App Attest. They need keys from the store accounts.
 

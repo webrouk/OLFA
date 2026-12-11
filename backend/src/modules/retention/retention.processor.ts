@@ -54,11 +54,37 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     }
   }
 
+  /** Stored objects whose rows are gone (chat media, support files, selfies). */
+  private async collectGarbage(prefix?: string) {
+    let removed = 0;
+    for (;;) {
+      const batch = await this.prisma.storageGarbage.findMany({ where: prefix ? { storageKey: { startsWith: prefix } } : {}, take: 500, orderBy: { createdAt: 'asc' } });
+      if (batch.length === 0) break;
+      await this.storage.deletePrivate(batch.map((b) => b.storageKey));
+      await this.prisma.storageGarbage.deleteMany({ where: { storageKey: { in: batch.map((b) => b.storageKey) } } });
+      removed += batch.length;
+    }
+    return removed;
+  }
+
+  /**
+   * Every minute: disappearing messages whose time ran out are deleted for both people
+   * (the apps already hid them at that moment), with their photos, documents and voice notes.
+   */
+  private async disappear() {
+    const rows = await this.prisma.$queryRaw<{ conversation_id: string; n: number }[]>`SELECT * FROM olfa_purge_expired_messages(now(), 5000)`;
+    const n = rows.reduce((a, r) => a + r.n, 0);
+    const media = n ? await this.collectGarbage('chat/') : 0;
+    if (n) this.log.log(`disappearing: ${n} messages in ${rows.length} chats, ${media} files`);
+    return { messages: n, media };
+  }
+
   async process(job?: { name?: string }) {
     if (job?.name === 'store-prices') {
       await this.storePrices.sync();
       return;
     }
+    if (job?.name === 'disappear') return this.disappear();
     const rows = await this.prisma.$queryRaw<RetentionRow[]>`SELECT * FROM olfa_run_retention(now())`;
     for (const r of rows) {
       if (r.action === 'warned' && r.user_id) {
@@ -73,14 +99,7 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     // Uploads never attached to a message within a day are dropped; then their objects.
     await this.prisma.messageAttachment.deleteMany({ where: { messageId: null, createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
     await this.prisma.ticketAttachment.deleteMany({ where: { messageId: null, createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
-    let removed = 0;
-    for (;;) {
-      const batch = await this.prisma.storageGarbage.findMany({ take: 500, orderBy: { createdAt: 'asc' } });
-      if (batch.length === 0) break;
-      await this.storage.deletePrivate(batch.map((b) => b.storageKey));
-      await this.prisma.storageGarbage.deleteMany({ where: { storageKey: { in: batch.map((b) => b.storageKey) } } });
-      removed += batch.length;
-    }
+    const removed = await this.collectGarbage();
     // Reviewed selfies are deleted after verification.selfieRetentionDays; abandoned captures after a day.
     const [{ selfies }] = await this.prisma.$queryRaw<{ selfies: number }[]>`SELECT olfa_purge_selfies() AS selfies`;
     // Temporary suspensions whose date passed → active again.

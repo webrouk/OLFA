@@ -22,6 +22,7 @@ class OutboxEntry {
     required this.body,
     required this.createdAt,
     this.photos = const [],
+    this.documents = const [],
     this.voice,
     this.failedCode,
     this.replyTo,
@@ -36,18 +37,20 @@ class OutboxEntry {
   final String body;
   final DateTime createdAt;
   final List<({String path, int width, int height})> photos;
+  final List<({String path, String name, String mime, int bytes})> documents;
   final ({String path, int durationMs, List<int> waveform})? voice;
 
   /// Set when the server refused it for a reason a retry won't fix by itself
   /// (the person can retry or delete). Null = waiting / sending.
   final String? failedCode;
 
-  OutboxEntry copyWith({String? failedCode, bool clearFailure = false, List<({String path, int width, int height})>? photos, ({String path, int durationMs, List<int> waveform})? voice}) => OutboxEntry(
+  OutboxEntry copyWith({String? failedCode, bool clearFailure = false, List<({String path, int width, int height})>? photos, List<({String path, String name, String mime, int bytes})>? documents, ({String path, int durationMs, List<int> waveform})? voice}) => OutboxEntry(
         clientId: clientId,
         conversationId: conversationId,
         body: body,
         createdAt: createdAt,
         photos: photos ?? this.photos,
+        documents: documents ?? this.documents,
         voice: voice ?? this.voice,
         failedCode: clearFailure ? null : (failedCode ?? this.failedCode),
         replyTo: replyTo,
@@ -59,6 +62,7 @@ class OutboxEntry {
         'body': body,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'photos': [for (final p in photos) {'path': p.path, 'width': p.width, 'height': p.height}],
+        if (documents.isNotEmpty) 'documents': [for (final d in documents) {'path': d.path, 'name': d.name, 'mime': d.mime, 'bytes': d.bytes}],
         if (voice != null) 'voice': {'path': voice!.path, 'durationMs': voice!.durationMs, 'waveform': voice!.waveform},
         if (failedCode != null) 'failedCode': failedCode,
         if (replyTo != null) 'replyTo': replyTo!.toJson(),
@@ -75,13 +79,17 @@ class OutboxEntry {
         for (final p in (j['photos'] as List? ?? const []))
           (path: p['path'] as String, width: (p['width'] as num).toInt(), height: (p['height'] as num).toInt()),
       ],
+      documents: [
+        for (final d in (j['documents'] as List? ?? const []))
+          (path: d['path'] as String, name: d['name'] as String, mime: d['mime'] as String, bytes: (d['bytes'] as num?)?.toInt() ?? 0),
+      ],
       voice: v == null ? null : (path: v['path'] as String, durationMs: (v['durationMs'] as num).toInt(), waveform: [for (final x in (v['waveform'] as List? ?? const [])) (x as num).toInt()]),
       failedCode: j['failedCode'] as String?,
       replyTo: j['replyTo'] is Map ? MessageQuote.fromJson(Map<String, dynamic>.from(j['replyTo'] as Map)) : null,
     );
   }
 
-  MessageKind get kind => voice != null ? MessageKind.voice : (photos.isNotEmpty ? MessageKind.image : MessageKind.text);
+  MessageKind get kind => voice != null ? MessageKind.voice : (photos.isNotEmpty ? MessageKind.image : (documents.isNotEmpty ? MessageKind.file : MessageKind.text));
 
   /// The bubble shown while it waits (local files as previews).
   ChatMessage toBubble({required MessageStatus status}) => ChatMessage(
@@ -96,7 +104,9 @@ class OutboxEntry {
         replyTo: replyTo,
         attachments: voice != null
             ? [ChatAttachment(kind: MessageKind.voice, localPath: voice!.path, durationMs: voice!.durationMs, waveform: voice!.waveform)]
-            : [for (final p in photos) ChatAttachment(kind: MessageKind.image, localPath: p.path, width: p.width, height: p.height)],
+            : documents.isNotEmpty
+                ? [for (final d in documents) ChatAttachment(kind: MessageKind.file, localPath: d.path, fileName: d.name, bytes: d.bytes)]
+                : [for (final p in photos) ChatAttachment(kind: MessageKind.image, localPath: p.path, width: p.width, height: p.height)],
       );
 }
 
@@ -183,13 +193,14 @@ class Outbox {
 
     return e.copyWith(
       photos: [for (final p in e.photos) (path: await keep(p.path), width: p.width, height: p.height)],
+      documents: [for (final d in e.documents) (path: await keep(d.path), name: d.name, mime: d.mime, bytes: d.bytes)],
       voice: e.voice == null ? null : (path: await keep(e.voice!.path), durationMs: e.voice!.durationMs, waveform: e.voice!.waveform),
     );
   }
 
   Future<void> _deleteFiles(OutboxEntry e) async {
     final dir = await _folder();
-    for (final p in [...e.photos.map((x) => x.path), if (e.voice != null) e.voice!.path]) {
+    for (final p in [...e.photos.map((x) => x.path), ...e.documents.map((x) => x.path), if (e.voice != null) e.voice!.path]) {
       if (p.startsWith(dir.path)) {
         try {
           await File(p).delete();
@@ -305,6 +316,11 @@ class Outbox {
     if (e.voice != null) {
       final v = e.voice!;
       return OutgoingMedia.voice(VoiceClip(path: v.path, bytes: await File(v.path).readAsBytes(), durationMs: v.durationMs, waveform: v.waveform));
+    }
+    if (e.documents.isNotEmpty) {
+      return OutgoingMedia.documents([
+        for (final d in e.documents) PreparedDocument(path: d.path, name: d.name, mime: d.mime, bytes: await File(d.path).readAsBytes()),
+      ]);
     }
     if (e.photos.isEmpty) return null;
     return OutgoingMedia.photos([

@@ -333,3 +333,14 @@ Consultations, counselors, the wallet, payouts and professional plans and accoun
 |---|---|---|
 | GET | `/v1/map/people` | Members only. `{ visibility, located, radiusKm, cellKm, centre: {lat,lng} | null, pins: [{id,lat,lng}], nearby: [PublicProfile & {onMap}] }`. `pins` are only members who chose `MAP`, each placed inside an approximate ~`cellKm` area by an HMAC (`MAP_HMAC_SECRET`) — never the stored position. `nearby` (nearest first) also lists members who chose `NEARBY`, with a rounded distance only. Same eligibility as Explore (`olfa_map_people`), within `map.radiusKm` (50) of the viewer, location reported in the last `map.maxLocationAgeDays` (30). `located: false` until the member sets a location. |
 | PUT | `/v1/me/map-visibility` | `{ visibility: HIDDEN | NEARBY | MAP }` (also part of `PUT /me/privacy` as `mapVisibility`). `HIDDEN` also removes the distance from the member's profile and Explore ranking. Audited (`privacy.map_visibility`). |
+
+## Chats v0.60 — documents, original photos, disappearing messages, live updates
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/v1/conversations/:id/attachments` | `kind: IMAGE \| VOICE \| FILE`. Photos at their original size and documents up to 25 MB (`chat.maxAttachmentMb`); FILE needs `fileName` (cleaned: no folders, no control / bidi characters, extension of the real type) and a MIME of PDF, Word, Excel, PowerPoint, text or CSV. |
+| POST | `/v1/conversations/:id/messages` (or socket `message:send`) | `body` ≤ 1,500 characters as people count them (graphemes); `attachmentIds` ≤ 4 of one kind (photos or documents) or one voice note. Response attachments: `url` (original / download), `previewUrl` (photos, ≤ 1280 px), `fileName`, `bytes`; message `expiresAt` when disappearing. |
+| POST | `/v1/conversations/:id/disappearing` | `{ seconds: 0 \| 60 \| 120 \| 300 \| 3600 \| 86400 \| 604800 }` — both members see a `SYSTEM` notice (`body = "disappear:<s>"`); new messages get `expiresAt` from the database clock; expired messages are never returned and are deleted (with their files) every minute. The list and the thread return `disappearSeconds`. |
+| PUT | `/v1/notifications/preferences` | adds `previews` (default false): sender's name and first words in alerts, never for disappearing chats. |
+| socket | `sync` (server → app) | `{ topics: ['likes' \| 'matches' \| 'notifications' \| 'plan' \| 'profile' \| 'map' \| 'conversations'] }` — refresh that part of the app. `map` is sent to the members around someone who moved or changed how they appear (at most every 20 s per member). |
+| GET | `/v1/map/people` | adds `version` (unchanged = nothing to redraw), `refreshSeconds` (60) and `locatedAt`. |

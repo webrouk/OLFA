@@ -8,6 +8,7 @@ export const QUEUES = { media: 'media', retention: 'retention', automation: 'aut
 export const SCHEDULES: { queue: string; id: string; pattern: string }[] = [
   { queue: QUEUES.retention, id: 'sweep', pattern: '7 * * * *' },
   { queue: QUEUES.retention, id: 'store-prices', pattern: '23 4 * * *' },
+  { queue: QUEUES.retention, id: 'disappear', pattern: '* * * * *' }, // disappearing messages: removed within a minute of their time
   { queue: QUEUES.automation, id: 'picks', pattern: '5 * * * *' },
   { queue: QUEUES.automation, id: 'suggestions', pattern: '20 * * * *' },
   { queue: QUEUES.automation, id: 'accounts', pattern: '35 * * * *' },

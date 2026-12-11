@@ -9,7 +9,6 @@
 5. The profile is sent for review (`POST /me/verification/submit` refuses with `SELFIE_REQUIRED` until a selfie is waiting or approved)
 6. The verification team reviews the **profile, photos and selfie together**. Approval publishes the photos and grants two badges: *Photos reviewed* (PROFILE_REVIEW) and *Real person* (LIVENESS). The account becomes active.
 
-Professionals take the same selfie. It appears in the queue as a stand-alone `LIVENESS` request next to their professional application.
 
 ## Selfie criteria
 

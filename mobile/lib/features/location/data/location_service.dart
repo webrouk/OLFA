@@ -48,9 +48,21 @@ class DeviceLocationService implements LocationService {
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied) return (LocationOutcome.denied, null);
     if (perm == LocationPermission.deniedForever) return (LocationOutcome.deniedForever, null);
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)),
-    );
+    // A precise fix first (GPS / Wi-Fi, up to 10 s), then the network's coarse one, then the last
+    // known position: the point is rounded to ~1 km below anyway, but starting from the right
+    // place puts the member in the right cell (a coarse fix can be several km off).
+    Position pos;
+    try {
+      pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)));
+    } catch (_) {
+      try {
+        pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)));
+      } catch (_) {
+        final last = await Geolocator.getLastKnownPosition();
+        if (last == null) rethrow;
+        pos = last;
+      }
+    }
     // the OS says whether the position comes from a mock / simulation app; the server refuses those
     final d = await describe(pos.latitude, pos.longitude);
     return (LocationOutcome.granted, d.withMocked(pos.isMocked));

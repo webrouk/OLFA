@@ -591,7 +591,6 @@
   "anyNationality": "Any nationality",
   "anyOccupation": "Any occupation",
   "countryOfResidence": "Country of residence",
-  "headline": "Professional title",
   "later": "Later",
   "locationAllow": "Allow location",
   "locationBody": "We show you the nearest people first, then people in your country. Nobody sees your exact location — only an approximate distance.",
@@ -860,7 +859,7 @@
   "subscriptions": "Subscriptions",
   "viewPlans": "View plans",
   "manageInStoreSub": "Change or cancel in the App Store / Google Play",
-  "paymentsFootnote": "Store subscriptions renew automatically until cancelled in your store account. Consultation payments are processed securely by our payment provider; we never see your full card number.",
+  "paymentsFootnote": "Store subscriptions renew automatically until cancelled in your store account. Payments are handled by Apple or Google; we never see your card details.",
   "receipt": "Receipt",
   "amount": "Amount",
   "date": "Date",
@@ -1411,31 +1410,31 @@
   },
   "myActivity": "My activity",
   "@myActivity": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityNote": "The last 30 people you liked or passed. Only you see this.",
   "@activityNote": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityLiked": "Liked",
   "@activityLiked": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityPassed": "Passed",
   "@activityPassed": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityMatched": "Match",
   "@activityMatched": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityEmptyTitle": "Nothing here yet",
   "@activityEmptyTitle": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "activityEmptyBody": "People you like or pass in Explore show up here.",
   "@activityEmptyBody": {
-    "description": "Bottom bar / heart page / consultations search"
+    "description": "Bottom bar / heart page"
   },
   "ethnicity": "Ethnicity",
   "@ethnicity": {
@@ -2422,6 +2421,109 @@
     "placeholders": {
       "km": {
         "type": "int"
+      }
+    }
+  },
+  "attachTitle": "Attach",
+  "attachPhotoSub": "Up to {n} photos, original quality",
+  "attachDocument": "Document",
+  "attachDocumentSub": "PDF, Word, Excel, PowerPoint, text · up to 25 MB",
+  "attachOneKind": "Send photos and documents in separate messages",
+  "maxDocumentsPerMessage": "Up to {n} documents per message",
+  "fileTooLarge": "{name} is over 25 MB",
+  "fileAccessNeeded": "Allow access to your files to send a document",
+  "removeDocument": "Remove document",
+  "documentShort": "Document",
+  "charsLeft": "{n} characters left",
+  "disappearingMessage": "Disappearing message",
+  "disappearTitle": "Disappearing messages",
+  "disappearBody": "New messages in this chat disappear for both of you after the time you choose. Either of you can change it.",
+  "disappearNote": "Messages already sent keep their own timer. A screenshot or another camera can still keep a copy.",
+  "disappearOff": "Off",
+  "disappear1m": "1 minute",
+  "disappear2m": "2 minutes",
+  "disappear5m": "5 minutes",
+  "disappear1h": "1 hour",
+  "disappear1d": "1 day",
+  "disappear1w": "1 week",
+  "disappearOnBanner": "Disappearing messages: {time}",
+  "disappearTurnedOnByYou": "You turned on disappearing messages ({time})",
+  "disappearTurnedOnBy": "{name} turned on disappearing messages ({time})",
+  "disappearTurnedOffByYou": "You turned off disappearing messages",
+  "disappearTurnedOffBy": "{name} turned off disappearing messages",
+  "change": "Change",
+  "notifPreviews": "Show message previews",
+  "notifPreviewsSub": "The sender’s name and the first words in alerts. Never for disappearing messages",
+  "setMapLocation": "Map & location",
+  "setMapLocationSub": "How people near you see you, your approximate area",
+  "setChatsMedia": "Chats & media",
+  "setChatsMediaSub": "Typing, text size, previews, video autoplay",
+  "locUpdateNow": "Update my location",
+  "locUpdateNowSub": "Approximate (about 1 km) — never shared exactly",
+  "locAuto": "Keep my area current",
+  "locAutoSub": "When you open the app after moving, your approximate area updates",
+  "locUpdated": "Your area was updated",
+  "chatSettingsRowSub": "Enter to send, text size, previews, sounds",
+  "mapUpdatedNow": "Updated just now",
+  "pushChannelMessages": "Messages",
+  "pushChannelMatches": "Matches & likes",
+  "pushChannelGeneral": "Account & updates",
+  "@attachPhotoSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@maxDocumentsPerMessage": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@fileTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@charsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@disappearOnBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOnByYou": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOnBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOffBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/bidi_text.dart';
@@ -33,8 +34,10 @@ final chatDraftsProvider = StateProvider<Map<String, String>>((_) => const {});
 
 enum _Voice { idle, holding, locked, review }
 
-/// Composer: text (draft kept per conversation), up to 3 photos from the
-/// gallery or camera (preview tray, the text becomes the caption), and voice
+/// Composer: text up to 1,500 characters that follows its own language
+/// (Arabic right-to-left, Latin left-to-right, draft kept per conversation),
+/// up to 4 photos at their original size from the gallery or camera, or up to 4
+/// documents (PDF, Office, text) — the text becomes the caption — and voice
 /// notes up to one minute:
 ///  - hold the mic to record, release to send; slide toward the start to cancel,
 ///    slide up to lock and keep recording hands-free;
@@ -54,6 +57,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _input = TextEditingController();
   final _inputScroll = ScrollController(); // the field's own scroll once it reaches its cap
   final _photos = <PreparedPhoto>[];
+  final _docs = <PreparedDocument>[];
   VoiceRecorder? _rec;
   _Voice _voice = _Voice.idle;
   VoiceClip? _clip; // recorded, waiting in review
@@ -93,25 +97,46 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   Future<void> _pickSource() async {
     final l = AppLocalizations.of(context);
-    final camera = await showModalBottomSheet<bool>(
+    final source = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(l.attachPhoto), onTap: () => Navigator.pop(c, false)),
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(l.attachCamera), onTap: () => Navigator.pop(c, true)),
+          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(l.attachPhoto), subtitle: Text(l.attachPhotoSub(kMaxPhotosPerMessage)), onTap: () => Navigator.pop(c, 'gallery')),
+          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(l.attachCamera), onTap: () => Navigator.pop(c, 'camera')),
+          ListTile(leading: const Icon(Icons.description_outlined), title: Text(l.attachDocument), subtitle: Text(l.attachDocumentSub), onTap: () => Navigator.pop(c, 'document')),
         ]),
       ),
     );
-    if (camera != null) await _addPhotos(camera: camera);
+    if (source == 'document') return _addDocuments();
+    if (source != null) await _addPhotos(camera: source == 'camera');
+  }
+
+  Future<void> _addDocuments() async {
+    final l = AppLocalizations.of(context);
+    if (_photos.isNotEmpty) return showToast(context, l.attachOneKind);
+    final room = kMaxDocumentsPerMessage - _docs.length;
+    if (room <= 0) return showToast(context, l.maxDocumentsPerMessage(kMaxDocumentsPerMessage));
+    setState(() => _preparing = true);
+    try {
+      final picked = await pickChatDocuments(max: room, onTooLarge: (name) => showToast(context, l.fileTooLarge(name)));
+      if (mounted) setState(() => _docs.addAll(picked.take(room)));
+    } catch (_) {
+      if (mounted) showToast(context, l.fileAccessNeeded);
+    } finally {
+      if (mounted) setState(() => _preparing = false);
+    }
   }
 
   Future<void> _addPhotos({bool camera = false}) async {
+    if (_docs.isNotEmpty) return showToast(context, AppLocalizations.of(context).attachOneKind);
     final room = kMaxPhotosPerMessage - _photos.length;
     if (room <= 0) return showToast(context, AppLocalizations.of(context).maxPhotosPerMessage(kMaxPhotosPerMessage));
     setState(() => _preparing = true);
     try {
       final picked = await pickChatPhotos(max: room, camera: camera);
       if (mounted) setState(() => _photos.addAll(picked.take(room)));
+    } on FileTooLargeException {
+      if (mounted) showToast(context, AppLocalizations.of(context).fileTooLarge(''));
     } catch (_) {
       if (mounted) showToast(context, AppLocalizations.of(context).photoAccessNeeded);
     } finally {
@@ -127,14 +152,17 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   Future<void> _send() async {
     final text = _input.text;
-    if (_sending || (text.trim().isEmpty && _photos.isEmpty)) return;
+    if (_sending || (text.trim().isEmpty && _photos.isEmpty && _docs.isEmpty)) return;
     _sending = true;
     try {
       if (!await _confirmPhone(text)) return;
-      final photos = List.of(_photos);
-      final media = photos.isEmpty ? null : OutgoingMedia.photos(photos);
+      final photos = List.of(_photos), docs = List.of(_docs);
+      final media = docs.isNotEmpty ? OutgoingMedia.documents(docs) : (photos.isEmpty ? null : OutgoingMedia.photos(photos));
       _input.clear();
-      setState(_photos.clear);
+      setState(() {
+        _photos.clear();
+        _docs.clear();
+      });
       final reply = ref.read(replyTargetProvider(widget.conversationId));
       ref.read(replyTargetProvider(widget.conversationId).notifier).state = null;
       // the message shows at once (optimistic): scroll to it without waiting for the server
@@ -145,7 +173,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       if (err is QuotaExceededFailure && _input.text.isEmpty) {
         // Nothing was sent: give the draft back so it isn't lost.
         _input.text = text;
-        setState(() => _photos.addAll(photos));
+        setState(() {
+          _photos.addAll(photos);
+          _docs.addAll(docs);
+        });
       }
       final reason = err is QuotaExceededFailure ? paywallReasonFor(err.quota) : null;
       if (reason != null) {
@@ -276,7 +307,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final quota = ref.watch(voiceQuotaProvider(widget.conversationId)).valueOrNull;
-    final canSend = _input.text.trim().isNotEmpty || _photos.isNotEmpty;
+    final canSend = _input.text.trim().isNotEmpty || _photos.isNotEmpty || _docs.isNotEmpty;
+    final chars = _input.text.characters.length;
     final prefs = ref.watch(chatPrefsProvider);
     final mic = GestureDetector(
       onLongPressStart: (_) => _startVoice(locked: false),
@@ -335,7 +367,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 textDirection: reading,
                 child: ReplyStrip(quote: reply, peerName: widget.peerName, onClose: () => ref.read(replyTargetProvider(widget.conversationId).notifier).state = null),
               ),
-            if (_photos.isNotEmpty || _preparing) _PhotoTray(photos: _photos, preparing: _preparing, onRemove: (i) => setState(() => _photos.removeAt(i))),
+            if (_photos.isNotEmpty || (_preparing && _docs.isEmpty)) _PhotoTray(photos: _photos, preparing: _preparing, onRemove: (i) => setState(() => _photos.removeAt(i))),
+            if (_docs.isNotEmpty) _DocumentTray(documents: _docs, onRemove: (i) => setState(() => _docs.removeAt(i))),
             switch (_voice) {
               _Voice.review => _VoiceReview(clip: _clip!, onDelete: _cancelVoice, onSend: _finishVoice),
               _Voice.locked => _RecordingBar(elapsed: _elapsed, onCancel: _cancelVoice, onSend: _finishVoice, onStop: _stopToReview),
@@ -346,7 +379,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                     child: _voice == _Voice.holding
                         ? _HoldingBar(elapsed: _elapsed, slide: _dx / _cancelAt)
                         : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            OlfaIconButton(icon: Icons.add_photo_alternate_outlined, tooltip: l.addPhotos, size: 44, onPressed: _preparing ? null : _pickSource),
+                            OlfaIconButton(icon: Icons.add_rounded, tooltip: l.attachTitle, size: 44, onPressed: _preparing ? null : _pickSource),
                             Expanded(
                               child: Directionality(
                                textDirection: typed,
@@ -363,7 +396,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                 autofocus: reply != null,
                                 minLines: 1,
                                 maxLines: 5,
-                                maxLength: 2000,
+                                // the direction of what is typed, not of the app: an Arabic line starts
+                                // on the right even in English, a Latin one on the left in Arabic
+                                textDirection: typed,
+                                maxLength: kMaxMessageChars,
+                                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                                 keyboardType: TextInputType.multiline,
                                 textCapitalization: TextCapitalization.sentences,
                                 // "Enter to send" (chat settings): the return key sends; otherwise it adds a line
@@ -379,7 +416,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                                 textAlign: TextAlign.start,
                                 scrollPhysics: const ClampingScrollPhysics(),
                                 decoration: InputDecoration(
-                                  hintText: _photos.isEmpty ? l.messageHint : l.addCaption,
+                                  hintText: _photos.isEmpty && _docs.isEmpty ? l.messageHint : l.addCaption,
                                   counterText: '',
                                   isDense: true,
                                   contentPadding: const EdgeInsetsDirectional.fromSTEB(18, 12, 14, 12),
@@ -401,8 +438,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                     mic,
                 ]),
             },
-            if (_input.text.length > 1800 && _voice == _Voice.idle)
-              Align(alignment: AlignmentDirectional.centerEnd, child: Padding(padding: const EdgeInsetsDirectional.only(end: 60, top: 2), child: Text('${_input.text.length}/2000', textDirection: TextDirection.ltr, style: context.type.caption.copyWith(color: _input.text.length >= 2000 ? OlfaColors.primary : null)))),
+            // the count appears near the 1,500-character limit
+            if (chars > kMaxMessageChars - 200 && _voice == _Voice.idle)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 60, top: 2),
+                  child: Semantics(
+                    liveRegion: chars >= kMaxMessageChars,
+                    label: l.charsLeft(kMaxMessageChars - chars),
+                    child: Text('$chars/$kMaxMessageChars', textDirection: TextDirection.ltr, style: context.type.caption.copyWith(color: chars >= kMaxMessageChars ? OlfaColors.black : OlfaColors.textMuted, fontWeight: chars >= kMaxMessageChars ? FontWeight.w700 : null)),
+                  ),
+                ),
+              ),
           ]),
           ),
         ),
@@ -516,6 +564,54 @@ class _VoiceReviewState extends State<_VoiceReview> {
   }
 }
 
+/// Documents waiting to be sent: icon, name and size, each removable.
+class _DocumentTray extends StatelessWidget {
+  const _DocumentTray({required this.documents, required this.onRemove});
+  final List<PreparedDocument> documents;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 6, 8),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < documents.length; i++)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+            decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(14)),
+            child: Row(children: [
+              Icon(documentIcon(documents[i].name), size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(documents[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: firstStrongDirection(documents[i].name), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600)),
+                  Text(fileSizeLabel(documents[i].bytes.length), textDirection: TextDirection.ltr, style: t.caption),
+                ]),
+              ),
+              IconButton(tooltip: l.removeDocument, icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => onRemove(i)),
+            ]),
+          ),
+        Align(alignment: AlignmentDirectional.centerEnd, child: Text('${documents.length}/$kMaxDocumentsPerMessage', style: t.caption)),
+      ]),
+    );
+  }
+}
+
+/// A recognisable icon per document type (PDF, sheet, slides, text).
+IconData documentIcon(String? name) {
+  final ext = (name ?? '').split('.').last.toLowerCase();
+  return switch (ext) {
+    'pdf' => Icons.picture_as_pdf_outlined,
+    'xls' || 'xlsx' || 'csv' => Icons.table_chart_outlined,
+    'ppt' || 'pptx' => Icons.slideshow_outlined,
+    'doc' || 'docx' => Icons.article_outlined,
+    _ => Icons.description_outlined,
+  };
+}
+
 class _PhotoTray extends StatelessWidget {
   const _PhotoTray({required this.photos, required this.preparing, required this.onRemove});
   final List<PreparedPhoto> photos;
@@ -528,13 +624,13 @@ class _PhotoTray extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 0, 8),
       child: SizedBox(
-        height: 84,
+        height: 72,
         child: Row(children: [
           for (var i = 0; i < photos.length; i++)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: Stack(children: [
-                ClipRRect(borderRadius: OlfaRadius.all(14), child: Image.file(File(photos[i].path), width: 84, height: 84, fit: BoxFit.cover, cacheWidth: 252)),
+                ClipRRect(borderRadius: OlfaRadius.all(14), child: Image.file(File(photos[i].path), width: 72, height: 72, fit: BoxFit.cover, cacheWidth: 216)),
                 PositionedDirectional(
                   top: 4,
                   end: 4,
@@ -553,7 +649,7 @@ class _PhotoTray extends StatelessWidget {
                 ),
               ]),
             ),
-          if (preparing) const SizedBox.square(dimension: 84, child: Center(child: CircularProgressIndicator(color: OlfaColors.primary, strokeWidth: 2))),
+          if (preparing) const SizedBox.square(dimension: 72, child: Center(child: CircularProgressIndicator(color: OlfaColors.primary, strokeWidth: 2))),
           const Spacer(),
           Text('${photos.length}/$kMaxPhotosPerMessage', style: context.type.caption),
           const SizedBox(width: 8),
@@ -608,9 +704,10 @@ class PhotoGrid extends StatelessWidget {
 
   Widget _img(BuildContext context, ChatAttachment a, double w, double h) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    // the bubble loads the light preview; the original opens full screen
     final image = a.localPath != null
         ? Image.file(File(a.localPath!), width: w, height: h, fit: BoxFit.cover, cacheWidth: (w * dpr).round())
-        : Image.network(a.url ?? '', width: w, height: h, fit: BoxFit.cover, cacheWidth: (w * dpr).round(),
+        : Image.network(a.previewUrl ?? a.url ?? '', width: w, height: h, fit: BoxFit.cover, cacheWidth: (w * dpr).round(),
             errorBuilder: (_, __, ___) => Container(width: w, height: h, color: OlfaColors.gray, child: const Icon(Icons.broken_image_outlined)));
     return GestureDetector(onTap: () => _open(context, a), child: ClipRRect(borderRadius: OlfaRadius.all(14), child: image));
   }
@@ -623,7 +720,18 @@ class PhotoGrid extends StatelessWidget {
         appBar: AppBar(backgroundColor: OlfaColors.black, foregroundColor: OlfaColors.white),
         body: Center(
           child: InteractiveViewer(
-            child: a.localPath != null ? Image.file(File(a.localPath!)) : Image.network(a.url ?? ''),
+            maxScale: 8, // the original size: zoom into the details
+            child: a.localPath != null
+                ? Image.file(File(a.localPath!))
+                : Image.network(
+                    a.url ?? '',
+                    loadingBuilder: (c, child, p) => p == null
+                        ? child
+                        : Stack(alignment: Alignment.center, children: [
+                            if (a.previewUrl != null) Image.network(a.previewUrl!),
+                            const CircularProgressIndicator(color: OlfaColors.white, strokeWidth: 2),
+                          ]),
+                  ),
           ),
         ),
       ),
@@ -637,12 +745,80 @@ class PhotoGrid extends StatelessWidget {
     return switch (items.length) {
       1 => _img(context, items[0], w, w * 0.8),
       2 => Row(mainAxisSize: MainAxisSize.min, children: [_img(context, items[0], (w - gap) / 2, w * 0.6), const SizedBox(width: gap), _img(context, items[1], (w - gap) / 2, w * 0.6)]),
-      _ => Column(mainAxisSize: MainAxisSize.min, children: [
+      3 => Column(mainAxisSize: MainAxisSize.min, children: [
           _img(context, items[0], w, w * 0.55),
           const SizedBox(height: gap),
           Row(mainAxisSize: MainAxisSize.min, children: [_img(context, items[1], (w - gap) / 2, w * 0.4), const SizedBox(width: gap), _img(context, items[2], (w - gap) / 2, w * 0.4)]),
         ]),
+      // four: a 2 × 2 grid
+      _ => Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final row in [0, 2]) ...[
+            if (row > 0) const SizedBox(height: gap),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              _img(context, items[row], (w - gap) / 2, (w - gap) / 2),
+              const SizedBox(width: gap),
+              _img(context, items[row + 1], (w - gap) / 2, (w - gap) / 2),
+            ]),
+          ],
+        ]),
     };
+  }
+}
+
+/// A document in a chat: type icon, name, size. Tap opens it (a short-lived
+/// signed link that always downloads; nothing runs inside the app).
+class DocumentBubble extends StatelessWidget {
+  const DocumentBubble({super.key, required this.attachment, required this.mine});
+  final ChatAttachment attachment;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final fg = mine ? OlfaColors.white : OlfaColors.black;
+    final name = attachment.fileName ?? l.documentShort;
+    final uploading = attachment.url == null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        button: !uploading,
+        label: '${l.documentShort}: $name, ${fileSizeLabel(attachment.bytes)}',
+        child: InkWell(
+          borderRadius: OlfaRadius.all(14),
+          onTap: uploading ? null : () => launchUrl(Uri.parse(attachment.url!), mode: LaunchMode.externalApplication),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 200, maxWidth: 260),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: mine ? OlfaColors.white.withValues(alpha: 0.14) : OlfaColors.white, borderRadius: OlfaRadius.all(14)),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: mine ? OlfaColors.white : OlfaColors.black, borderRadius: OlfaRadius.all(10)),
+                child: Icon(documentIcon(name), size: 22, color: mine ? OlfaColors.black : OlfaColors.white),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: firstStrongDirection(name), style: t.bodySmall.copyWith(color: fg, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    [fileSizeLabel(attachment.bytes), name.split('.').last.toUpperCase()].where((x) => x.isNotEmpty).join(' · '),
+                    textDirection: TextDirection.ltr,
+                    style: t.caption.copyWith(color: fg.withValues(alpha: 0.75)),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              uploading
+                  ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                  : Icon(Icons.download_rounded, size: 20, color: fg),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -824,6 +1000,7 @@ class QuoteText extends StatelessWidget {
         : switch (quote.kind) {
             MessageKind.image => quote.body.isEmpty ? '📷 ${l.photo}' : '📷 ${quote.body}',
             MessageKind.voice => '🎤 ${l.voiceMessage}',
+            MessageKind.file => quote.body.isEmpty ? '📄 ${l.documentShort}' : '📄 ${quote.body}',
             _ => quote.body,
           };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

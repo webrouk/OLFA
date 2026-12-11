@@ -10,15 +10,19 @@ import '../../../shared/services/demo_backend.dart';
 
 /// Which pushes the member wants.
 class NotifPrefs {
-  const NotifPrefs({this.matches = true, this.likes = true, this.messages = true, this.suggestions = true});
+  const NotifPrefs({this.matches = true, this.likes = true, this.messages = true, this.suggestions = true, this.previews = false});
   final bool matches;
   final bool likes;
   final bool messages;
   final bool suggestions; // today's picks · suitable new members
-  factory NotifPrefs.fromJson(Map<String, dynamic> j) => NotifPrefs(matches: j['matches'] != false, likes: j['likes'] != false, messages: j['messages'] != false, suggestions: j['suggestions'] != false);
-  Map<String, dynamic> toJson() => {'matches': matches, 'likes': likes, 'messages': messages, 'suggestions': suggestions};
-  NotifPrefs copyWith({bool? matches, bool? likes, bool? messages, bool? suggestions}) =>
-      NotifPrefs(matches: matches ?? this.matches, likes: likes ?? this.likes, messages: messages ?? this.messages, suggestions: suggestions ?? this.suggestions);
+
+  /// The sender's name and the first words in message alerts (off by default; never for disappearing messages).
+  final bool previews;
+  factory NotifPrefs.fromJson(Map<String, dynamic> j) =>
+      NotifPrefs(matches: j['matches'] != false, likes: j['likes'] != false, messages: j['messages'] != false, suggestions: j['suggestions'] != false, previews: j['previews'] == true);
+  Map<String, dynamic> toJson() => {'matches': matches, 'likes': likes, 'messages': messages, 'suggestions': suggestions, 'previews': previews};
+  NotifPrefs copyWith({bool? matches, bool? likes, bool? messages, bool? suggestions, bool? previews}) => NotifPrefs(
+      matches: matches ?? this.matches, likes: likes ?? this.likes, messages: messages ?? this.messages, suggestions: suggestions ?? this.suggestions, previews: previews ?? this.previews);
   int get onCount => [matches, likes, messages, suggestions].where((x) => x).length;
 }
 

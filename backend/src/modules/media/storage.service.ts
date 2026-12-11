@@ -51,6 +51,21 @@ export class StorageService {
     return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.env.S3_PRIVATE_BUCKET, Key: key }), { expiresIn: seconds });
   }
 
+  /** A document link that always downloads under its own name (never rendered by the browser). */
+  signedDownloadUrl(key: string, fileName: string, seconds = 3600) {
+    const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+    return getSignedUrl(
+      this.s3,
+      new GetObjectCommand({
+        Bucket: this.env.S3_PRIVATE_BUCKET,
+        Key: key,
+        ResponseContentDisposition: `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        ResponseContentType: 'application/octet-stream',
+      }),
+      { expiresIn: seconds },
+    );
+  }
+
   /** Health check: the private bucket answers (no object is read). */
   async ping() {
     await this.s3.send(new HeadBucketCommand({ Bucket: this.env.S3_PRIVATE_BUCKET }));

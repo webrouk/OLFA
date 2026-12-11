@@ -12,6 +12,7 @@ import { privacyOf } from '../../domain/privacy';
 import { EntitlementsService } from '../quotas/quotas.module';
 import { defaultNationality, isEthnicity, isQualifiedSect, isSectOf } from '../../domain/reference';
 import { locationProblem, roundCoord, trustedCountry } from '../../domain/proximity';
+import { SyncEvents } from '../notifications/notifications.module';
 
 @Injectable()
 export class ProfilesService {
@@ -23,6 +24,7 @@ export class ProfilesService {
     @Inject(ENV) private readonly env: Env,
     private readonly cipher: MessageCipher,
     private readonly limiter: RateLimiter,
+    private readonly sync: SyncEvents,
   ) {}
 
   async me(userId: string) {
@@ -283,6 +285,8 @@ export class ProfilesService {
       where: { userId },
       data: { latitude: lat, longitude: lng, locationCountry: country ?? undefined, locationUpdatedAt: new Date() },
     });
+    // maps around the old and the new place refresh (only a "refresh" signal travels)
+    if (prev?.latitude == null || Number(prev.latitude) !== lat || Number(prev.longitude) !== lng) this.sync.emit('moved', userId);
     return { locationCountry: country ?? previousCountry ?? null };
   }
 
@@ -306,6 +310,7 @@ export class ProfilesService {
       if (showCity !== undefined) await tx.userProfile.updateMany({ where: { userId }, data: { showLocation: showCity } });
     });
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'privacy.update', entityType: 'user', entityId: userId, after: dto as Record<string, unknown> });
+    if (dto.mapVisibility !== undefined || dto.discoverable !== undefined || dto.incognito !== undefined || showCity !== undefined) this.sync.emit('moved', userId);
     return this.privacy(userId);
   }
 

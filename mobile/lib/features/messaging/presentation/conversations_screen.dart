@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'disappearing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -448,6 +449,8 @@ class ConversationTile extends ConsumerWidget {
         MessageKind.voice => (Icons.mic_none_rounded, l.voiceMessageShort),
         MessageKind.compat => (Icons.join_inner_rounded, l.compatResultPreview),
         MessageKind.image => (Icons.photo_outlined, (c.lastMessage ?? '').isEmpty ? l.photoMessageShort : c.lastMessage!),
+        MessageKind.file => (Icons.description_outlined, (c.lastMessage ?? '').isEmpty ? l.documentShort : c.lastMessage!),
+        MessageKind.system => (Icons.timer_outlined, disappearNotice(l, c.lastMessage ?? '', mine: c.lastFromMe, peer: c.title)),
         _ => (null, (c.lastMessage ?? '').isEmpty ? l.saySalam : c.lastMessage!),
       };
       final mine = c.lastFromMe && c.lastAt != null;
@@ -638,6 +641,16 @@ Future<void> showConversationMenu(BuildContext context, WidgetRef ref, Conversat
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(c.title, style: sheet.type.h3)),
           TileGroup(children: [
+            if (c.canWrite)
+              OlfaListTile(
+                icon: Icons.timer_outlined,
+                title: l.disappearTitle,
+                subtitle: c.disappearSeconds > 0 ? disappearLabel(l, c.disappearSeconds) : l.disappearOff,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  showDisappearSheet(context, ref, c.id);
+                },
+              ),
             if (c.section == ConversationSection.inbox)
               OlfaListTile(
                 icon: Icons.inventory_2_outlined,

@@ -4,8 +4,8 @@ A static site with no server code of its own. It is built into `dist/` and serve
 
 | Path | What it is |
 | --- | --- |
-| `/`, `/en/`, `/fr/` | Landing page in Arabic (RTL), English and French |
-| `/terms/`, `/privacy/`, `/professional/` (also under `/en/`, `/fr/`) | The app's legal texts, generated from `content/legal.json` |
+| `/`, `/ar/`, `/fr/` | Landing page in English, Arabic (RTL) and French |
+| `/terms/`, `/privacy/`, `/community/`, `/child-safety/`, `/delete-account/` (also under `/ar/`, `/fr/`) | The app's legal texts, generated from `content/legal.json` |
 | `/admin/` | Team dashboard (React). It is never indexed or cached and runs under a strict CSP |
 
 ## Build
@@ -33,10 +33,6 @@ The dashboard has these sections:
 | Members | Search and detail (phone masked), suspend, ban, lift, action history |
 | Reports | List and resolve |
 | Support | Ticket thread: reply, change status, attachments (up to 3 images or PDFs, 10 MB each; uploaded to storage through a presigned POST) |
-| Session disputes | Release the held fee to the counselor, or refund the client |
-| Counselors | Applications and credential documents |
-| Integrity reviews | Review and decide |
-| Withdrawals | Process, mark paid, reject or fail. Viewing full transfer details is recorded in the audit log |
 | FAQ | Create, edit and delete in ar/en/fr |
 | Settings | Edit server settings |
 

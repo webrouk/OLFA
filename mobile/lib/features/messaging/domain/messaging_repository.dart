@@ -50,6 +50,13 @@ abstract interface class MessagingRepository {
   /// everything, the server adds the result card to the chat.
   Future<CompatState> answerCompat(String conversationId, Map<String, String> answers);
 
+  /// Disappearing messages for this chat: 0 = off, or one of [kDisappearOptions].
+  Future<void> setDisappearing(String conversationId, int seconds);
+
   /// Realtime events (WebSocket in production).
   Stream<ChatEvent> events();
+
+  /// "Refresh this part of the app" from the server (likes, matches, notifications,
+  /// plan, profile, map, conversations) — the open app stays current without reloading.
+  Stream<Set<String>> syncTopics();
 }

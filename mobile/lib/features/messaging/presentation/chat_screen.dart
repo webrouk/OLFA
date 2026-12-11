@@ -22,6 +22,7 @@ import '../../../core/errors/failure.dart';
 import 'conversations_screen.dart' show OfflineBar, showConversationMenu;
 import '../../../shared/components/verification_ticks.dart';
 import 'chat_widgets.dart';
+import 'disappearing.dart';
 import 'compat_widgets.dart';
 import 'package:flutter/services.dart';
 
@@ -89,7 +90,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _reply(ChatMessage m) {
-    if (m.isPending || m.kind == MessageKind.compat) return;
+    if (m.isPending || m.kind == MessageKind.compat || m.kind == MessageKind.system) return;
     HapticFeedback.selectionClick();
     ref.read(replyTargetProvider(widget.conversationId).notifier).state = quoteOf(m);
   }
@@ -245,6 +246,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (!online) OfflineBar(text: l.offlineChat),
           if (conv != null && conv.expiringSoon && conv.expiresAt != null)
             _ExpiryBanner(days: daysUntil(conv.expiresAt!).clamp(0, 99).toInt()),
+          if (conv != null && conv.canWrite && (chat.valueOrNull?.disappearSeconds ?? 0) > 0)
+            _DisappearBanner(seconds: chat.valueOrNull!.disappearSeconds, onTap: () => showDisappearSheet(context, ref, widget.conversationId)),
           if (conv != null && conv.canWrite) CompatStrip(conversationId: widget.conversationId, peerName: conv.title),
           Expanded(
             child: Stack(
@@ -283,7 +286,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         // messages from the same person within a few minutes read as one group:
                         // tight spacing, the tail only on the last bubble
                         bool together(ChatMessage? a, ChatMessage b) =>
-                            a != null && a.kind != MessageKind.compat && a.fromMe == b.fromMe && DateUtils.isSameDay(a.sentAt, b.sentAt) && a.sentAt.difference(b.sentAt).inMinutes.abs() < 5;
+                            a != null && a.kind != MessageKind.compat && a.kind != MessageKind.system && a.fromMe == b.fromMe && DateUtils.isSameDay(a.sentAt, b.sentAt) && a.sentAt.difference(b.sentAt).inMinutes.abs() < 5;
                         final groupStart = newDay || !together(older, m);
                         final groupEnd = !together(newer, m) || (newer != null && !DateUtils.isSameDay(newer.sentAt, m.sentAt));
                         // "New messages" above the first one that was unread when I opened the chat
@@ -293,6 +296,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           return Column(key: ValueKey(m.clientId), children: [
                             if (newDay) _SystemPill(text: dayLabel(context, m.sentAt)),
                             if (m.compat != null) CompatResultCard(result: m.compat!, conversationId: m.conversationId),
+                          ]);
+                        }
+                        // "disappearing messages turned on/off" — a notice in the middle, for both people
+                        if (m.kind == MessageKind.system) {
+                          return Column(key: ValueKey(m.clientId), children: [
+                            if (newDay) _SystemPill(text: dayLabel(context, m.sentAt)),
+                            _SystemPill(text: disappearNotice(l, m.body, mine: m.fromMe, peer: conv?.title ?? ''), icon: Icons.timer_outlined),
                           ]);
                         }
                         return Column(
@@ -450,7 +460,7 @@ class _BubbleBody extends StatelessWidget {
           children: [
             Semantics(
               container: true,
-              label: '${me ? l.msgFromYou : (peerName ?? '')}: ${message.body.isEmpty ? switch (message.kind) { MessageKind.voice => l.voiceMessageShort, MessageKind.image => l.photoMessageShort, _ => '' } : message.body}, ${DateFormat.Hm().format(message.sentAt)}',
+              label: '${me ? l.msgFromYou : (peerName ?? '')}: ${message.body.isEmpty ? switch (message.kind) { MessageKind.voice => l.voiceMessageShort, MessageKind.image => l.photoMessageShort, MessageKind.file => l.documentShort, _ => '' } : message.body}, ${DateFormat.Hm().format(message.sentAt)}',
               child: GestureDetector(
               onLongPress: onLongPress,
               child: ConstrainedBox(
@@ -480,9 +490,10 @@ class _BubbleBody extends StatelessWidget {
                     ),
                   if (message.kind == MessageKind.image && message.attachments.isNotEmpty) PhotoGrid(items: message.attachments, maxWidth: maxW - 8),
                   if (message.kind == MessageKind.voice && message.attachments.isNotEmpty) VoiceBubble(attachment: message.attachments.first, mine: me),
+                  if (message.kind == MessageKind.file) for (final a in message.attachments) DocumentBubble(attachment: a, mine: me),
                   if (message.body.isNotEmpty)
                     Padding(
-                      padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : EdgeInsets.zero,
+                      padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : (message.kind == MessageKind.file ? const EdgeInsets.only(top: 6) : EdgeInsets.zero),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: 1,
@@ -502,6 +513,11 @@ class _BubbleBody extends StatelessWidget {
                     ),
                   const SizedBox(height: 2),
                   Row(mainAxisSize: MainAxisSize.min, children: [
+                    // a disappearing message carries a small timer next to its time
+                    if (message.expiresAt != null) ...[
+                      Semantics(label: l.disappearingMessage, child: Icon(Icons.timer_outlined, size: 11, color: fg.withValues(alpha: 0.75))),
+                      const SizedBox(width: 3),
+                    ],
                     Text(DateFormat.Hm().format(message.sentAt), style: TextStyle(fontSize: 10.5, color: fg.withValues(alpha: 0.75), fontFamily: 'Montserrat')),
                     if (me) ...[
                       const SizedBox(width: 4),
@@ -583,17 +599,47 @@ class _NewMessagesLine extends StatelessWidget {
 }
 
 class _SystemPill extends StatelessWidget {
-  const _SystemPill({required this.text});
+  const _SystemPill({required this.text, this.icon});
   final String text;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) => Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 10),
+          margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(color: OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
-          child: Text(text, style: context.type.caption),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 14, color: OlfaColors.black), const SizedBox(width: 6)],
+            Flexible(child: Text(text, textAlign: TextAlign.center, style: context.type.caption.copyWith(color: OlfaColors.black))),
+          ]),
         ),
       );
+}
+
+/// A strip under the header while disappearing messages are on (tap to change).
+class _DisappearBanner extends StatelessWidget {
+  const _DisappearBanner({required this.seconds, required this.onTap});
+  final int seconds;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Material(
+      color: OlfaColors.gray,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(children: [
+            const Icon(Icons.timer_outlined, size: 16),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l.disappearOnBanner(disappearLabel(l, seconds)), style: context.type.caption.copyWith(color: OlfaColors.black))),
+            Text(l.change, style: context.type.caption.copyWith(color: OlfaColors.black, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _TypingBubble extends StatefulWidget {

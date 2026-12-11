@@ -8,6 +8,8 @@ import { approximatePoint, cellCentre } from '../../domain/people-map';
 import { MapVisibility, privacyOf } from '../../domain/privacy';
 import { publicDistanceKm } from '../../domain/proximity';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
+import { SyncEvents } from '../notifications/notifications.module';
+import { createHash } from 'node:crypto';
 
 class MapVisibilityDto {
   @ApiProperty({ enum: ['HIDDEN', 'NEARBY', 'MAP'] }) @IsIn(['HIDDEN', 'NEARBY', 'MAP']) visibility: MapVisibility;
@@ -28,27 +30,53 @@ export class MapService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
-  ) {}
+    private readonly sync: SyncEvents,
+  ) {
+    // a member moved or changed how they appear: the open maps around them refresh
+    sync.on('moved', (userId: string) => void this.fanout(userId).catch(() => undefined));
+  }
+
+  private readonly lastFanout = new Map<string, number>();
+
+  /**
+   * Tells the members who can see [userId] on their map to refresh it (at most
+   * once every 20 s per member). Only "refresh" travels — never a position.
+   */
+  async fanout(userId: string) {
+    const now = Date.now();
+    if ((this.lastFanout.get(userId) ?? 0) > now - 20_000) return;
+    this.lastFanout.set(userId, now);
+    if (this.lastFanout.size > 50_000) this.lastFanout.clear();
+    const [radiusKm, maxPeople, maxAgeDays, minPhotos] = await Promise.all([
+      this.settings.get('map.radiusKm', 50),
+      this.settings.get('map.maxPeople', 150),
+      this.settings.get('map.maxLocationAgeDays', 30),
+      this.settings.get('profile.minPhotos', 2),
+    ]);
+    // the same eligibility both ways (opposite gender, each in the other's age range): whom I can see can see me
+    const rows = await this.prisma.$queryRaw<{ user_id: string }[]>`
+      SELECT user_id FROM olfa_map_people(${userId}::uuid, ${radiusKm}::int, ${maxPeople}::int, ${minPhotos}::int, ${maxAgeDays}::int)`;
+    this.sync.touch([userId, ...rows.map((r) => r.user_id)], ['map']);
+  }
 
   private secret() {
     return this.env.MAP_HMAC_SECRET ?? `map:${this.env.OTP_HMAC_SECRET}`;
   }
 
   async people(viewerId: string) {
-    const [me, privRow] = await Promise.all([
-      this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { latitude: true, longitude: true } }),
+    // everything independent in one round trip
+    const [me, privRow, radiusKm, maxPeople, cellKm, maxAgeDays, minPhotos] = await Promise.all([
+      this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { latitude: true, longitude: true, locationUpdatedAt: true } }),
       this.prisma.userPrivacySettings.findUnique({ where: { userId: viewerId } }),
-    ]);
-    const viewer = privacyOf(privRow);
-    const [radiusKm, maxPeople, cellKm, maxAgeDays, minPhotos] = await Promise.all([
       this.settings.get('map.radiusKm', 50),
       this.settings.get('map.maxPeople', 150),
       this.settings.get('map.cellKm', 2),
       this.settings.get('map.maxLocationAgeDays', 30),
       this.settings.get('profile.minPhotos', 2),
     ]);
-    const base = { visibility: viewer.mapVisibility, radiusKm, cellKm };
-    if (me?.latitude == null || me.longitude == null) return { ...base, located: false, centre: null, pins: [], nearby: [] };
+    const viewer = privacyOf(privRow);
+    const base = { visibility: viewer.mapVisibility, radiusKm, cellKm, refreshSeconds: 60, locatedAt: me?.locationUpdatedAt ?? null };
+    if (me?.latitude == null || me.longitude == null) return { ...base, located: false, centre: null, pins: [], nearby: [], version: 'none' };
 
     const rows = await this.prisma.$queryRaw<Row[]>`
       SELECT user_id, visibility, distance_km, latitude, longitude FROM olfa_map_people(${viewerId}::uuid, ${radiusKm}::int, ${maxPeople}::int, ${minPhotos}::int, ${maxAgeDays}::int)`;
@@ -63,12 +91,16 @@ export class MapService {
       nearby.push({ ...profile, onMap: r.visibility === 'MAP' });
       if (r.visibility === 'MAP') pins.push({ id: r.user_id, ...approximatePoint(this.secret(), r.user_id, Number(r.latitude), Number(r.longitude), cellKm) });
     }
-    return { ...base, located: true, centre: cellCentre(Number(me.latitude), Number(me.longitude), cellKm), pins, nearby };
+    // the app skips redrawing when nothing changed since its last fetch
+    const version = createHash('sha256').update(JSON.stringify([base.visibility, pins, nearby.map((p) => [p.id, p.distanceKm, p.onMap])])).digest('hex').slice(0, 16);
+    return { ...base, located: true, centre: cellCentre(Number(me.latitude), Number(me.longitude), cellKm), pins, nearby, version };
   }
 
   async setVisibility(userId: string, visibility: MapVisibility) {
     await this.prisma.userPrivacySettings.upsert({ where: { userId }, create: { userId, mapVisibility: visibility }, update: { mapVisibility: visibility } });
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'privacy.map_visibility', entityType: 'user', entityId: userId, after: { visibility } });
+    this.lastFanout.delete(userId); // a deliberate change always reaches the maps around at once
+    void this.fanout(userId).catch(() => undefined);
     return { visibility };
   }
 }

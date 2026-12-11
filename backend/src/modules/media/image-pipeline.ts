@@ -81,15 +81,22 @@ export function sniffImage(buf: Buffer): AllowedMime | null {
 }
 
 /**
- * Chat photo: already compressed on the device (≤ 2048 px, high quality).
- * The server re-encodes once more to guarantee no metadata (EXIF/GPS)
- * survives and the long side stays ≤ 2048 px — visually lossless (q86, 4:4:4).
+ * Chat photo at its original size (v0.60): the server re-encodes once, only to
+ * guarantee no metadata (EXIF/GPS) survives — same pixel size, near-lossless
+ * (q95, 4:4:4). Up to 100 MP; larger pictures are refused.
  */
 export async function sanitizeChatImage(buf: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
-  const { data, info } = await sharp(buf, { failOn: 'error' })
+  const { data, info } = await sharp(buf, { failOn: 'error', limitInputPixels: 100_000_000 })
     .rotate() // apply EXIF orientation, then drop all metadata
-    .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .jpeg({ quality: 95, mozjpeg: true, chromaSubsampling: '4:4:4' })
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
+}
+
+/** The light picture shown in the chat bubble (the original opens full screen): ≤ 1280 px, q82. */
+export async function chatPreview(buf: Buffer): Promise<Buffer> {
+  return sharp(buf, { failOn: 'error', limitInputPixels: 100_000_000 })
+    .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
 }

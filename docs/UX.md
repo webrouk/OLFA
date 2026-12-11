@@ -457,3 +457,14 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
   - **Nearby only** (default): a rounded distance among the nearest — never a point.
   - **On the map:** a point in an approximate area of about 2 km, placed by the server with a keyed offset (`MAP_HMAC_SECRET`) — never the real spot. Existing members who had hidden their city start as Hidden.
 - Policies (terms, privacy, community, account deletion) were updated in Arabic, English and French: consultation, professional, wallet and payout terms removed; how the map uses an approximate location added. `/professional/` redirects to the terms.
+
+## v0.60 — Chats, live updates, settings
+
+- **Consultations:** a last sweep removed the remaining mentions (payments footnote, an old navigation test, the Stripe dependency, documentation).
+- **Settings regrouped:** *You* — account · privacy & safety · **map & location** (visibility on the map, update my location, keep my area current, show my city) · *Staying in touch* — notifications (with **message previews**) · **chats & media** (chat settings, read receipts, video) · subscription · *More* — language · help · policies.
+- **Map:** precise location fix first (then coarse, then last known), still rounded to ~1 km on the phone; the area updates by itself after a move (when allowed); the open map refreshes every minute without flicker (same `version` = nothing redrawn) and at once when someone around changes how they appear; map tiles cached on the phone.
+- **Live everywhere:** the server's `sync` events refresh likes, matches, notifications, plan, profile, map and the chat list the moment they change; returning to the app reconnects the chat at once.
+- **Messages:** sent over the open socket (no new HTTPS request), uploads in parallel, push alerts sent without delaying the sender, high-priority alerts that arrive with the app closed (see docs/PUSH.md).
+- **Attachments:** up to **4 photos at their original size** (only EXIF/GPS removed; a light preview for the bubble, the original full screen) or up to **4 documents** (PDF, Word, Excel, PowerPoint, text; ≤ 25 MB; checked by their bytes; macros refused; always downloaded, never opened inside the app).
+- **Writing:** the field and every bubble follow the language typed — Arabic right-to-left, Latin left-to-right — whatever the app language; **1,500 characters** per message, the count appears from 1,300.
+- **Disappearing messages** per chat: off · 1 min · 2 min · 5 min · 1 h · 1 day · 1 week, from the chat menu or the strip under the header; either person can change it, both see a notice; each message gets its deadline from the server clock, leaves both screens at that second and is deleted with its files within a minute.

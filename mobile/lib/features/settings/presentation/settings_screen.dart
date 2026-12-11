@@ -20,6 +20,10 @@ import '../../authentication/application/auth_controller.dart';
 import '../../authentication/data/auth_repository_impl.dart';
 import '../../authentication/presentation/auth_screens.dart' show biometricName;
 import '../../people_map/presentation/map_screen.dart' show mapVisibilityLabel, showMapVisibilitySheet;
+import '../../people_map/data/people_map_repository.dart' show peopleMapProvider;
+import '../../location/application/location_refresher.dart';
+import '../../messaging/presentation/chat_settings_sheet.dart' show showChatSettings;
+import '../../../app/push_service.dart';
 import '../data/settings_repository.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/language_flag.dart';
@@ -38,9 +42,9 @@ class NotificationPrefs extends Notifier<NotifPrefs> {
     return const NotifPrefs();
   }
 
-  void set({bool? matches, bool? likes, bool? messages, bool? suggestions}) {
+  void set({bool? matches, bool? likes, bool? messages, bool? suggestions, bool? previews}) {
     final before = state;
-    state = state.copyWith(matches: matches, likes: likes, messages: messages, suggestions: suggestions);
+    state = state.copyWith(matches: matches, likes: likes, messages: messages, suggestions: suggestions, previews: previews);
     ref.read(settingsRepositoryProvider).setNotificationPrefs(state).then((p) => state = p).catchError((_) {
       state = before;
     });
@@ -49,12 +53,16 @@ class NotificationPrefs extends Notifier<NotifPrefs> {
 
 final notificationPrefsProvider = NotifierProvider<NotificationPrefs, NotifPrefs>(NotificationPrefs.new);
 
-/// Settings, in focused sections (v0.31). The hub shows who you are and your
-/// plan, a search over every setting, one row per section with a live summary
-/// of what is set inside it, then the account actions (sign out · take a break ·
-/// delete). Each section opens its own short page, so nothing competes for
-/// attention; search shows the matching settings in place and they work there.
-enum SettingsSection { account, subscription, privacy, notifications, media, language, help, legal }
+/// Settings, in focused sections (v0.31, regrouped in v0.60 for the Map and the
+/// new chats). The hub shows who you are and your plan, a search over every
+/// setting, one row per section with a live summary of what is set inside it,
+/// then the account actions (sign out · take a break · delete):
+///   You — account · privacy & safety · map & location
+///   Staying in touch — notifications · chats & media · subscription
+///   More — language · help · policies
+/// Each section opens its own short page; search shows the matching settings in
+/// place and they work there.
+enum SettingsSection { account, subscription, privacy, map, notifications, media, language, help, legal }
 
 /// One setting: where it lives, how to find it, and its tile.
 class _Entry {
@@ -69,8 +77,9 @@ IconData _sectionIcon(SettingsSection s) => switch (s) {
       SettingsSection.account => Icons.person_outline_rounded,
       SettingsSection.subscription => Icons.workspace_premium_outlined,
       SettingsSection.privacy => Icons.shield_outlined,
+      SettingsSection.map => Icons.map_outlined,
       SettingsSection.notifications => Icons.notifications_none_rounded,
-      SettingsSection.media => Icons.play_circle_outline_rounded,
+      SettingsSection.media => Icons.chat_bubble_outline_rounded,
       SettingsSection.language => Icons.language_rounded,
       SettingsSection.help => Icons.help_outline_rounded,
       SettingsSection.legal => Icons.gavel_rounded,
@@ -80,8 +89,9 @@ String _sectionTitle(AppLocalizations l, SettingsSection s) => switch (s) {
       SettingsSection.account => l.setAccount,
       SettingsSection.subscription => l.sectionSubscription,
       SettingsSection.privacy => l.setPrivacySafety,
+      SettingsSection.map => l.setMapLocation,
       SettingsSection.notifications => l.setNotifSounds,
-      SettingsSection.media => l.setMedia,
+      SettingsSection.media => l.setChatsMedia,
       SettingsSection.language => l.language,
       SettingsSection.help => l.setHelpSupport,
       SettingsSection.legal => l.setLegal,
@@ -99,6 +109,8 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
       ? '${l.languageSystem} · ${kNativeLanguageNames[lang] ?? 'English'}'
       : (kNativeLanguageNames[lang] ?? 'English');
   Widget sw(bool v, ValueChanged<bool> f) => Switch(value: v, onChanged: f);
+  final privacy = ref.watch(privacyProvider).valueOrNull;
+  final locAuto = ref.watch(locationAutoProvider);
   return [
     // account
     _Entry(SettingsSection.account, l.editProfile, 'profile photos bio name', OlfaListTile(icon: Icons.edit_outlined, title: l.editProfile, onTap: () => context.push(Routes.editProfile))),
@@ -122,9 +134,15 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
     _Entry(SettingsSection.subscription, l.screenPayments, 'payments receipts invoices', OlfaListTile(icon: Icons.receipt_long_outlined, title: l.screenPayments, onTap: () => context.push(Routes.payments))),
     // privacy & safety
     _Entry(SettingsSection.privacy, l.screenPrivacy, 'visibility photos hide', OlfaListTile(icon: Icons.visibility_outlined, title: l.screenPrivacy, subtitle: l.setPrivacySub, onTap: () => context.push(Routes.privacy))),
-    _Entry(SettingsSection.privacy, l.mapPrivacyRow, 'map nearby location visibility', OlfaListTile(icon: Icons.map_outlined, title: l.mapPrivacyRow, subtitle: mapVisibilityLabel(l, ref.watch(privacyProvider).valueOrNull?.mapVisibility ?? MapVisibility.nearby), onTap: () => showMapVisibilitySheet(context, ref))),
     _Entry(SettingsSection.privacy, l.blockedUsers, 'block blocked', OlfaListTile(icon: Icons.block_rounded, title: l.blockedUsers, onTap: () => context.push(Routes.blockedUsers))),
     _Entry(SettingsSection.privacy, l.signedInDevices, 'devices sessions', OlfaListTile(icon: Icons.devices_rounded, title: l.signedInDevices, subtitle: l.signedInDevicesSub, onTap: () => context.push(Routes.devices))),
+    // map & location
+    _Entry(SettingsSection.map, l.mapPrivacyRow, 'map nearby location visibility hidden', OlfaListTile(icon: Icons.map_outlined, title: l.mapPrivacyRow, subtitle: mapVisibilityLabel(l, privacy?.mapVisibility ?? MapVisibility.nearby), onTap: () => showMapVisibilitySheet(context, ref))),
+    _Entry(SettingsSection.map, l.locUpdateNow, 'location update gps area', OlfaListTile(icon: Icons.my_location_rounded, title: l.locUpdateNow, subtitle: l.locUpdateNowSub, onTap: () => _updateArea(context, ref))),
+    _Entry(SettingsSection.map, l.locAuto, 'location automatic current area',
+        OlfaListTile(icon: Icons.near_me_outlined, title: l.locAuto, subtitle: l.locAutoSub, onTap: () => ref.read(locationAutoProvider.notifier).set(!locAuto), trailing: sw(locAuto, (v) => ref.read(locationAutoProvider.notifier).set(v)))),
+    _Entry(SettingsSection.map, l.showCity, 'city profile show',
+        OlfaListTile(icon: Icons.location_city_outlined, title: l.showCity, onTap: privacy == null ? null : () => ref.read(privacyProvider.notifier).change(privacy.copyWith(showCity: !privacy.showCity)), trailing: sw(privacy?.showCity ?? true, privacy == null ? (_) {} : (v) => ref.read(privacyProvider.notifier).change(privacy.copyWith(showCity: v))))),
     // notifications & sounds
     _Entry(SettingsSection.notifications, l.notifMatches, 'push matches mutual',
         OlfaListTile(icon: Icons.chat_bubble_outline_rounded, title: l.notifMatches, subtitle: l.notifMatchesSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(matches: !np.matches), trailing: sw(np.matches, (v) => ref.read(notificationPrefsProvider.notifier).set(matches: v)))),
@@ -132,6 +150,8 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
         OlfaListTile(icon: Icons.favorite_border_rounded, title: l.notifLikes, onTap: () => ref.read(notificationPrefsProvider.notifier).set(likes: !np.likes), trailing: sw(np.likes, (v) => ref.read(notificationPrefsProvider.notifier).set(likes: v)))),
     _Entry(SettingsSection.notifications, l.notifMessages, 'push messages chat',
         OlfaListTile(icon: Icons.mark_chat_unread_outlined, title: l.notifMessages, subtitle: l.notifMessagesSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(messages: !np.messages), trailing: sw(np.messages, (v) => ref.read(notificationPrefsProvider.notifier).set(messages: v)))),
+    _Entry(SettingsSection.notifications, l.notifPreviews, 'push preview name text lock screen',
+        OlfaListTile(icon: Icons.short_text_rounded, title: l.notifPreviews, subtitle: l.notifPreviewsSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(previews: !np.previews), trailing: sw(np.previews, (v) => ref.read(notificationPrefsProvider.notifier).set(previews: v)))),
     _Entry(SettingsSection.notifications, l.notifSuggestions, 'push picks suggestions new members',
         OlfaListTile(icon: Icons.auto_awesome_outlined, title: l.notifSuggestions, subtitle: l.notifSuggestionsSub, onTap: () => ref.read(notificationPrefsProvider.notifier).set(suggestions: !np.suggestions), trailing: sw(np.suggestions, (v) => ref.read(notificationPrefsProvider.notifier).set(suggestions: v)))),
     _Entry(
@@ -148,7 +168,11 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
             sw(sounds, (v) => ref.read(soundsEnabledProvider.notifier).set(v)),
           ]),
         )),
-    // media & data
+    // chats & media
+    _Entry(SettingsSection.media, l.chatSettingsTitle, 'chat enter send text size previews sounds',
+        OlfaListTile(icon: Icons.tune_rounded, title: l.chatSettingsTitle, subtitle: l.chatSettingsRowSub, onTap: () => showChatSettings(context))),
+    _Entry(SettingsSection.media, l.readReceipts, 'read receipts seen',
+        OlfaListTile(icon: Icons.done_all_rounded, title: l.readReceipts, subtitle: l.readReceiptsSub, onTap: privacy == null ? null : () => ref.read(privacyProvider.notifier).change(privacy.copyWith(readReceipts: !privacy.readReceipts)), trailing: sw(privacy?.readReceipts ?? true, privacy == null ? (_) {} : (v) => ref.read(privacyProvider.notifier).change(privacy.copyWith(readReceipts: v))))),
     _Entry(SettingsSection.media, l.autoplayVideos, 'video autoplay play',
         OlfaListTile(icon: Icons.play_circle_outline_rounded, title: l.autoplayVideos, subtitle: l.autoplayVideosSub, onTap: () => ref.read(mediaPrefsProvider.notifier).setAutoplay(!media.autoplay), trailing: sw(media.autoplay, (v) => ref.read(mediaPrefsProvider.notifier).setAutoplay(v)))),
     _Entry(SettingsSection.media, l.dataSaver, 'data saver mobile data video quality',
@@ -167,6 +191,20 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
   ];
 }
 
+/// "Update my location": a fresh precise fix, rounded to ~1 km, sent now.
+/// Without permission yet, the location step asks for it (with its explanation).
+Future<void> _updateArea(BuildContext context, WidgetRef ref) async {
+  final l = AppLocalizations.of(context);
+  final sent = await ref.read(locationRefresherProvider).refresh(force: true);
+  if (!context.mounted) return;
+  if (sent) {
+    ref.invalidate(peopleMapProvider);
+    showToast(context, l.locUpdated);
+  } else {
+    context.push(Routes.location);
+  }
+}
+
 /// The one-line summary under each section: what is set inside it.
 String _summary(BuildContext context, WidgetRef ref, SettingsSection s) {
   final l = AppLocalizations.of(context);
@@ -178,8 +216,9 @@ String _summary(BuildContext context, WidgetRef ref, SettingsSection s) {
     SettingsSection.account => l.setAccountSub,
     SettingsSection.subscription => plan == null ? l.setSubscriptionSub : '${l.currentPlan}: ${l.planLabel(plan)}',
     SettingsSection.privacy => l.setPrivacySafetySub,
-    SettingsSection.notifications => l.setNotifOn(np.onCount + (sounds ? 1 : 0), 5),
-    SettingsSection.media => ref.watch(mediaPrefsProvider).autoplay ? l.autoplayOn : l.autoplayOff,
+    SettingsSection.map => mapVisibilityLabel(l, ref.watch(privacyProvider).valueOrNull?.mapVisibility ?? MapVisibility.nearby),
+    SettingsSection.notifications => l.setNotifOn(np.onCount + (sounds ? 1 : 0) + (np.previews ? 1 : 0), 6),
+    SettingsSection.media => l.setChatsMediaSub,
     SettingsSection.language => kNativeLanguageNames[lang] ?? 'English',
     SettingsSection.help => l.setHelpSub,
     SettingsSection.legal => l.setLegalSub,
@@ -250,9 +289,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ] else ...[
             const SizedBox(height: 6),
             for (final group in const [
-              [SettingsSection.account, SettingsSection.subscription, SettingsSection.privacy],
-              [SettingsSection.notifications, SettingsSection.media, SettingsSection.language],
-              [SettingsSection.help, SettingsSection.legal],
+              [SettingsSection.account, SettingsSection.privacy, SettingsSection.map],
+              [SettingsSection.notifications, SettingsSection.media, SettingsSection.subscription],
+              [SettingsSection.language, SettingsSection.help, SettingsSection.legal],
             ]) ...[
               const SizedBox(height: 14),
               TileGroup(children: [
@@ -276,6 +315,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: () async {
                   final ok = await showConfirmation(context, title: l.signOutConfirm, body: l.signOutBody, confirmLabel: l.signOut, icon: Icons.logout_rounded);
                   if (!ok) return;
+                  await ref.read(pushServiceProvider).stop(); // this phone stops receiving alerts
                   await ref.read(authRepositoryProvider).logout(); // revokes this device's session
                   if (context.mounted) context.go(Routes.splash);
                 },

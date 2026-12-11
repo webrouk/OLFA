@@ -90,8 +90,8 @@ void main() {
   testWidgets('the marker glides to the new tab and fades out when the round button is active', (tester) async {
     await tester.pumpWidget(bar(2, const Locale('ar')));
     await tester.pumpAndSettle();
-    final atMarriage = tester.getRect(pillFinder.first);
-    expect(atMarriage.center.dx, closeTo(tester.getCenter(find.text('استشارة')).dx, 2));
+    final atMap = tester.getRect(pillFinder.first);
+    expect(atMap.center.dx, closeTo(tester.getCenter(find.text('الخريطة')).dx, 2));
     await tester.pumpWidget(bar(4, const Locale('ar')));
     await tester.pumpAndSettle();
     expect(tester.getRect(pillFinder.first).center.dx, closeTo(tester.getCenter(find.text('القائمة')).dx, 2));
@@ -109,47 +109,5 @@ void main() {
     await tester.dragFrom(Offset(r.right - 30, r.center.dy), Offset(-(r.width - 60), 0));
     await tester.pumpAndSettle();
     expect(tapped, 4);
-  });
-
-  group('counselor bar: same design, counselor pages', () {
-    Widget proBar(int index, {ValueChanged<int>? onTap}) => host(
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Builder(
-              builder: (c) => FloatingNavBar(
-                items: OlfaNavItems.professional(AppLocalizations.of(c)),
-                index: index,
-                badges: const {0: 3, 2: 1},
-                layout: OlfaNavItems.professionalLayout,
-                onTap: onTap ?? (_) {},
-              ),
-            ),
-          ),
-          locale: const Locale('ar'),
-        );
-
-    testWidgets('Requests first on the right, then Chats, Wallet, Profile; Performance on the round button', (tester) async {
-      await tester.pumpWidget(proBar(0));
-      final xs = ['ملفي', 'المحفظة', 'المحادثات', 'الطلبات'].map((s) => tester.getCenter(find.text(s)).dx).toList();
-      for (var i = 1; i < xs.length; i++) {
-        expect(xs[i], greaterThan(xs[i - 1]));
-      }
-      expect(roundButton(tester).right, lessThan(capsule(tester).left));
-      for (final member in ['استكشاف', 'استشارة', 'الإعجابات', 'دردشة']) {
-        expect(find.text(member), findsNothing, reason: 'no member tabs for counselors');
-      }
-      expect(find.byType(NavDot), findsNWidgets(2), reason: 'requests + chats');
-    });
-
-    testWidgets('each item opens its counselor tab', (tester) async {
-      var tapped = -1;
-      await tester.pumpWidget(proBar(0, onTap: (i) => tapped = i));
-      for (final (label, tab) in [('المحادثات', 2), ('المحفظة', 1), ('ملفي', 3), ('الطلبات', 0)]) {
-        await tester.tap(find.text(label));
-        expect(tapped, tab, reason: label);
-      }
-      await tester.tapAt(roundButton(tester).center);
-      expect(tapped, 4, reason: 'round button = performance');
-    });
   });
 }

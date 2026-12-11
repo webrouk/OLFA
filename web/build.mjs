@@ -1,6 +1,6 @@
 // Builds the whole meetedia.com site into dist/:
 //   /            English landing     /ar/  /fr/   Arabic / French
-//   /terms/ /privacy/ /professional/  (and under /ar/, /fr/) — from content/legal.json
+//   /terms/ /privacy/ /community/ /child-safety/ /delete-account/  (and under /ar/, /fr/) — from content/legal.json
 //   /admin/      the dashboard (React, bundled by esbuild)
 // Usage: node build.mjs            (OLFA_API_BASE=https://api.example.com to bake the API address)
 //        node build.mjs --check    (i18n and legal checks only)

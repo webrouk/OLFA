@@ -107,7 +107,9 @@ expect_error "a text message still needs text" 23514 "INSERT INTO messages (conv
 att(){ q "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ($1,'$ME','$C3','$2','chat/$C3/'||gen_random_uuid(),'$3',1000,$4) RETURNING 'ok'"; }
 for k in 1 2 3; do att "'$M'" IMAGE image/jpeg NULL >/dev/null; done
 check "three photos fit in one message" "$(q "SELECT count(*) FROM message_attachments WHERE message_id='$M'")" "3"
-expect_error "a fourth photo is refused" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$M','$ME','$C3','IMAGE','x4','image/jpeg',10)"
+q "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, position) VALUES ('$M','$ME','$C3','IMAGE','x4','image/jpeg',10,3)" >/dev/null
+check "…and a fourth (v0.60: up to four)" "$(q "SELECT count(*) FROM message_attachments WHERE message_id='$M'")" "4"
+expect_error "a fifth photo is refused" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$M','$ME','$C3','IMAGE','x5','image/jpeg',10)"
 expect_error "photos and voice don't mix in one message" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ('$M','$ME','$C3','VOICE','v1','audio/mp4',10,5000)"
 expect_error "voice notes are at most 60 seconds" 23514 "INSERT INTO message_attachments (uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ('$ME','$C3','VOICE','v2','audio/mp4',10,61000)"
 expect_error "a voice note needs a duration" 23514 "INSERT INTO message_attachments (uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$ME','$C3','VOICE','v3','audio/mp4',10)"

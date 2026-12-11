@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -106,6 +107,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               urlTemplate: mapTileUrl,
               userAgentPackageName: mapUserAgentPackage,
               maxZoom: 14,
+              // tiles kept on the phone: reopening the map or panning back draws at once, offline too
+              tileProvider: _CachedTiles(),
+              keepBuffer: 4,
+              panBuffer: 1,
               tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: _greyscale, child: tile),
             ),
             // my own area (where others see me when I am on the map)
@@ -128,7 +133,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     point: LatLng(pin.lat, pin.lng),
                     width: 52,
                     height: 52,
-                    child: _PersonPin(profile: p, selected: _selected == p.id, onTap: () => _select(m, p.id)),
+                    child: RepaintBoundary(child: _PersonPin(profile: p, selected: _selected == p.id, onTap: () => _select(m, p.id))),
                   ),
             ]),
             RichAttributionWidget(
@@ -488,4 +493,13 @@ class _NotLocated extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// Map tiles from the phone's image cache (disk), fetched once per area.
+class _CachedTiles extends TileProvider {
+  _CachedTiles();
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      CachedNetworkImageProvider(getTileUrl(coordinates, options), headers: {'User-Agent': options.userAgentPackageName});
 }

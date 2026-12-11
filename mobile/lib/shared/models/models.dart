@@ -771,22 +771,37 @@ class MatchItem {
 /// queued = saved on the phone while offline; it is sent by itself when the connection returns.
 enum MessageStatus { queued, sending, sent, delivered, read, failed }
 
-/// compat = the compatibility result card (its own item in the thread).
-enum MessageKind { text, image, voice, compat }
+/// compat = the compatibility result card (its own item in the thread);
+/// file = documents (PDF, Office, text); system = a notice in the thread
+/// (e.g. "disappearing messages turned on"), centred, never a bubble.
+enum MessageKind { text, image, voice, compat, file, system }
 
-/// A photo or voice note. [url] is short-lived and signed (private storage);
-/// [localPath] is set while the sender's copy is still uploading.
+/// A photo, document or voice note. [url] is short-lived and signed (private
+/// storage): photos at their original size, documents as a download.
+/// [previewUrl] is the light picture for the bubble; [localPath] is set while
+/// the sender's copy is still uploading.
 class ChatAttachment {
-  const ChatAttachment({required this.kind, this.id, this.url, this.localPath, this.width, this.height, this.durationMs, this.waveform = const []});
+  const ChatAttachment({required this.kind, this.id, this.url, this.previewUrl, this.localPath, this.width, this.height, this.durationMs, this.waveform = const [], this.fileName, this.bytes});
   final MessageKind kind;
   final String? id;
   final String? url;
+  final String? previewUrl;
   final String? localPath;
   final int? width;
   final int? height;
   final int? durationMs;
   final List<int> waveform; // 0–100 peaks for the voice bubble
+
+  /// Documents: the name on the bubble and the size ("1.2 MB").
+  final String? fileName;
+  final int? bytes;
 }
+
+/// Disappearing-message timers offered in a chat (seconds): 1 min · 2 min · 5 min · 1 h · 1 day · 1 week.
+const kDisappearOptions = [60, 120, 300, 3600, 86400, 604800];
+
+/// The longest text message (the server enforces the same).
+const kMaxMessageChars = 1500;
 
 /// The message a reply quotes: who wrote it, its kind and a short excerpt
 /// (empty when the quoted message was deleted).
@@ -825,7 +840,12 @@ class ChatMessage {
     this.replyTo,
     this.deliveredAt,
     this.readAt,
+    this.expiresAt,
   });
+
+  /// Disappearing messages: hidden on both phones at this moment, then deleted by the server.
+  final DateTime? expiresAt;
+  bool isExpired([DateTime? now]) => expiresAt != null && !expiresAt!.isAfter(now ?? DateTime.now());
 
   /// The message this one answers (shown quoted above it).
   final MessageQuote? replyTo;
@@ -872,12 +892,16 @@ class ChatMessage {
         replyTo: replyTo,
         deliveredAt: deliveredAt ?? this.deliveredAt,
         readAt: readAt ?? this.readAt,
+        expiresAt: expiresAt,
       );
 }
 
 /// One page of a thread, oldest → newest, plus the other person's positions.
 class MessagePage {
-  const MessagePage({required this.items, required this.hasMore, this.lastSeq, this.peerDeliveredSeq, this.peerReadSeq});
+  const MessagePage({required this.items, required this.hasMore, this.lastSeq, this.peerDeliveredSeq, this.peerReadSeq, this.disappearSeconds = 0});
+
+  /// The chat's disappearing-message timer (0 = off).
+  final int disappearSeconds;
 
   final List<ChatMessage> items;
   final bool hasMore;
@@ -888,19 +912,32 @@ class MessagePage {
   final int? peerReadSeq;
 }
 
-/// What the composer hands to the repository: text, up to 3 photos, or one voice note.
+/// What the composer hands to the repository: text, up to 4 photos, up to 4
+/// documents, or one voice note.
 class OutgoingMedia {
-  const OutgoingMedia.photos(this.files) : voice = null;
-  const OutgoingMedia.voice(VoiceClip this.voice) : files = const [];
+  const OutgoingMedia.photos(this.files) : voice = null, documents = const [];
+  const OutgoingMedia.voice(VoiceClip this.voice) : files = const [], documents = const [];
+  const OutgoingMedia.documents(this.documents) : files = const [], voice = null;
   final List<PreparedPhoto> files;
+  final List<PreparedDocument> documents;
   final VoiceClip? voice;
   bool get isVoice => voice != null;
+  bool get isDocuments => documents.isNotEmpty;
+}
+
+/// A document picked to send (PDF, Word, Excel, PowerPoint, text; ≤ 25 MB).
+class PreparedDocument {
+  const PreparedDocument({required this.path, required this.name, required this.mime, required this.bytes});
+  final String path;
+  final String name;
+  final String mime;
+  final List<int> bytes;
 }
 
 /// Profile media limits (the server enforces the same: it trims to 15 s).
 const int kMaxVideoSeconds = 15;
 
-/// A photo already compressed on the device (≤ 2048 px, high-quality JPEG).
+/// A photo at its original size (only the metadata — EXIF, GPS — removed on the device).
 class PreparedPhoto {
   const PreparedPhoto({required this.path, required this.bytes, required this.width, required this.height});
   final String path;
@@ -961,9 +998,13 @@ class Conversation {
     this.expiringSoon = false,
     this.rematch,
     this.unmatchedByMe,
+    this.disappearSeconds = 0,
   });
   final String id;
   final UserProfile? peer;
+
+  /// Disappearing-message timer of this chat (0 = off).
+  final int disappearSeconds;
   final ConversationSection section;
   final String? lastMessage;
   final MessageKind lastMessageKind;
@@ -1008,9 +1049,13 @@ class Conversation {
         expiringSoon: false,
         rematch: rematch,
         unmatchedByMe: unmatchedByMe,
+        disappearSeconds: disappearSeconds,
       );
 
   Conversation withUnread(int n) => _copy(unread: n);
+
+  /// The timer changed (either person, from the chat).
+  Conversation withDisappear(int seconds) => _copy(disappearSeconds: seconds);
 
   /// The other person received / read my last message.
   Conversation withLastStatus(MessageStatus s) {
@@ -1018,10 +1063,10 @@ class Conversation {
     return _copy(lastStatus: s);
   }
 
-  Conversation _copy({int? unread, MessageStatus? lastStatus}) => Conversation(
+  Conversation _copy({int? unread, MessageStatus? lastStatus, int? disappearSeconds}) => Conversation(
         id: id, peer: peer, section: section, lastMessage: lastMessage, lastMessageKind: lastMessageKind,
         lastFromMe: lastFromMe, lastStatus: lastStatus ?? this.lastStatus, lastAt: lastAt, unread: unread ?? this.unread, expiresAt: expiresAt,
-        expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe,
+        expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe, disappearSeconds: disappearSeconds ?? this.disappearSeconds,
       );
 }
 
@@ -1221,7 +1266,13 @@ class MapPin {
 
 /// Everything the Map tab shows (GET /map/people).
 class PeopleMap {
-  const PeopleMap({required this.visibility, required this.located, this.centreLat, this.centreLng, this.radiusKm = 50, this.cellKm = 2, this.pins = const [], this.nearby = const []});
+  const PeopleMap({required this.visibility, required this.located, this.centreLat, this.centreLng, this.radiusKm = 50, this.cellKm = 2, this.pins = const [], this.nearby = const [], this.version = '', this.refreshSeconds = 60});
+
+  /// Changes only when what the map shows changed (the app then redraws).
+  final String version;
+
+  /// How often the open map asks for news (the server also pushes "the map moved").
+  final int refreshSeconds;
 
   /// My own choice.
   final MapVisibility visibility;
@@ -1242,7 +1293,8 @@ class PeopleMap {
   /// The people with a point on the map.
   Set<String> get onMapIds => pins.map((p) => p.id).toSet();
 
-  PeopleMap withVisibility(MapVisibility v) => PeopleMap(visibility: v, located: located, centreLat: centreLat, centreLng: centreLng, radiusKm: radiusKm, cellKm: cellKm, pins: pins, nearby: nearby);
+  PeopleMap withVisibility(MapVisibility v) =>
+      PeopleMap(visibility: v, located: located, centreLat: centreLat, centreLng: centreLng, radiusKm: radiusKm, cellKm: cellKm, pins: pins, nearby: nearby, version: version, refreshSeconds: refreshSeconds);
 }
 
 /// A signed-in device (one session per device; GET /auth/sessions).

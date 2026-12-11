@@ -21,6 +21,7 @@ class ApiMessagingRepository implements MessagingRepository {
   final SecureStore _store;
   final void Function(bool online) _onConnection;
   final _events = StreamController<ChatEvent>.broadcast();
+  final _sync = StreamController<Set<String>>.broadcast();
   io.Socket? _socket;
   String? _myId;
 
@@ -30,8 +31,39 @@ class ApiMessagingRepository implements MessagingRepository {
     if (_socket != null) return;
     final token = await _store.readAccessToken();
     if (token == null || _socket != null) return; // not signed in yet: connect on the next call
-    final s = io.io('$apiBaseUrl/chat', io.OptionBuilder().setTransports(['websocket']).setAuth({'token': token}).enableReconnection().build());
+    final s = io.io(
+      '$apiBaseUrl/chat',
+      io.OptionBuilder()
+          .setTransports(['websocket'])
+          .setAuth({'token': token})
+          .enableReconnection()
+          // reconnect quickly after a network change (1 s, then up to 5 s)
+          .setReconnectionDelay(1000)
+          .setReconnectionDelayMax(5000)
+          .build(),
+    );
     _socket = s;
+    // the access token is short-lived: every reconnect presents the current one
+    s.io.on('reconnect_attempt', (_) async {
+      final t = await _store.readAccessToken();
+      if (t != null) s.auth = {'token': t};
+    });
+    s.on('error', (data) async {
+      if (data is Map && data['code'] == 'UNAUTHORIZED') {
+        final t = await _store.readAccessToken();
+        if (t != null && t != token) {
+          s.auth = {'token': t};
+          s.connect();
+        }
+      }
+    });
+    // live updates of the rest of the app (likes, matches, plan, map …)
+    s.on('sync', (data) {
+      try {
+        final topics = ((data as Map)['topics'] as List).cast<String>().toSet();
+        if (topics.isNotEmpty) _sync.add(topics);
+      } catch (_) {}
+    });
     var connectedBefore = false;
     s.onConnect((_) {
       _onConnection(true);
@@ -150,6 +182,7 @@ class ApiMessagingRepository implements MessagingRepository {
           lastSeq: (d['lastSeq'] as num?)?.toInt(),
           peerDeliveredSeq: (d['peerDeliveredSeq'] as num?)?.toInt(),
           peerReadSeq: (d['peerReadSeq'] as num?)?.toInt(),
+          disappearSeconds: (d['disappearSeconds'] as num?)?.toInt() ?? 0,
         );
       });
 
@@ -181,42 +214,83 @@ class ApiMessagingRepository implements MessagingRepository {
     }
   }
 
+  /// One upload: a private slot, then straight to storage (the API never carries the bytes).
+  Future<String> _upload(String conversationId, ({String kind, String mime, List<int> bytes, int? w, int? h, int? dur, List<int> wave, String? name}) p) async {
+    final slot = await _api.dio.post<Map<String, dynamic>>('/conversations/$conversationId/attachments', data: {
+      'kind': p.kind,
+      'mime': p.mime,
+      'bytes': p.bytes.length,
+      if (p.w != null) 'width': p.w,
+      if (p.h != null) 'height': p.h,
+      if (p.dur != null) 'durationMs': p.dur,
+      if (p.wave.isNotEmpty) 'waveform': p.wave,
+      if (p.name != null) 'fileName': p.name,
+    });
+    final up = Map<String, dynamic>.from(slot.data!['upload'] as Map);
+    final filename = switch (p.kind) { 'VOICE' => 'voice.m4a', 'FILE' => p.name ?? 'document', _ => 'photo.jpg' };
+    await Dio().post<void>(up['url'] as String,
+        data: FormData.fromMap({
+          ...Map<String, dynamic>.from(up['fields'] as Map),
+          'file': MultipartFile.fromBytes(p.bytes, filename: filename, contentType: DioMediaType.parse(p.mime)),
+        }));
+    return slot.data!['id'] as String;
+  }
+
+  /// Sends over the open socket when there is one (no new HTTP request: the fastest
+  /// path), otherwise over HTTPS. Idempotent on [clientId] either way.
   @override
   Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => guard(() async {
-        final ids = <String>[];
+        var ids = <String>[];
         if (media != null) {
-          // 1) ask for a private upload slot per file  2) upload straight to storage  3) send with the ids
           final parts = media.isVoice
-              ? [(kind: 'VOICE', mime: 'audio/mp4', bytes: media.voice!.bytes, w: null, h: null, dur: media.voice!.durationMs, wave: media.voice!.waveform)]
-              : [for (final f in media.files) (kind: 'IMAGE', mime: 'image/jpeg', bytes: f.bytes, w: f.width, h: f.height, dur: null, wave: const <int>[])];
-          for (final p in parts) {
-            final slot = await _api.dio.post<Map<String, dynamic>>('/conversations/$conversationId/attachments', data: {
-              'kind': p.kind,
-              'mime': p.mime,
-              'bytes': p.bytes.length,
-              if (p.w != null) 'width': p.w,
-              if (p.h != null) 'height': p.h,
-              if (p.dur != null) 'durationMs': p.dur,
-              if (p.wave.isNotEmpty) 'waveform': p.wave,
-            });
-            final up = Map<String, dynamic>.from(slot.data!['upload'] as Map);
-            await Dio().post<void>(up['url'] as String,
-                data: FormData.fromMap({
-                  ...Map<String, dynamic>.from(up['fields'] as Map),
-                  'file': MultipartFile.fromBytes(p.bytes, filename: p.kind == 'VOICE' ? 'voice.m4a' : 'photo.jpg', contentType: DioMediaType.parse(p.mime)),
-                }));
-            ids.add(slot.data!['id'] as String);
-          }
+              ? [(kind: 'VOICE', mime: 'audio/mp4', bytes: media.voice!.bytes, w: null, h: null, dur: media.voice!.durationMs, wave: media.voice!.waveform, name: null)]
+              : media.isDocuments
+                  ? [for (final d in media.documents) (kind: 'FILE', mime: d.mime, bytes: d.bytes, w: null, h: null, dur: null, wave: const <int>[], name: d.name)]
+                  : [for (final f in media.files) (kind: 'IMAGE', mime: 'image/jpeg', bytes: f.bytes, w: f.width, h: f.height, dur: null, wave: const <int>[], name: null)];
+          // all files upload together, in their order
+          ids = await Future.wait([for (final p in parts) _upload(conversationId, p)]);
         }
-        final r = await _api.dio.post<Map<String, dynamic>>('/conversations/$conversationId/messages', data: {
+        final payload = {
           'clientMessageId': clientId,
           if (body.trim().isNotEmpty) 'body': body,
           if (ids.isNotEmpty) 'attachmentIds': ids,
           if (replyToId != null) 'replyToId': replyToId,
-        });
+        };
+        final me = await _me();
+        final viaSocket = await _sendOverSocket(conversationId, payload);
+        if (viaSocket != null) return ApiMappers.message(viaSocket..putIfAbsent('receipts', () => const []), conversationId, me);
+        final r = await _api.dio.post<Map<String, dynamic>>('/conversations/$conversationId/messages', data: payload);
         final j = Map<String, dynamic>.from(r.data!)..putIfAbsent('receipts', () => const []);
-        return ApiMappers.message(j, conversationId, await _me());
+        return ApiMappers.message(j, conversationId, me);
       }, quota: media?.isVoice ?? false ? 'voice' : 'messages');
+
+  /// The socket's acknowledgement within 6 s, or null (then HTTPS is used — same idempotency key).
+  /// A refusal by the server (quota, closed chat …) is not retried over HTTPS: it is the answer.
+  Future<Map<String, dynamic>?> _sendOverSocket(String conversationId, Map<String, dynamic> payload) async {
+    final s = _socket;
+    if (s == null || !s.connected) return null;
+    final done = Completer<Map<String, dynamic>?>();
+    s.emitWithAck('message:send', {...payload, 'conversationId': conversationId}, ack: (data) {
+      if (done.isCompleted) return;
+      final m = data is Map ? Map<String, dynamic>.from(data) : null;
+      if (m?['ok'] == true && m?['message'] is Map) {
+        done.complete(Map<String, dynamic>.from(m!['message'] as Map));
+      } else if (m?['error'] is Map && (m!['error'] as Map)['code'] != 'INTERNAL' && (m['error'] as Map)['code'] != 'UNAUTHORIZED') {
+        done.completeError(DioException(
+          requestOptions: RequestOptions(path: '/conversations/$conversationId/messages'),
+          response: Response(requestOptions: RequestOptions(), statusCode: 422, data: {'error': m['error']}),
+          type: DioExceptionType.badResponse,
+        ));
+      } else {
+        done.complete(null);
+      }
+    });
+    return done.future.timeout(const Duration(seconds: 6), onTimeout: () => null);
+  }
+
+  @override
+  Future<void> setDisappearing(String conversationId, int seconds) =>
+      guard(() => _api.dio.post<void>('/conversations/$conversationId/disappearing', data: {'seconds': seconds}));
 
   @override
   Future<ChatSearchResult> search(String query) => guard(() async {
@@ -263,11 +337,28 @@ class ApiMessagingRepository implements MessagingRepository {
     return _events.stream;
   }
 
+  @override
+  Stream<Set<String>> syncTopics() {
+    unawaited(_connect());
+    return _sync.stream;
+  }
+
+  /// The app came back to the foreground: reconnect at once (the OS may have closed the socket).
+  void resume() {
+    final s = _socket;
+    if (s == null) {
+      unawaited(_connect());
+    } else if (!s.connected) {
+      s.connect();
+    }
+  }
+
   void sendTyping(String conversationId, bool on) => _socket?.emit('typing', {'conversationId': conversationId, 'on': on});
 
   void dispose() {
     _socket?.dispose();
     _events.close();
+    _sync.close();
   }
 }
 
@@ -292,7 +383,7 @@ class DemoMessagingRepository implements MessagingRepository {
   @override
   Future<MessagePage> page(String conversationId, {int? beforeSeq, int? afterSeq, DateTime? before}) async {
     final p = await _b.messages(conversationId, before: before);
-    return MessagePage(items: p.items, hasMore: p.hasMore);
+    return MessagePage(items: p.items, hasMore: p.hasMore, disappearSeconds: _b.disappearOf(conversationId));
   }
   @override
   Future<CompatState> compat(String conversationId) => _b.compat(conversationId);
@@ -317,6 +408,10 @@ class DemoMessagingRepository implements MessagingRepository {
   Future<({int limit, int? remaining})> voiceQuota(String conversationId) => _b.voiceQuota(conversationId);
   @override
   Stream<ChatEvent> events() => _b.events;
+  @override
+  Future<void> setDisappearing(String conversationId, int seconds) => _b.setDisappearing(conversationId, seconds);
+  @override
+  Stream<Set<String>> syncTopics() => const Stream.empty();
 }
 
 /// Realtime connection state (drives the offline banner). In demo mode it can
@@ -371,7 +466,9 @@ class ConversationIndexController extends AsyncNotifier<ConversationIndex> {
       final i = cur.visible.indexWhere((c) => c.id == m.conversationId);
       if (i < 0) return _scheduleReconcile(const Duration(milliseconds: 300)); // new conversation
       final open = ref.read(openConversationProvider) == m.conversationId;
-      final updated = cur.visible[i].withMessage(preview: m.body, kind: m.kind, fromMe: m.fromMe, at: m.sentAt, countUnread: !open);
+      var updated = cur.visible[i].withMessage(preview: m.body, kind: m.kind, fromMe: m.fromMe, at: m.sentAt, countUnread: !open && m.kind != MessageKind.system);
+      // a timer notice changes the chat's disappearing-message setting in the list too
+      if (m.kind == MessageKind.system && m.body.startsWith('disappear:')) updated = updated.withDisappear(int.tryParse(m.body.substring(10)) ?? 0);
       final list = [...cur.visible]..[i] = updated;
       state = AsyncData(ConversationIndex(visible: list..sort(byLatestActivity), locked: cur.locked, visibleLimit: cur.visibleLimit));
       _scheduleReconcile(const Duration(seconds: 3));

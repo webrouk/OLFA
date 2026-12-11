@@ -36,7 +36,6 @@ dependencies:
   geocoding: ^3.0.0 # device-side country/city lookup
   flutter_map: ^7.0.2 # location step: confirm the approximate place on a map (tiles from MAP_TILE_URL)
   latlong2: ^0.9.1
-  flutter_stripe: ^11.4.0 # consultation payments (person-to-person service, web payment)
   flutter_image_compress: ^2.3.0 # chat photos: ≤2048 px, q86, EXIF removed on device
   record: ^5.2.0 # voice notes: AAC-LC 48 kHz mono, ≤60 s
   just_audio: ^0.9.42 # voice-note playback + notification/message sounds
@@ -51,8 +50,10 @@ dependencies:
   in_app_update: ^4.2.3 # Google Play in-app updates (immediate when required, flexible otherwise); iOS opens the App Store
   url_launcher: ^6.3.1 # payment history: manage subscription in App Store / Google Play
   google_mobile_ads: ^8.0.0 # native ads in Discovery, Free plan only (AdMob); see docs/ADS.md
-  # Phase 3 (needs Firebase project config files first):
-  # firebase_core, firebase_messaging
+  # Push alerts (v0.60) — need the Firebase project files in android/ and ios/ (see docs/PUSH.md)
+  firebase_core: ^3.8.1
+  firebase_messaging: ^15.1.6
+  flutter_local_notifications: ^18.0.1 # alerts while the app is open, Android channels with Meetedia's sounds
 
 dev_dependencies:
   flutter_test:
