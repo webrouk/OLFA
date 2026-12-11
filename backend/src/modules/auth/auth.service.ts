@@ -88,7 +88,7 @@ export class AuthService {
     }[locale];
     // Last line = domain-bound one-time code (iOS offers it only to Meetedia; Android's
     // SMS User Consent API reads the 6 digits from any line).
-    const domain = await this.settings.get<string>('otp.smsDomain', 'sukna.online');
+    const domain = await this.settings.get<string>('otp.smsDomain', 'meetedia.com');
     await this.sms.send(phone, `${body}\n\n@${domain} #${code}`);
     return { challengeId: challenge.id, expiresInSeconds: ttl, resendAfterSeconds: cooldown };
   }

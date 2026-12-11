@@ -1,8 +1,8 @@
-# Meetedia — sukna.online (Apache / LiteSpeed on Hostinger)
+# Meetedia — meetedia.com (Apache / LiteSpeed on Hostinger)
 Options -Indexes
 
 # The site is deployed by a Git clone into this folder: never serve repository files.
-RedirectMatch 404 /\.git
+RedirectMatch 404 /\.git(/|$)
 <FilesMatch "^(\.git.*|README\.md|DEPLOY\.md)$">
   Require all denied
 </FilesMatch>
@@ -55,5 +55,10 @@ DirectoryIndex index.html
 
 AddDefaultCharset utf-8
 AddCharset utf-8 .html .css .js .xml .txt .svg
+
+# iOS reads the association file as JSON, without an extension
+<Files "apple-app-site-association">
+  ForceType application/json
+</Files>
 
 ErrorDocument 404 /404.html

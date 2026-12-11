@@ -2,7 +2,7 @@
   "name": "olfa-web",
   "private": true,
   "version": "0.1.0",
-  "description": "sukna.online — Meetedia public website and admin dashboard",
+  "description": "meetedia.com — Meetedia public website and admin dashboard",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

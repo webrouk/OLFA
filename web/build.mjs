@@ -1,4 +1,4 @@
-// Builds the whole sukna.online site into dist/:
+// Builds the whole meetedia.com site into dist/:
 //   /            Arabic landing      /en/  /fr/   English / French
 //   /terms/ /privacy/ /professional/  (and under /en/, /fr/) — from content/legal.json
 //   /admin/      the dashboard (React, bundled by esbuild)
@@ -56,7 +56,16 @@ for (const [path, html] of Object.entries(site)) {
   mkdirSync(dirname(join(out, path)), { recursive: true });
   writeFileSync(join(out, path), html);
 }
-for (const f of ['favicon.svg', 'robots.txt']) cpSync(join(root, 'public', f), join(out, f));
+cpSync(join(root, 'public/favicon.svg'), join(out, 'favicon.svg'));
+writeFileSync(join(out, 'robots.txt'), readFileSync(join(root, 'public/robots.txt'), 'utf8').replace(/^Sitemap: .*$/m, `Sitemap: ${ORIGIN}/sitemap.xml`));
+// iOS fills the sign-in code from the SMS only when its last line names a domain the app is associated
+// with ("@meetedia.com #123456"): that domain serves this file (APPLE_APP_ID = TEAMID.bundle id).
+const appleAppId = (process.env.APPLE_APP_ID ?? '').trim();
+if (appleAppId) {
+  if (!/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/.test(appleAppId)) throw new Error('APPLE_APP_ID must be TEAMID.bundle.id');
+  mkdirSync(join(out, '.well-known'), { recursive: true });
+  writeFileSync(join(out, '.well-known/apple-app-site-association'), JSON.stringify({ webcredentials: { apps: [appleAppId] } }, null, 2));
+}
 // the public pages' content policy allows the API (connection check, page speed) when one is set
 writeFileSync(join(out, '.htaccess'), readFileSync(join(root, 'public/.htaccess'), 'utf8').replace('__CONNECT_SRC__', apiBase ? `'self' ${apiBase}` : "'self'"));
 writeFileSync(

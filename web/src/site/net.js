@@ -1,4 +1,4 @@
-/* sukna.online — two small jobs, no cookies, no identifiers:
+/* meetedia.com — two small jobs, no cookies, no identifiers:
  * 1. Connection check (landing pages only, <html data-net="1">): asks the Meetedia API whether this
  *    connection is allowed. Through a VPN, proxy, Tor or a data center it is not, and the page asks
  *    the visitor to turn it off. The policies (terms, privacy, …) always stay readable.

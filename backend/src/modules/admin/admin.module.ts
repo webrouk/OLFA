@@ -558,7 +558,7 @@ export class AdminService {
   async otp() {
     const values: Record<string, unknown> = {};
     for (const [k, r] of Object.entries(OTP_SETTINGS)) values[k] = await this.settings.get(k, r.fallback);
-    values['otp.smsDomain'] = await this.settings.get('otp.smsDomain', 'sukna.online');
+    values['otp.smsDomain'] = await this.settings.get('otp.smsDomain', 'meetedia.com');
     const since = new Date(Date.now() - 86_400_000);
     const [sent, verified, locked, expired] = await Promise.all([
       this.prisma.otpChallenge.count({ where: { createdAt: { gt: since } } }),

@@ -4,7 +4,10 @@ import { LANGS, LEGAL, site } from './content.mjs';
 /** Set by build.mjs: hashed file names (cached for a year) and whether the network check runs. */
 export const assets = { css: '/site.css', js: '' };
 
-export const ORIGIN = 'https://sukna.online';
+/** The site's address (canonical links, sitemap). meetedia.com by default; SITE_ORIGIN overrides it
+ * while the site is still served elsewhere (e.g. SITE_ORIGIN=https://sukna.online). */
+export const ORIGIN = (process.env.SITE_ORIGIN ?? 'https://meetedia.com').replace(/\/+$/, '');
+if (!/^https:\/\/[a-z0-9.-]+$/.test(ORIGIN)) throw new Error('SITE_ORIGIN must be https://host');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = (lang) => (lang === 'ar' ? '/' : `/${lang}/`);
 const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français' };
@@ -47,13 +50,16 @@ ${path ? '' : `<nav class="menu" aria-label="${esc(t.mainNav)}"><a href="#how">$
 </div></header>`;
 }
 
+/** The public contact address (support). Privacy, safety and counselor addresses are in the policies. */
+const CONTACT = 'support@meetedia.com';
+
 function footer(lang) {
   const t = site[lang];
   const b = base(lang);
   return `<footer class="foot"><div class="wrap row">
 <div class="brand light">${SYMBOL('#FFFFFF')}<span>${esc(t.name)}</span></div>
 <nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}professional/">${t.footer.pro}</a><a href="${b}community/">${t.footer.community}</a><a href="${b}child-safety/">${t.footer.child}</a><a href="${b}delete-account/">${t.footer.del}</a></nav>
-<small>© ${new Date().getUTCFullYear()} ${esc(t.name)} · ${t.footer.rights}</small>
+<small>© ${new Date().getUTCFullYear()} ${esc(t.name)} · ${t.footer.rights} · <a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a></small>
 </div></footer>`;
 }
 

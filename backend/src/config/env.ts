@@ -7,7 +7,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().default(3000),
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url(),
-  CORS_ORIGINS: z.string().default(''), // comma-separated, e.g. https://sukna.online
+  CORS_ORIGINS: z.string().default(''), // comma-separated, e.g. https://meetedia.com
 
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().default(900),

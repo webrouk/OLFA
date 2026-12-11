@@ -1,4 +1,4 @@
-# sukna.online — Meetedia website and admin dashboard
+# meetedia.com — Meetedia website and admin dashboard
 
 A static site with no server code of its own. It is built into `dist/` and served by Hostinger. Admin data comes from the Meetedia NestJS API.
 
@@ -13,7 +13,7 @@ A static site with no server code of its own. It is built into `dist/` and serve
 ```bash
 cd web
 npm install
-OLFA_API_BASE=https://api.sukna.online npm run build   # leave the variable out → the dashboard shows "not connected"
+OLFA_API_BASE=https://api.meetedia.com npm run build   # leave the variable out → the dashboard shows "not connected"
 npm run check                                          # i18n keys + legal texts + TypeScript
 ```
 
@@ -50,9 +50,9 @@ Security:
 
 ## Backend requirements before the dashboard shows data
 
-1. Host the NestJS API with PostgreSQL, Redis and S3 on an HTTPS host, e.g. `api.sukna.online`. Hostinger shared hosting has no PostgreSQL or Redis, so this needs a VPS or a managed service.
+1. Host the NestJS API with PostgreSQL, Redis and S3 on an HTTPS host, e.g. `api.meetedia.com`. Hostinger shared hosting has no PostgreSQL or Redis, so this needs a VPS or a managed service.
 2. Set these environment variables on the API:
-   - `CORS_ORIGINS=https://sukna.online`
+   - `CORS_ORIGINS=https://meetedia.com`
    - `ADMIN_TOTP_KEY=<base64 of 32 random bytes>` (`openssl rand -base64 32`)
    - `ADMIN_REQUIRE_TOTP=true`
 3. Create the first admin on the server. The password is typed in the terminal and never passed as an argument:

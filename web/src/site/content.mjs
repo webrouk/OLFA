@@ -1,6 +1,7 @@
-// Texts of the public website (sukna.online), in Arabic, English and French.
+// Texts of the public website (meetedia.com), in Arabic, English and French.
 // Rules kept here on purpose: no store badges or "download now" until the app
-// is actually published, no invented numbers, testimonials or contact details.
+// is actually published, no invented numbers or testimonials. Contact addresses are the product's own
+// role mailboxes on meetedia.com (see docs/DOMAIN.md).
 
 export const LANGS = ['ar', 'en', 'fr'];
 

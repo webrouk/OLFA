@@ -16,13 +16,13 @@ export const OTP_SETTINGS = {
 } as const;
 export type OtpNumberKey = keyof typeof OTP_SETTINGS;
 
-/** The domain on the SMS's last line ("@sukna.online #123456"): a plain host name. */
+/** The domain on the SMS's last line ("@meetedia.com #123456"): a plain host name. */
 export const isSmsDomain = (v: unknown): v is string =>
   typeof v === 'string' && v.length <= 63 && /^(?=.{3,63}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(v);
 
 /** Problems with one OTP setting (empty = fine); non-OTP keys are not checked here. */
 export function otpSettingProblem(key: string, value: unknown): string | null {
-  if (key === 'otp.smsDomain') return isSmsDomain(value) ? null : 'must be a domain such as sukna.online';
+  if (key === 'otp.smsDomain') return isSmsDomain(value) ? null : 'must be a domain such as meetedia.com';
   const r = (OTP_SETTINGS as Record<string, { min: number; max: number }>)[key];
   if (!r) return null;
   if (typeof value !== 'number' || !Number.isInteger(value)) return 'must be a whole number';

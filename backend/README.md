@@ -31,7 +31,7 @@ Create the first admin:
 
 ```bash
 docker compose exec api node -e "require('argon2').hash(process.argv[1]).then(console.log)" 'a-long-password'
-docker compose exec postgres psql -U olfa -c "WITH a AS (INSERT INTO admin_users(email,name,password_hash) VALUES ('you@sukna.online','You','<hash>') RETURNING id) INSERT INTO admin_user_roles SELECT a.id, r.id FROM a, roles r WHERE r.key='super_admin';"
+docker compose exec postgres psql -U olfa -c "WITH a AS (INSERT INTO admin_users(email,name,password_hash) VALUES ('you@meetedia.com','You','<hash>') RETURNING id) INSERT INTO admin_user_roles SELECT a.id, r.id FROM a, roles r WHERE r.key='super_admin';"
 ```
 
 Point the app at it: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000` (Android emulator) or `http://localhost:3000` (iOS simulator / web).

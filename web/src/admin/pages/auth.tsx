@@ -237,7 +237,7 @@ export function NotConnected() {
           <li>
             {t('nc.s2')}
             <code className="secret" dir="ltr">
-              OLFA_API_BASE=https://api.sukna.online npm run build
+              OLFA_API_BASE=https://api.meetedia.com npm run build
             </code>
           </li>
           <li>{t('nc.s3')}</li>

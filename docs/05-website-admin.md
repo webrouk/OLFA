@@ -1,9 +1,9 @@
-# Website and admin dashboard (sukna.online)
+# Website and admin dashboard (meetedia.com)
 
-- Source: `web/` (see `web/README.md`). Hosting: Hostinger Business, order 61000645, account u185135406, website `sukna.online` (static).
+- Source: `web/` (see `web/README.md`). Hosting: Hostinger Business, order 61000645, account u185135406, website `sukna.online` (static) for now — moves to `meetedia.com` once the domain is bought (see `docs/DOMAIN.md`).
 - Deploy (current method): the branch `site/sukna-online` holds only the built `web/dist`. Hostinger clones it into `public_html` (`hosting_git_deploy-website-repository`, public HTTPS URL).
   To update the site:
-  1. `npm run build` in `web/`.
+  1. `SITE_ORIGIN=https://sukna.online npm run build` in `web/` (until the move; after it, plain `npm run build` — the default is `https://meetedia.com`).
   2. Replace the branch contents with `dist/`, then commit and push.
   3. Call the same operation again; it pulls the branch.
   The root `.htaccess` blocks `.git` and `DEPLOY.md`.
@@ -24,5 +24,5 @@
 | GET | `support/faq` | support.manage | all entries, all languages |
 
 - With `ADMIN_REQUIRE_TOTP=true` (default), a token without `mfa` gets 403 `details.totpSetupRequired` everywhere except the three set-up routes.
-- `CORS_ORIGINS` on the API must include `https://sukna.online`.
+- `CORS_ORIGINS` on the API must include `https://meetedia.com` (and `https://sukna.online` while the site is still served there).
 - The admin CLI: `npm run admin:create -- --email … --name … --role super_admin` (password read from the terminal, argon2id).

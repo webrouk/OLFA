@@ -74,7 +74,7 @@ Honest limits: no method catches every VPN (residential proxies look like home c
 
 ## 5. Monitoring (worker — dashboard › System › Monitoring)
 
-* **Outside checks every 5 min** — `MONITOR_TARGETS="site=https://sukna.online/|ميتيديا,site-en=https://sukna.online/en/|Meetedia,api=https://api.sukna.online/health/ready"`: status, time, the expected text (a 200 with a hosting placeholder is not "up"), and once an hour the TLS certificate. Two failures in a row open an incident and alert; one success closes it. Certificates under 14 days are announced once a day. Kept 35 days.
+* **Outside checks every 5 min** — `MONITOR_TARGETS="site=https://meetedia.com/|ميتيديا,site-en=https://meetedia.com/en/|Meetedia,api=https://api.meetedia.com/health/ready"`: status, time, the expected text (a 200 with a hosting placeholder is not "up"), and once an hour the TLS certificate. Two failures in a row open an incident and alert; one success closes it. Certificates under 14 days are announced once a day. Kept 35 days.
 * **API figures per hour** (`api_hourly`, 400 days): requests, server errors, p95 — rolled up from the per-minute Redis counters (now kept 2 h).
 * **Page speed in the field:** 1 in 5 website visits sends LCP, INP, CLS, FCP and TTFB (`/v1/rum`, no address or identifier; 35 days). p75 per metric with Google's good / needs-work / poor thresholds.
 * **App errors:** Flutter errors and crashes go to `/v1/telemetry/app-error` (kind, first line of the message, screen, version — numbers and e-mails masked; at most 10 per session) and are grouped with the server's errors as `app:<platform>:<screen>@<version>`.
