@@ -89,6 +89,7 @@ class _DetailsState extends ConsumerState<_Details> {
   @override
   void dispose() {
     _pager.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -183,17 +184,16 @@ class _DetailsState extends ConsumerState<_Details> {
     return null;
   }
 
-  // Section jump bar: Photos · About · Basics · Background · Marriage · Interests · Trust
-  final _keys = {for (final k in _Section.values) k: GlobalKey()};
-  _Section _current = _Section.photos;
+  // v0.67: like a social profile — three tabs under the header: About · Photos · Details
+  _Tab _tab = _Tab.about;
 
-  void _jump(_Section s) {
-    setState(() => _current = s);
-    final ctx = _keys[s]!.currentContext;
-    // land just under the pinned jump bar (status bar + 52 px)
-    final under = ((MediaQuery.paddingOf(context).top + 60) / MediaQuery.sizeOf(context).height).clamp(0.0, 0.4).toDouble();
-    if (ctx != null) Scrollable.ensureVisible(ctx, duration: motion(context, const Duration(milliseconds: 280)), curve: Curves.easeOut, alignmentPolicy: ScrollPositionAlignmentPolicy.explicit, alignment: s == _Section.photos ? 0 : under);
+  void _showPhoto(int i) {
+    _pager.jumpToPage(i);
+    setState(() => _page = i);
+    _scroll.animateTo(0, duration: motion(context, const Duration(milliseconds: 300)), curve: Curves.easeOutCubic);
   }
+
+  final _scroll = ScrollController();
 
   void _photo(int delta) {
     final n = widget.profile.photos.length;
@@ -258,54 +258,119 @@ class _DetailsState extends ConsumerState<_Details> {
       if (yn(p.smoking, l.smoker, l.nonSmoker) case final v?) (l.smokingQ, v),
       if (yn(p.willingToRelocate, l.yes, l.no) case final v?) (l.relocateQ, v),
     ];
-    final sections = <_Section, String>{
-      _Section.photos: l.profileSectionPhotos,
-      _Section.about: l.profileSectionAbout,
-      _Section.basics: l.secBasics,
-      _Section.family: l.secFamily,
-      _Section.work: l.secWork,
-      if (faith.isNotEmpty) _Section.faith: l.secFaith,
-      if (lifestyle.isNotEmpty) _Section.lifestyle: l.secLifestyle,
-      _Section.marriage: l.profileSectionMarriage,
-      _Section.trust: l.profileSectionTrust,
-    };
-    const icons = {
-      _Section.about: Icons.chat_bubble_outline_rounded,
-      _Section.basics: Icons.person_outline_rounded,
-      _Section.family: Icons.family_restroom_rounded,
-      _Section.work: Icons.work_outline_rounded,
-      _Section.faith: Icons.diversity_3_outlined,
-      _Section.lifestyle: Icons.spa_outlined,
-      _Section.marriage: Icons.favorite_border_rounded,
-      _Section.trust: Icons.verified_user_outlined,
-    };
-
-    // One section: its heading (icon tile + title) above a white card.
-    Widget card(_Section s, List<Widget> children, {EdgeInsets padding = const EdgeInsets.fromLTRB(16, 14, 16, 14)}) => Padding(
-          key: _keys[s],
-          padding: const EdgeInsets.only(top: 22),
+    // One group: a small heading (icon + title) above a white card.
+    Widget card(IconData icon, String title, List<Widget> children, {EdgeInsets padding = const EdgeInsets.fromLTRB(16, 14, 16, 14)}) => Padding(
+          padding: const EdgeInsets.only(top: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(
               header: true,
               child: Row(children: [
-                if (icons[s] != null) ...[
-                  ExcludeSemantics(
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(9)),
-                      child: Icon(icons[s], size: 17, color: OlfaColors.primary),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(child: Text(sections[s]!, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
+                ExcludeSemantics(child: Icon(icon, size: 18, color: OlfaColors.primary)),
+                const SizedBox(width: 8),
+                Expanded(child: Text(title, style: t.bodyLarge.copyWith(fontWeight: FontWeight.w700))),
               ]),
             ),
             const SizedBox(height: 10),
             OlfaCard(padding: padding, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
           ]),
         );
+
+    final trust = [
+      if (p.livenessVerified) (Icons.face_retouching_natural_outlined, l.realPerson),
+      if (p.identityVerified) (Icons.badge_outlined, l.identityVerified),
+      if (p.photosReviewed) (Icons.image_outlined, l.photosReviewed),
+    ];
+
+    final tabContent = switch (_tab) {
+      _Tab.about => [
+          // the bio as a quote, then interests, then what they are looking for, then trust
+          card(Icons.format_quote_rounded, l.profileSectionAbout, [
+            Text(p.bio.isEmpty ? '—' : p.bio, style: t.bodyMedium.copyWith(height: 1.6)),
+            if (p.interests.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [for (final k in p.interests) OlfaTag(interestLabel(context, k))]),
+            ],
+          ]),
+          card(Icons.favorite_border_rounded, l.profileSectionMarriage, padding: _rowPad, [
+            _FactList(items: [(l.marriageTimeline, l.timelineLabel(p.timeline)), (l.maritalStatus, l.maritalLabel(p.maritalStatus))]),
+            if (!widget.own && p.compatibility > 0) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: OlfaRadius.all(4),
+                    child: LinearProgressIndicator(value: p.compatibility / 100, minHeight: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(l.compatibility(p.compatibility), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600)),
+              ]),
+              const SizedBox(height: 12),
+            ],
+          ]),
+          card(Icons.verified_user_outlined, l.profileSectionTrust, [
+            if (trust.isEmpty)
+              Text(l.statusPending, style: t.caption)
+            else
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (icon, label) in trust)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(icon, size: 16, color: OlfaColors.primary),
+                      const SizedBox(width: 6),
+                      Text(label, style: t.bodySmall.copyWith(fontWeight: FontWeight.w600, color: OlfaColors.black)),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.check_rounded, size: 15, color: OlfaColors.primary),
+                    ]),
+                  ),
+              ]),
+          ]),
+        ],
+      _Tab.photos => [
+          const SizedBox(height: 16),
+          // a grid like a social profile; a tap shows that photo at the top
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: photos.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 3 / 4),
+            itemBuilder: (_, i) => Semantics(
+              button: true,
+              label: l.photoOf(i + 1, photos.length),
+              child: GestureDetector(
+                onTap: () => _showPhoto(i),
+                child: ClipRRect(
+                  borderRadius: OlfaRadius.all(10),
+                  child: Stack(fit: StackFit.expand, children: [
+                    OlfaImage(url: photos[i].cardUrl),
+                    if (photos[i].isVideo) const Center(child: Icon(Icons.play_circle_fill_rounded, color: OlfaColors.white, size: 30)),
+                    if (i == 0)
+                      PositionedDirectional(
+                        top: 6,
+                        start: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: OlfaColors.black.withValues(alpha: 0.6), borderRadius: OlfaRadius.all(6)),
+                          child: Text(l.mainPhoto, style: t.caption.copyWith(color: OlfaColors.white, fontSize: 10)),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      _Tab.details => [
+          card(Icons.person_outline_rounded, l.secBasics, [_FactList(items: basics)], padding: _rowPad),
+          card(Icons.family_restroom_rounded, l.secFamily, [_FactList(items: family)], padding: _rowPad),
+          card(Icons.work_outline_rounded, l.secWork, [_FactList(items: work)], padding: _rowPad),
+          if (faith.isNotEmpty) card(Icons.diversity_3_outlined, l.secFaith, [_FactList(items: faith)], padding: _rowPad),
+          if (lifestyle.isNotEmpty) card(Icons.spa_outlined, l.secLifestyle, [_FactList(items: lifestyle)], padding: _rowPad),
+        ],
+    };
 
     // The decision buttons float over the profile (no bar behind them) and stay
     // put while it scrolls; the content ends with room so nothing hides under them.
@@ -329,10 +394,10 @@ class _DetailsState extends ConsumerState<_Details> {
               return false;
             },
             child: CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverToBoxAdapter(
                 child: AspectRatio(
-                  key: _keys[_Section.photos],
                   aspectRatio: 3 / 4, // photo first: most of the first screen
                   child: Stack(
                     fit: StackFit.expand,
@@ -448,11 +513,11 @@ class _DetailsState extends ConsumerState<_Details> {
               if (widget.complete)
                 SliverPersistentHeader(
                   pinned: true,
-                  delegate: _JumpBar(
+                  delegate: _TabsHeader(
                     top: top,
-                    items: sections,
-                    current: _current,
-                    onTap: _jump,
+                    current: _tab,
+                    photoCount: photos.length,
+                    onTap: (x) => setState(() => _tab = x),
                   ),
                 ),
               SliverPadding(
@@ -474,42 +539,7 @@ class _DetailsState extends ConsumerState<_Details> {
                       SizedBox(height: 26),
                       OlfaSkeleton(height: 120, radius: 14),
                     ] else ...[
-                      card(_Section.about, [
-                        Text(p.bio.isEmpty ? '—' : p.bio, style: t.bodyMedium),
-                        if (p.interests.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Wrap(spacing: 8, runSpacing: 8, children: [for (final k in p.interests) OlfaTag(interestLabel(context, k))]),
-                        ],
-                      ]),
-                      card(_Section.basics, [_FactList(items: basics)], padding: _rowPad),
-                      card(_Section.family, [_FactList(items: family)], padding: _rowPad),
-                      card(_Section.work, [_FactList(items: work)], padding: _rowPad),
-                      if (faith.isNotEmpty) card(_Section.faith, [_FactList(items: faith)], padding: _rowPad),
-                      if (lifestyle.isNotEmpty) card(_Section.lifestyle, [_FactList(items: lifestyle)], padding: _rowPad),
-                      card(_Section.marriage, padding: _rowPad, [
-                        _FactList(items: [(l.marriageTimeline, l.timelineLabel(p.timeline))]),
-                        if (!widget.own && p.compatibility > 0) ...[
-                          const SizedBox(height: 4),
-                          Row(children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: OlfaRadius.all(4),
-                                child: LinearProgressIndicator(value: p.compatibility / 100, minHeight: 6, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(l.compatibility(p.compatibility), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600)),
-                          ]),
-                          const SizedBox(height: 12),
-                        ],
-                      ]),
-                      card(_Section.trust, [
-                        TileGroup(children: [
-                          _VerifRow(icon: Icons.face_retouching_natural_outlined, label: l.realPerson, ok: p.livenessVerified, pendingLabel: '—'),
-                          _VerifRow(icon: Icons.badge_outlined, label: p.identityVerified ? l.identityVerified : l.identityNotVerified, ok: p.identityVerified, pendingLabel: '—'),
-                          _VerifRow(icon: Icons.image_outlined, label: l.photosReviewed, ok: p.photosReviewed, pendingLabel: l.statusPending),
-                        ]),
-                      ]),
+                      ...tabContent,
                       if (!widget.own) ...[
                         const SizedBox(height: 14),
                         Center(
@@ -605,47 +635,65 @@ class ProfileActionBar extends StatelessWidget {
   }
 }
 
-enum _Section { photos, about, basics, family, work, faith, lifestyle, marriage, trust }
+enum _Tab { about, photos, details }
 
-/// Pinned chips under the header: jump to any part of the profile.
-class _JumpBar extends SliverPersistentHeaderDelegate {
-  _JumpBar({required this.top, required this.items, required this.current, required this.onTap});
+/// Pinned under the header (v0.67), like a social profile: three tabs with an
+/// icon and a label, the chosen one underlined.
+class _TabsHeader extends SliverPersistentHeaderDelegate {
+  _TabsHeader({required this.top, required this.current, required this.photoCount, required this.onTap});
   final double top;
-  final Map<_Section, String> items;
-  final _Section current;
-  final ValueChanged<_Section> onTap;
+  final _Tab current;
+  final int photoCount;
+  final ValueChanged<_Tab> onTap;
 
-  static const double _h = 52;
+  static const double _h = 54;
   @override
   double get minExtent => _h + top;
   @override
   double get maxExtent => _h + top;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
-        color: OlfaColors.white,
-        padding: EdgeInsets.only(top: top),
-        alignment: Alignment.center,
-        child: Row(children: [
-          const SizedBox(width: 8),
-          OlfaIconButton(icon: Icons.arrow_back_rounded, tooltip: MaterialLocalizations.of(context).backButtonTooltip, onPressed: () => Navigator.of(context).maybePop()),
-          Expanded(
-           child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 20, 8),
-          children: [
-            for (final e in items.entries) ...[
-              OlfaChoice(label: e.value, selected: e.key == current, small: true, onTap: () => onTap(e.key)),
-              const SizedBox(width: 8),
-            ],
-          ],
-           ),
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    // the back button appears in the bar once the photo has scrolled away
+    final pinned = shrinkOffset > 0 || overlapsContent;
+    Widget tab(_Tab x, IconData icon, String label) {
+      final on = x == current;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: InkWell(
+            onTap: () => onTap(x),
+            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 18, color: on ? OlfaColors.black : OlfaColors.textMuted),
+                const SizedBox(width: 6),
+                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? OlfaColors.black : OlfaColors.textMuted))),
+              ]),
+              const SizedBox(height: 12),
+              AnimatedContainer(duration: const Duration(milliseconds: 180), height: 2.5, margin: const EdgeInsets.symmetric(horizontal: 18), color: on ? OlfaColors.black : Colors.transparent),
+            ]),
           ),
-        ]),
+        ),
       );
+    }
+
+    return Container(
+      decoration: const BoxDecoration(color: OlfaColors.white, border: Border(bottom: BorderSide(color: OlfaColors.gray))),
+      padding: EdgeInsets.only(top: top),
+      child: Row(children: [
+        if (pinned) OlfaIconButton(icon: Icons.arrow_back_rounded, tooltip: MaterialLocalizations.of(context).backButtonTooltip, onPressed: () => Navigator.of(context).maybePop()),
+        tab(_Tab.about, Icons.person_outline_rounded, l.profileTabAbout),
+        if (photoCount > 0) tab(_Tab.photos, Icons.grid_view_rounded, l.profileTabPhotos(photoCount)),
+        tab(_Tab.details, Icons.list_alt_rounded, l.profileTabDetails),
+      ]),
+    );
+  }
 
   @override
-  bool shouldRebuild(_JumpBar old) => old.current != current || old.items.length != items.length || old.top != top;
+  bool shouldRebuild(_TabsHeader old) => old.current != current || old.photoCount != photoCount || old.top != top;
 }
 
 const EdgeInsets _rowPad = EdgeInsets.fromLTRB(16, 2, 16, 2);
@@ -714,20 +762,4 @@ class _Highlights extends StatelessWidget {
       ),
     );
   }
-}
-
-class _VerifRow extends StatelessWidget {
-  const _VerifRow({required this.icon, required this.label, required this.ok, required this.pendingLabel});
-  final IconData icon;
-  final String label;
-  final bool ok;
-  final String pendingLabel;
-
-  @override
-  Widget build(BuildContext context) => OlfaListTile(
-        icon: icon,
-        title: label,
-        accent: ok,
-        trailing: ok ? const Icon(Icons.check_rounded, color: OlfaColors.primary) : Text(pendingLabel, style: context.type.caption),
-      );
 }

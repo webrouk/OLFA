@@ -1301,5 +1301,8 @@
   "shareNoteBank": "N’envoyez jamais d’argent à quelqu’un que vous n’avez pas rencontré et en qui vous n’avez pas pleinement confiance. Meetedia ne demande jamais de virement et n’est pas responsable de l’argent échangé entre membres.",
   "shareBankWarnTitle": "Avant de partager vos coordonnées bancaires",
   "shareBankWarnBody": "Ne partagez vos coordonnées qu’avec une personne que vous connaissez et en qui vous avez confiance. Les escrocs gagnent souvent la confiance dans une conversation avant de demander de l’argent ou des coordonnées. Meetedia ne demande jamais de virement.",
-  "shareBankWarnOk": "J’ai compris, continuer"
+  "shareBankWarnOk": "J’ai compris, continuer",
+  "profileTabAbout": "À propos",
+  "profileTabDetails": "Détails",
+  "profileTabPhotos": "Photos · {count}"
 }

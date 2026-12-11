@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.66</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.67</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -5766,6 +5766,72 @@ const shCard66=(m,i)=>{const d=m.d,ln=(l,v,ltr)=>`<div class="ln"><small>${t(l)}
   const mt=b.querySelector('.mt');b.innerHTML=shCard66(m,i);if(mt)b.appendChild(mt);
   const n=document.createElement('div');n.className='shn66 '+(m.s==='me'?'me':'th');n.innerHTML=`${I('info66',12)}<span>${sh66note(m.k)}</span>`;b.after(n)});
  return tp.innerHTML}}
+
+/* ===== v0.67 — profile like a social page: tabs (About · Photos · Details) on a member's profile; a social header on My profile ===== */
+L9({pdtAbout:['نبذة','About','À propos','Sobre mí'],pdtPhotos:['الصور','Photos','Photos','Fotos'],pdtDetails:['التفاصيل','Details','Détails','Detalles'],pdMain67:['الرئيسية','Main','Principale','Principal'],
+ meEdit67:['تعديل الملف','Edit profile','Modifier le profil','Editar perfil'],meSee67:['كما يراه الآخرون','View as others','Vu par les autres','Como lo ven otros'],
+ meLk67:['أعجبوا بك','Liked you','Vous ont aimé','Les gustas'],meMt67:['التوافقات','Matches','Affinités','Matches'],meVw67:['زاروا ملفك','Viewed you','Ont vu votre profil','Vieron tu perfil']});
+Object.assign(P,{grid67:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',list67:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.pdtabs67{position:sticky;top:var(--sat,0px);z-index:5;background:var(--w);display:flex;border-bottom:1px solid var(--g)}
+.pdtabs67 button{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;border:0;background:none;padding:14px 4px 12px;font:inherit;font-size:14px;font-weight:500;color:var(--k60);position:relative;cursor:pointer}
+.pdtabs67 button.on{color:var(--k);font-weight:700}
+.pdtabs67 button.on::after{content:"";position:absolute;bottom:-1px;left:18%;right:18%;height:2.5px;background:var(--k);border-radius:2px}
+.pdgrid67{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:16px}
+.pdgrid67 button{aspect-ratio:3/4;border:0;border-radius:10px;background:var(--g);color:var(--k60);display:grid;place-items:center;position:relative;cursor:pointer}
+.pdgrid67 .mn{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px}
+.trust67{display:flex;flex-wrap:wrap;gap:8px}
+.trust67 span{display:inline-flex;gap:6px;align-items:center;background:var(--p8);color:var(--k);font-size:13px;font-weight:600;padding:7px 11px;border-radius:20px}
+.trust67 span svg{color:var(--p)}
+.me67{margin:4px 0 18px}
+.me67 .r1{display:flex;align-items:center;gap:16px}
+.me67 .ring{transform:scale(.74);transform-origin:center;margin:-14px}
+.me67 .cnt{flex:1;display:flex}
+.me67 .cnt button{flex:1;border:0;background:none;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:12px;font:inherit;cursor:pointer;color:var(--k)}
+.me67 .cnt b{font:700 20px Montserrat,sans-serif}
+.me67 .cnt small{font-size:12px;color:var(--k60);white-space:nowrap}
+.me67 .nm{display:flex;gap:6px;align-items:center;font-size:21px;font-weight:700;margin-top:14px}
+.me67 .loc{display:flex;gap:4px;align-items:center;color:var(--k60);font-size:13px;margin-top:2px}
+.me67 .bio{font-size:14.5px;line-height:1.55;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.me67 .tip{font-size:12.5px;color:var(--k60);margin:8px 0 0}
+.me67 .bt{display:flex;gap:8px;margin-top:14px}
+.me67 .bt button{flex:1;height:42px;border-radius:12px;border:0;display:flex;gap:6px;align-items:center;justify-content:center;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;background:var(--g);color:var(--k)}
+.me67 .bt button.f{background:var(--p);color:#fff}
+</style>`);
+S.pdTab='about';S.pdTabFor=null;
+Object.assign(ACT,{pdTab:a=>{S.pdTab=a;render();const tb=document.querySelector('#scr .pdtabs67');const sc=$('#scr');if(tb&&sc&&tb.getBoundingClientRect().top<0)tb.scrollIntoView({block:'start'})},
+ pdPhoto67:a=>{S.pdTab='about';render();const sc=$('#scr');if(sc)sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});toast(tf('pdPh67',{n:+a+1}))}});
+L9({pdPh67:['الصورة {n}','Photo {n}','Photo {n}','Foto {n}']});
+{const _d67=SC.details;SC.details=()=>{let h=_d67();if(!h.includes('class="pdjump"'))return h;
+ if(S.pdTabFor!==S.detail){S.pdTabFor=S.detail;S.pdTab='about'}
+ const tp=document.createElement('template');tp.innerHTML=h;const R=tp.content;
+ const cnt=R.querySelector('.pdcount');const n=cnt?+(cnt.textContent.split('/')[1]||1):1;
+ const nav=R.querySelector('nav.pdjump');
+ const tabs=document.createElement('nav');tabs.className='pdtabs67';tabs.setAttribute('role','tablist');
+ tabs.innerHTML=[['about','user','pdtAbout'],['photos','grid67','pdtPhotos'],['details','list67','pdtDetails']].map(([k,ic,l])=>`<button role="tab" aria-selected="${S.pdTab===k}" class="${S.pdTab===k?'on':''}" data-act="pdTab" data-a="${k}">${I(ic,18)}<span>${t(l)}${k==='photos'?` · <span class="ltr">${n}</span>`:''}</span></button>`).join('');
+ if(nav)nav.replaceWith(tabs);
+ const show={about:['about','mar','trust'],photos:[],details:['basics','family','work','faith','life']}[S.pdTab]||[];
+ R.querySelectorAll('section.pdcard[id^="pd-"]').forEach(sec=>{const k=sec.id.slice(3);if(!show.includes(k))sec.remove()});
+ // trust as compact badges
+ const tr=R.querySelector('#pd-trust .list');if(tr){const items=[...tr.querySelectorAll('.row')].map(r=>({ic:r.querySelector('.ico').innerHTML,tx:r.querySelector('.t1').textContent}));const d=document.createElement('div');d.className='trust67';d.innerHTML=items.map(x=>`<span>${x.ic}${esc(x.tx)}${I('check',15,2.4)}</span>`).join('');tr.replaceWith(d)}
+ if(S.pdTab==='photos'){const end=R.querySelector('.pdend48');if(end){const g=document.createElement('div');g.className='pdgrid67';g.innerHTML=Array.from({length:n},(_,i)=>`<button data-act="pdPhoto67" data-a="${i}" aria-label="${tf('pdPh67',{n:i+1})}">${I('image',28)}${i===0?`<span class="mn">${t('pdMain67')}</span>`:''}</button>`).join('');end.prepend(g)}}
+ R.querySelectorAll('.pdkv > div').forEach(d=>{const sm=d.querySelector('small');if(sm&&sm.textContent.trim()===t('city'))d.remove()}); // v0.63: country + region only
+ if(S.pdTab!=='about'){const rb=R.querySelector('.pdend48 > button.btn.ghost[data-a="report"]');if(rb)rb.remove()}
+ return tp.innerHTML}}
+{const _m67=SC.me;SC.me=()=>{let h=_m67();const tp=document.createElement('template');tp.innerHTML=h;const R=tp.content;
+ const top=R.querySelector('.pad > div[style*="flex-direction:column"]');const ring=top&&top.querySelector('.ring');if(!top||!ring)return h;
+ const h2=top.querySelector('.h2'),loc=top.querySelector('.cap');const tip=R.querySelector('.pad > p.cap');const see=R.querySelector('[data-act="seeSelf"]');
+ const stat=lbl=>{const b=[...R.querySelectorAll('.stt')].find(x=>(x.getAttribute('aria-label')||'').startsWith(lbl));return b?b.querySelector('b').textContent:'–'};
+ const likes=stat(t('stLikesMe')),matches=stat(t('stMatches')),views=stat(t('stViews'));
+ const edBtn=ring.querySelector('button.ib');if(edBtn)edBtn.remove();
+ const me=S.me28||{};const bio=(S.info&&S.info.bio)||'';
+ const box=document.createElement('div');box.className='me67';
+ box.innerHTML=`<div class="r1">${ring.outerHTML}<div class="cnt">${[[likes,'meLk67','likes'],[matches,'meMt67','matches'],[views,'meVw67','viewers']].map(([v,l,k])=>`<button data-act="me67go" data-a="${k}" aria-label="${t(l)} ${v}"><b class="ltr">${v}</b><small>${t(l)}</small></button>`).join('')}</div></div>
+ <div class="nm">${h2?h2.innerHTML:''}</div><div class="loc">${I('pin66',14)}<span>${loc?loc.textContent:''}</span></div>${bio.trim()?`<p class="bio" dir="auto">${esc(bio.trim())}</p>`:''}${tip?`<p class="tip">${tip.textContent}</p>`:''}
+ <div class="bt"><button class="f" data-go="edit">${I('edit',16)}${t('meEdit67')}</button><button data-act="seeSelf">${I('eye',16)}${t('meSee67')}</button></div>`;
+ top.replaceWith(box);if(tip)tip.remove();if(see&&see.parentElement)see.parentElement.remove();
+ return tp.innerHTML}}
+ACT.me67go=a=>{S.heartTab=a;go('likes')};
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

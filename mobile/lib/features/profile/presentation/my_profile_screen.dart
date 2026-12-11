@@ -18,6 +18,8 @@ import '../application/profile_controllers.dart';
 import '../../../shared/components/verification_ticks.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../settings/presentation/privacy_screen.dart' show VisibilityCard;
+import '../../matching/data/matching_repository_impl.dart';
+import '../../discovery/data/discovery_repository_impl.dart';
 
 /// 17 — My profile (hub for account & services)
 class MyProfileScreen extends ConsumerWidget {
@@ -42,68 +44,68 @@ class MyProfileScreen extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(20, 0, 20, OlfaSize.navBarClearance(context)),
             children: [
-              // Completeness is a ring around the photo; tapping it opens the
-              // editor on what is missing.
-              Center(
-                child: Semantics(
+              // v0.67: a social-style header — photo with the completeness ring on one
+              // side, three counts on the other; name, place and bio under them; then
+              // two equal buttons (edit · view as others)
+              const SizedBox(height: 8),
+              Row(children: [
+                Semantics(
                   button: me.completeness < 100,
                   label: '${l.profileCompleteness} ${me.completeness}%',
                   child: GestureDetector(
-                    onTap: me.completeness < 100 ? () => _edit(context, ref, me) : null,
+                    onTap: () => _edit(context, ref, me),
                     child: SizedBox(
-                      width: 132,
-                      height: 132,
+                      width: 96,
+                      height: 96,
                       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                         SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: me.completeness / 100,
-                            strokeWidth: 6,
-                            strokeCap: StrokeCap.round,
-                            color: OlfaColors.primary,
-                            backgroundColor: OlfaColors.gray,
-                          ),
+                          child: CircularProgressIndicator(value: me.completeness / 100, strokeWidth: 4, strokeCap: StrokeCap.round, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
                         ),
-                        OlfaAvatar(size: 108, url: me.mainPhoto?.thumbUrl),
-                        // the percent sits on the ring, at the bottom
+                        OlfaAvatar(size: 82, url: me.mainPhoto?.thumbUrl),
                         Positioned(
                           bottom: -8,
                           child: ExcludeSemantics(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(12), border: Border.all(color: OlfaColors.white, width: 2)),
-                              child: Text('${me.completeness}%', textDirection: TextDirection.ltr, style: t.number(13, color: OlfaColors.white)),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: OlfaColors.primary, borderRadius: OlfaRadius.all(10), border: Border.all(color: OlfaColors.white, width: 2)),
+                              child: Text('${me.completeness}%', textDirection: TextDirection.ltr, style: t.number(11, color: OlfaColors.white)),
                             ),
                           ),
-                        ),
-                        PositionedDirectional(
-                          top: 0,
-                          end: 0,
-                          child: OlfaIconButton(icon: Icons.edit_outlined, tooltip: l.editProfile, style: OlfaIconStyle.filled, circle: true, size: 36, onPressed: () => _edit(context, ref, me)),
                         ),
                       ]),
                     ),
                   ),
                 ),
-              ),
-              if (me.completeness < 100) ...[
-                const SizedBox(height: 14),
-                Center(child: Text(l.completenessTip, style: t.caption, textAlign: TextAlign.center)),
-              ],
-              const SizedBox(height: 12),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Flexible(child: Text(nameAge(context, me.name, me.age), style: t.h2)),
-                ...[const SizedBox(width: 8), VerificationMark(profile: me, size: 22)],
+                const SizedBox(width: 16),
+                const Expanded(child: _HeaderCounts()),
               ]),
-              Center(child: Text('${me.city} · ${countryLabel(context, me.countryIso)}', style: t.caption)),
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () => context.pushOnce(Routes.profile(me.id), extra: me),
-                  icon: const Icon(Icons.visibility_outlined, size: 18),
-                  label: Text(l.viewAsOthers),
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
+              Row(children: [
+                Flexible(child: Text(nameAge(context, me.name, me.age), style: t.h2.copyWith(fontSize: 21))),
+                const SizedBox(width: 6),
+                VerificationMark(profile: me, size: 19),
+              ]),
+              const SizedBox(height: 2),
+              Row(children: [
+                const Icon(Icons.place_outlined, size: 15, color: OlfaColors.textMuted),
+                const SizedBox(width: 4),
+                Flexible(child: Text([if (placeLabel(context, me).isNotEmpty) placeLabel(context, me), countryLabel(context, me.countryIso)].join(' · '), style: t.caption)),
+              ]),
+              if (me.bio.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(me.bio.trim(), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.bodyMedium.copyWith(height: 1.5)),
+              ],
+              if (me.completeness < 100) ...[
+                const SizedBox(height: 8),
+                Text(l.completenessTip, style: t.caption),
+              ],
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: _HeaderButton(icon: Icons.edit_outlined, label: l.editProfile, filled: true, onTap: () => _edit(context, ref, me))),
+                const SizedBox(width: 8),
+                Expanded(child: _HeaderButton(icon: Icons.visibility_outlined, label: l.viewAsOthers, onTap: () => context.pushOnce(Routes.profile(me.id), extra: me))),
+              ]),
+              const SizedBox(height: 18),
               // My activity: what is left today and how the profile is doing
               const MyStatsCard(),
               const SizedBox(height: 12),
@@ -114,7 +116,6 @@ class MyProfileScreen extends ConsumerWidget {
               }),
               SectionLabel(l.sectionAboutMe),
               TileGroup(children: [
-                OlfaListTile(icon: Icons.edit_outlined, title: l.editProfile, onTap: () => _edit(context, ref, me)),
                 OlfaListTile(icon: Icons.people_alt_outlined, title: l.prefsTitleShort, onTap: () => context.pushOnce(Routes.partnerPreferences)),
               ]),
               SectionLabel(l.sectionSubscription),
@@ -156,4 +157,68 @@ class MyProfileScreen extends ConsumerWidget {
     ref.read(profileDraftProvider.notifier).loadForEditing(me);
     context.pushOnce(Routes.editProfile);
   }
+}
+
+/// Likes · Matches · Views, side by side like a social profile's counts; each opens its tab of the heart page.
+class _HeaderCounts extends ConsumerWidget {
+  const _HeaderCounts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.type;
+    final likes = ref.watch(likesReceivedProvider.select((v) => v.valueOrNull?.count));
+    final matches = ref.watch(matchesProvider.select((v) => v.valueOrNull?.length));
+    final views = ref.watch(profileViewersProvider.select((v) => v.valueOrNull?.count));
+    Widget count(int? n, String label, String route) => Expanded(
+          child: Semantics(
+            button: true,
+            label: '$label ${n ?? 0}',
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: OlfaRadius.all(12),
+              onTap: () => context.go(route),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(children: [
+                  Text(n == null ? '–' : '$n', textDirection: TextDirection.ltr, style: t.number(20)),
+                  const SizedBox(height: 2),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Row(children: [
+      count(likes, l.likedYou, Routes.likes),
+      count(matches, l.screenMatches, Routes.matches),
+      count(views, l.viewedYou, Routes.viewers),
+    ]);
+  }
+}
+
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({required this.icon, required this.label, required this.onTap, this.filled = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: filled ? OlfaColors.primary : OlfaColors.gray,
+        borderRadius: OlfaRadius.all(12),
+        child: InkWell(
+          borderRadius: OlfaRadius.all(12),
+          onTap: onTap,
+          child: SizedBox(
+            height: 42,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 17, color: filled ? OlfaColors.white : OlfaColors.black),
+              const SizedBox(width: 6),
+              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.bodySmall.copyWith(fontWeight: FontWeight.w700, color: filled ? OlfaColors.white : OlfaColors.black))),
+            ]),
+          ),
+        ),
+      );
 }

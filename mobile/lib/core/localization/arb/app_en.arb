@@ -2553,5 +2553,15 @@
   "shareNoteBank": "Never send money to someone you haven't met and don't fully trust. Meetedia never asks for transfers and is not responsible for any money exchanged between members.",
   "shareBankWarnTitle": "Before you share bank details",
   "shareBankWarnBody": "Only share your account details with someone you know and trust. Scammers often build trust in a chat before asking for money or account details. Meetedia never asks members for transfers.",
-  "shareBankWarnOk": "I understand, continue"
+  "shareBankWarnOk": "I understand, continue",
+  "profileTabAbout": "About",
+  "profileTabDetails": "Details",
+  "profileTabPhotos": "Photos · {count}",
+  "@profileTabPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

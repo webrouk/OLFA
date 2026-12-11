@@ -24,6 +24,8 @@ abstract final class Routes {
   static const search = '/discover/search';
   static const likes = '/likes';
   static const matches = '/matches';
+  /// The heart page on Viewed you (v0.67, from the counts on My profile).
+  static const viewers = '/viewers';
   static const myProfile = '/me';
   /// The Map tab: people near me (approximate areas) and my visibility.
   static const map = '/map';

@@ -524,3 +524,20 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - **Attach menu:** a 3×2 grid of boxes, each a black rounded square with a white icon and the label underneath.
 - **Sharing:** location, contact or bank details from the attach menu. Each one has its own form, is shown as a card in the bubble, and has a small grey note under it with advice and Meetedia's limit of responsibility. Details in docs/CHAT.md.
 - **Compatibility:** the bar above the chat is removed; the top-bar icon opens it directly.
+
+## v0.67 — Profiles that read like a social page
+
+**A member's profile** (and "view as others"):
+- The photo, name and the four key answers stay at the top.
+- Under them, a pinned bar with three tabs, each with an icon:
+  - **About:** the bio as the opening text, the interests, marriage and family (timeline, status, compatibility bar), and trust shown as compact verified badges.
+  - **Photos · n:** a 3-column grid. The first photo is marked Main; tapping a photo shows it in the carousel at the top.
+  - **Details:** basics, family, work, faith and lifestyle as clean question / answer lists.
+- This replaces the long strip of nine jump chips. Only one kind of content shows at a time, so the page is calmer.
+- Once the photo has scrolled away, the back button sits in the tab bar.
+
+**My profile** has a social-style header:
+- The photo with its completeness ring on one side, and three counts on the other: Liked you · Matches · Viewed you. Each count opens that tab of the heart page; the new route is `/viewers`.
+- Then the name with its verification mark, the region and country, the bio (3 lines), and the completeness tip.
+- Two equal buttons: **Edit profile** (filled) and **View as others**.
+- The "Edit profile" row in the list below is removed, since the header has it.

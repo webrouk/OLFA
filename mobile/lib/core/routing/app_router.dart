@@ -120,6 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             _tab(1, Routes.likes, const HeartScreen()),
             _tab(1, Routes.matches, const HeartScreen(initial: HeartTab.matches)),
+            _tab(1, Routes.viewers, const HeartScreen(initial: HeartTab.viewers)),
           ]),
           // the map: people near me who chose to appear (approximate areas), full screen
           StatefulShellBranch(routes: [GoRoute(path: Routes.map, builder: (_, __) => const MapScreen())]),

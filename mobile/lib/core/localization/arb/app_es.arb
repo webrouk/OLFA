@@ -1301,5 +1301,8 @@
   "shareNoteBank": "Nunca envíes dinero a alguien a quien no conoces en persona y en quien no confías plenamente. Meetedia nunca pide transferencias y no se hace responsable del dinero intercambiado entre miembros.",
   "shareBankWarnTitle": "Antes de compartir tus datos bancarios",
   "shareBankWarnBody": "Comparte los datos de tu cuenta solo con alguien que conozcas y en quien confíes. Los estafadores suelen ganarse la confianza en el chat antes de pedir dinero o datos. Meetedia nunca pide transferencias a los miembros.",
-  "shareBankWarnOk": "Entendido, continuar"
+  "shareBankWarnOk": "Entendido, continuar",
+  "profileTabAbout": "Sobre mí",
+  "profileTabDetails": "Detalles",
+  "profileTabPhotos": "Fotos · {count}"
 }
