@@ -131,7 +131,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final header = SetupProgress(step: 5, total: setupTotal(ref.watch(profileDraftProvider)));
+    final header = SetupProgress(step: 4, total: setupTotal(ref.watch(profileDraftProvider)));
     if (_device != null) return _confirmStep(context, l, header);
     final t = context.type;
     return FormPage(

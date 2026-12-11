@@ -22,8 +22,6 @@
   "languageTitle": "Choose your language",
   "languageBody": "You can change it later in Settings.",
   "chooseCountry": "Choose country",
-  "agreeTerms": "I agree to the Terms of Use and Privacy Policy",
-  "phonePrivacyNote": "Your number is never shown on your profile.",
   "sendCode": "Send code",
   "errorPhone": "Enter a valid phone number.",
   "otpTitle": "Enter verification code",
@@ -1203,45 +1201,6 @@
       }
     }
   },
-  "accountForTitle": "Who is this account for?",
-  "accountForMe": "For me",
-  "accountForMeSub": "I'll run my own profile.",
-  "accountForSomeone": "For a family member",
-  "accountForSomeoneSub": "A parent, sibling or trusted person creates and runs the account for its owner, with the owner's agreement.",
-  "managerSectionTitle": "About you, the manager",
-  "managerNameLabel": "Your name",
-  "managerRelationLabel": "Your relation to the account owner",
-  "managerPhoneQ": "Whose phone number signs in to this account?",
-  "managerPhoneOwner": "The owner's number",
-  "managerPhoneManager": "My number",
-  "managerConsent": "The account owner knows about this account and agrees that I manage it.",
-  "managerOwnerNote": "The profile, photos and details you add describe the owner, not you.",
-  "managerPublicNote": "Others only see your relation (for example \"Managed by: Father\"). Your name stays private.",
-  "managedBy": "Managed by: {relation}",
-  "@managedBy": {
-    "placeholders": {
-      "relation": {
-        "type": "String"
-      }
-    }
-  },
-  "managedByBody": "A family member runs this account on the owner's behalf. The profile describes the owner.",
-  "accountManagement": "Account management",
-  "accountManagementSelf": "You run this account yourself.",
-  "accountManagementAdd": "A family member manages it",
-  "managerRevoke": "Stop the management arrangement",
-  "managerRevokeBody": "The \"Managed by\" notice disappears from the profile at once. The account and its data stay as they are.",
-  "managerConsentRequired": "The owner's agreement is required.",
-  "relFather": "Father",
-  "relMother": "Mother",
-  "relBrother": "Brother",
-  "relSister": "Sister",
-  "relGrandparent": "Grandparent",
-  "relUncle": "Uncle",
-  "relAunt": "Aunt",
-  "relLegalGuardian": "Legal guardian",
-  "relRelative": "Another relative",
-  "relFriend": "Trusted friend",
   "profileSectionBasics": "The basics",
   "profileSectionAbout": "About",
   "profileSectionBackground": "Background",
@@ -1732,8 +1691,6 @@
   "signInSendCode": "Send sign-in code",
   "haveAccountSignIn": "Already have an account? Sign in",
   "noAccountCreate": "New to Meetedia? Create an account",
-  "signUpPointCode": "A code by text message — no password to remember.",
-  "signUpPointOneAccount": "One account per number, for a real and safe community.",
   "signInPointCode": "The code arrives in seconds and is valid for a few minutes.",
   "signInPointNoPassword": "No password — your number is the key to your account.",
   "signInAgree": "By continuing you confirm you agree to the Terms of Use and Privacy Policy.",
@@ -1851,7 +1808,6 @@
       }
     }
   },
-  "accountForBody": "Choose who will use the account. If a family member runs it for its owner, we ask for their details right here.",
   "compliment": "Compliment",
   "otpAutoFilled": "Code filled in automatically",
   "otpWaiting": "Waiting for the text… the code will fill in by itself",
@@ -2563,5 +2519,8 @@
   "interestedBoth": "Both",
   "interestedMixWomen": "About 3 in 4 profiles you see will be women.",
   "interestedMixMen": "About 3 in 4 profiles you see will be men.",
-  "interestedMixBoth": "Women and men, mixed at random."
+  "interestedMixBoth": "Women and men, mixed at random.",
+  "agreeTermsOfUse": "I agree to the Terms of Use",
+  "agreePrivacyPolicy": "I agree to the Privacy Policy",
+  "readDoc": "Read"
 }

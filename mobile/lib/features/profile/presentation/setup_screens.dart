@@ -32,9 +32,10 @@ String? _err(AppLocalizations l, String? key) => switch (key) {
       _ => l.errorValidation,
     };
 
-/// Sign-up steps shown in the progress bar: gender, who the account is for,
+/// Sign-up steps shown in the progress bar: gender (and whom you'd like to meet),
 /// about you, partner, location, photos, and the verification selfie last.
-int setupTotal(ProfileDraft d) => 7;
+/// v0.62: every account is its owner's — there is no "who is this account for" step.
+int setupTotal(ProfileDraft d) => 6;
 
 /// 7 — Gender (step 1)
 class GenderScreen extends ConsumerWidget {
@@ -77,7 +78,7 @@ class GenderScreen extends ConsumerWidget {
     final d = ref.watch(profileDraftProvider);
     return FormPage(
       header: SetupProgress(step: 1, total: setupTotal(d)),
-      action: PrimaryButton(label: l.continueLabel, onPressed: g == null || d.interestedIn == null ? null : () => context.pushOnce(Routes.accountFor)),
+      action: PrimaryButton(label: l.continueLabel, onPressed: g == null || d.interestedIn == null ? null : () => context.pushOnce(Routes.profileInfo)),
       children: [
         PageHeading(l.genderTitle, body: l.genderBody),
         Row(children: [card(Gender.male, l.man, Icons.male_rounded), const SizedBox(width: 12), card(Gender.female, l.woman, Icons.female_rounded)]),
@@ -523,7 +524,7 @@ class PreferencesScreen extends ConsumerWidget {
     final d = ref.watch(profileDraftProvider);
     final ctrl = ref.read(profileDraftProvider.notifier);
     return FormPage(
-      header: SetupProgress(step: 4, total: setupTotal(d)),
+      header: SetupProgress(step: 3, total: setupTotal(d)),
       action: PrimaryButton(label: l.continueLabel, onPressed: () => context.pushOnce(Routes.location)),
       children: [
         PageHeading(l.prefsTitle, body: l.prefsBody),

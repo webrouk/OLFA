@@ -106,8 +106,18 @@ void main() {
     }
     expect(m.pins.every((p) => m.nearby.any((n) => n.id == p.id)), isTrue);
     expect(m.pins.length, lessThan(m.nearby.length), reason: 'some show their distance only');
-    expect(m.nearby.every((p) => p.gender != b.myGender), isTrue);
+    // v0.61: the map lists nearby members of every gender
     expect(m.visibility, MapVisibility.nearby);
+  });
+
+  test('v0.62: undo, conversations and voice notes are unlimited on Free too; Premium likes 150', () async {
+    b.plan = PlanCode.free;
+    final e = b.entitlementsNow();
+    expect(e.dailyUndos, -1);
+    expect(e.undosLeft, greaterThan(1000));
+    expect(e.visibleConversations, -1);
+    expect(b.plans[PlanCode.free]!.voiceNotesPerConversation, -1);
+    expect(b.plans[PlanCode.premium]!.dailyLikes, 150);
   });
 
   test('who viewed my profile: count for everyone, people only with Premium', () async {

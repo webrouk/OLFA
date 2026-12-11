@@ -9,10 +9,10 @@ WITH v(code, key, value) AS (VALUES
   -- the plan ladder (src/domain/plan-tiers.ts)
   ('FREE','daily_likes','25'),
   ('FREE','daily_messages','3'),
-  ('FREE','daily_undos','1'),
+  ('FREE','daily_undos','-1'),
   ('FREE','monthly_compliments','5'),
-  ('FREE','visible_conversations','10'),
-  ('FREE','voice_notes_per_conversation','15'),
+  ('FREE','visible_conversations','-1'),
+  ('FREE','voice_notes_per_conversation','-1'),
   ('FREE','boost_interval_hours','48'),
   ('FREE','daily_exposure','60'),
   ('FREE','advanced_filters','false'),
@@ -21,9 +21,9 @@ WITH v(code, key, value) AS (VALUES
   ('FREE','see_profile_viewers','false'),
   ('FREE','incognito','false'),
   ('FREE','priority_visibility','false'),
-  ('PREMIUM','daily_likes','300'),
+  ('PREMIUM','daily_likes','150'),
   ('PREMIUM','daily_messages','50'),
-  ('PREMIUM','daily_undos','30'),
+  ('PREMIUM','daily_undos','-1'),
   ('PREMIUM','monthly_compliments','30'),
   ('PREMIUM','visible_conversations','-1'),
   ('PREMIUM','voice_notes_per_conversation','-1'),
@@ -108,7 +108,7 @@ ON CONFLICT (plan_id, feature_key) DO NOTHING;
 -- Voice notes per conversation (-1 = unlimited).
 INSERT INTO feature_entitlements (plan_id, feature_key, value)
 SELECT p.id, v.k, v.val::jsonb FROM subscription_plans p
-JOIN (VALUES ('FREE','voice_notes_per_conversation','10'), ('PREMIUM','voice_notes_per_conversation','-1')) v(code, k, val) ON v.code = p.code::text
+JOIN (VALUES ('FREE','voice_notes_per_conversation','-1'), ('PREMIUM','voice_notes_per_conversation','-1')) v(code, k, val) ON v.code = p.code::text
 ON CONFLICT (plan_id, feature_key) DO NOTHING;
 
 -- Plan presentation (migration 20261128090000): French names, "most popular".

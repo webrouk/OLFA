@@ -1315,47 +1315,6 @@ model SelfieChallenge {
   @@map("selfie_challenges")
 }
 
-// ───────────────────────── managed accounts ─────────────────────────
-
-enum ManagedRelation {
-  FATHER
-  MOTHER
-  BROTHER
-  SISTER
-  GRANDPARENT
-  UNCLE
-  AUNT
-  LEGAL_GUARDIAN
-  RELATIVE
-  FRIEND
-
-  @@map("managed_relation")
-}
-
-enum ManagedPhoneHolder {
-  OWNER
-  MANAGER
-
-  @@map("managed_phone_holder")
-}
-
-/// An account run on the owner's behalf (a parent, a relative, or someone the
-/// owner trusts). The profile stays the owner's; only the relation is public.
-model AccountManager {
-  userId         String             @id @map("user_id") @db.Uuid
-  managerName    String             @map("manager_name") @db.VarChar(60)
-  relation       ManagedRelation
-  phoneHolder    ManagedPhoneHolder @default(MANAGER) @map("phone_holder")
-  ownerConsentAt DateTime           @map("owner_consent_at") @db.Timestamptz
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime           @default(now()) @map("updated_at") @db.Timestamptz
-  revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz
-  revokedBy      String?            @map("revoked_by") @db.VarChar(10)
-  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("account_managers")
-}
-
 // ───────────────────────── in-chat compatibility ─────────────────────────
 
 enum CompatDomain {

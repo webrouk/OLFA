@@ -441,10 +441,6 @@ class _DetailsState extends ConsumerState<_Details> {
                         (Icons.favorite_border_rounded, l.maritalLabel(p.maritalStatus), l.glMarital),
                         (Icons.school_outlined, l.educationLabel(p.education), l.glEducation),
                       ]),
-                      if (p.managedBy != null) ...[
-                        const SizedBox(height: 12),
-                        InfoBanner(icon: Icons.family_restroom_rounded, text: '${l.managedBy(relationLabel(l, p.managedBy!))}. ${l.managedByBody}'),
-                      ],
                     ],
                   ]),
                 ),
@@ -513,14 +509,6 @@ class _DetailsState extends ConsumerState<_Details> {
                           _VerifRow(icon: Icons.badge_outlined, label: p.identityVerified ? l.identityVerified : l.identityNotVerified, ok: p.identityVerified, pendingLabel: '—'),
                           _VerifRow(icon: Icons.image_outlined, label: l.photosReviewed, ok: p.photosReviewed, pendingLabel: l.statusPending),
                         ]),
-                        if (p.managedBy != null) ...[
-                          const SizedBox(height: 10),
-                          Row(children: [
-                            const Icon(Icons.family_restroom_rounded, size: 18, color: OlfaColors.primary),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(l.managedBy(relationLabel(l, p.managedBy!)), style: t.bodySmall.copyWith(fontWeight: FontWeight.w600))),
-                          ]),
-                        ],
                       ]),
                       if (!widget.own) ...[
                         const SizedBox(height: 14),

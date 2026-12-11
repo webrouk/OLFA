@@ -8,12 +8,12 @@ Meetedia has **one paid plan, Premium**, sold for **1 month, 3 months or 1 year*
 
 | | Free | Premium |
 |---|---|---|
-| Likes a day | 25 (50 in the first 14 days) | 300 |
+| Likes a day | 25 (50 in the first 14 days) | 150 |
 | New chats a day | 3 | 50 |
-| Undo a pass | 1 a day | 30 a day |
+| Undo a pass | unlimited | unlimited |
 | Compliments | 5 a month | 30 a month |
-| Open conversations | 10 | unlimited |
-| Voice notes per chat | 15 | unlimited |
+| Open conversations | unlimited | unlimited |
+| Voice notes per chat | unlimited | unlimited |
 | Boost | every 48 h | every day |
 | Who liked you · who viewed you | — | ✓ |
 | Advanced filters · other countries | — | ✓ |

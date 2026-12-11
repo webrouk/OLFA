@@ -35,9 +35,9 @@ class DemoBackend {
 
   final Map<PlanCode, PlanInfo> plans = const {
     // the plan ladder (backend/src/domain/plan-tiers.ts)
-    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 25, dailyMessages: 3, dailyUndos: 1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: 10, voiceNotesPerConversation: 15, showAds: true),
+    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 25, dailyMessages: 3, dailyUndos: -1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: -1, voiceNotesPerConversation: -1, showAds: true),
     // demo prices: the recommended UAE storefront prices (docs/PRICING.md); a real build shows the store's
-    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 300, dailyMessages: 50, dailyUndos: 30, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 24, dailyExposure: 150, monthlyCompliments: 30, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 5499, currency: 'AED', highlight: true, offers: [
+    PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 150, dailyMessages: 50, dailyUndos: -1, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 24, dailyExposure: 150, monthlyCompliments: 30, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 5499, currency: 'AED', highlight: true, offers: [
       PremiumOffer(durationDays: 30, productId: 'olfa.premium.monthly', price: 'AED 54.99', rawPrice: 54.99, currencyCode: 'AED'),
       PremiumOffer(durationDays: 90, productId: 'olfa.premium.quarterly', price: 'AED 129.99', rawPrice: 129.99, currencyCode: 'AED'),
       PremiumOffer(durationDays: 365, productId: 'olfa.premium.yearly', price: 'AED 329.99', rawPrice: 329.99, currencyCode: 'AED'),
@@ -114,7 +114,7 @@ class DemoBackend {
       likesUsed: likesUsed,
       dailyMessages: welcome ? 5 : p.dailyMessages,
       messagesUsed: messagesUsed,
-      dailyUndos: welcome ? 3 : p.dailyUndos,
+      dailyUndos: p.dailyUndos, // v0.62: unlimited on every plan (-1)
       undosUsed: undosUsed,
       advancedFilters: p.advancedFilters,
       seeWhoLikedYou: p.seeWhoLikedYou,
@@ -322,7 +322,8 @@ class DemoBackend {
       }, ms: 250);
 
   Future<void> undo(String id) => _call(() {
-        if (undosUsed >= plans[plan]!.dailyUndos) throw const QuotaExceededFailure('undos');
+        final undoLimit = plans[plan]!.dailyUndos;
+        if (undoLimit >= 0 && undosUsed >= undoLimit) throw const QuotaExceededFailure('undos');
         if (_matches.containsKey('m-$id')) throw const ServerFailure('undo_after_match');
         undosUsed++;
         if (_liked.remove(id)) likesUsed--;
@@ -369,7 +370,7 @@ class DemoBackend {
   // ───────────── conversations (same rules as olfa_conversation_list) ─────────────
   static const inboxDays = 15, inboxWarnAfter = 10, archiveDays = 30, archiveWarnBefore = 7, unmatchedDays = 30;
 
-  int get visibleLimit => switch (plan) { PlanCode.free => 10, PlanCode.premium => -1 };
+  int get visibleLimit => -1; // v0.62: every conversation stays open on every plan
 
   Conversation _row(MatchItem m, _DemoConv st) {
     final msgs = _messages[m.conversationId] ?? const <ChatMessage>[];
@@ -687,12 +688,8 @@ class DemoBackend {
         return msg;
       }, ms: 250);
 
-  ({int limit, int? remaining}) _voiceLeft(String convId) {
-    final limit = switch (plan) { PlanCode.free => 15, PlanCode.premium => -1 };
-    if (limit < 0 || convId.startsWith('k-')) return (limit: -1, remaining: null);
-    final used = (_messages[convId] ?? const <ChatMessage>[]).where((m) => m.fromMe && m.kind == MessageKind.voice).length;
-    return (limit: limit, remaining: (limit - used).clamp(0, limit).toInt());
-  }
+  // v0.62: voice notes are unlimited on every plan (the server keeps the check, at -1)
+  ({int limit, int? remaining}) _voiceLeft(String convId) => (limit: -1, remaining: null);
 
   Future<({int limit, int? remaining})> voiceQuota(String convId) => _call(() => _voiceLeft(convId), ms: 100);
 

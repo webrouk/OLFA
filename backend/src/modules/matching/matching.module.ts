@@ -167,7 +167,7 @@ export class LikesService {
     ]);
   }
 
-  /** Undo the last decision on a profile (plan-limited). Matches cannot be undone this way. */
+  /** Undo the last decision on a profile (unlimited on every plan since v0.62). Matches cannot be undone this way. */
   async undo(fromId: string, toId: string) {
     const ent = await this.entitlements.forUser(fromId);
     const [a, b] = [fromId, toId].sort();
@@ -179,7 +179,7 @@ export class LikesService {
     ]);
     if (!like && !pass) throw new AppError(ErrorCode.NOT_FOUND);
     await this.prisma.$transaction(async (tx) => {
-      await this.quotas.consume(fromId, 'undos', ent.dailyUndos, { type: 'undo', id: toId }, tx);
+      if (ent.dailyUndos >= 0) await this.quotas.consume(fromId, 'undos', ent.dailyUndos, { type: 'undo', id: toId }, tx); // -1 = unlimited (v0.62: every plan)
       if (like) await tx.like.delete({ where: { id: like.id } }); // like quota is not refunded (anti-abuse)
       if (pass) await tx.pass.delete({ where: { id: pass.id } });
     });

@@ -115,7 +115,6 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
     // account
     _Entry(SettingsSection.account, l.editProfile, 'profile photos bio name', OlfaListTile(icon: Icons.edit_outlined, title: l.editProfile, onTap: () => context.push(Routes.editProfile))),
     _Entry(SettingsSection.account, l.prefsTitleShort, 'partner preferences age country', OlfaListTile(icon: Icons.people_alt_outlined, title: l.prefsTitleShort, onTap: () => context.push(Routes.partnerPreferences))),
-    _Entry(SettingsSection.account, l.accountManagement, 'family guardian manager', OlfaListTile(icon: Icons.family_restroom_rounded, title: l.accountManagement, onTap: () => context.push(Routes.accountManagement))),
     _Entry(SettingsSection.account, l.mobileNumberLabel, 'phone mobile number change', const _PhoneTile()),
     _Entry(SettingsSection.account, l.setSignIn, 'face id fingerprint biometric sign in', const _BiometricTile()),
     _Entry(SettingsSection.account, l.setSignIn, 'app lock face id fingerprint open', const AppLockTile()),

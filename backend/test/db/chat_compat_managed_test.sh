@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Managed accounts and in-chat compatibility questions.
+# In-chat compatibility questions (managed accounts were removed in v0.62).
 #   PGHOST=/tmp PGUSER=postgres bash test/db/chat_compat_managed_test.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -28,13 +28,8 @@ INSERT INTO user_profiles (user_id, display_name, birth_date, gender, country_co
  ('$X','ليلى','1995-01-01','FEMALE','AE','دبي','NEVER_MARRIED','BACHELOR','engineer','WITHIN_1_YEAR','b');
 SQL
 
-echo "managed accounts"
-check "member account can be managed" "$(q "INSERT INTO account_managers (user_id, manager_name, relation, owner_consent_at) VALUES ('$F','أبو سارة','FATHER', now()) RETURNING relation")" "FATHER"
-expect_error "owner consent is required" 23502 "INSERT INTO account_managers (user_id, manager_name, relation) VALUES ('$X','x y','MOTHER')"
-expect_error "manager name required" 23514 "INSERT INTO account_managers (user_id, manager_name, relation, owner_consent_at) VALUES ('$X',' ','MOTHER', now())"
-expect_error "revocation records who revoked" 23514 "UPDATE account_managers SET revoked_at = now() WHERE user_id='$F'"
-check "revoke" "$(q "UPDATE account_managers SET revoked_at = now(), revoked_by='ACCOUNT' WHERE user_id='$F' RETURNING revoked_by")" "ACCOUNT"
-
+echo "managed accounts (removed in v0.62)"
+check "no managed-account table any more" "$(q "SELECT count(*) FROM pg_tables WHERE tablename = 'account_managers'")" "0"
 echo "compatibility questions"
 MT=00000000-0000-0000-0000-0000000000e9
 q "INSERT INTO matches (id, user_a_id, user_b_id) VALUES ('$MT','$M','$F')" >/dev/null

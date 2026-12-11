@@ -122,9 +122,7 @@ export function fromPgError(e: unknown): AppError | null {
     // discovery ads (migration 20261125160000): show_ads on a paid plan
     case 'P0060':
       return new AppError(ErrorCode.VALIDATION, 'paid plans never show ads');
-    // managed accounts & in-chat compatibility (migration 20261126090000)
-    case 'P0072':
-      return new AppError(ErrorCode.WRONG_ACCOUNT_TYPE, 'only member accounts can be managed');
+    // in-chat compatibility (migration 20261126090000)
     case 'P0073':
       return new AppError(ErrorCode.VALIDATION, 'invalid compatibility question');
     case 'P0074':

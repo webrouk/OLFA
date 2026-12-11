@@ -31,10 +31,12 @@ class PhoneScreen extends ConsumerStatefulWidget {
 class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   late final _phone = TextEditingController(text: ref.read(authControllerProvider).nationalNumber);
   bool _terms = false;
+  bool _privacy = false;
   bool _touched = false;
 
-  /// Signing in needs no checkbox: the terms were accepted when the account was made.
-  bool get _accepted => widget.signIn || _terms;
+  /// Two separate agreements to create an account (terms of use, privacy policy).
+  /// Signing in needs neither: they were accepted when the account was made.
+  bool get _accepted => widget.signIn || (_terms && _privacy);
 
   @override
   void dispose() {
@@ -83,19 +85,42 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           onChanged: ctrl.setNumber,
           error: phoneError,
         ),
-        const SizedBox(height: 14),
-        _Points(points: signIn
-            ? [(Icons.sms_outlined, l.signInPointCode), (Icons.key_off_outlined, l.signInPointNoPassword)]
-            : [(Icons.sms_outlined, l.signUpPointCode), (Icons.visibility_off_outlined, l.phonePrivacyNote), (Icons.person_outline_rounded, l.signUpPointOneAccount)]),
-        const SizedBox(height: 14),
-        if (!signIn) OlfaCheck(value: _terms, onChanged: (v) => setState(() => _terms = v), label: l.agreeTerms) else Text(l.signInAgree, style: t.caption),
-        // Apple 1.2 / Play: the terms and privacy policy are readable before accepting.
-        Wrap(spacing: 4, children: [
-          TextButton(onPressed: () => context.push(Routes.terms), child: Text(l.terms)),
-          TextButton(onPressed: () => context.push(Routes.privacyPolicy), child: Text(l.privacyPolicy)),
-        ]),
+        if (signIn) ...[
+          const SizedBox(height: 14),
+          _Points(points: [(Icons.sms_outlined, l.signInPointCode), (Icons.key_off_outlined, l.signInPointNoPassword)]),
+          const SizedBox(height: 14),
+          Text(l.signInAgree, style: t.caption),
+          // Apple 1.2 / Play: the terms and privacy policy are readable before accepting.
+          Wrap(spacing: 4, children: [
+            TextButton(onPressed: () => context.push(Routes.terms), child: Text(l.terms)),
+            TextButton(onPressed: () => context.push(Routes.privacyPolicy), child: Text(l.privacyPolicy)),
+          ]),
+        ] else ...[
+          // v0.62: two agreements, each with its own check and a link to read it first
+          const SizedBox(height: 22),
+          _Agree(value: _terms, onChanged: (v) => setState(() => _terms = v), label: l.agreeTermsOfUse, onRead: () => context.push(Routes.terms)),
+          _Agree(value: _privacy, onChanged: (v) => setState(() => _privacy = v), label: l.agreePrivacyPolicy, onRead: () => context.push(Routes.privacyPolicy)),
+        ],
       ],
     );
+  }
+}
+
+/// One agreement: a check, its sentence, and "Read" opening the document.
+class _Agree extends StatelessWidget {
+  const _Agree({required this.value, required this.onChanged, required this.label, required this.onRead});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String label;
+  final VoidCallback onRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Expanded(child: OlfaCheck(value: value, onChanged: onChanged, label: label)),
+      TextButton(onPressed: onRead, child: Text(l.readDoc)),
+    ]);
   }
 }
 

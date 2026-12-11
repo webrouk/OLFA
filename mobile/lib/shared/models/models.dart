@@ -168,7 +168,6 @@ class UserProfile {
     this.religion,
     this.sect,
     this.ethnicity,
-    this.managedBy,
     this.regionCode,
     this.languages = const [],
     this.religiosity,
@@ -195,10 +194,6 @@ class UserProfile {
 
   /// Key from shared/reference/ethnicities.tsv; null when not shared.
   final String? ethnicity;
-
-  /// Set when a relative or trusted person runs this account for its owner:
-  /// only the relation is public ("Managed by her father").
-  final ManagedRelation? managedBy;
 
   /// Keys from shared/reference/religions.tsv; null when not shared ("prefer not to say").
   final String? religion;
@@ -337,7 +332,8 @@ class Entitlements {
 
   int get likesLeft => (dailyLikes - likesUsed).clamp(0, dailyLikes);
   int get messagesLeft => (dailyMessages - messagesUsed).clamp(0, dailyMessages);
-  int get undosLeft => (dailyUndos - undosUsed).clamp(0, dailyUndos);
+  /// -1 = unlimited (every plan since v0.62).
+  int get undosLeft => dailyUndos < 0 ? 1 << 30 : (dailyUndos - undosUsed).clamp(0, dailyUndos);
 
   Entitlements copyWith({int? likesUsed, int? messagesUsed, int? undosUsed, int? complimentsUsed}) => Entitlements(
         plan: plan,
@@ -1421,23 +1417,6 @@ class StoreSubscription {
   bool get billingIssue => status == StoreSubStatus.gracePeriod || status == StoreSubStatus.billingRetry || status == StoreSubStatus.onHold;
 }
 
-
-// ───────────────────────── managed accounts ─────────────────────────
-
-/// Who runs an account on its owner's behalf.
-enum ManagedRelation { father, mother, brother, sister, grandparent, uncle, aunt, legalGuardian, relative, friend }
-
-/// Whose phone number signs in to a managed account.
-enum ManagedPhoneHolder { owner, manager }
-
-/// The arrangement as the account sees it (the manager's name never leaves the account).
-class AccountManagerInfo {
-  const AccountManagerInfo({required this.managerName, required this.relation, required this.phoneHolder, this.ownerConsentAt});
-  final String managerName;
-  final ManagedRelation relation;
-  final ManagedPhoneHolder phoneHolder;
-  final DateTime? ownerConsentAt;
-}
 
 // ───────────────────────── in-chat compatibility ─────────────────────────
 

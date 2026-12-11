@@ -113,7 +113,7 @@ class PhoneInput extends StatelessWidget {
       children: [
         Directionality(
           textDirection: TextDirection.ltr,
-          // the country button is exactly as tall as the number field (with its label inside)
+          // the country button is exactly as tall as the number field
           child: IntrinsicHeight(
            child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +141,9 @@ class PhoneInput extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: TextField(
+                child: Semantics(
+                 label: label,
+                 child: TextField(
                   key: const Key('phoneField'),
                   controller: controller,
                   onChanged: onChanged,
@@ -150,15 +152,14 @@ class PhoneInput extends StatelessWidget {
                   // room for the country's longest mobile number + spaces, a leading 0 or the pasted code
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')), LengthLimitingTextInputFormatter((phonePlanOf(country.iso)?.maxLength ?? 12) + 8)],
                   style: const TextStyle(fontFamily: 'Montserrat', fontSize: 16, letterSpacing: 0.5),
-                  // the example is a real-shaped mobile number of the chosen country
-                  // the label sits inside the field; the example appears once it's focused
+                  // v0.62: no name inside the field — only the example, a real-shaped mobile
+                  // number of the chosen country; [label] is still read out by screen readers
                   decoration: InputDecoration(
-                    labelText: label,
-                    labelStyle: context.type.bodyLarge.copyWith(color: OlfaColors.textMuted, fontFamily: Directionality.of(context) == TextDirection.rtl ? null : 'Montserrat'),
                     hintText: groupNational(phonePlanOf(country.iso)?.example ?? '501234567'),
                     // the red outline here, the words under the whole row
                     error: error == null ? null : const SizedBox.shrink(),
                   ),
+                 ),
                 ),
               ),
             ],

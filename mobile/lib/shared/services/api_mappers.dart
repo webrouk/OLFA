@@ -40,7 +40,6 @@ abstract final class ApiMappers {
         photosReviewed: j['isPhotosReviewed'] as bool? ?? false,
         livenessVerified: j['isLivenessVerified'] as bool? ?? false,
         identityVerified: j['isIdentityVerified'] as bool? ?? false,
-        managedBy: j['managedBy'] is Map ? fromApiEnum(ManagedRelation.values, (j['managedBy'] as Map)['relation'], ManagedRelation.relative) : null,
         compatibility: (j['compatibility'] as num?)?.toInt() ?? 0,
         completeness: (j['completeness'] as num?)?.toInt() ?? 0,
         showLocation: j['showLocation'] as bool? ?? true,
@@ -275,16 +274,6 @@ abstract final class ApiMappers {
             answer: q['answer'] as String?,
             options: (q['options'] as List? ?? const []).map((o) => Map<String, dynamic>.from(o as Map)).map((o) => CompatOptionItem(key: o['key'] as String, label: _i18n(o['label']))).toList(),
           )).toList(),
-    );
-  }
-
-  static AccountManagerInfo? manager(Object? j) {
-    if (j is! Map) return null;
-    return AccountManagerInfo(
-      managerName: j['managerName'] as String? ?? '',
-      relation: fromApiEnum(ManagedRelation.values, j['relation'], ManagedRelation.relative),
-      phoneHolder: fromApiEnum(ManagedPhoneHolder.values, j['phoneHolder'], ManagedPhoneHolder.manager),
-      ownerConsentAt: _date(j['ownerConsentAt']),
     );
   }
 

@@ -2,9 +2,10 @@
  * Member plans (v0.61): Free and one paid plan, Premium.
  *  - Free is generous enough to enjoy Meetedia every day (a new app must not feel
  *    locked), plus a welcome period for new accounts;
- *  - Premium is everything: 300 likes and 50 new chats a day (high enough never to
- *    be felt, low enough to stop spam), every chat and voice note open, filters and
- *    other countries, who liked you and who viewed you, incognito, priority, a boost
+ *  - v0.62: every plan keeps all its conversations, sends unlimited voice notes
+ *    and undoes without a limit;
+ *  - Premium is everything: 150 likes and 50 new chats a day (high enough never to
+ *    be felt, low enough to stop spam), filters and other countries, who liked you and who viewed you, incognito, priority, a boost
  *    every day, no ads. Sold for 1 month, 3 months or a year.
  * The database holds the live values (admin dashboard → Subscription management
  * → Features & limits); these are the defaults the migration and seed write.
@@ -12,14 +13,14 @@
  */
 export const PLAN_TIERS = {
   FREE: {
-    daily_likes: 25, daily_messages: 3, daily_undos: 1, monthly_compliments: 5,
-    visible_conversations: 10, voice_notes_per_conversation: 15,
+    daily_likes: 25, daily_messages: 3, daily_undos: -1, monthly_compliments: 5,
+    visible_conversations: -1, voice_notes_per_conversation: -1,
     boost_interval_hours: 48, daily_exposure: 60,
     advanced_filters: false, search_outside_country: false, see_who_liked_you: false, see_profile_viewers: false,
     incognito: false, priority_visibility: false, show_ads: true,
   },
   PREMIUM: {
-    daily_likes: 300, daily_messages: 50, daily_undos: 30, monthly_compliments: 30,
+    daily_likes: 150, daily_messages: 50, daily_undos: -1, monthly_compliments: 30,
     visible_conversations: -1, voice_notes_per_conversation: -1,
     boost_interval_hours: 24, daily_exposure: 150,
     advanced_filters: true, search_outside_country: true, see_who_liked_you: true, see_profile_viewers: true,
@@ -28,7 +29,7 @@ export const PLAN_TIERS = {
 } as const;
 
 /** Features where -1 means "unlimited". */
-export const UNLIMITED_OK = new Set(['visible_conversations', 'voice_notes_per_conversation']);
+export const UNLIMITED_OK = new Set(['visible_conversations', 'voice_notes_per_conversation', 'daily_undos']);
 
 /**
  * Welcome period for new Free accounts: for the first [days] days after sign-up
@@ -71,7 +72,7 @@ export function withWelcome<T extends { dailyLikes: number; dailyMessages: numbe
     ...ent,
     dailyLikes: Math.max(ent.dailyLikes, w.daily_likes),
     dailyMessages: Math.max(ent.dailyMessages, w.daily_messages),
-    dailyUndos: Math.max(ent.dailyUndos, w.daily_undos),
+    dailyUndos: ent.dailyUndos < 0 ? ent.dailyUndos : Math.max(ent.dailyUndos, w.daily_undos), // -1 (unlimited) stays unlimited
     monthlyCompliments: Math.max(ent.monthlyCompliments, w.monthly_compliments),
     welcomeUntil: until,
   };

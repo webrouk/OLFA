@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/presentation/auth_screens.dart';
-import '../../features/profile/presentation/account_for_screen.dart';
-import '../../features/profile/presentation/account_management_screen.dart';
 import '../../features/discovery/presentation/daily_picks_screen.dart';
 import '../../features/discovery/presentation/discover_screen.dart';
 import '../../features/discovery/presentation/search_filters_screen.dart';
@@ -76,7 +74,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.age, (_) => const AgeScreen()),
       // B — Profile setup
       _root(Routes.gender, (_) => const GenderScreen()),
-      _root(Routes.accountFor, (_) => const AccountForScreen()),
       _root(Routes.profileInfo, (_) => const ProfileInfoScreen()),
       _root(Routes.preferences, (_) => const PreferencesScreen()),
       _root(Routes.photos, (_) => const PhotosScreen()),
@@ -96,7 +93,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.editSectionPath, (s) => EditProfileSectionScreen(section: ProfileSection.values.asNameMap()[s.pathParameters['section']] ?? ProfileSection.basics)),
       _root(Routes.plans, (_) => const PlansScreen()),
       _root(Routes.partnerPreferences, (_) => const EditPartnerPreferencesScreen()),
-      _root(Routes.accountManagement, (_) => const AccountManagementScreen()),
       _root(Routes.payments, (_) => const PaymentHistoryScreen()),
       _root(Routes.privacy, (_) => const PrivacyScreen()),
       _root(Routes.help, (_) => const HelpScreen()),

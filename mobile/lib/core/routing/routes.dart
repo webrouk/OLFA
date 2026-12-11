@@ -12,7 +12,6 @@ abstract final class Routes {
 
   // 2. Profile setup (5)
   static const gender = '/setup/gender';
-  static const accountFor = '/setup/account-for';
   static const profileInfo = '/setup/info';
   static const preferences = '/setup/preferences';
   static const photos = '/setup/photos';
@@ -43,7 +42,6 @@ abstract final class Routes {
   static String editSection(String section) => '/me/edit/$section';
   static const plans = '/me/plans';
   static const partnerPreferences = '/me/partner-preferences'; // edit after sign-up (not a setup step)
-  static const accountManagement = '/me/account-management'; // managed on the owner's behalf (members)
   static const payments = '/me/payments';
   static const privacy = '/me/privacy';
   static const help = '/me/help';

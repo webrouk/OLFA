@@ -174,7 +174,7 @@ export class QuotaService {
       this.used(userId, 'undos', w),
       this.used(userId, 'compliments', mw),
     ]);
-    const c = (used: number, limit: number) => ({ used, limit, remaining: Math.max(0, limit - used) });
+    const c = (used: number, limit: number) => ({ used, limit, remaining: limit < 0 ? -1 : Math.max(0, limit - used) }); // -1 = unlimited
     const ads = adsForMember(e.plan, e.showAds, parseAdsSettings(await this.settings.get('ads.discovery', {})));
     return {
       plan: e.plan,

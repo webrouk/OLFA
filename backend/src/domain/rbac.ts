@@ -5,8 +5,6 @@
  *   - Member accounts (users table): sign in with a phone code; what they reach
  *     is decided by their review status (@MembersOnly) and plan entitlements.
  *     They never hold a role or a permission.
- *   - Account managers (family-managed accounts): a relation on a member account,
- *     acting on that one account only; not a role.
  *   - Admin team (admin_users): email + password + authenticator code; what they
  *     reach is decided only by permissions, granted through roles. Code checks
  *     permissions (@RequirePermissions), never role names.
