@@ -6,7 +6,7 @@ Status: **not bought yet.** Everything in the code already uses `meetedia.com`; 
 
 | Address | What lives there |
 | --- | --- |
-| `https://meetedia.com` | public website (ar at `/`, `/en/`, `/fr/`), policies, `/.well-known/` |
+| `https://meetedia.com` | public website (English at `/`, `/ar/`, `/fr/`; first visit follows the browser language), policies, `/.well-known/` |
 | `https://meetedia.com/admin/` | admin dashboard (same hosting, `noindex`, own `.htaccess`) |
 | `https://api.meetedia.com` | NestJS API + chat socket (VPS / managed host with PostgreSQL, Redis, S3) |
 | `www.meetedia.com` | redirects to `https://meetedia.com` (`.htaccess`) |
@@ -38,9 +38,9 @@ Hostinger business e-mail: create `support`, `privacy`, `safety`, `pro`, `legal`
 2. Create the website on the domain (same hosting plan) and install SSL; force HTTPS.
 3. Deploy the site built with the default origin: `cd web && OLFA_API_BASE=https://api.meetedia.com APPLE_APP_ID=<TEAMID>.<bundle id> npm run build`, then publish `dist/` (see `docs/05-website-admin.md`). Update `web/.hostinger/site.json` to the new domain.
 4. Make `sukna.online` redirect permanently (301) to `https://meetedia.com` (or keep it as a parked alias).
-5. API: host it on `api.meetedia.com` with TLS; set `CORS_ORIGINS=https://meetedia.com` and `MONITOR_TARGETS=site=https://meetedia.com/|ميتيديا,site-en=https://meetedia.com/en/|Meetedia,api=https://api.meetedia.com/health/ready`.
+5. API: host it on `api.meetedia.com` with TLS; set `CORS_ORIGINS=https://meetedia.com` and `MONITOR_TARGETS=site=https://meetedia.com/|Meetedia,site-ar=https://meetedia.com/ar/|ميتيديا,api=https://api.meetedia.com/health/ready`.
 6. Dashboard › Settings › Sign-in codes: the SMS domain is `meetedia.com` (migration `20261211070000_domain_meetedia` already sets it on existing databases).
-7. App builds: `--dart-define=API_BASE_URL=https://api.meetedia.com`; iOS entitlement *Associated Domains* `webcredentials:meetedia.com` (code autofill from the SMS); the app's store pages: support URL `https://meetedia.com/`, privacy policy URL `https://meetedia.com/en/privacy/`, account deletion URL `https://meetedia.com/en/delete-account/`.
+7. App builds: `--dart-define=API_BASE_URL=https://api.meetedia.com`; iOS entitlement *Associated Domains* `webcredentials:meetedia.com` (code autofill from the SMS); the app's store pages: support URL `https://meetedia.com/`, privacy policy URL `https://meetedia.com/privacy/`, account deletion URL `https://meetedia.com/delete-account/`.
 8. Create the mailboxes above; send a test to each; set SPF / DKIM / DMARC.
 9. Search engines: add `meetedia.com` to Google Search Console, submit `https://meetedia.com/sitemap.xml`.
 

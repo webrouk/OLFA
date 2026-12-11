@@ -18,7 +18,7 @@ h3 { font-size: 16px; margin-top: 1.4em; }
 .row { display: flex; align-items: center; gap: 10px; }
 .row.wrap { flex-wrap: wrap; }
 .row.end { justify-content: flex-end; margin-top: 16px; }
-.logo { flex: none; font-family: 'Great Vibes', 'Snell Roundhand', 'Segoe Script', cursive; font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0; white-space: nowrap; direction: ltr; unicode-bidi: isolate; color: var(--ink); }
+.logo { flex: none; font-family: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: -.01em; font-synthesis: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; color: var(--ink); }
 .logo.light { color: var(--white); }
 
 /* buttons & fields */

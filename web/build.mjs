@@ -1,6 +1,6 @@
 // Builds the whole meetedia.com site into dist/:
-//   /            Arabic landing      /en/  /fr/   English / French
-//   /terms/ /privacy/ /professional/  (and under /en/, /fr/) — from content/legal.json
+//   /            English landing     /ar/  /fr/   Arabic / French
+//   /terms/ /privacy/ /professional/  (and under /ar/, /fr/) — from content/legal.json
 //   /admin/      the dashboard (React, bundled by esbuild)
 // Usage: node build.mjs            (OLFA_API_BASE=https://api.example.com to bake the API address)
 //        node build.mjs --check    (i18n and legal checks only)
@@ -46,6 +46,11 @@ mkdirSync(join(out, 'assets'), { recursive: true });
 const siteCss = readFileSync(join(root, 'src/site/site.css'), 'utf8').replace(/\/\*(?![!])[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n');
 assets.css = `/assets/site.${fingerprint(siteCss)}.css`;
 writeFileSync(join(out, assets.css), siteCss);
+// Language: English at the root. On a first visit to an English page from a phone or browser set to
+// Arabic or French, go to that language; a language picked in the header is remembered (no cookie).
+const langJs = (await build({ stdin: { contents: readFileSync(join(root, 'src/site/lang.js'), 'utf8'), loader: 'js' }, minify: true, write: false, target: ['es5'], logLevel: 'warning' })).outputFiles[0].contents;
+assets.lang = `/assets/lang.${fingerprint(langJs)}.js`;
+writeFileSync(join(out, assets.lang), langJs);
 if (apiBase) {
   const netJs = (await build({ stdin: { contents: readFileSync(join(root, 'src/site/net.js'), 'utf8').replace("'__OLFA_API__'", JSON.stringify(apiBase)), loader: 'js' }, minify: true, write: false, target: ['es5'], logLevel: 'warning' })).outputFiles[0].contents;
   assets.js = `/assets/net.${fingerprint(netJs)}.js`;
@@ -74,7 +79,7 @@ writeFileSync(
     .map((p) => `  <url><loc>${ORIGIN}/${p.replace(/index\.html$/, '')}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );
-const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>الصفحة غير موجودة · Page not found</h1><p class="lead"><a href="/">ميتيديا</a> · <a href="/en/">Meetedia</a> · <a href="/fr/">Meetedia (FR)</a></p></div></section></main>`);
+const notFound = site['index.html'].replace(' data-net="1"', '').replace(/<nav class="menu"[\s\S]*?<\/nav>/, '').replace(/<main[\s\S]*<\/main>/, `<main id="main" tabindex="-1"><section class="hero"><div class="wrap"><p class="kicker">404</p><h1>Page not found · الصفحة غير موجودة</h1><p class="lead"><a href="/">Meetedia</a> · <a href="/ar/" lang="ar">ميتيديا</a> · <a href="/fr/" lang="fr">Meetedia (FR)</a></p></div></section></main>`);
 writeFileSync(join(out, '404.html'), notFound);
 
 // ── dashboard ──
@@ -106,7 +111,7 @@ writeFileSync(
 writeFileSync(
   join(admin, 'index.html'),
   `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -115,7 +120,7 @@ writeFileSync(
 <title>Meetedia admin</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Montserrat:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/admin/app.${cssHash}.css">
 <script src="/admin/config.js"></script>
 <script type="module" src="/admin/app.${hash}.js"></script>

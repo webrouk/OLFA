@@ -4,8 +4,8 @@ import '../theme/olfa_colors.dart';
 
 enum OlfaLogoVariant { black, symbolOnly }
 
-/// The Meetedia logo is the name itself: "Meetedia" written in a script
-/// face (Great Vibes), monochrome. There is no separate symbol or heart.
+/// The Meetedia logo is the name itself: "Meetedia" set in Instrument Serif
+/// Italic (Google Fonts, SIL OFL), monochrome. There is no separate symbol or heart.
 /// [size] keeps the old box height so existing call sites keep their
 /// proportions; the wordmark is drawn in black on light surfaces and in
 /// [symbolColor] (white by default) for the `symbolOnly` variant, which is
@@ -35,7 +35,7 @@ class OlfaLogo extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           textScaler: TextScaler.noScaling,
-          style: TextStyle(fontFamily: 'GreatVibes', fontSize: size * 0.78, height: 1.1, color: color),
+          style: TextStyle(fontFamily: 'InstrumentSerif', fontStyle: FontStyle.italic, fontSize: size * 0.82, height: 1.1, letterSpacing: -0.01 * size * 0.82, color: color),
         ),
       ),
     );
@@ -82,12 +82,12 @@ class OlfaWordmark extends StatelessWidget {
 }
 
 /// The name written by hand, as a signature: "Meetedia" in a script face
-/// (Great Vibes, SIL OFL) appears from left to right as if the pen were
+/// (Instrument Serif Italic, SIL OFL) appears from left to right as if the pen were
 /// moving, then a single swash is drawn beneath it. Always the Latin name
 /// (it is a signature), in every language. Shown at once, without motion,
 /// when the phone asks for reduced motion.
 class SignatureWordmark extends StatefulWidget {
-  const SignatureWordmark({super.key, this.color = OlfaColors.white, this.fontSize = 66, this.duration = const Duration(milliseconds: 2000)});
+  const SignatureWordmark({super.key, this.color = OlfaColors.white, this.fontSize = 76, this.duration = const Duration(milliseconds: 2000)});
   final Color color;
   final double fontSize;
   final Duration duration;
@@ -120,7 +120,7 @@ class _SignatureWordmarkState extends State<SignatureWordmark> with SingleTicker
     final text = Text(
       'Meetedia',
       textDirection: TextDirection.ltr,
-      style: TextStyle(fontFamily: 'GreatVibes', fontSize: widget.fontSize, height: 1.15, color: widget.color),
+      style: TextStyle(fontFamily: 'InstrumentSerif', fontStyle: FontStyle.italic, fontSize: widget.fontSize, height: 1.15, letterSpacing: -1, color: widget.color),
     );
     return Semantics(
       label: 'Meetedia',

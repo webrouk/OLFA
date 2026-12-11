@@ -86,10 +86,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/Rubik-ExtraBold.ttf
           weight: 800
-    # the name on the splash, written as a signature (SIL OFL; fetched by scripts/fetch_fonts.sh)
-    - family: GreatVibes
+    # the logo: the name "Meetedia" in Instrument Serif Italic (SIL OFL; fetched by scripts/fetch_fonts.sh)
+    - family: InstrumentSerif
       fonts:
-        - asset: assets/fonts/GreatVibes-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
     - family: Montserrat
       fonts:
         - asset: assets/fonts/Montserrat-Regular.ttf

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads Rubik (Arabic) + Montserrat (Latin) + Great Vibes (the signature) — both SIL Open Font License — into assets/fonts.
+# Downloads Rubik (Arabic) + Montserrat (Latin) + Instrument Serif (the logo) — all SIL Open Font License — into assets/fonts.
 # Run once from mobile/:  bash scripts/fetch_fonts.sh   (needs python3; installs fonttools if missing)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,7 +27,9 @@ MBASE="https://raw.githubusercontent.com/JulietaUla/Montserrat/master/fonts/ttf"
 for w in Regular Medium SemiBold Bold; do
   curl -fsSL "$MBASE/Montserrat-$w.ttf" -o "assets/fonts/Montserrat-$w.ttf"
 done
-# Great Vibes: the name on the splash, written as a signature (Latin only)
-curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf" -o assets/fonts/GreatVibes-Regular.ttf
-rm -f assets/fonts/Tajawal-*.ttf  # the previous Arabic font
+# Instrument Serif: the logo, the name "Meetedia" (Latin only; Regular + Italic)
+for s in Regular Italic; do
+  curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-$s.ttf" -o "assets/fonts/InstrumentSerif-$s.ttf"
+done
+rm -f assets/fonts/Tajawal-*.ttf assets/fonts/GreatVibes-*.ttf  # earlier fonts no longer used
 echo "Fonts ready in assets/fonts"

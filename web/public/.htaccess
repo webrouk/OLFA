@@ -17,7 +17,9 @@ DirectoryIndex index.html
   # one host (no www)
   RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
   RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
-  # /en → /en/ (one address per page)
+  # English moved to the root: old /en/... addresses go to the same page there
+  RewriteRule ^en/(.*)$ /$1 [L,R=301]
+  # /ar → /ar/ (one address per page)
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^(.*[^/])$ /$1/ [L,R=301]
 </IfModule>

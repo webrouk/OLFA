@@ -11,7 +11,7 @@ h1, h2, h3 { line-height: 1.3; margin: 0 0 .5em; }
 .row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; color: var(--wine); text-decoration: none; }
 .brand.light { color: var(--white); }
-.wmk { font-family: 'Great Vibes', 'Snell Roundhand', 'Segoe Script', cursive; font-weight: 400; font-size: 34px; line-height: 1; letter-spacing: 0; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.wmk { font-family: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 34px; line-height: 1; letter-spacing: -.01em; font-synthesis: none; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 
 .top { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--mist); }
 .top .row { min-height: 68px; }

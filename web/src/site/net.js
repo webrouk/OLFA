@@ -7,7 +7,7 @@
 (function () {
   var API = '__OLFA_API__';
   if (!API || API.charAt(0) === '_') return;
-  var d = document, h = d.documentElement, lang = (h.lang || 'ar').slice(0, 2);
+  var d = document, h = d.documentElement, lang = (h.lang || 'en').slice(0, 2);
   var T = {
     ar: {
       vpn: ['أوقف VPN للمتابعة', 'يبدو أنك متصل عبر VPN. لحماية الأعضاء من الحسابات المزيفة لا تعمل ميتيديا عبر VPN أو البروكسي أو Tor. أوقفه ثم أعد المحاولة.'],
@@ -15,7 +15,7 @@
       proxy: ['أوقف البروكسي للمتابعة', 'يبدو أنك متصل عبر خادم بروكسي. أوقفه ثم أعد المحاولة.'],
       dc: ['اتصال من خادم وليس من شبكتك', 'يأتي هذا الاتصال من مركز بيانات. أوقف أي VPN أو بروكسي واستخدم شبكة الجوال أو المنزل.'],
       bot: ['طلبات كثيرة', 'وصلتنا طلبات كثيرة من هذا الاتصال. انتظر قليلًا ثم أعد المحاولة.'],
-      retry: 'أوقفته، أعد المحاولة', checking: 'جارٍ التحقق…', privacy: 'سياسة الخصوصية', pp: '/privacy/'
+      retry: 'أوقفته، أعد المحاولة', checking: 'جارٍ التحقق…', privacy: 'سياسة الخصوصية', pp: '/ar/privacy/'
     },
     en: {
       vpn: ['Turn off your VPN to continue', 'You seem to be connected through a VPN. To protect members from fake accounts, Meetedia does not work over VPNs, proxies or Tor. Turn it off and try again.'],
@@ -23,7 +23,7 @@
       proxy: ['Turn off your proxy to continue', 'You seem to be connected through a proxy server. Turn it off and try again.'],
       dc: ['This connection comes from a server', 'This connection comes from a data center, not a phone or home network. Turn off any VPN or proxy and use your mobile or home network.'],
       bot: ['Too many requests', 'We received many requests from this connection. Please wait a moment and try again.'],
-      retry: 'I turned it off — try again', checking: 'Checking…', privacy: 'Privacy Policy', pp: '/en/privacy/'
+      retry: 'I turned it off — try again', checking: 'Checking…', privacy: 'Privacy Policy', pp: '/privacy/'
     },
     fr: {
       vpn: ['Désactivez votre VPN pour continuer', 'Vous semblez connecté via un VPN. Pour protéger les membres des faux comptes, Meetedia ne fonctionne pas via VPN, proxy ou Tor. Désactivez-le puis réessayez.'],

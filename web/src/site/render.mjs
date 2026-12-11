@@ -9,12 +9,13 @@ export const assets = { css: '/site.css', js: '' };
 export const ORIGIN = (process.env.SITE_ORIGIN ?? 'https://meetedia.com').replace(/\/+$/, '');
 if (!/^https:\/\/[a-z0-9.-]+$/.test(ORIGIN)) throw new Error('SITE_ORIGIN must be https://host');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const base = (lang) => (lang === 'ar' ? '/' : `/${lang}/`);
+/** English is the site's main language and lives at the root; Arabic and French under /ar/ and /fr/. */
+const base = (lang) => (lang === 'en' ? '/' : `/${lang}/`);
 const LANG_LABEL = { ar: 'العربية', en: 'English', fr: 'Français' };
 // only the weights the pages use; display=swap: text shows at once in a system font
-const FONTS = 'https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Montserrat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap';
 
-/* The logo is the name itself, written in Great Vibes (v0.57 — no symbol). Always the Latin name. */
+/* The logo is the name itself, set in Instrument Serif Italic (no symbol). Always the Latin name. */
 const WORDMARK = '<span class="wmk" aria-hidden="true">Meetedia</span>';
 
 function head(lang, title, desc, path, net = false) {
@@ -26,7 +27,7 @@ function head(lang, title, desc, path, net = false) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${ORIGIN}${base(lang)}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${ORIGIN}/en/${path}">
+<link rel="canonical" href="${ORIGIN}${base(lang)}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${ORIGIN}/${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="${ORIGIN}${base(lang)}${path}"><meta property="og:locale" content="${{ ar: 'ar_AE', en: 'en_US', fr: 'fr_FR' }[lang]}"><meta property="og:site_name" content="${esc(site[lang].name)}"><meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFFFFF"><meta name="color-scheme" content="light"><meta name="format-detection" content="telephone=no">
@@ -35,6 +36,7 @@ function head(lang, title, desc, path, net = false) {
 <link rel="preload" as="style" href="${FONTS}">
 <link rel="stylesheet" href="${FONTS}">
 <link rel="stylesheet" href="${assets.css}">
+<script src="${assets.lang}"></script>
 ${assets.js ? `<script src="${assets.js}" defer></script>` : ''}
 </head>`;
 }
@@ -130,7 +132,7 @@ ${footer(lang)}
 export const pages = (legal) => {
   const out = {};
   for (const l of LANGS) {
-    const b = l === 'ar' ? '' : `${l}/`;
+    const b = l === 'en' ? '' : `${l}/`;
     out[`${b}index.html`] = landing(l);
     for (const k of Object.keys(LEGAL)) out[`${b}${k}/index.html`] = legalPage(l, k, legal);
   }

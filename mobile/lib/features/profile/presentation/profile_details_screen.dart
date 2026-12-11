@@ -76,8 +76,14 @@ class _Details extends ConsumerStatefulWidget {
 
 class _DetailsState extends ConsumerState<_Details> {
   final _pager = PageController();
-  /// Past the photo the floating column would cover the text: the same buttons dock into a bar at the bottom.
-  bool _docked = false;
+  /// The floating column only sits on the photo. Whenever the photo does not reach
+  /// the bottom of the screen (tall phones at the top, or once it is scrolled away)
+  /// the column would cover the text, so the same buttons dock into a bar instead.
+  bool? _docked;
+  /// The photo has scrolled away: the status-bar area turns the page's white.
+  bool _photoGone = false;
+
+  bool _dockFor(double offset, Size screen) => screen.width * 4 / 3 - offset < screen.height - 8;
   int _page = 0;
 
   @override
@@ -309,9 +315,16 @@ class _DetailsState extends ConsumerState<_Details> {
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
               if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
-                // the photo is 4:3 of the width; dock once less than a quarter of it is left on screen
-                final docked = n.metrics.pixels > MediaQuery.sizeOf(context).width * 4 / 3 * 0.75;
-                if (docked != _docked) setState(() => _docked = docked);
+                // the photo is 4:3 of the width
+                final screen = MediaQuery.sizeOf(context);
+                final docked = _dockFor(n.metrics.pixels, screen);
+                final gone = n.metrics.pixels > screen.width * 4 / 3 * 0.75;
+                if (docked != _docked || gone != _photoGone) {
+                  setState(() {
+                    _docked = docked;
+                    _photoGone = gone;
+                  });
+                }
               }
               return false;
             },
@@ -529,7 +542,7 @@ class _DetailsState extends ConsumerState<_Details> {
           ),
         ),
         // once the photo is gone the status bar area is the page's white (no text under the clock)
-        if (_docked) Positioned(top: 0, left: 0, right: 0, height: top, child: const ColoredBox(color: OlfaColors.white)),
+        if (_photoGone) Positioned(top: 0, left: 0, right: 0, height: top, child: const ColoredBox(color: OlfaColors.white)),
         if (actions is ProfileActionBar)
           // like Discover: over the photo the decision buttons are a column on the
           // reading-start side (right in Arabic), the heart lowest, nearest the thumb.
@@ -542,7 +555,7 @@ class _DetailsState extends ConsumerState<_Details> {
             child: AnimatedSwitcher(
               duration: motion(context, const Duration(milliseconds: 200)),
               transitionBuilder: (child, a) => FadeTransition(opacity: a, child: SizeTransition(sizeFactor: a, axisAlignment: 1, child: child)),
-              child: _docked
+              child: (_docked ?? _dockFor(0, MediaQuery.sizeOf(context)))
                   ? PinnedGlassBar(key: const ValueKey('docked'), child: Align(alignment: AlignmentDirectional.centerStart, child: actions.horizontal()))
                   : Align(
                       key: const ValueKey('column'),

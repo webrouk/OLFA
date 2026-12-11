@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -62,26 +63,30 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: OlfaColors.white,
-      body: GestureDetector(
-        onTap: () => context.go(Routes.language),
-        child: SafeArea(
-          child: SizedBox.expand(
-            child: AnimatedOpacity(
-              opacity: _visible ? 1 : 0,
-              duration: motion(context, const Duration(milliseconds: 600)),
-              child: Column(
-                children: [
-                  const Spacer(),
-                  // the name is the logo, written as a signature
-                  const SignatureWordmark(color: OlfaColors.black),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(30, 0, 30, 40),
-                    child: Text(l.tagline, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: OlfaColors.textMuted)),
-                  ),
-                ],
+    // white status-bar icons on the black splash
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: OlfaColors.black,
+        body: GestureDetector(
+          onTap: () => context.go(Routes.language),
+          child: SafeArea(
+            child: SizedBox.expand(
+              child: AnimatedOpacity(
+                opacity: _visible ? 1 : 0,
+                duration: motion(context, const Duration(milliseconds: 600)),
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    // the name is the logo, written as a signature
+                    const SignatureWordmark(),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(30, 0, 30, 40),
+                      child: Text(l.tagline, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: OlfaColors.white.withValues(alpha: 0.72))),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -158,7 +163,7 @@ class LanguageScreen extends ConsumerWidget {
         PageHeading(l.languageTitle, body: l.languageBody),
         // Opens in the phone's language (English if it isn't one of these): that
         // language is pre-selected, listed first and marked "phone language".
-        for (final code in [device, ...const ['ar', 'en', 'fr'].where((c) => c != device)])
+        for (final code in [device, ...const ['en', 'ar', 'fr'].where((c) => c != device)])
           option(code, kNativeLanguageNames[code]!, code == device ? '${languageNameIn(current, code)} · ${l.phoneLanguage}' : languageNameIn(current, code)),
       ],
     );

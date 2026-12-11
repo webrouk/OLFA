@@ -269,7 +269,7 @@ export function Stat({ label, value, href }: { label: string; value: React.React
   );
 }
 
-/** The logo is the name itself, written in Great Vibes (v0.57 — no symbol). */
+/** The logo is the name itself, set in Instrument Serif Italic (no symbol). */
 export const Logo = ({ light }: { light?: boolean }) => (
   <span className={light ? 'logo light' : 'logo'} role="img" aria-label="Meetedia">
     Meetedia

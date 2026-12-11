@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160" role="img" aria-label="Meetedia">
   <title>Meetedia</title>
-  <!-- The logo is the name. Live text in Great Vibes (SIL OFL): convert to outlines before final export. -->
-  <text x="240" y="108" text-anchor="middle" font-family="'Great Vibes', 'Snell Roundhand', cursive" font-size="104" fill="#000000">Meetedia</text>
+  <!-- The logo is the name. Live text in Instrument Serif Italic (SIL OFL): convert to outlines before final export. -->
+  <text x="240" y="108" text-anchor="middle" font-family="'Instrument Serif', 'Times New Roman', serif" font-style="italic" font-size="118" fill="#000000">Meetedia</text>
 </svg>
