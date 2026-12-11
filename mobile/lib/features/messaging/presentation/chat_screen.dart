@@ -24,6 +24,7 @@ import '../../../shared/components/verification_ticks.dart';
 import 'chat_widgets.dart';
 import 'chat_wallpaper.dart';
 import 'calls_sheet.dart';
+import 'chat_share.dart';
 import '../application/incoming_sounds.dart' show OpenChat;
 import 'disappearing.dart';
 import 'compat_widgets.dart';
@@ -142,7 +143,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 title: l.copy,
                 showChevron: false,
                 onTap: () {
-                  Clipboard.setData(ClipboardData(text: m.body));
+                  Clipboard.setData(ClipboardData(text: ChatShare.tryParse(m.kind, m.body)?.plainText ?? m.body));
                   Navigator.of(sheet).pop();
                   showToast(context, l.copied);
                 },
@@ -256,7 +257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             _ExpiryBanner(days: daysUntil(conv.expiresAt!).clamp(0, 99).toInt()),
           if (conv != null && conv.canWrite && (chat.valueOrNull?.disappearSeconds ?? 0) > 0)
             _DisappearBanner(seconds: chat.valueOrNull!.disappearSeconds, onTap: () => showDisappearSheet(context, ref, widget.conversationId)),
-          if (conv != null && conv.canWrite) CompatStrip(conversationId: widget.conversationId, peerName: conv.title),
+          // v0.66: no compatibility bar above the chat — the icon in the top bar opens it
           Expanded(
             child: Stack(
               children: [
@@ -331,6 +332,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ? () => ref.read(chatControllerProvider(widget.conversationId).notifier).send(m.body, retryClientId: m.clientId)
                                 : null,
                           ),
+                          // v0.66: the small note under every shared item (advice + Meetedia's limit of responsibility)
+                          if (ChatShare.isShare(m.kind))
+                            Align(
+                              alignment: m.fromMe ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 3, 6, 4),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.72),
+                                  child: ShareNote(text: shareNoteFor(l, m.kind), alignEnd: m.fromMe),
+                                ),
+                              ),
+                            ),
                           if (m.containsPhone)
                             Align(alignment: m.fromMe ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart, child: PhoneSafetyNote(mine: m.fromMe)),
                           if (identical(m, lastSeen))
@@ -448,6 +461,7 @@ class _BubbleBody extends StatelessWidget {
     final me = message.fromMe;
     final maxW = MediaQuery.sizeOf(context).width * 0.78;
     final fg = me ? OlfaColors.white : OlfaColors.black;
+    final share = ChatShare.tryParse(message.kind, message.body);
     const r = Radius.circular(20);
     const tail = Radius.circular(6);
     // a group reads as one block: the sender-side top corner is round only on the
@@ -470,7 +484,7 @@ class _BubbleBody extends StatelessWidget {
           children: [
             Semantics(
               container: true,
-              label: '${me ? l.msgFromYou : (peerName ?? '')}: ${message.body.isEmpty ? switch (message.kind) { MessageKind.voice => l.voiceMessageShort, MessageKind.image => l.photoMessageShort, MessageKind.file => l.documentShort, _ => '' } : message.body}, ${DateFormat.Hm().format(message.sentAt)}',
+              label: '${me ? l.msgFromYou : (peerName ?? '')}: ${share != null ? shareShortLabel(l, message.kind) : message.body.isEmpty ? switch (message.kind) { MessageKind.voice => l.voiceMessageShort, MessageKind.image => l.photoMessageShort, MessageKind.file => l.documentShort, _ => '' } : message.body}, ${DateFormat.Hm().format(message.sentAt)}',
               child: GestureDetector(
               onLongPress: onLongPress,
               child: ConstrainedBox(
@@ -504,7 +518,9 @@ class _BubbleBody extends StatelessWidget {
                   if (message.kind == MessageKind.image && message.attachments.isNotEmpty) PhotoGrid(items: message.attachments, maxWidth: maxW - 8),
                   if (message.kind == MessageKind.voice && message.attachments.isNotEmpty) VoiceBubble(attachment: message.attachments.first, mine: me),
                   if (message.kind == MessageKind.file) for (final a in message.attachments) DocumentBubble(attachment: a, mine: me),
-                  if (message.body.isNotEmpty)
+                  // v0.66: a shared location / contact / bank details is a card, not text
+                  if (share != null) ShareCard(share: share, mine: me),
+                  if (message.body.isNotEmpty && share == null)
                     Padding(
                       padding: message.kind == MessageKind.image ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : (message.kind == MessageKind.file ? const EdgeInsets.only(top: 6) : EdgeInsets.zero),
                       child: Align(

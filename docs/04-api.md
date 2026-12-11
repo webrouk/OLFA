@@ -344,3 +344,18 @@ Consultations, counselors, the wallet, payouts and professional plans and accoun
 | PUT | `/v1/notifications/preferences` | adds `previews` (default false): sender's name and first words in alerts, never for disappearing chats. |
 | socket | `sync` (server → app) | `{ topics: ['likes' \| 'matches' \| 'notifications' \| 'plan' \| 'profile' \| 'map' \| 'conversations'] }` — refresh that part of the app. `map` is sent to the members around someone who moved or changed how they appear (at most every 20 s per member). |
 | GET | `/v1/map/people` | adds `version` (unchanged = nothing to redraw), `refreshSeconds` (60) and `locatedAt`. |
+
+### v0.66 — Shared items in chats
+- `POST /conversations/:id/messages` (and socket `message:send`) take `share` instead of `body`/`attachmentIds`:
+  - `{kind:'LOCATION', lat, lng, label?}`
+  - `{kind:'CONTACT', name, phone}`
+  - `{kind:'BANK', holder, bank, account, swift?}`
+- The item is checked and normalised by `domain/chat-shares.ts`:
+  - coordinates rounded to 5 decimals;
+  - phone kept as digits with an optional `+`;
+  - account (IBAN or account number) 4–34 letters and digits;
+  - SWIFT code 8 or 11 characters;
+  - control characters removed.
+  An invalid item returns `VALIDATION` with `field`.
+- The message `type` is `LOCATION | CONTACT | BANK` (migration `20261211180000_chat_shares`). Its `body` is the canonical JSON, sealed at rest like every message body.
+- Pushes use `push.new_share` ("📎 Shared item"). The item's content is never put in a push preview, and shared items are never marked `containsPhone`.

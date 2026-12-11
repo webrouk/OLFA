@@ -304,6 +304,9 @@ abstract final class ApiMappers {
         'COMPAT' => MessageKind.compat,
         'FILE' => MessageKind.file,
         'SYSTEM' => MessageKind.system,
+        'LOCATION' => MessageKind.location,
+        'CONTACT' => MessageKind.contact,
+        'BANK' => MessageKind.bank,
         _ => MessageKind.text,
       };
 

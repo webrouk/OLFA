@@ -37,6 +37,7 @@ const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
   'push.new_message': { ar: ['رسالة جديدة', 'لديك رسالة جديدة'], en: ['New message', 'You have a new message'], fr: ['Nouveau message', 'Vous avez un nouveau message'], es: ['Mensaje nuevo', 'Tienes un mensaje nuevo'] },
   'push.new_photo': { ar: ['صورة جديدة', 'أرسل إليك صورة'], en: ['New photo', 'You received a photo'], fr: ['Nouvelle photo', 'Vous avez reçu une photo'], es: ['Foto nueva', 'Has recibido una foto'] },
   'push.new_voice': { ar: ['رسالة صوتية', 'وصلتك رسالة صوتية'], en: ['Voice message', 'You received a voice message'], fr: ['Message vocal', 'Vous avez reçu un message vocal'], es: ['Mensaje de voz', 'Has recibido un mensaje de voz'] },
+  'push.new_share': { ar: ['مشاركة جديدة', 'شارك معك موقعاً أو جهة اتصال أو بيانات'], en: ['Something shared', 'You received a location, a contact or details'], fr: ['Nouveau partage', 'Vous avez reçu un lieu, un contact ou des coordonnées'], es: ['Algo compartido', 'Has recibido una ubicación, un contacto o unos datos'] },
   'push.new_file': { ar: ['مستند جديد', 'وصلك مستند'], en: ['New document', 'You received a document'], fr: ['Nouveau document', 'Vous avez reçu un document'], es: ['Documento nuevo', 'Has recibido un documento'] },
   'push.verification_approved': { ar: ['تم اعتماد ملفك', 'ملفك ظاهر الآن لمن يناسبك'], en: ['Profile approved', 'Your profile is now live'], fr: ['Profil approuvé', 'Votre profil est maintenant en ligne'], es: ['Perfil aprobado', 'Tu perfil ya está publicado'] },
   'push.verification_rejected': { ar: ['نحتاج بعض التعديلات', 'راجع سبب الرفض وأعد الإرسال'], en: ['Changes needed', 'See why and resubmit'], fr: ['Modifications nécessaires', 'Voyez pourquoi et renvoyez-le'], es: ['Hacen falta cambios', 'Mira el motivo y vuelve a enviarlo'] },
@@ -54,7 +55,7 @@ const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
 /** Which preference switch silences a push (the in-app list always keeps the notification). */
 export type PushCategory = 'matches' | 'likes' | 'messages' | 'suggestions';
 export function categoryOf(key: string): PushCategory | null {
-  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file') return 'messages';
+  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file' || key === 'push.new_share') return 'messages';
   if (key === 'push.new_like' || key === 'push.new_compliment') return 'likes';
   if (key === 'push.new_match' || key === 'push.rematch_request' || key === 'push.rematch_accepted') return 'matches';
   if (key === 'push.daily_picks' || key === 'push.new_suggestion') return 'suggestions';
@@ -69,7 +70,7 @@ export interface Dedupe {
 
 /** Message sounds vs. everything else; a match / compliment gets the warm chime. */
 export function soundFor(key: string): { ios: string; android: string; channel: string } {
-  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file') return { ios: 'olfa_message.wav', android: 'olfa_message', channel: 'olfa_messages' };
+  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file' || key === 'push.new_share') return { ios: 'olfa_message.wav', android: 'olfa_message', channel: 'olfa_messages' };
   if (key === 'push.new_match' || key === 'push.new_compliment' || key === 'push.rematch_accepted') return { ios: 'olfa_match.wav', android: 'olfa_match', channel: 'olfa_matches' };
   return { ios: 'olfa_notification.wav', android: 'olfa_notification', channel: 'olfa_general' };
 }

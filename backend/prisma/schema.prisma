@@ -121,6 +121,7 @@ enum MatchStatus {
 }
 
 /// COMPAT = the compatibility result card (compat_results.message_id points to it)
+/// LOCATION / CONTACT / BANK (v0.66): shared from the attach menu — JSON body, sealed at rest.
 enum MessageType {
   TEXT
   SYSTEM
@@ -128,6 +129,9 @@ enum MessageType {
   VOICE
   COMPAT
   FILE
+  LOCATION
+  CONTACT
+  BANK
 
   @@map("message_type")
 }

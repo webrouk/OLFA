@@ -519,3 +519,8 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - Member chats show a **call button** in the top bar (next to compatibility). Nothing is placed or connected: there is no calling code, SDK, permission, endpoint or table.
 - Tapping it opens a sheet: "Calls aren't available in your region yet". Voice call and video call are listed as not available, with "We'll let you know as soon as they are" and a pointer to messages and voice notes. The wording says only that calls are unavailable where the member is. It does not claim a legal or regulatory reason.
 - Support chats don't show the button (`calls_sheet.dart`; preview `SHEETS.calls`).
+
+## v0.66 — Attach boxes, shared items, no compatibility bar
+- **Attach menu:** a 3×2 grid of boxes, each a black rounded square with a white icon and the label underneath.
+- **Sharing:** location, contact or bank details from the attach menu. Each one has its own form, is shown as a card in the bubble, and has a small grey note under it with advice and Meetedia's limit of responsibility. Details in docs/CHAT.md.
+- **Compatibility:** the bar above the chat is removed; the top-bar icon opens it directly.

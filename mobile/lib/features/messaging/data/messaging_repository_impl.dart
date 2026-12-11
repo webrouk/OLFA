@@ -239,7 +239,7 @@ class ApiMessagingRepository implements MessagingRepository {
   /// Sends over the open socket when there is one (no new HTTP request: the fastest
   /// path), otherwise over HTTPS. Idempotent on [clientId] either way.
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => guard(() async {
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId, ChatShare? share}) => guard(() async {
         var ids = <String>[];
         if (media != null) {
           final parts = media.isVoice
@@ -252,8 +252,9 @@ class ApiMessagingRepository implements MessagingRepository {
         }
         final payload = {
           'clientMessageId': clientId,
-          if (body.trim().isNotEmpty) 'body': body,
+          if (share == null && body.trim().isNotEmpty) 'body': body,
           if (ids.isNotEmpty) 'attachmentIds': ids,
+          if (share != null) 'share': share.toApi(),
           if (replyToId != null) 'replyToId': replyToId,
         };
         final me = await _me();
@@ -397,7 +398,7 @@ class DemoMessagingRepository implements MessagingRepository {
   @override
   void markDelivered(String conversationId, int upToSeq) {} // preview data has no positions
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => _b.send(conversationId, clientId, body, media: media, replyToId: replyToId);
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId, ChatShare? share}) => _b.send(conversationId, clientId, body, media: media, replyToId: replyToId, share: share);
   @override
   Future<void> markRead(String conversationId) => _b.markRead(conversationId);
   @override

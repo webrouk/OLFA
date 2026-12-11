@@ -23,3 +23,15 @@
 - **App:**
   - `test/features/thread_order_test.dart`: order, de-duplication, ticks, list order.
   - `test/features/outbox_test.dart`: offline → restart → in-order, exactly-once delivery; refused messages.
+
+## Shared items (v0.66)
+- **Attach menu:** six boxes (three per row): Gallery, Camera, Document, Location, Contact, Bank details.
+- **Location:** the current position (precise fix) plus an optional place name. The card has "Open in Maps" and "Copy".
+- **Contact:** a name and a phone number, typed in. The app does not read the phone's address book. The card has "Call" and "Copy".
+- **Bank details:** account holder, bank, IBAN or account number, and SWIFT (optional). A warning sheet comes first, saying to share only with someone you know and trust, that scammers build trust first, and that Meetedia never asks for transfers. The card has "Copy".
+- **Note under each item:** every shared item shows a small note under its bubble, for both people:
+  - Location: meet in public the first time; Meetedia isn't responsible for meetings arranged between members.
+  - Contact: shared at your discretion; Meetedia isn't responsible for communication outside the app.
+  - Bank details: never send money to someone you haven't met and trusted; Meetedia never asks for transfers and isn't responsible for money exchanged between members.
+- **Policy documents:** the Terms (§5) say the same. The Community guidelines no longer forbid sharing bank details outright; they now say to share them only with someone you know and trust.
+- **Compatibility:** no bar above the chat any more. The icon in the top bar opens the questions, and a dot on it shows when the other person has finished.

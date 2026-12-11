@@ -23,6 +23,7 @@ import '../../subscriptions/presentation/paywall_sheet.dart';
 import '../application/chat_controller.dart';
 import '../application/chat_prefs.dart';
 import '../data/chat_media.dart';
+import 'chat_share.dart';
 
 String _mmss(int ms) {
   final s = (ms / 1000).round();
@@ -98,18 +99,36 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   Future<void> _pickSource() async {
     final l = AppLocalizations.of(context);
-    final source = await showModalBottomSheet<String>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(l.attachPhoto), subtitle: Text(l.attachPhotoSub(kMaxPhotosPerMessage)), onTap: () => Navigator.pop(c, 'gallery')),
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(l.attachCamera), onTap: () => Navigator.pop(c, 'camera')),
-          ListTile(leading: const Icon(Icons.description_outlined), title: Text(l.attachDocument), subtitle: Text(l.attachDocumentSub), onTap: () => Navigator.pop(c, 'document')),
-        ]),
-      ),
-    );
-    if (source == 'document') return _addDocuments();
-    if (source != null) await _addPhotos(camera: source == 'camera');
+    // v0.66: six boxes — gallery, camera, document, location, contact, bank details
+    final choice = await showAttachMenu(context);
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case AttachChoice.document:
+        return _addDocuments();
+      case AttachChoice.gallery || AttachChoice.camera:
+        return _addPhotos(camera: choice == AttachChoice.camera);
+      case AttachChoice.bank:
+        // bank details: a clear warning first (a common scam pattern in dating apps)
+        final ok = await showConfirmation(context, title: l.shareBankWarnTitle, body: l.shareBankWarnBody, confirmLabel: l.shareBankWarnOk, icon: Icons.shield_outlined);
+        if (!ok || !mounted) return;
+        return _shareItem(choice);
+      case AttachChoice.location || AttachChoice.contact:
+        return _shareItem(choice);
+    }
+  }
+
+  /// A location, contact or bank details: its own message, sent at once.
+  Future<void> _shareItem(AttachChoice kind) async {
+    final share = await showShareForm(context, kind);
+    if (share == null || !mounted) return;
+    final reply = ref.read(replyTargetProvider(widget.conversationId));
+    ref.read(replyTargetProvider(widget.conversationId).notifier).state = null;
+    final pending = _chat.send('', share: share, replyTo: reply);
+    unawaited(ref.read(soundServiceProvider).play(OlfaSound.sent));
+    widget.onSent();
+    final err = await pending;
+    if (!mounted || err == null || err is NetworkFailure) return;
+    showToast(context, failureMessage(context, err));
   }
 
   Future<void> _addDocuments() async {
@@ -1010,6 +1029,9 @@ class QuoteText extends StatelessWidget {
             MessageKind.image => quote.body.isEmpty ? '📷 ${l.photo}' : '📷 ${quote.body}',
             MessageKind.voice => '🎤 ${l.voiceMessage}',
             MessageKind.file => quote.body.isEmpty ? '📄 ${l.documentShort}' : '📄 ${quote.body}',
+            MessageKind.location => '📍 ${l.shareLocation}',
+            MessageKind.contact => '👤 ${l.shareContact}',
+            MessageKind.bank => '🏦 ${l.shareBank}',
             _ => quote.body,
           };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

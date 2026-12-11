@@ -6,7 +6,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, validateOrReject } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsObject, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, validateOrReject } from 'class-validator';
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'node:crypto';
@@ -22,6 +22,7 @@ import { AuthUser, CurrentUser, RateLimit } from '../../common/http';
 import { MessageCipher, PrismaService, RateLimiter, SettingsService } from '../../common/infra';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 import { NotificationsService, SyncEvents } from '../notifications/notifications.module';
+import { normalizeShare, ShareError } from '../../domain/chat-shares';
 import { charCount, DISAPPEAR_OPTIONS, isAllowedFile, MAX_MESSAGE_CHARS, safeFileName } from '../../domain/chat-files';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
 import { privacyOf, readReceiptsVisible } from '../../domain/privacy';
@@ -38,6 +39,12 @@ export class SendMessageDto {
   @IsOptional() @IsArray() @ArrayMaxSize(4) @ArrayUnique() @IsUUID('all', { each: true }) attachmentIds?: string[];
   /** Reply to one message of this conversation (quoted above the new one). */
   @ApiPropertyOptional({ description: 'id of a message in the same conversation' }) @IsOptional() @IsUUID() replyToId?: string;
+  /**
+   * v0.66: a shared item from the attach menu instead of text/attachments —
+   * `{kind:'LOCATION', lat, lng, label?}`, `{kind:'CONTACT', name, phone}` or
+   * `{kind:'BANK', holder, bank, account, swift?}`. Checked by domain/chat-shares.
+   */
+  @ApiPropertyOptional({ description: 'LOCATION | CONTACT | BANK item (see docs/CHAT.md)' }) @IsOptional() @IsObject() share?: Record<string, unknown>;
 }
 
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
@@ -401,8 +408,18 @@ export class MessagingService {
     });
     if (existing) return this.messageOut(existing.id);
 
-    const body = (dto.body ?? '').trim();
-    if (charCount(body) > MAX_MESSAGE_CHARS) throw new AppError(ErrorCode.VALIDATION, 'Message too long', { field: 'body', max: MAX_MESSAGE_CHARS });
+    // v0.66: a shared location / contact / bank details is its own message (no caption, no attachments)
+    let shared: { type: 'LOCATION' | 'CONTACT' | 'BANK'; body: string } | null = null;
+    if (dto.share) {
+      if ((dto.body ?? '').trim() || (dto.attachmentIds ?? []).length) throw new AppError(ErrorCode.VALIDATION, 'A shared item is sent on its own', { field: 'share' });
+      try {
+        shared = normalizeShare(dto.share);
+      } catch (e) {
+        throw new AppError(ErrorCode.VALIDATION, 'Invalid shared item', { field: e instanceof ShareError ? e.field : 'share' });
+      }
+    }
+    const body = shared ? shared.body : (dto.body ?? '').trim();
+    if (!shared && charCount(body) > MAX_MESSAGE_CHARS) throw new AppError(ErrorCode.VALIDATION, 'Message too long', { field: 'body', max: MAX_MESSAGE_CHARS });
     const attachmentIds = dto.attachmentIds ?? [];
     if (!body && attachmentIds.length === 0) throw new AppError(ErrorCode.VALIDATION, 'Empty message');
     const atts = attachmentIds.length
@@ -411,7 +428,7 @@ export class MessagingService {
     if (atts.length !== attachmentIds.length) throw new AppError(ErrorCode.VALIDATION, 'Unknown or already used attachment');
     const kinds = new Set(atts.map((a) => a.kind));
     if (kinds.size > 1) throw new AppError(ErrorCode.VALIDATION, 'Photos, documents and voice notes go in separate messages');
-    const type = atts.length === 0 ? 'TEXT' : atts[0].kind === 'VOICE' ? 'VOICE' : atts[0].kind === 'FILE' ? 'FILE' : 'IMAGE';
+    const type = shared ? shared.type : atts.length === 0 ? 'TEXT' : atts[0].kind === 'VOICE' ? 'VOICE' : atts[0].kind === 'FILE' ? 'FILE' : 'IMAGE';
     if (type === 'VOICE' && atts.length > 1) throw new AppError(ErrorCode.VALIDATION, 'One voice note per message');
     // The uploads must really be there (and within the signed size) before they are attached — checked together.
     await Promise.all(atts.map((a) => this.storage.head(a.storageKey).catch(() => { throw new AppError(ErrorCode.VALIDATION, 'Upload not finished'); })));
@@ -419,7 +436,8 @@ export class MessagingService {
       const quoted = await this.prisma.message.findFirst({ where: { id: dto.replyToId, conversationId, deletedAt: null }, select: { id: true } });
       if (!quoted) throw new AppError(ErrorCode.VALIDATION, 'The quoted message is not in this conversation', { field: 'replyToId' });
     }
-    const containsPhone = containsPhoneNumber(body);
+    // shared items carry their own safety note in the app; the duplicate check looks at the item itself
+    const containsPhone = shared ? false : containsPhoneNumber(body);
     await this.antiSpam(userId, conversationId, body, kind);
     const [policy, contLimit, conv] = await Promise.all([
       this.settings.get<string>('chat.messagesConsumeCredit', 'start_only'),
@@ -485,7 +503,10 @@ export class MessagingService {
    */
   private async alert(senderId: string, peerId: string, conversationId: string, type: string, body: string, disappearing: boolean) {
     const gap = await this.settings.get('notifications.messageGapSeconds', 60);
-    const key = type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : type === 'FILE' ? 'push.new_file' : 'push.new_message';
+    const share = type === 'LOCATION' || type === 'CONTACT' || type === 'BANK';
+    const key = share ? 'push.new_share' : type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : type === 'FILE' ? 'push.new_file' : 'push.new_message';
+    // a shared item never travels in a push preview (location, phone number or bank details)
+    if (share) body = '';
     const sender = disappearing ? null : await this.prisma.userProfile.findUnique({ where: { userId: senderId }, select: { displayName: true } });
     await this.notifications.push(peerId, key, { conversationId }, {
       ...(gap > 0 ? { dedupe: { key: `msg:${conversationId}`, seconds: gap } } : {}),
@@ -805,7 +826,7 @@ export class ChatGateway implements OnGatewayConnection {
     try {
       if (!isUuid(payload?.conversationId)) throw new AppError(ErrorCode.VALIDATION, 'conversationId');
       await this.limiter.hit(`ws:send:${u.id}`, 60, 60);
-      const dto = Object.assign(new SendMessageDto(), { clientMessageId: payload?.clientMessageId, body: payload?.body, attachmentIds: payload?.attachmentIds, replyToId: payload?.replyToId });
+      const dto = Object.assign(new SendMessageDto(), { clientMessageId: payload?.clientMessageId, body: payload?.body, attachmentIds: payload?.attachmentIds, replyToId: payload?.replyToId, share: payload?.share });
       await validateOrReject(dto);
       const msg = await this.messaging.send(u.id, payload.conversationId, dto);
       return { ok: true, message: msg };

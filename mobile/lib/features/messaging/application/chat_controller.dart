@@ -285,7 +285,7 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   /// Offline → the bubble shows "waiting for network" and goes out by itself.
   /// Returns the failure (e.g. voice-note quota) so the screen can explain it;
   /// a [NetworkFailure] only means "queued".
-  Future<Failure?> send(String body, {String? retryClientId, OutgoingMedia? media, MessageQuote? replyTo}) async {
+  Future<Failure?> send(String body, {String? retryClientId, OutgoingMedia? media, MessageQuote? replyTo, ChatShare? share}) async {
     if (retryClientId != null) {
       final s = state.valueOrNull;
       if (s != null) _set([for (final m in s.messages) m.clientId == retryClientId ? m.copyWith(status: MessageStatus.sending) : m]);
@@ -294,13 +294,14 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
     }
     final text = body.trim();
     final s = state.valueOrNull;
-    if (s == null || (text.isEmpty && media == null)) return null;
+    if (s == null || (text.isEmpty && media == null && share == null)) return null;
     _stopTyping();
     final entry = OutboxEntry(
       clientId: newClientId(),
       conversationId: arg,
-      body: text,
+      body: share == null ? text : '',
       createdAt: DateTime.now(),
+      share: share,
       photos: media == null || media.isVoice ? const [] : [for (final f in media.files) (path: f.path, width: f.width, height: f.height)],
       documents: media == null ? const [] : [for (final d in media.documents) (path: d.path, name: d.name, mime: d.mime, bytes: d.bytes.length)],
       voice: media?.voice == null ? null : (path: media!.voice!.path, durationMs: media.voice!.durationMs, waveform: media.voice!.waveform),

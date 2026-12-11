@@ -26,7 +26,11 @@ class OutboxEntry {
     this.voice,
     this.failedCode,
     this.replyTo,
+    this.share,
   });
+
+  /// A shared location / contact / bank details (v0.66): sent instead of text.
+  final ChatShare? share;
 
   /// The message this one answers (kept with it while it waits).
   final MessageQuote? replyTo;
@@ -54,6 +58,7 @@ class OutboxEntry {
         voice: voice ?? this.voice,
         failedCode: clearFailure ? null : (failedCode ?? this.failedCode),
         replyTo: replyTo,
+        share: share,
       );
 
   Map<String, Object?> toJson() => {
@@ -66,6 +71,7 @@ class OutboxEntry {
         if (voice != null) 'voice': {'path': voice!.path, 'durationMs': voice!.durationMs, 'waveform': voice!.waveform},
         if (failedCode != null) 'failedCode': failedCode,
         if (replyTo != null) 'replyTo': replyTo!.toJson(),
+        if (share != null) 'share': {'kind': share!.kind.name, 'data': share!.data},
       };
 
   static OutboxEntry fromJson(Map<String, dynamic> j) {
@@ -86,10 +92,13 @@ class OutboxEntry {
       voice: v == null ? null : (path: v['path'] as String, durationMs: (v['durationMs'] as num).toInt(), waveform: [for (final x in (v['waveform'] as List? ?? const [])) (x as num).toInt()]),
       failedCode: j['failedCode'] as String?,
       replyTo: j['replyTo'] is Map ? MessageQuote.fromJson(Map<String, dynamic>.from(j['replyTo'] as Map)) : null,
+      share: j['share'] is Map
+          ? ChatShare(MessageKind.values.asNameMap()[(j['share'] as Map)['kind']] ?? MessageKind.location, Map<String, Object?>.from((j['share'] as Map)['data'] as Map))
+          : null,
     );
   }
 
-  MessageKind get kind => voice != null ? MessageKind.voice : (photos.isNotEmpty ? MessageKind.image : (documents.isNotEmpty ? MessageKind.file : MessageKind.text));
+  MessageKind get kind => share != null ? share!.kind : voice != null ? MessageKind.voice : (photos.isNotEmpty ? MessageKind.image : (documents.isNotEmpty ? MessageKind.file : MessageKind.text));
 
   /// The bubble shown while it waits (local files as previews).
   ChatMessage toBubble({required MessageStatus status}) => ChatMessage(
@@ -97,7 +106,7 @@ class OutboxEntry {
         clientId: clientId,
         conversationId: conversationId,
         fromMe: true,
-        body: body,
+        body: share?.toBody() ?? body,
         sentAt: createdAt,
         status: status,
         kind: kind,
@@ -274,7 +283,7 @@ class Outbox {
       final e = _entries.where((x) => x.conversationId == conversationId && x.failedCode == null).firstOrNull;
       if (e == null) return;
       try {
-        final saved = await _repo().send(conversationId, e.clientId, e.body, media: await _media(e), replyToId: e.replyTo?.id);
+        final saved = await _repo().send(conversationId, e.clientId, e.body, media: await _media(e), replyToId: e.replyTo?.id, share: e.share);
         _entries.removeWhere((x) => x.clientId == e.clientId);
         await _save();
         await _deleteFiles(e);

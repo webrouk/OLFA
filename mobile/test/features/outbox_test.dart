@@ -14,7 +14,7 @@ class FakeServer implements MessagingRepository {
   int seq = 0;
 
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) async {
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId, ChatShare? share}) async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
     if (!online) throw const NetworkFailure();
     return stored[clientId] ??= ChatMessage(
@@ -74,5 +74,5 @@ void main() {
 
 class _Refusing extends FakeServer {
   @override
-  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media}) async => throw const ServerFailure('conversation_closed');
+  Future<ChatMessage> send(String conversationId, String clientId, String body, {OutgoingMedia? media, String? replyToId, ChatShare? share}) async => throw const ServerFailure('conversation_closed');
 }

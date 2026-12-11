@@ -21,6 +21,7 @@ import '../../settings/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
 import '../application/chat_prefs.dart';
 import 'chat_settings_sheet.dart';
+import 'chat_share.dart' show shareIcon, shareShortLabel;
 import '../data/messaging_repository_impl.dart';
 import '../../../shared/components/verification_ticks.dart';
 import '../../../core/routing/navigation.dart';
@@ -450,6 +451,7 @@ class ConversationTile extends ConsumerWidget {
         MessageKind.compat => (Icons.join_inner_rounded, l.compatResultPreview),
         MessageKind.image => (Icons.photo_outlined, (c.lastMessage ?? '').isEmpty ? l.photoMessageShort : c.lastMessage!),
         MessageKind.file => (Icons.description_outlined, (c.lastMessage ?? '').isEmpty ? l.documentShort : c.lastMessage!),
+        MessageKind.location || MessageKind.contact || MessageKind.bank => (shareIcon(c.lastMessageKind), shareShortLabel(l, c.lastMessageKind)),
         MessageKind.system => (Icons.timer_outlined, disappearNotice(l, c.lastMessage ?? '', mine: c.lastFromMe, peer: c.title)),
         _ => (null, (c.lastMessage ?? '').isEmpty ? l.saySalam : c.lastMessage!),
       };

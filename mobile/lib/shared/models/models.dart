@@ -2,6 +2,10 @@
 // data layer can swap the demo data source for the REST API without touching
 // presentation code.
 
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show immutable;
+
 export '../reference/reference_data.dart';
 
 enum Gender { male, female }
@@ -821,7 +825,63 @@ enum MessageStatus { queued, sending, sent, delivered, read, failed }
 /// compat = the compatibility result card (its own item in the thread);
 /// file = documents (PDF, Office, text); system = a notice in the thread
 /// (e.g. "disappearing messages turned on"), centred, never a bubble.
-enum MessageKind { text, image, voice, compat, file, system }
+/// location / contact / bank (v0.66) = an item shared from the attach menu;
+/// its details travel as a small JSON body (see [ChatShare]).
+enum MessageKind { text, image, voice, compat, file, system, location, contact, bank }
+
+/// A location, a contact card or bank account details shared in a chat.
+/// The same JSON is the message body on the server (sealed at rest there).
+@immutable
+class ChatShare {
+  const ChatShare(this.kind, this.data);
+
+  /// [MessageKind.location], [MessageKind.contact] or [MessageKind.bank].
+  final MessageKind kind;
+  final Map<String, Object?> data;
+
+  static bool isShare(MessageKind k) => k == MessageKind.location || k == MessageKind.contact || k == MessageKind.bank;
+
+  factory ChatShare.location({required double lat, required double lng, String label = ''}) =>
+      ChatShare(MessageKind.location, {'v': 1, 'lat': (lat * 1e5).roundToDouble() / 1e5, 'lng': (lng * 1e5).roundToDouble() / 1e5, 'label': label.trim()});
+  factory ChatShare.contact({required String name, required String phone}) =>
+      ChatShare(MessageKind.contact, {'v': 1, 'name': name.trim(), 'phone': phone.replaceAll(RegExp(r'[\s\-().]'), '')});
+  factory ChatShare.bank({required String holder, required String bank, required String account, String swift = ''}) => ChatShare(MessageKind.bank, {
+        'v': 1,
+        'holder': holder.trim(),
+        'bank': bank.trim(),
+        'account': account.replaceAll(RegExp(r'[\s-]'), '').toUpperCase(),
+        if (swift.trim().isNotEmpty) 'swift': swift.replaceAll(RegExp(r'\s'), '').toUpperCase(),
+      });
+
+  /// The item inside a message body; null when the body isn't one.
+  static ChatShare? tryParse(MessageKind kind, String body) {
+    if (!isShare(kind)) return null;
+    try {
+      final j = jsonDecode(body);
+      return j is Map ? ChatShare(kind, Map<String, Object?>.from(j)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String get apiKind => switch (kind) { MessageKind.location => 'LOCATION', MessageKind.contact => 'CONTACT', _ => 'BANK' };
+
+  /// What POST /conversations/:id/messages takes as `share`.
+  Map<String, Object?> toApi() => {'kind': apiKind, ...data}..remove('v');
+
+  /// The message body (same JSON as the server stores).
+  String toBody() => jsonEncode(data);
+
+  String str(String k) => (data[k] ?? '').toString();
+  double? num_(String k) => (data[k] as num?)?.toDouble();
+
+  /// Plain text for "Copy".
+  String get plainText => switch (kind) {
+        MessageKind.location => [if (str('label').isNotEmpty) str('label'), 'https://maps.google.com/?q=${str('lat')},${str('lng')}'].join('\n'),
+        MessageKind.contact => '${str('name')}\n${str('phone')}',
+        _ => [str('holder'), str('bank'), str('account'), if (str('swift').isNotEmpty) str('swift')].join('\n'),
+      };
+}
 
 /// A photo, document or voice note. [url] is short-lived and signed (private
 /// storage): photos at their original size, documents as a download.

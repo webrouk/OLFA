@@ -644,7 +644,7 @@ class DemoBackend {
         _events.add(ChatEvent.newMessage(m));
       }, ms: 200);
 
-  Future<ChatMessage> send(String convId, String clientId, String body, {OutgoingMedia? media, String? replyToId}) => _call(() {
+  Future<ChatMessage> send(String convId, String clientId, String body, {OutgoingMedia? media, String? replyToId, ChatShare? share}) => _call(() {
         final list = _messages.putIfAbsent(convId, () => []);
         if (_sentClientIds.contains(clientId)) {
           return list.firstWhere((m) => m.clientId == clientId); // idempotent retry
@@ -665,12 +665,12 @@ class DemoBackend {
           clientId: clientId,
           conversationId: convId,
           fromMe: true,
-          body: body.trim(),
+          body: share?.toBody() ?? body.trim(),
           sentAt: DateTime.now(),
           status: MessageStatus.sent,
-          kind: media == null ? MessageKind.text : (media.isVoice ? MessageKind.voice : (media.isDocuments ? MessageKind.file : MessageKind.image)),
+          kind: share != null ? share.kind : media == null ? MessageKind.text : (media.isVoice ? MessageKind.voice : (media.isDocuments ? MessageKind.file : MessageKind.image)),
           expiresAt: (_disappear[convId] ?? 0) > 0 ? DateTime.now().add(Duration(seconds: _disappear[convId]!)) : null,
-          containsPhone: containsPhoneNumber(body),
+          containsPhone: share == null && containsPhoneNumber(body),
           replyTo: replyToId == null
               ? null
               : list.where((m) => m.id == replyToId).map((q) => MessageQuote(id: q.id, fromMe: q.fromMe, kind: q.kind, body: q.body.length > 160 ? q.body.substring(0, 160) : q.body)).firstOrNull,
