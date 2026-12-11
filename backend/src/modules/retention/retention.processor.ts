@@ -102,6 +102,17 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
     const removed = await this.collectGarbage();
     // Reviewed selfies are deleted after verification.selfieRetentionDays; abandoned captures after a day.
     const [{ selfies }] = await this.prisma.$queryRaw<{ selfies: number }[]>`SELECT olfa_purge_selfies() AS selfies`;
+    // Stories (v0.68): a day after they end (or once deleted), rows and files go
+    const oldStories = await this.prisma.story.findMany({
+      where: { OR: [{ expiresAt: { lt: new Date(Date.now() - 86_400_000) } }, { deletedAt: { lt: new Date(Date.now() - 3_600_000) } }, { status: { in: ['UPLOADING', 'REJECTED'] }, createdAt: { lt: new Date(Date.now() - 86_400_000) } }] },
+      select: { id: true, storageKey: true, variants: true },
+      take: 1000,
+    });
+    if (oldStories.length) {
+      const keys = oldStories.flatMap((x) => [x.storageKey, ...Object.values((x.variants ?? {}) as Record<string, string>)]);
+      await this.storage.deletePrivate(keys).catch((e: unknown) => this.log.warn(`story files: ${String(e)}`));
+      await this.prisma.story.deleteMany({ where: { id: { in: oldStories.map((x) => x.id) } } });
+    }
     // Temporary suspensions whose date passed → active again.
     const [{ lifted }] = await this.prisma.$queryRaw<{ lifted: number }[]>`SELECT olfa_lift_expired_suspensions() AS lifted`;
     const counts = rows.reduce<Record<string, number>>((a, r) => ((a[r.action] = (a[r.action] ?? 0) + 1), a), {});

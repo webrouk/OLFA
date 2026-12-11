@@ -37,10 +37,10 @@ void main() {
     expect(r.width, r.height, reason: 'the round button is a circle');
   });
 
-  testWidgets('Arabic: round button far left; Explore first on the right, then Map, Chat, Menu', (tester) async {
+  testWidgets('Arabic: round button far left; Chat first on the right, then Explore, Map, My profile', (tester) async {
     await tester.pumpWidget(bar(2, const Locale('ar')));
     expect(roundButton(tester).right, lessThan(capsule(tester).left));
-    final xs = ['القائمة', 'دردشة', 'الخريطة', 'استكشاف'].map((s) => tester.getCenter(find.text(s)).dx).toList();
+    final xs = ['ملفي', 'الخريطة', 'استكشاف', 'دردشة'].map((s) => tester.getCenter(find.text(s)).dx).toList();
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]));
     }
@@ -94,7 +94,7 @@ void main() {
     expect(atMap.center.dx, closeTo(tester.getCenter(find.text('الخريطة')).dx, 2));
     await tester.pumpWidget(bar(4, const Locale('ar')));
     await tester.pumpAndSettle();
-    expect(tester.getRect(pillFinder.first).center.dx, closeTo(tester.getCenter(find.text('القائمة')).dx, 2));
+    expect(tester.getRect(pillFinder.first).center.dx, closeTo(tester.getCenter(find.text('ملفي')).dx, 2));
     await tester.pumpWidget(bar(1, const Locale('ar')));
     await tester.pumpAndSettle();
     final fades = tester.widgetList<AnimatedOpacity>(find.ancestor(of: pillFinder, matching: find.byType(AnimatedOpacity))).map((o) => o.opacity).toList();
@@ -105,7 +105,7 @@ void main() {
     var tapped = -1;
     await tester.pumpWidget(bar(2, const Locale('ar'), onTap: (i) => tapped = i));
     final r = capsule(tester);
-    // Arabic: from the right end (Explore) to the left end (Menu)
+    // Arabic: from the right end (Chat) to the left end (My profile)
     await tester.dragFrom(Offset(r.right - 30, r.center.dy), Offset(-(r.width - 60), 0));
     await tester.pumpAndSettle();
     expect(tapped, 4);

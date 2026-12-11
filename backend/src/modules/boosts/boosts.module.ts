@@ -28,7 +28,7 @@ export class BoostsService {
     const intervalHours = await this.entitlements.planNumber(ent.plan, 'boost_interval_hours');
     const dailyShare = await this.entitlements.planNumber(ent.plan, 'daily_exposure');
     const expiryHours = Math.max(1, Math.min(24 * 30, await this.settings.get<number>('boost.expiryHours', 72)));
-    const durationMinutes = Math.max(5, Math.min(240, await this.settings.get<number>('boost.durationMinutes', 30)));
+    const durationMinutes = Math.max(5, Math.min(240, await this.settings.get<number>('boost.durationMinutes', 60)));
     return { plan: ent.plan, intervalHours, dailyShare, expiryHours, durationMinutes };
   }
 

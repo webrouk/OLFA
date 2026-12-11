@@ -19,6 +19,7 @@ import '../../../shared/components/verification_ticks.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../settings/presentation/privacy_screen.dart' show VisibilityCard;
 import '../../matching/data/matching_repository_impl.dart';
+import '../../stories/presentation/stories_widgets.dart';
 import '../../discovery/data/discovery_repository_impl.dart';
 
 /// 17 — My profile (hub for account & services)
@@ -105,7 +106,10 @@ class MyProfileScreen extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(child: _HeaderButton(icon: Icons.visibility_outlined, label: l.viewAsOthers, onTap: () => context.pushOnce(Routes.profile(me.id), extra: me))),
               ]),
-              const SizedBox(height: 18),
+              // v0.68: stories — add a photo or a 15-second video for 24 hours
+              const SizedBox(height: 16),
+              const MyStoriesRow(),
+              const SizedBox(height: 10),
               // My activity: what is left today and how the profile is doing
               const MyStatsCard(),
               const SizedBox(height: 12),

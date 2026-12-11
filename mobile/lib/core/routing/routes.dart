@@ -36,7 +36,6 @@ abstract final class Routes {
   static const archive = '/messages/archive'; // registered before [chat]
   static const unmatched = '/messages/unmatched';
   static const notifications = '/notifications';
-  static const dailyPicks = '/discover/picks';
 
   // 5. Account & services (6)
   static const editProfile = '/me/edit';

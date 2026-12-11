@@ -74,7 +74,17 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: Text(signIn ? l.noAccountCreate : l.haveAccountSignIn),
       ),
       children: [
-        PageHeading(signIn ? l.signInTitle : l.signUpTitle, body: signIn ? l.signInBody : l.signUpBody),
+        // v0.68: centred like the code and age pages — icon, title and text in the middle
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            margin: const EdgeInsets.only(bottom: 18),
+            decoration: BoxDecoration(color: OlfaColors.primaryTint(), borderRadius: OlfaRadius.all(20)),
+            child: Icon(signIn ? Icons.login_rounded : Icons.phone_iphone_rounded, color: OlfaColors.primary, size: 30),
+          ),
+        ),
+        PageHeading(signIn ? l.signInTitle : l.signUpTitle, body: signIn ? l.signInBody : l.signUpBody, center: true),
         if (signIn) const BiometricSignInButton(),
         PhoneInput(
           label: l.mobileNumberLabel,
@@ -87,9 +97,9 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         ),
         if (signIn) ...[
           const SizedBox(height: 22),
-          Text(l.signInAgree, style: t.caption),
+          Text(l.signInAgree, style: t.caption, textAlign: TextAlign.center),
           // Apple 1.2 / Play: the terms and privacy policy are readable before accepting.
-          Wrap(spacing: 4, children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
             TextButton(onPressed: () => context.push(Routes.terms), child: Text(l.terms)),
             TextButton(onPressed: () => context.push(Routes.privacyPolicy), child: Text(l.privacyPolicy)),
           ]),

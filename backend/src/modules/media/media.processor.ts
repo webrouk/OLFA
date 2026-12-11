@@ -1,7 +1,8 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { PrismaService } from '../../common/infra';
+import { PrismaService, SettingsService } from '../../common/infra';
+import { STORY_DEFAULT_HOURS, storyStatusAfterScan, storyWindow } from '../../domain/stories';
 import { sniffVideo } from '../../domain/video';
 import { chatPreview, hamming, processImage, sanitizeChatImage, sniffImage, VariantName } from './image-pipeline';
 import { sniffDocument } from '../../domain/chat-files';
@@ -22,11 +23,13 @@ export class MediaProcessor extends WorkerHost {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     @Inject(MODERATION_PROVIDER) private readonly moderation: ModerationProvider,
+    private readonly settings: SettingsService,
   ) {
     super();
   }
 
-  async process(job: Job<{ photoId?: string; attachmentId?: string }>) {
+  async process(job: Job<{ photoId?: string; attachmentId?: string; storyId?: string }>) {
+    if (job.name === 'story') return this.story(job.data.storyId!);
     if (job.name === 'chat-image') return this.chatImage(job.data.attachmentId!);
     if (job.name === 'chat-file') return this.chatFile(job.data.attachmentId!);
     if (job.name === 'video') return this.video(job.data.photoId!);
@@ -142,6 +145,65 @@ export class MediaProcessor extends WorkerHost {
         },
       },
     });
+  }
+
+  /**
+   * A story (v0.68): checked by magic bytes, metadata stripped; a video is trimmed to
+   * 15 s and re-encoded with a poster. A clean automated scan puts it live for 24 h;
+   * a flagged one stays HIDDEN for a moderator.
+   */
+  private async story(storyId: string) {
+    const st = await this.prisma.story.findUnique({ where: { id: storyId } });
+    if (!st || st.deletedAt || st.status !== 'PROCESSING') return;
+    const fail = (reason: string) => this.prisma.story.update({ where: { id: st.id }, data: { status: 'REJECTED', rejectReason: reason } });
+    const original = await this.storage.getPrivate(st.storageKey);
+    const base = `stories/${st.userId}/${st.id}`;
+    const variants: Record<string, string> = {};
+    let scan: { flagged: boolean; labels?: unknown[]; provider?: string };
+    let durationMs: number | null = null;
+    let mime: string;
+    if (st.kind === 'video') {
+      if (!sniffVideo(original)) return fail('unsupported_file');
+      let out;
+      try {
+        out = await processVideo(original);
+      } catch (e) {
+        const m = (e as Error).message;
+        return fail(m === 'too_short' ? 'video_too_short' : m === 'too_small' ? 'video_too_small' : 'unreadable_video');
+      }
+      for (const [name, buf] of Object.entries(out.renditions)) {
+        variants[`video_${name}`] = `${base}/video_${name}.mp4`;
+        await this.storage.putPrivate(variants[`video_${name}`], buf, 'video/mp4');
+      }
+      for (const name of Object.keys(out.poster.variants) as VariantName[]) {
+        variants[name] = `${base}/${name}.webp`;
+        await this.storage.putPrivate(variants[name], out.poster.variants[name], 'image/webp');
+      }
+      const scans = await Promise.all(out.frames.map((f) => this.moderation.scan(f)));
+      scan = { flagged: scans.some((x) => x.flagged), labels: scans.flatMap((x) => x.labels).slice(0, 20), provider: scans[0]?.provider };
+      durationMs = Math.min(out.durationMs, 15_000);
+      mime = 'video/mp4';
+    } else {
+      const sniffed = sniffImage(original);
+      if (!sniffed) return fail('unsupported_file');
+      let out;
+      try {
+        out = await processImage(original);
+      } catch {
+        return fail('unreadable_or_too_small');
+      }
+      for (const name of Object.keys(out.variants) as VariantName[]) {
+        variants[name] = `${base}/${name}.webp`;
+        await this.storage.putPrivate(variants[name], out.variants[name], 'image/webp');
+      }
+      scan = await this.moderation.scan(out.variants.card);
+      mime = sniffed;
+    }
+    const status = storyStatusAfterScan(scan);
+    const { liveAt, expiresAt } = storyWindow(new Date(), await this.settings.get('stories.hours', STORY_DEFAULT_HOURS));
+    await this.prisma.story.update({ where: { id: st.id }, data: { status, variants, durationMs, mimeType: mime, moderation: JSON.parse(JSON.stringify(scan)), liveAt, expiresAt } });
+    // the original upload is not needed any more (the variants carry no metadata)
+    await this.storage.deletePrivate([st.storageKey]).catch(() => undefined);
   }
 
   private async reject(photoId: string, reason: string) {

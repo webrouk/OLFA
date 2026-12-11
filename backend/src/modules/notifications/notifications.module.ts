@@ -29,7 +29,6 @@ export class SyncEvents extends EventEmitter {
 const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
   'push.support_reply': { ar: ['رد من الدعم', 'وصل رد جديد على طلب الدعم الخاص بك'], en: ['Support replied', 'There is a new reply to your support request'], fr: ['Réponse du support', 'Votre demande d’assistance a reçu une réponse'], es: ['Respuesta de soporte', 'Hay una nueva respuesta a tu solicitud de soporte'] },
   'push.new_match': { ar: ['توافق جديد', 'أعجب كلٌّ منكما بالآخر — المحادثة مفتوحة الآن'], en: ["It's a match", 'You both liked each other — your chat is open'], fr: ['C’est réciproque', 'Vous vous plaisez mutuellement — la conversation est ouverte'], es: ['¡Es un match!', 'Os habéis gustado mutuamente: tu chat está abierto'] },
-  'push.daily_picks': { ar: ['ترشيحات اليوم جاهزة', 'اخترنا لك أشخاصًا جددًا يناسبون تفضيلاتك'], en: ["Today's picks are ready", 'New people who fit what you are looking for'], fr: ['Vos suggestions du jour', 'De nouvelles personnes qui correspondent à vos critères'], es: ['Tus sugerencias del día', 'Personas nuevas que encajan con lo que buscas'] },
   'push.new_suggestion': { ar: ['عضو جديد يناسبك', 'انضم شخص يطابق تفضيلاتك — اطّلع على ملفه'], en: ['Someone new for you', 'A new member matches what you are looking for'], fr: ['Quelqu’un de nouveau pour vous', 'Un nouveau membre correspond à vos critères'], es: ['Alguien nuevo para ti', 'Un nuevo miembro encaja con lo que buscas'] },
   'push.profile_dormant': { ar: ['ملفك متوقف مؤقتًا', 'لم تزر ميتيديا منذ فترة، فأخفينا ملفك. افتح التطبيق ليظهر من جديد'], en: ['Your profile is paused', 'You have been away, so your profile is hidden. Open the app to show it again'], fr: ['Votre profil est en pause', 'Vous étiez absent(e) : votre profil est masqué. Ouvrez l’app pour le réafficher'], es: ['Tu perfil está en pausa', 'Llevas un tiempo sin entrar, así que ocultamos tu perfil. Abre la app para volver a mostrarlo'] },
   'push.account_restricted': { ar: ['ملفك قيد المراجعة', 'أخفينا ملفك مؤقتًا حتى يراجعه فريقنا — يمكنك استخدام التطبيق كالمعتاد'], en: ['Your profile is under review', 'It is hidden until our team reviews it — you can keep using the app'], fr: ['Votre profil est en cours d’examen', 'Il est masqué jusqu’à l’examen de notre équipe — vous pouvez utiliser l’app'], es: ['Tu perfil está en revisión', 'Está oculto hasta que nuestro equipo lo revise: puedes seguir usando la app'] },
@@ -58,7 +57,7 @@ export function categoryOf(key: string): PushCategory | null {
   if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file' || key === 'push.new_share') return 'messages';
   if (key === 'push.new_like' || key === 'push.new_compliment') return 'likes';
   if (key === 'push.new_match' || key === 'push.rematch_request' || key === 'push.rematch_accepted') return 'matches';
-  if (key === 'push.daily_picks' || key === 'push.new_suggestion') return 'suggestions';
+  if (key === 'push.new_suggestion') return 'suggestions';
   return null; // account, safety, payments: always sent
 }
 

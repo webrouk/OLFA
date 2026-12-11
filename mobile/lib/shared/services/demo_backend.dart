@@ -215,7 +215,7 @@ class DemoBackend {
   BoostWindow? _boostLast;
   int _boostInterval() => plans[plan]?.boostIntervalHours ?? 48;
   static const _boostExpiryH = 72;
-  static const _boostMinutes = 30;
+  static const _boostMinutes = 60; // v0.68: one hour
 
   void _accrueBoosts(DateTime now) {
     final step = Duration(hours: _boostInterval());
@@ -809,7 +809,6 @@ class DemoBackend {
         return [
           n('n0', NotificationKind.compliment, 'رسالة إطراء من نور', 'A compliment from Nour', '«ابتسامتك جميلة وكلامك عن التطوع أعجبني»', '“Lovely smile — I liked what you wrote about volunteering”', const Duration(minutes: 1)),
           n('n1', NotificationKind.match, 'توافق جديد مع سارة', 'New match with Sara', 'أعجب كلٌّ منكما بالآخر — المحادثة مفتوحة الآن', 'You both liked each other — your chat is open', const Duration(minutes: 2), data: const {'conversationId': 'c-d1'}),
-          n('n8', NotificationKind.picks, 'ترشيحات اليوم جاهزة', "Today's picks are ready", 'اخترنا لك أشخاصًا جددًا يناسبون تفضيلاتك', 'New people who fit what you are looking for', const Duration(minutes: 40)),
           n('n9', NotificationKind.suggestion, 'عضو جديد يناسبك', 'Someone new for you', 'انضم شخص يطابق تفضيلاتك — اطّلع على ملفه', 'A new member matches what you are looking for', const Duration(hours: 3), data: const {'userId': 'd3'}),
           n('n2', NotificationKind.like, 'لديك 3 إعجابات جديدة', 'You have 3 new likes', 'اطّلع على من أعجب بك', 'See who liked you', const Duration(hours: 1)),
           n('n6', NotificationKind.chatExpiring, 'محادثة ستُحذف قريبًا', 'A chat expires soon', 'أرسل رسالة لتبقى المحادثة', 'Send a message to keep it', const Duration(hours: 2)),
@@ -886,17 +885,6 @@ class DemoBackend {
 
   UserProfile _me() => _p('me', myGender == Gender.male ? 'أحمد' : 'سارة', myGender == Gender.male ? 'Ahmed' : 'Sara', 32, myGender, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.master, 'مهندس برمجيات', 'Software engineer', MarriageTimeline.within1Year, 'أحب الرياضة والسفر، وأبحث عن شريك حياة لبناء أسرة مستقرة.', 'Into sports and travel. Looking for a partner to build a stable family together.', ['fitness', 'travel', 'technology'], 0, true, true, completeness: 80);
 
-  // ── daily picks (demo): the server prepares them once per local day ──
-  final _picksSeen = <String>{};
-  Future<DailyPicks> dailyPicks() => _call(() {
-        final pool = _all().where((p) => !_liked.contains(p.id) && !_passed.contains(p.id) && !_blocked.contains(p.id)).toList()
-          ..sort((a, b) => b.compatibility.compareTo(a.compatibility));
-        final now = DateTime.now();
-        var next = DateTime(now.year, now.month, now.day, 9);
-        if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
-        return DailyPicks(items: mixByGender(pool, (p) => p.gender, interestedIn, limit: 7, random: Random(9)), refreshIn: next.difference(now), seen: {..._picksSeen});
-      });
-  void pickSeen(String id) => _picksSeen.add(id);
 
   // ───────────── the Map tab (demo: sample members around Dubai, clearly sample data) ─────────────
 

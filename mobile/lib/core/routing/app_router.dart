@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/presentation/auth_screens.dart';
-import '../../features/discovery/presentation/daily_picks_screen.dart';
 import '../../features/discovery/presentation/discover_screen.dart';
 import '../../features/discovery/presentation/search_filters_screen.dart';
 import '../../features/legal/legal_content.dart';
@@ -88,7 +87,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(Routes.unmatched, (_) => const UnmatchedScreen()),
       _root(Routes.chat, (s) => ChatScreen(conversationId: s.pathParameters['conversationId']!)),
       _root(Routes.notifications, (_) => const NotificationsScreen()),
-      _root(Routes.dailyPicks, (_) => const DailyPicksScreen()),
       _root(Routes.editProfile, (_) => const EditProfileScreen()),
       _root(Routes.editSectionPath, (s) => EditProfileSectionScreen(section: ProfileSection.values.asNameMap()[s.pathParameters['section']] ?? ProfileSection.basics)),
       _root(Routes.plans, (_) => const PlansScreen()),

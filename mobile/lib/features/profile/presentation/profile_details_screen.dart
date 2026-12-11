@@ -10,6 +10,7 @@ import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
+import '../../stories/presentation/stories_widgets.dart';
 import '../../../shared/components/profile_video.dart';
 import '../../../core/media/media_prefs.dart';
 import '../../settings/presentation/report_sheet.dart';
@@ -497,6 +498,8 @@ class _DetailsState extends ConsumerState<_Details> {
                           Text(activityLabel(l, online: p.online, activity: p.activity), style: t.caption),
                         ]),
                     ]),
+                    // v0.68: their stories (photos / videos of the last 24 h), when they have any
+                    if (!widget.own && widget.complete) ProfileStoriesButton(profile: p),
                     if (widget.complete) ...[
                       const SizedBox(height: 14),
                       // at a glance: the four answers most people look for first
@@ -629,7 +632,7 @@ class ProfileActionBar extends StatelessWidget {
         ],
         OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: row ? 48 : 56, onPressed: busy ? null : onPass),
         gap,
-        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: row ? 52 : 62, onPressed: busy ? null : onLike),
+        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: likeLabel ?? l.like, style: OlfaIconStyle.filled, circle: true, size: row ? 52 : 62, iconSize: row ? 32 : 38, onPressed: busy ? null : onLike),
       ],
     );
   }

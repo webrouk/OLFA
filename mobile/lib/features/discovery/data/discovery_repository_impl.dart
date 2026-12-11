@@ -69,24 +69,6 @@ class ApiDiscoveryRepository implements DiscoveryRepository {
   Future<void> pass(String userId) => guard(() => _api.dio.post<void>('/passes', data: {'userId': userId}));
 
   @override
-  Future<DailyPicks> dailyPicks() => guard(() async {
-        final r = await _api.dio.get<Map<String, dynamic>>('/discovery/picks');
-        final items = (r.data!['items'] as List).cast<Map<String, dynamic>>();
-        final list = [for (final j in items) ApiMappers.profile(j)];
-        for (final p in list) {
-          _cache[p.id] = p;
-        }
-        return DailyPicks(
-          items: list,
-          refreshIn: Duration(minutes: (r.data!['refreshInMinutes'] as num?)?.toInt() ?? 0),
-          seen: {for (final j in items) if (j['seen'] == true) j['id'] as String},
-        );
-      });
-
-  @override
-  Future<void> pickSeen(String userId) => guard(() => _api.dio.post<void>('/discovery/picks/$userId/seen'));
-
-  @override
   Future<List<SwipeRecord>> recentSwipes() => guard(() async {
         final r = await _api.dio.get<Map<String, dynamic>>('/swipes/recent');
         return [
@@ -126,11 +108,6 @@ class DemoDiscoveryRepository implements DiscoveryRepository {
   @override
   Future<List<UserProfile>> suggestions(DiscoverFilters filters) => _b.discover(filters);
 
-  @override
-  Future<DailyPicks> dailyPicks() => _b.dailyPicks();
-
-  @override
-  Future<void> pickSeen(String userId) async => _b.pickSeen(userId);
   @override
   Future<MatchItem?> like(String userId, {String? compliment}) => _b.like(userId, compliment: compliment);
   @override

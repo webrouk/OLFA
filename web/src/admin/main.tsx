@@ -19,6 +19,7 @@ import { Reports } from './pages/reports';
 import { Tickets, TicketThread } from './pages/support';
 import { UserDetailPage, Users } from './pages/users';
 import { VerificationDetail, VerificationQueue } from './pages/verification';
+import { StoriesQueue } from './pages/stories';
 import { MeCtx, NAV, Shell } from './shell';
 import { I18nCtx, initialLang, makeT, ToastHost, useRoute, useT } from './ui';
 
@@ -85,6 +86,9 @@ function App() {
       break;
     case 'automation':
       page = <AutomationPage />;
+      break;
+    case 'stories':
+      page = <StoriesQueue />;
       break;
     case 'health':
       page = <HealthPage />;

@@ -7,10 +7,8 @@ type Overview = {
   openFlags: { kind: string; autoAction: string; count: number }[];
   dormant: number;
   reportHolds: number;
-  picksLast24h: number;
   repeatsHeldBack: number;
   rules: { inactiveDays: number; maxAccountsPerDevice: number; holdOnBannedDevice: boolean; holdOnDuplicatePhoto: boolean };
-  picks: { count: number; rotationDays: number; hour: number };
   notifications: { messageGapSeconds: number; likeGapMinutes: number; suggestionGapHours: number; newMemberAlerts: boolean };
   autoOpenChat: boolean;
 };
@@ -53,7 +51,6 @@ export function AutomationPage() {
               <Stat label={t('auto.held')} value={fmt.num(o.openFlags.filter((f) => f.autoAction === 'HIDDEN').reduce((a, f) => a + f.count, 0))} />
               <Stat label={t('auto.reportHolds')} value={fmt.num(o.reportHolds)} href="#/reports" />
               <Stat label={t('auto.dormant')} value={fmt.num(o.dormant)} />
-              <Stat label={t('auto.picks24')} value={fmt.num(o.picksLast24h)} />
               <Stat label={t('auto.repeats')} value={fmt.num(o.repeatsHeldBack)} />
             </div>
             <div className="grid-2">
@@ -61,7 +58,6 @@ export function AutomationPage() {
                 <h2>{t('auto.rulesMatch')}</h2>
                 <dl className="kv">
                   <dt>{t('auto.r.autoChat')}</dt><dd>{yes(o.autoOpenChat)}</dd>
-                  <dt>{t('auto.r.picks')}</dt><dd>{t('auto.r.picksV', { n: o.picks.count, h: o.picks.hour, d: o.picks.rotationDays })}</dd>
                   <dt>{t('auto.r.newMember')}</dt><dd>{yes(o.notifications.newMemberAlerts)} · {t('auto.r.gapH', { n: o.notifications.suggestionGapHours })}</dd>
                   <dt>{t('auto.r.msgGap')}</dt><dd>{t('auto.r.sec', { n: o.notifications.messageGapSeconds })}</dd>
                   <dt>{t('auto.r.likeGap')}</dt><dd>{t('auto.r.min', { n: o.notifications.likeGapMinutes })}</dd>

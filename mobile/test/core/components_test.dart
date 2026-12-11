@@ -53,7 +53,7 @@ void main() {
       }
       await tester.tap(find.text(l.navChat));
       expect(tapped, 3);
-      final first = tester.getCenter(find.text(l.navExplore)).dx;
+      final first = tester.getCenter(find.text(l.navChat)).dx; // v0.68: Chat leads the bar
       final last = tester.getCenter(find.text(l.navMenu)).dx;
       expect(locale.languageCode == 'ar' ? first > last : first < last, isTrue);
     });

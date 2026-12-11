@@ -158,7 +158,7 @@
   "navLikes": "Likes",
   "navMatches": "Matches",
   "navMessages": "Messages",
-  "navMenu": "Menu",
+  "navMenu": "My profile",
   "@navMenu": {
     "description": "Bottom bar: the tab that opens the profile page and settings"
   },
@@ -2205,22 +2205,10 @@
   "notifMatches": "Matches",
   "notifMatchesSub": "When you like each other the chat opens and you're told",
   "notifMessagesSub": "One alert for a burst of messages in the same chat",
-  "notifSuggestions": "Picks & new members",
-  "notifSuggestionsSub": "Today's picks, and a new member who fits you — at most once a day",
-  "dailyPicks": "Today's picks",
-  "dailyPicksSub": "Chosen for you each day from people who fit what you look for — new faces first",
-  "dailyPicksNext": "New picks in {time}",
-  "dailyPicksEmptyTitle": "No picks today",
-  "dailyPicksEmptyBody": "No new people fit your preferences today. Widen them or come back tomorrow.",
+  "notifSuggestions": "New members for you",
+  "notifSuggestionsSub": "A new member who fits you — at most once a day",
   "pickNew": "New",
   "hoursMinutes": "{h} h {m} min",
-  "@dailyPicksNext": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "@hoursMinutes": {
     "placeholders": {
       "h": {
@@ -2560,6 +2548,64 @@
   "@profileTabPhotos": {
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyDelete": "Delete",
+  "storyAdd": "Add story",
+  "storyAddTitle": "Add to your story",
+  "storyAddBody": "A photo or a video of up to 15 seconds. It stays on your profile for 24 hours.",
+  "storyAddPhoto": "Photo from gallery",
+  "storyAddVideo": "Video from gallery",
+  "storyRecord": "Record a video",
+  "storyVideoLimit": "Up to 15 seconds",
+  "storyUploaded": "Story sent — it appears once it is checked.",
+  "storyChecking": "Checking",
+  "storyCheckingLong": "Your story will appear once it is checked.",
+  "storyRejected": "Not published",
+  "storyMine": "Your story",
+  "storiesNew": "New stories — tap to watch",
+  "storiesSeenAll": "You have seen all their stories",
+  "storyDeleteTitle": "Delete this story?",
+  "storyDeleteBody": "It disappears from your profile at once.",
+  "storiesSection": "Stories",
+  "storyViews": "{count} views",
+  "@storyViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storiesCount": "Stories · {count}",
+  "@storiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgoShort": "{count} h",
+  "@hoursAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesAgoShort": "{count} min",
+  "@minutesAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostReadyHours": "First in Explore for {hours, plural, =1{one hour} other{{hours} hours}}.",
+  "@boostReadyHours": {
+    "placeholders": {
+      "hours": {
         "type": "int"
       }
     }

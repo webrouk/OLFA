@@ -13,7 +13,7 @@ import { StorePricesService } from './modules/subscriptions/store-prices.service
 import { NotificationsService } from './modules/notifications/notifications.module';
 import { RETENTION_QUEUE, RetentionProcessor } from './modules/retention/retention.processor';
 import { AUTOMATION_QUEUE, AutomationProcessor } from './modules/automation/automation.processor';
-import { AccountRulesService, CompatRoundsService, DailyPicksService, SuggestionsService } from './modules/automation/automation.service';
+import { AccountRulesService, CompatRoundsService, SuggestionsService } from './modules/automation/automation.service';
 import { MatchingService } from './modules/matching/matching.service';
 import { QuotasModule } from './modules/quotas/quotas.module';
 import { AlertsService } from './modules/ops/alerts.service';
@@ -37,7 +37,6 @@ import { PrismaService, REDIS } from './common/infra';
     RetentionProcessor,
     // automation: daily picks, new-member alerts, account rules
     MatchingService,
-    DailyPicksService,
     SuggestionsService,
     AccountRulesService,
     CompatRoundsService,

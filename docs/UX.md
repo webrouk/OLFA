@@ -541,3 +541,23 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
 - Then the name with its verification mark, the region and country, the bio (3 lines), and the completeness tip.
 - Two equal buttons: **Edit profile** (filled) and **View as others**.
 - The "Edit profile" row in the list below is removed, since the header has it.
+
+## v0.68 — Stories, a clearer bar, no daily picks, one-hour boost
+- **Create account / Sign in:** laid out like the code and age pages: an icon in a rounded square, a centred title and text, and the sign-in agreement line centred too.
+- **Stories:** a photo or a video of up to 15 seconds stays on the profile for 24 hours.
+  - **My profile:** under the two header buttons, a row with "Add story" first, then my stories. Each shows its views, or "Checking" until it is live.
+  - **Adding:** a sheet offers a photo from the gallery, a video from the gallery, or recording a video. The pickers limit videos to 15 s, and the server trims to 15 s again.
+  - **A member's profile:** one story bubble under the header, "Stories · n". The ring is black while there is something new and grey once everything is seen.
+  - **Viewer:** full screen, with progress bars. Tap the sides to move (the reading-start side goes back), hold to pause, swipe down to close. A photo shows for 5 s and a video plays for its length.
+  - **My own stories in the viewer:** they show the view count and a delete button.
+  - **Privacy:** files are private and reached through short-lived signed links. Blocked people see nothing.
+  - **Moderation:** a story goes live when an automated classifier passed it. A flagged one, or any story when no classifier is configured, waits in Admin › Stories. Approving it puts it live for 24 h from that moment.
+  - **Server:** `stories` and `story_views` tables (migration `20261211200000_stories`). Endpoints: `POST /me/stories/upload-url`, `POST /me/stories/:id/complete`, `GET`/`DELETE /me/stories`, `GET /profiles/:id/stories`, `POST /stories/:id/view`. The hourly sweep removes ended stories and their files.
+- **Bottom bar:** Chat comes first (far right in Arabic, far left in English), then Explore · Map · My profile. The last tab is labelled "My profile" ("ملفي"), not "Menu".
+- **Daily picks removed:**
+  - App: the screen, the Explore button, the route, the repository calls and the demo alert are gone.
+  - Server: the `/discovery/picks` endpoints, the hourly job (its schedule is also removed from Redis on start), the push text and the admin figures are gone.
+  - Data: the `daily_picks` table is no longer written or read; its rows are still cleared by the nightly maintenance.
+  - Older "picks" alerts now open Explore.
+- **Boost:** lasts one hour (`boost.durationMinutes` 60; migration `20261211190000_boost_one_hour` changes the default unless an admin had already set another value). The boost sheet says "one hour".
+- **Explore:** the white heart on the like button is larger (38 px in the 62 px circle); the circle itself is unchanged.

@@ -231,11 +231,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> with SingleTick
                     // boost: one credit per plan interval (48 / 24 / 12 h), kept 3 days
                     const BoostButton(),
                     const SizedBox(width: 8),
-                    // today's picks (free): a fixed set each day, new faces first
-                    OlfaIconButton(icon: Icons.auto_awesome_outlined, tooltip: l.dailyPicks, style: OlfaIconStyle.soft, onPressed: () {
-                      if (!_blockedWhilePending()) context.push(Routes.dailyPicks);
-                    }),
-                    const SizedBox(width: 8),
                     OlfaIconButton(icon: Icons.notifications_none_rounded, tooltip: l.screenNotifications, style: OlfaIconStyle.soft, onPressed: () => context.push(Routes.notifications)),
                     const SizedBox(width: 8),
                     Consumer(builder: (context, ref, _) {
@@ -477,7 +472,8 @@ class _ActionColumn extends StatelessWidget {
         const SizedBox(height: 12),
         OlfaIconButton(icon: Icons.close_rounded, tooltip: l.pass, style: OlfaIconStyle.elevated, circle: true, size: 56, onPressed: onPass),
         const SizedBox(height: 12),
-        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: l.like, style: OlfaIconStyle.filled, circle: true, size: 62, onPressed: onLike),
+        // v0.68: a bigger heart in the same circle
+        OlfaIconButton(icon: Icons.favorite_rounded, tooltip: l.like, style: OlfaIconStyle.filled, circle: true, size: 62, iconSize: 38, onPressed: onLike),
       ],
     );
   }

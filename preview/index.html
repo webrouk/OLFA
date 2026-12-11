@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.67</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.68</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -2846,7 +2846,7 @@ L8({viewedYou:['زاروا ملفك','Viewed you','Ont vu votre profil'],vwNote:
 `;document.head.appendChild(st24)}
 /* ===== v0.25 — boosts (Free 1/48 h, Plus 1/24 h, Premium 1/12 h; each kept 3 days, they add up) + fair daily exposure ===== */
 Object.assign(P,{bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>'});
-const BOOST={iv:{free:48,premium:24},share:{free:60,premium:150},expH:72,min:30};
+const BOOST={iv:{free:48,premium:24},share:{free:60,premium:150},expH:72,min:60};
 const HMS=3600e3;
 S.boost={credits:[],next:null,active:null,last:null,iv:null};
 const boostAccrue=()=>{const b=S.boost,now=Date.now(),iv=BOOST.iv[S.userPlan]||48,step=iv*HMS,life=BOOST.expH*HMS;
@@ -5255,7 +5255,7 @@ const addRow=h=>{const k='<div class="list">';const i=h.indexOf(k);return i<0?h:
 
 /* the bar: Explore · Map · Chat · Menu, Likes on its round button (the Map sits where Advice was) */
 const ITEMS=()=>[['discover','discover','nExplore'],['likes','heart','nLikes'],['map','map','navMap'],['convs','chat','nChat'],['me','user','nMenu']];
-const BAR=['discover','map','convs','me'],SOLO='likes';
+const BAR=['convs','discover','map','me'],SOLO='likes';
 navbar=function(on,rail){const n=NAVCOUNT(),all=ITEMS();
  const btn=([k,ic,l],round,badge)=>`<button class="${on===k?'on':''}" data-tab="${k}" aria-current="${on===k}" aria-label="${t(l)}${n[k]?' — '+tf('navNew',{n:n[k]}):''}"><span class="nic">${I(k===on&&ic==='heart'?'heartf':ic,23,on===k?2.1:1.8)}${n[k]?(badge?cbadge(n[k]):'<i class="ndot"></i>'):''}</span>${round?'':`<span>${t(l)}</span>`}</button>`;
  if(rail||DEVICES[S.dev].W>=840)return `<nav class="${rail?'rail':'nav'}" aria-label="main">${rail?`<div class="rail-logo">${LOGO(36)}</div>`:''}${all.map(x=>btn(x,false,true)).join('')}</nav>`;
@@ -5833,6 +5833,103 @@ L9({pdPh67:['الصورة {n}','Photo {n}','Photo {n}','Foto {n}']});
  top.replaceWith(box);if(tip)tip.remove();if(see&&see.parentElement)see.parentElement.remove();
  return tp.innerHTML}}
 ACT.me67go=a=>{S.heartTab=a;go('likes')};
+
+/* ===== v0.68 — centred phone & sign-in · stories · Chat first, "My profile" in the bar · no daily picks · one-hour boost · bigger heart ===== */
+L9({
+ nMenu:['ملفي','My profile','Mon profil','Mi perfil'],
+ bWhat:['ملفك أول ما يراه الآخرون في استكشف لمدة ساعة، حتى عند من هم أبعد منك.','Your profile leads Explore for one hour, even for people farther away.','Votre profil passe en tête d’Explorer pendant une heure, même pour les personnes plus éloignées.','Tu perfil encabeza Explorar durante una hora, incluso para personas más lejanas.'],
+ bNow:['عزّز ملفي الآن (ساعة)','Boost me now (1 h)','Booster maintenant (1 h)','Impúlsame ahora (1 h)'],
+ bReadyL:['ملفك أولًا في الاستكشاف لمدة ساعة.','First in Explore for one hour.','En tête d’Explorer pendant une heure.','El primero en Explorar durante una hora.'],
+ st68Add:['إضافة قصة','Add story','Ajouter','Añadir'],st68AddT:['أضف إلى قصتك','Add to your story','Ajouter à votre story','Añadir a tu historia'],
+ st68AddD:['صورة أو فيديو حتى 15 ثانية. تبقى على ملفك 24 ساعة.','A photo or a video of up to 15 seconds. It stays on your profile for 24 hours.','Une photo ou une vidéo de 15 secondes maximum. Elle reste sur votre profil 24 heures.','Una foto o un vídeo de hasta 15 segundos. Se queda en tu perfil 24 horas.'],
+ st68Ph:['صورة من المعرض','Photo from gallery','Photo de la galerie','Foto de la galería'],st68Vd:['فيديو من المعرض','Video from gallery','Vidéo de la galerie','Vídeo de la galería'],st68Rec:['تصوير فيديو','Record a video','Filmer une vidéo','Grabar un vídeo'],
+ st68Lim:['حتى 15 ثانية','Up to 15 seconds','15 secondes maximum','Hasta 15 segundos'],
+ st68Chk:['قيد التحقق','Checking','Vérification','Revisando'],st68Sent:['تم إرسال القصة — تظهر بعد التحقق منها.','Story sent — it appears once it is checked.','Story envoyée — elle apparaîtra une fois vérifiée.','Historia enviada: aparecerá cuando se revise.'],
+ st68Views:['{n} مشاهدة','{n} views','{n} vues','{n} vistas'],st68Mine:['قصتك','Your story','Votre story','Tu historia'],
+ st68Count:['القصص · {n}','Stories · {n}','Stories · {n}','Historias · {n}'],st68New:['قصص جديدة — اضغط للمشاهدة','New stories — tap to watch','Nouvelles stories — touchez pour voir','Historias nuevas: toca para ver'],
+ st68Seen:['شاهدت كل القصص','You have seen all their stories','Vous avez tout vu','Ya has visto todas sus historias'],
+ st68Del:['حذف','Delete','Supprimer','Eliminar'],st68Deleted:['حُذفت القصة','Story deleted','Story supprimée','Historia eliminada'],
+ st68Ago:['منذ {n} س','{n} h','il y a {n} h','hace {n} h'],st68Close:['إغلاق','Close','Fermer','Cerrar'],
+ st68Cap1:['قهوة الصباح قبل العمل','Morning coffee before work','Café du matin avant le travail','Café de la mañana antes del trabajo'],
+ st68Cap2:['نزهة على البحر','A walk by the sea','Balade au bord de la mer','Un paseo junto al mar'],
+ st68Cap3:['كتاب هذا الأسبوع','This week’s book','Le livre de la semaine','El libro de esta semana']
+});
+Object.assign(P,{plus68:'<path d="M12 5v14M5 12h14"/>',coffee68:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',wave68:'<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="17" cy="7" r="3"/>',book68:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5M8 7h7"/>'});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.eic68{width:64px;height:64px;border-radius:20px;background:var(--p8);color:var(--p);display:grid;place-items:center;margin:0 auto 20px}
+.acts .lk svg{width:36px;height:36px}
+.st68row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;margin-top:16px}
+.st68b{flex:none;width:72px;border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font:inherit;font-size:11.5px;color:var(--k);cursor:pointer}
+.st68b .rg{width:66px;height:66px;border-radius:50%;border:2.5px solid var(--k);padding:3px;display:grid}
+.st68b .rg.seen{border-color:var(--g)}
+.st68b .rg.add{border:1.5px solid var(--g)}
+.st68b .in{border-radius:50%;background:linear-gradient(160deg,#d9d9d9,#8a8a8a);display:grid;place-items:center;color:#fff;overflow:hidden;position:relative}
+.st68b .rg.add .in{background:var(--g);color:var(--k)}
+.st68b .in .bd{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);font-size:10px;text-align:center;padding:1px 0}
+.st68b span.lb{max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st68p{display:flex;gap:12px;align-items:center;margin:10px 0 12px}
+.st68p .cap{flex:1}
+.stv68{position:absolute;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column}
+.stv68 .bars{display:flex;gap:4px;padding:calc(var(--sat,0px) + 10px) 12px 0}
+.stv68 .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;display:block}
+.stv68 .bars i b{display:block;height:100%;background:#fff;width:0}
+.stv68 .bars i.done b{width:100%}
+.stv68 .bars i.cur b{animation:st68p var(--d,5s) linear forwards}
+html[dir=rtl] .stv68 .bars i b{margin-inline-start:0}
+@keyframes st68p{from{width:0}to{width:100%}}
+.stv68.paused .bars i.cur b{animation-play-state:paused}
+.stv68 .hd{display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.stv68 .hd .sp{flex:1}
+.stv68 .hd button{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;width:40px;height:40px}
+.stv68 .md{flex:1;display:grid;place-items:center;text-align:center;padding:20px;background:radial-gradient(circle at 50% 35%,#5a5a5a,#111 70%);margin:8px 10px;border-radius:18px;position:relative}
+.stv68 .md .cp{font-size:22px;font-weight:700;margin-top:14px}
+.stv68 .md .vd{position:absolute;top:12px;inset-inline-end:12px;background:rgba(0,0,0,.5);border-radius:10px;padding:3px 8px;font-size:12px}
+.stv68 .tap{position:absolute;top:90px;bottom:70px;width:33%;border:0;background:none;cursor:pointer}
+.stv68 .tap.p{inset-inline-start:0}.stv68 .tap.n{inset-inline-end:0;width:67%}
+.stv68 .ft{display:flex;align-items:center;gap:8px;padding:10px 16px calc(var(--sab,0px) + 14px);min-height:52px}
+.stv68 .ft button{border:0;background:none;color:#fff;cursor:pointer;display:flex;gap:6px;align-items:center;font:inherit;margin-inline-start:auto}
+@media (prefers-reduced-motion:reduce){.stv68 .bars i.cur b{animation-duration:.01s;animation-delay:var(--d,5s)}}
+</style>`);
+/* 1 · phone and sign-in: centred like the code and age pages */
+{const _p68=SC.phone;SC.phone=()=>{let h=_p68();
+ h=h.replace('<div class="pad"><div class="h1">',`<div class="pad"><div class="eic68">${I(S.signIn?'key':'phone',30)}</div><div class="h1" style="text-align:center">`)
+  .replace('<p class="bm mut" style="margin:8px 0 26px">','<p class="bm mut" style="margin:8px 0 26px;text-align:center">');
+ if(S.signIn)h=h.replace(/<p class="cap">([^<]*)<\/p>\s*<p class="cap" style="margin-top:8px">/,'<p class="cap" style="text-align:center">$1</p>\n <p class="cap" style="margin-top:8px;text-align:center">');
+ return h}}
+/* 2 · daily picks removed: no button in Explore, no alert */
+{const _d68=SC.discover;SC.discover=()=>_d68().replace(/<button class="ib soft" data-go="picks"[^>]*>[\s\S]*?<\/button>/,'')}
+{const _n68=SC.notifs;SC.notifs=()=>_n68().replace(/<button class="ncard[^"]*" data-act="nOpen" data-a="n8:picks">[\s\S]*?<\/button>/,'')}
+/* 3 · stories */
+S.myStories=S.myStories||[];S.stSeen=S.stSeen||{};S.stv=null;
+const DEMO_ST=[['coffee68','st68Cap1',3],['wave68','st68Cap2',6],['book68','st68Cap3',9]];
+const storiesOf=p=>{if(!p)return [];const n=(String(p.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0))%3;return n===0?[]:DEMO_ST.slice(0,n).map(([ic,cap,h],k)=>({id:p.id+'-'+k,ic,cap,h,video:k===1}))};
+const bubble68=(o)=>`<button class="st68b" data-act="${o.act}" data-a="${o.a||''}" aria-label="${esc(o.label)}"><span class="rg ${o.add?'add':''} ${o.seen?'seen':''}"><span class="in">${I(o.ic||'image',o.add?26:24)}${o.badge?`<span class="bd">${o.badge}</span>`:''}</span></span><span class="lb">${esc(o.label)}</span></button>`;
+{const _me68=SC.me;SC.me=()=>{let h=_me68();const k='<div class="bt">';const i=h.indexOf(k);if(i<0)return h;const j=h.indexOf('</div>',h.indexOf('</button>',h.indexOf('</button>',i)+1))+6;
+ const row=`<div class="st68row">${bubble68({act:'st68add',add:true,ic:'plus68',label:t('st68Add')})}${S.myStories.map((s,n)=>bubble68({act:'st68mine',a:n,ic:s.ic,seen:true,badge:s.video?'▶':'',label:s.live?tf('st68Views',{n:s.views}):t('st68Chk')})).join('')}</div>`;
+ return h.slice(0,j)+row+h.slice(j)}}
+SHEETS.st68add=()=>`<div class="h3">${t('st68AddT')}</div><p class="cap" style="margin:4px 0 14px">${t('st68AddD')}</p><div class="list">${[['image','st68Ph','',0],['vcam','st68Vd','st68Lim',1],['camera','st68Rec','st68Lim',1]].map(([ic,l,d,v])=>row(ic,t(l),d?t(d):'',{act:'st68pick'}).replace('data-act="st68pick"',`data-act="st68pick" data-a="${v}"`)).join('')}</div>`;
+{const _det68=SC.details;SC.details=()=>{let h=_det68();const p=byId(S.detail)||opp()[0];const L=storiesOf(p);
+ if(L.length&&!S.stSelf){const unseen=L.some(s=>!S.stSeen[s.id]);const k='<div class="pdhl48"';const i=h.indexOf(k);
+  if(i>0)h=h.slice(0,i)+`<div class="st68p">${bubble68({act:'st68open',a:p.id,ic:L[0].ic,seen:!unseen,label:tf('st68Count',{n:L.length})})}<span class="cap">${t(unseen?'st68New':'st68Seen')}</span></div>`+h.slice(i)}
+ return h+storyViewer68()}}
+{const _me68b=SC.me;SC.me=()=>_me68b()+storyViewer68()}
+const storyViewer68=()=>{const v=S.stv;if(!v)return '';const s=v.list[v.i];if(!s)return '';
+ const d=s.video?12:5;
+ return `<div class="stv68" role="dialog" aria-label="${esc(v.own?t('st68Mine'):v.name)}"><div class="bars">${v.list.map((x,k)=>`<i class="${k<v.i?'done':k===v.i?'cur':''}" style="--d:${d}s"><b></b></i>`).join('')}</div>
+ <div class="hd"><span>${esc(v.own?t('st68Mine'):v.name)} · <span class="ltr">${tf('st68Ago',{n:s.h||1})}</span></span><span class="sp"></span><button data-act="st68close" aria-label="${t('st68Close')}">${I('close',22)}</button></div>
+ <div class="md">${s.video?`<span class="vd">▶ 0:12</span>`:''}<div>${I(s.ic||'image',64)}<div class="cp">${esc(s.cap?t(s.cap):'')}</div></div></div>
+ <button class="tap p" data-act="st68prev" aria-label="prev"></button><button class="tap n" data-act="st68next" aria-label="next"></button>
+ <div class="ft">${v.own?`${I('eye',18)}<span>${tf('st68Views',{n:s.views||0})}</span><button data-act="st68del">${I('trash',18)} ${t('st68Del')}</button>`:''}</div></div>`};
+Object.assign(ACT,{
+ st68add:()=>{S.sheet='st68add';render()},
+ st68pick:a=>{S.sheet=null;const k=S.myStories.length;const pick=DEMO_ST[k%3];const s={ic:pick[0],cap:pick[1],h:1,video:a==='1',live:false,views:0,id:'me-'+Date.now()};S.myStories.push(s);toast(t('st68Sent'));render();setTimeout(()=>{s.live=true;s.views=0;render()},2500)},
+ st68mine:a=>{const live=S.myStories.filter(s=>s.live);const s=S.myStories[+a];if(!s||!s.live){toast(t('st68Sent'));return}S.stv={list:live,i:live.indexOf(s),own:true};render()},
+ st68open:a=>{const p=byId(a)||byId(S.detail);const L=storiesOf(p);const first=Math.max(0,L.findIndex(s=>!S.stSeen[s.id]));S.stv={list:L,i:first,name:p?(AR()?p.ar:p.en):'',own:false};S.stSeen[L[first].id]=1;render()},
+ st68next:()=>{const v=S.stv;if(!v)return;if(v.i+1>=v.list.length){S.stv=null;render();return}v.i++;if(!v.own)S.stSeen[v.list[v.i].id]=1;render()},
+ st68prev:()=>{const v=S.stv;if(!v)return;v.i=Math.max(0,v.i-1);render()},
+ st68close:()=>{S.stv=null;render()},
+ st68del:()=>{const v=S.stv;if(!v)return;const s=v.list[v.i];S.myStories=S.myStories.filter(x=>x!==s);S.stv=null;toast(t('st68Deleted'));render()}});
+document.addEventListener('animationend',e=>{if(e.animationName==='st68p'&&S.stv)ACT.st68next()});
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();

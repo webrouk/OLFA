@@ -1,140 +1,14 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { AppError } from '../../common/errors';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
-import { ENV, Env } from '../../config/env';
 import { nextPack } from '../../domain/compat';
-import { AccountFacts, AUTO_HOLD_REASONS, choosePicks, decideAccount, FlagKind, localDayHour, parseAccountRules, parsePicksRules } from '../../domain/automation';
-import { privacyOf } from '../../domain/privacy';
+import { AccountFacts, AUTO_HOLD_REASONS, decideAccount, FlagKind, parseAccountRules } from '../../domain/automation';
 import { MatchingService } from '../matching/matching.service';
 import { NotificationsService } from '../notifications/notifications.module';
-import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 
 const DAY = 86_400_000;
-const dateOf = (dayKey: string) => new Date(`${dayKey}T00:00:00Z`);
 
-/** Minutes until the next local `hour`:00 in `tz` (for "new picks in …"). */
-export function minutesUntilLocalHour(now: Date, tz: string, hour: number): number {
-  const { hour: h } = localDayHour(now, tz);
-  let minute = now.getUTCMinutes(); // every IANA zone in use is a whole or half/quarter hour off UTC
-  try {
-    minute = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, minute: '2-digit' }).format(now));
-  } catch {
-    /* UTC */
-  }
-  const left = ((hour - h + 24) % 24) * 60 - minute;
-  return left > 0 ? left : left + 24 * 60;
-}
-
-/**
- * Smart scheduling: each member gets a fixed set of picks per local day,
- * prepared at `matching.picks.hour` (or on first open), in a rotation that
- * never repeats someone picked within `rotationDays`, with people never shown
- * before first. Picks don't count as "shown" in Discover and cost nothing.
- */
-@Injectable()
-export class DailyPicksService {
-  private readonly log = new Logger('DailyPicks');
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly settings: SettingsService,
-    private readonly matching: MatchingService,
-    private readonly notifications: NotificationsService,
-    @Inject(ENV) private readonly env: Env,
-  ) {}
-
-  rules() {
-    return this.settings.get<unknown>('matching.picks', {}).then(parsePicksRules);
-  }
-
-  /** Prepares today's picks once (concurrent callers wait for the first). Returns the day key. */
-  async ensure(userId: string, now = new Date()): Promise<{ dayKey: string; created: boolean }> {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { timezone: true, status: true, accountType: true, deletedAt: true } });
-    const { dayKey } = localDayHour(now, u?.timezone ?? 'UTC');
-    if (!u || u.deletedAt || u.accountType !== 'MEMBER' || !['ACTIVE', 'RESTRICTED'].includes(u.status)) return { dayKey, created: false };
-    const day = dateOf(dayKey);
-    if (await this.prisma.dailyPick.count({ where: { userId, dayKey: day } })) return { dayKey, created: false };
-    // one preparer per member and day
-    if (!(await this.notifications.claim(userId, { key: `picks-prepare:${dayKey}`, seconds: 20 * 3600 }))) {
-      for (let i = 0; i < 10 && !(await this.prisma.dailyPick.count({ where: { userId, dayKey: day } })); i++) await new Promise((r) => setTimeout(r, 300));
-      return { dayKey, created: false };
-    }
-    const rules = await this.rules();
-    const history = await this.prisma.dailyPick.groupBy({ by: ['candidateId'], where: { userId, dayKey: { gt: new Date(day.getTime() - 365 * DAY) } }, _max: { dayKey: true } });
-    const lastPicked = new Map(history.map((h) => [h.candidateId, h._max.dayKey!]));
-    const inRotation = new Set(history.filter((h) => h._max.dayKey!.getTime() > day.getTime() - rules.rotationDays * DAY).map((h) => h.candidateId));
-    let ranked: { id: string; compatibility?: number | null }[] = [];
-    try {
-      ranked = (await this.matching.discover(userId, { limit: rules.count * 3 }, { exclude: inRotation, record: false, cooldownHours: 0 })).items as typeof ranked;
-      // a small community: fill from earlier picks (oldest first — choosePicks orders them)
-      if (ranked.length < rules.count) ranked = [...ranked, ...((await this.matching.discover(userId, { limit: rules.count * 3 }, { record: false, cooldownHours: 0 })).items as typeof ranked)];
-    } catch (e) {
-      if (e instanceof AppError) return { dayKey, created: false }; // incomplete profile etc.
-      throw e;
-    }
-    const ids = ranked.map((r) => r.id);
-    const shown = ids.length ? await this.prisma.discoveryHistory.findMany({ where: { viewerId: userId, candidateId: { in: ids }, action: 'SHOWN' }, distinct: ['candidateId'], select: { candidateId: true } }) : [];
-    const picks = choosePicks(ids, { count: rules.count, rotationDays: rules.rotationDays, today: day, lastPicked, shownBefore: new Set(shown.map((s) => s.candidateId)) });
-    const score = new Map(ranked.map((r) => [r.id, Math.max(0, Math.min(100, Math.round(r.compatibility ?? 0)))]));
-    await this.prisma.dailyPick.createMany({ data: picks.map((candidateId, position) => ({ userId, dayKey: day, candidateId, position, score: score.get(candidateId) ?? 0 })), skipDuplicates: true });
-    return { dayKey, created: picks.length > 0 };
-  }
-
-  /** Today's picks as profiles, minus anyone liked, passed, matched or blocked since. */
-  async today(userId: string) {
-    const { dayKey } = await this.ensure(userId);
-    const rules = await this.rules();
-    const tz = (await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })).timezone;
-    const rows = await this.prisma.dailyPick.findMany({ where: { userId, dayKey: dateOf(dayKey) }, orderBy: { position: 'asc' } });
-    const ids = rows.map((r) => r.candidateId);
-    const [liked, passed, blocked, users, viewer] = await Promise.all([
-      this.prisma.like.findMany({ where: { fromUserId: userId, toUserId: { in: ids } }, select: { toUserId: true } }),
-      this.prisma.pass.findMany({ where: { fromUserId: userId, toUserId: { in: ids } }, select: { toUserId: true } }),
-      this.prisma.blockedUser.findMany({ where: { OR: [{ blockerId: userId, blockedId: { in: ids } }, { blockedId: userId, blockerId: { in: ids } }] }, select: { blockerId: true, blockedId: true } }),
-      this.prisma.user.findMany({ where: { id: { in: ids }, status: 'ACTIVE', deletedAt: null }, include: profileInclude }),
-      this.prisma.userPrivacySettings.findUnique({ where: { userId } }),
-    ]);
-    const gone = new Set([...liked.map((x) => x.toUserId), ...passed.map((x) => x.toUserId), ...blocked.flatMap((b) => [b.blockerId, b.blockedId])]);
-    const byId = new Map(users.map((u) => [u.id, u]));
-    const items = rows
-      .filter((r) => !gone.has(r.candidateId) && byId.has(r.candidateId))
-      .map((r) => ({ ...toPublicProfile(byId.get(r.candidateId)!, this.env.CDN_BASE_URL, { compatibility: r.score, viewer: privacyOf(viewer) }), seen: !!r.seenAt }));
-    return { dayKey, total: rows.length, refreshInMinutes: minutesUntilLocalHour(new Date(), tz, rules.hour), items };
-  }
-
-  async markSeen(userId: string, candidateId: string) {
-    await this.prisma.dailyPick.updateMany({ where: { userId, candidateId, seenAt: null, dayKey: { gt: new Date(Date.now() - 2 * DAY) } }, data: { seenAt: new Date() } });
-  }
-
-  /**
-   * Hourly: members whose local clock just reached the picks hour get their
-   * picks prepared and one alert ("today's picks are ready"), once a day.
-   */
-  async runScheduled(now = new Date()): Promise<{ prepared: number; announced: number }> {
-    const rules = await this.rules();
-    const limit = await this.settings.get('matching.picks.maxPerRun', 5000);
-    // only members active in the last two weeks; invalid time zones never match the join
-    const due = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT u.id FROM users u JOIN pg_timezone_names z ON z.name = u.timezone
-      WHERE u.account_type = 'MEMBER' AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND u.frozen_at IS NULL AND u.dormant_at IS NULL
-        AND u.last_active_at > ${now}::timestamptz - interval '14 days'
-        AND extract(hour FROM (${now}::timestamptz AT TIME ZONE z.name)) = ${rules.hour} -- z.name: always a valid zone
-      ORDER BY u.last_active_at DESC LIMIT ${limit}`;
-    let prepared = 0;
-    let announced = 0;
-    for (const { id } of due) {
-      try {
-        const r = await this.ensure(id, now);
-        if (!r.created) continue;
-        prepared++;
-        if (await this.notifications.notify(id, 'DAILY_PICKS', 'push.daily_picks', { dayKey: r.dayKey }, undefined, { dedupe: { key: `picks:${r.dayKey}`, seconds: 20 * 3600 } })) announced++;
-      } catch (e) {
-        this.log.warn(`picks for ${id} failed: ${String(e)}`);
-      }
-    }
-    return { prepared, announced };
-  }
-}
+// v0.68: daily picks were removed (the daily_picks table is no longer written or read).
 
 /**
  * "Someone new for you": when a new member's profile is approved, the people
@@ -307,13 +181,11 @@ export class AccountRulesService {
   }
 
   async overview() {
-    const [open, dormant, picksToday, suppressed, rules, picks, reportHolds] = await Promise.all([
+    const [open, dormant, suppressed, rules, reportHolds] = await Promise.all([
       this.prisma.accountFlag.groupBy({ by: ['kind', 'autoAction'], where: { status: 'OPEN' }, _count: { _all: true } }),
       this.prisma.user.count({ where: { dormantAt: { not: null }, deletedAt: null } }),
-      this.prisma.dailyPick.count({ where: { createdAt: { gt: new Date(Date.now() - DAY) } } }),
       this.prisma.notificationThrottle.aggregate({ _sum: { suppressed: true } }),
       this.rules(),
-      this.settings.get<unknown>('matching.picks', {}).then(parsePicksRules),
       // holds placed by the database after reports (reviewed in Reports)
       this.prisma.user.count({ where: { moderationHoldAt: { not: null }, moderationHoldReason: { in: ['multiple_reports', 'underage_report'] } } }),
     ]);
@@ -321,10 +193,8 @@ export class AccountRulesService {
       reportHolds,
       openFlags: open.map((o) => ({ kind: o.kind, autoAction: o.autoAction, count: o._count._all })),
       dormant,
-      picksLast24h: picksToday,
       repeatsHeldBack: suppressed._sum.suppressed ?? 0,
       rules,
-      picks,
       notifications: {
         messageGapSeconds: await this.settings.get('notifications.messageGapSeconds', 60),
         likeGapMinutes: await this.settings.get('notifications.likeGapMinutes', 30),

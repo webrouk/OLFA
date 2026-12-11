@@ -47,6 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: 'users', key: 'nav.users', perm: 'users.read' },
       { path: 'verification', key: 'nav.verification', perm: 'verification.review' },
+      { path: 'stories', key: 'nav.stories', perm: 'verification.review' },
     ],
   },
   {

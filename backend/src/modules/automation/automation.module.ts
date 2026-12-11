@@ -1,10 +1,10 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, MembersOnly, RequirePermissions } from '../../common/http';
+import { AuthAdmin, CurrentAdmin, RequirePermissions } from '../../common/http';
 import { FLAG_KINDS } from '../../domain/automation';
 import { MatchingModule } from '../matching/matching.module';
-import { AccountRulesService, CompatRoundsService, DailyPicksService, SuggestionsService } from './automation.service';
+import { AccountRulesService, CompatRoundsService, SuggestionsService } from './automation.service';
 
 class FlagsQuery {
   @ApiPropertyOptional({ enum: ['OPEN', 'CONFIRMED', 'DISMISSED'] }) @IsOptional() @IsIn(['OPEN', 'CONFIRMED', 'DISMISSED']) status?: string;
@@ -15,25 +15,6 @@ class FlagsQuery {
 class ResolveFlagDto {
   @ApiProperty({ enum: ['CONFIRMED', 'DISMISSED'] }) @IsIn(['CONFIRMED', 'DISMISSED']) decision: 'CONFIRMED' | 'DISMISSED';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) note?: string;
-}
-
-@ApiTags('discovery')
-@ApiBearerAuth()
-@MembersOnly()
-@Controller('v1/discovery/picks')
-export class PicksController {
-  constructor(private readonly picks: DailyPicksService) {}
-
-  /** Today's picks (prepared on first open if the scheduled run hasn't yet). Free on every plan. */
-  @Get()
-  today(@CurrentUser() u: AuthUser) {
-    return this.picks.today(u.id);
-  }
-
-  @Post(':candidateId/seen') @HttpCode(204)
-  async seen(@CurrentUser() u: AuthUser, @Param('candidateId', ParseUUIDPipe) id: string) {
-    await this.picks.markSeen(u.id, id);
-  }
 }
 
 @ApiTags('admin')
@@ -62,8 +43,7 @@ export class AdminAutomationController {
 
 @Module({
   imports: [MatchingModule],
-  controllers: [PicksController, AdminAutomationController],
-  providers: [DailyPicksService, SuggestionsService, AccountRulesService, CompatRoundsService],
-  exports: [DailyPicksService],
+  controllers: [AdminAutomationController],
+  providers: [SuggestionsService, AccountRulesService, CompatRoundsService],
 })
 export class AutomationModule {}

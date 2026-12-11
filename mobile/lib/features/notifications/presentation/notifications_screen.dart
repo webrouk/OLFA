@@ -59,9 +59,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationKind.verification => Routes.myProfile,
       NotificationKind.account => Routes.plans,
       NotificationKind.reminder => Routes.editProfile,
-      // a suitable new member: their profile; today's picks: the picks
-      NotificationKind.suggestion => n.data['userId'] != null ? Routes.profile(n.data['userId']!) : Routes.dailyPicks,
-      NotificationKind.picks => Routes.dailyPicks,
+      // a suitable new member: their profile (daily picks were removed in v0.68: older alerts open Explore)
+      NotificationKind.suggestion => n.data['userId'] != null ? Routes.profile(n.data['userId']!) : Routes.discover,
+      NotificationKind.picks => Routes.discover,
     };
   }
 

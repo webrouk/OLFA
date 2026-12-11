@@ -42,7 +42,7 @@ pool(){ $PSQL -d "$DB" -c "PREPARE q AS $QUERY" -c "EXECUTE q('$V','FEMALE','198
 echo "plan values & settings"
 check "credit every 48 / 24 h" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='boost_interval_hours'")" "FREE=48,PREMIUM=24"
 check "daily exposure share 60 / 150" "$(q "SELECT string_agg(p.code||'='||e.value::text, ',' ORDER BY p.sort_order) FROM feature_entitlements e JOIN subscription_plans p ON p.id=e.plan_id WHERE e.feature_key='daily_exposure'")" "FREE=60,PREMIUM=150"
-check "credits live 72 h, boost 30 min, 3 per page" "$(q "SELECT string_agg(key||'='||value::text, ',' ORDER BY key) FROM system_settings WHERE key LIKE 'boost.%'")" "boost.durationMinutes=30,boost.expiryHours=72,boost.maxPerPage=3"
+check "credits live 72 h, boost one hour (v0.68), 3 per page" "$(q "SELECT string_agg(key||'='||value::text, ',' ORDER BY key) FROM system_settings WHERE key LIKE 'boost.%'")" "boost.durationMinutes=60,boost.expiryHours=72,boost.maxPerPage=3"
 
 echo "credits"
 C1=$(q "INSERT INTO boost_credits (user_id, granted_at, expires_at) VALUES ('$W', now() - interval '1 hour', now() + interval '71 hours') RETURNING id" | head -1)

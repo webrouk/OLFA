@@ -141,7 +141,8 @@ class _BoostSheetState extends ConsumerState<BoostSheet> with SingleTickerProvid
           final line = active != null
               ? l.boostLiveLine(boostDuration(l, left), active.shown)
               : s.available > 0
-                  ? l.boostReadyLine(s.durationMinutes)
+                  // v0.68: a boost lasts an hour — said in hours when it is whole hours
+                  ? (s.durationMinutes % 60 == 0 ? l.boostReadyHours(s.durationMinutes ~/ 60) : l.boostReadyLine(s.durationMinutes))
                   : (s.nextGrantAt == null ? l.boostNoneLeft : l.boostNextIn(boostDuration(l, s.nextGrantAt!.difference(now))));
           return Column(mainAxisSize: MainAxisSize.min, children: [
             _BoltEmblem(pulse: _pulse, progress: progress, live: active != null),

@@ -314,6 +314,8 @@ model User {
   preferences          UserPreference?
   interests            UserInterest[]
   photos               UserPhoto[]
+  stories              Story[]
+  storyViews           StoryView[]
   verifications        UserVerification[]
   verificationRequests VerificationRequest[]
   sessions             UserSession[]
@@ -1832,4 +1834,42 @@ model ApiHourly {
   p95Ms    Int      @map("p95_ms")
 
   @@map("api_hourly")
+}
+
+/// v0.68: a photo or a short video (≤ 15 s) on a member's profile for 24 hours.
+/// Private files (signed links); LIVE once processed and scanned, HIDDEN when the scan flags it.
+model Story {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  kind         String      @db.VarChar(8)
+  storageKey   String      @unique @map("storage_key")
+  mimeType     String?     @map("mime_type") @db.VarChar(32)
+  bytes        Int?
+  status       String      @default("UPLOADING") @db.VarChar(12)
+  variants     Json        @default("{}")
+  durationMs   Int?        @map("duration_ms")
+  moderation   Json?
+  rejectReason String?     @map("reject_reason") @db.VarChar(60)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  liveAt       DateTime?   @map("live_at") @db.Timestamptz
+  expiresAt    DateTime?   @map("expires_at") @db.Timestamptz
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views        StoryView[]
+
+  @@index([userId, expiresAt(sort: Desc)], map: "stories_owner_live_idx")
+  @@index([expiresAt], map: "stories_expired_idx")
+  @@map("stories")
+}
+
+model StoryView {
+  storyId  String   @map("story_id") @db.Uuid
+  viewerId String   @map("viewer_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, viewerId])
+  @@index([viewerId, viewedAt(sort: Desc)], map: "story_views_viewer_idx")
+  @@map("story_views")
 }

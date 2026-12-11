@@ -385,7 +385,7 @@ export class MatchingService {
           update: { score: r.result.score, breakdown: r.result.breakdown as unknown as Prisma.InputJsonValue, weightsVersion: weights.version, computedAt: today },
         }),
       ),
-      // picks are recorded in daily_picks; only Discover pages count as "shown"
+      // only Discover pages count as "shown" (record: false for internal lookups)
       ...(opts.record === false ? [] : [this.prisma.discoveryHistory.createMany({ data: ids.map((candidateId) => ({ viewerId, candidateId, action: 'SHOWN' as const })) })]),
     ]);
 

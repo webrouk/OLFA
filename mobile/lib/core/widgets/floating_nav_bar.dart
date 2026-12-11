@@ -31,7 +31,8 @@ abstract final class OlfaNavItems {
   /// (reading order — in Arabic, Explore first on the right) and the heart on
   /// its own round button at the far end (far left in Arabic), icon only: likes
   /// received, matches and my own activity in one page.
-  static const memberLayout = OlfaNavLayout(bar: [0, 2, 3, 4], solo: 1);
+  // v0.68: Chat first (far right in Arabic, far left in English), then Explore · Map · My profile
+  static const memberLayout = OlfaNavLayout(bar: [3, 0, 2, 4], solo: 1);
 }
 
 /// Where each tab sits on the phone bar. [bar] lists tab indexes in reading
