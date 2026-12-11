@@ -42,8 +42,6 @@ final entitlementsProvider = AsyncNotifierProvider<EntitlementsController, Entit
 
 final plansProvider = FutureProvider<List<PlanInfo>>((ref) => ref.watch(subscriptionRepositoryProvider).plans());
 
-/// Counselor plans (Free, counselor Plus, counselor Premium).
-final proPlansProvider = FutureProvider<List<PlanInfo>>((ref) => ref.watch(subscriptionRepositoryProvider).plans(professional: true));
 
 final storeSubscriptionProvider = FutureProvider<StoreSubscription?>((ref) => ref.watch(subscriptionRepositoryProvider).storeSubscription());
 

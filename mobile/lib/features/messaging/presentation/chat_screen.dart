@@ -224,11 +224,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ? l.screenUnmatched
                             : typing
                                 ? l.typing
-                                : conv.isConsultation
-                                    ? l.consultationTag
-                                    : activityLevel(online: conv.peer?.online ?? false, activity: conv.peer?.activity) == null
-                                        ? l.matchedRecently
-                                        : activityLabel(l, online: conv.peer?.online ?? false, activity: conv.peer?.activity),
+                                : activityLevel(online: conv.peer?.online ?? false, activity: conv.peer?.activity) == null
+                                    ? l.matchedRecently
+                                    : activityLabel(l, online: conv.peer?.online ?? false, activity: conv.peer?.activity),
                         style: t.caption.copyWith(color: typing ? OlfaColors.primary : null),
                       ),
                     ]),
@@ -236,10 +234,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ]),
               ),
         actions: [
-          if (conv != null && conv.isConsultation && conv.peer != null)
-            OlfaIconButton(icon: Icons.more_horiz_rounded, tooltip: l.reportOrBlock, onPressed: () => showReportSheet(context, ref, conv.peer!)),
-          if (conv != null && !conv.isConsultation && conv.canWrite) _CompatAction(conversationId: widget.conversationId, peerName: conv.title),
-          if (conv != null && !conv.isConsultation)
+          if (conv != null && conv.canWrite) _CompatAction(conversationId: widget.conversationId, peerName: conv.title),
+          if (conv != null)
             OlfaIconButton(icon: Icons.more_horiz_rounded, tooltip: l.conversationMenu, onPressed: () => showConversationMenu(context, ref, conv)),
           const SizedBox(width: 6),
         ],
@@ -247,12 +243,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       body: Column(
         children: [
           if (!online) OfflineBar(text: l.offlineChat),
-          if (conv != null && !conv.isConsultation && conv.expiringSoon && conv.expiresAt != null)
+          if (conv != null && conv.expiringSoon && conv.expiresAt != null)
             _ExpiryBanner(days: daysUntil(conv.expiresAt!).clamp(0, 99).toInt()),
-          // ended consultation: when the chat is deleted for both (a new message moves the date)
-          if (conv != null && conv.isConsultation && chat.valueOrNull?.deletesAt != null)
-            _RetentionBanner(at: chat.valueOrNull!.deletesAt!, retentionDays: chat.valueOrNull!.retentionDays),
-          if (conv != null && !conv.isConsultation && conv.canWrite) CompatStrip(conversationId: widget.conversationId, peerName: conv.title),
+          if (conv != null && conv.canWrite) CompatStrip(conversationId: widget.conversationId, peerName: conv.title),
           Expanded(
             child: Stack(
               children: [
@@ -280,7 +273,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   ? const SizedBox(height: 24)
                                   : Column(children: [
                                       const SecureChatIntro(),
-                                      _SystemPill(text: (conv?.isConsultation ?? false) ? l.consultationChatNote : l.matchedSayHello),
+                                      _SystemPill(text: l.matchedSayHello),
                                     ]));
                         }
                         final m = items[idx];
@@ -668,33 +661,6 @@ class _CompatAction extends ConsumerWidget {
           child: Container(width: 9, height: 9, decoration: BoxDecoration(color: OlfaColors.primary, shape: BoxShape.circle, border: Border.all(color: OlfaColors.white, width: 1.5))),
         ),
     ]);
-  }
-}
-
-/// Ended consultation: the date it is deleted for both people, and that a new
-/// message restarts the count.
-class _RetentionBanner extends StatelessWidget {
-  const _RetentionBanner({required this.at, required this.retentionDays});
-  final DateTime at;
-  final int retentionDays;
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final days = daysUntil(at);
-    final date = DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(at);
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        color: days <= 3 ? OlfaColors.primaryTint() : OlfaColors.gray.withValues(alpha: 0.5),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.auto_delete_outlined, size: 18, color: days <= 3 ? OlfaColors.primary : OlfaColors.textMuted),
-          const SizedBox(width: 8),
-          Expanded(child: Text(l.consultDeletesBanner(days, date, retentionDays), style: context.type.bodySmall)),
-        ]),
-      ),
-    );
   }
 }
 

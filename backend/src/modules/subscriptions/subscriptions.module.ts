@@ -8,7 +8,6 @@ import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AllowPending, AuthAdmin, AuthUser, CurrentAdmin, CurrentUser, Public, RateLimit, RequirePermissions, NetworkExempt } from '../../common/http';
 import { DURATIONS, ENTITLED, validPrice, validProductId } from '../../domain/subscription-admin';
-import { AccountKind, Audience, audienceOf, planFitsAccount } from '../../domain/pro-plans';
 import { AuditService, PrismaService } from '../../common/infra';
 import { currencyExponent } from '../../domain/payments';
 import { appleSnapshot, classifyChange, deriveStatus, googleSnapshot, manageUrl, PlanLevel, resolveOwner, StoreSnapshot } from '../../domain/store-subscriptions';
@@ -64,7 +63,7 @@ class UpdateProductDto {
 class AdminSubscriptionsQuery {
   @ApiPropertyOptional() @IsOptional() @IsIn(['ACTIVE', 'GRACE_PERIOD', 'BILLING_RETRY', 'ON_HOLD', 'PAUSED', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'REVOKED', 'PENDING']) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['APPLE', 'GOOGLE']) provider?: string;
-  @ApiPropertyOptional() @IsOptional() @IsIn(['PLUS', 'PREMIUM', 'PRO_PLUS', 'PRO_PREMIUM']) plan?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['PLUS', 'PREMIUM']) plan?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
@@ -89,19 +88,19 @@ export class SubscriptionsService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  /** Store products the signed-in account can buy: member plans for members, counselor plans for professionals. */
-  async products(accountType?: AccountKind | null) {
+  /** Store products a member can buy. */
+  async products() {
     const rows = await this.prisma.planProduct.findMany({
-      where: { isActive: true, plan: { isActive: true, ...(accountType ? { audience: audienceOf(accountType) } : {}) } },
-      select: { provider: true, productId: true, durationDays: true, plan: { select: { code: true, sortOrder: true, audience: true } } },
+      where: { isActive: true, plan: { isActive: true } },
+      select: { provider: true, productId: true, durationDays: true, plan: { select: { code: true, sortOrder: true } } },
     });
-    return rows.map((r) => ({ plan: r.plan.code, audience: r.plan.audience, provider: r.provider, productId: r.productId, durationDays: r.durationDays }));
+    return rows.map((r) => ({ plan: r.plan.code, provider: r.provider, productId: r.productId, durationDays: r.durationDays }));
   }
 
   private async planOf(provider: PaymentProvider, productId: string) {
-    const p = await this.prisma.planProduct.findUnique({ where: { provider_productId: { provider, productId } }, select: { planId: true, plan: { select: { code: true, audience: true } } } });
+    const p = await this.prisma.planProduct.findUnique({ where: { provider_productId: { provider, productId } }, select: { planId: true, plan: { select: { code: true } } } });
     if (!p) throw new AppError(ErrorCode.STORE_VERIFICATION_FAILED, `unknown product ${productId}`);
-    return { planId: p.planId, code: p.plan.code as PlanLevel, audience: p.plan.audience as Audience };
+    return { planId: p.planId, code: p.plan.code as PlanLevel };
   }
 
   /** The heart of it: write the store's current state for one subscription. */
@@ -130,13 +129,6 @@ export class SubscriptionsService {
       return null;
     }
 
-    // Member plans for members, counselor plans for professionals (also a DB trigger).
-    const acct = await this.prisma.user.findUnique({ where: { id: owner }, select: { accountType: true } });
-    if (!planFitsAccount(plan.audience, acct?.accountType as AccountKind | null)) {
-      if (requester) throw new AppError(ErrorCode.WRONG_ACCOUNT_TYPE, 'This plan is for another account type');
-      this.log.warn(`store event for a plan that does not fit the account ${provider}:${s.originalId.slice(0, 12)}…`);
-      return null;
-    }
 
     const d = deriveStatus(s, now, existing?.autoRenew ?? true);
     const change = classifyChange(existing ? { plan: existing.plan.code as PlanLevel, expiresAt: existing.expiresAt, pendingPlan: null } : null, { plan: plan.code, expiresAt: d.expiresAt, pendingPlan });
@@ -454,10 +446,9 @@ export class SubscriptionsController {
 
   @AllowPending() @Get('products')
   products(@CurrentUser() u: AuthUser) {
-    return this.subs.products(u.accountType as AccountKind | null);
+    return this.subs.products();
   }
 
-  // members and counselors alike: each can only buy the plans of their audience (checked in apply)
   @AllowPending() @Get('me')
   me(@CurrentUser() u: AuthUser) {
     return this.subs.current(u.id);

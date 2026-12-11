@@ -104,7 +104,7 @@ class ApiMessagingRepository implements MessagingRepository {
           final section = fromApiEnum(ConversationSection.values, j['section'], ConversationSection.inbox);
           if (j['locked'] == true) {
             locked.add(LockedConversation(id: j['id'] as String, section: section));
-          } else if (j['peer'] != null || j['consultation'] != null) {
+          } else if (j['peer'] != null) {
             visible.add(ApiMappers.conversation(j));
           }
         }
@@ -150,8 +150,6 @@ class ApiMessagingRepository implements MessagingRepository {
           lastSeq: (d['lastSeq'] as num?)?.toInt(),
           peerDeliveredSeq: (d['peerDeliveredSeq'] as num?)?.toInt(),
           peerReadSeq: (d['peerReadSeq'] as num?)?.toInt(),
-          retentionExpiresAt: d['retention'] is Map ? DateTime.tryParse('${(d['retention'] as Map)['expiresAt']}')?.toLocal() : null,
-          retentionDays: d['retention'] is Map ? ((d['retention'] as Map)['retentionDays'] as num?)?.toInt() ?? 30 : 30,
         );
       });
 
@@ -294,7 +292,7 @@ class DemoMessagingRepository implements MessagingRepository {
   @override
   Future<MessagePage> page(String conversationId, {int? beforeSeq, int? afterSeq, DateTime? before}) async {
     final p = await _b.messages(conversationId, before: before);
-    return MessagePage(items: p.items, hasMore: p.hasMore, retentionExpiresAt: _b.consultRetention(conversationId));
+    return MessagePage(items: p.items, hasMore: p.hasMore);
   }
   @override
   Future<CompatState> compat(String conversationId) => _b.compat(conversationId);

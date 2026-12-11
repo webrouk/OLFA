@@ -40,16 +40,10 @@ const schema = z.object({
   /// Where the worker writes its liveness file (docker healthcheck reads it).
   WORKER_ALIVE_FILE: z.string().default('/tmp/olfa-worker-alive'),
 
-  // Consultations are a person-to-person service: paid on the web gateway
-  // (App Store guideline 3.1.3(d) / Play policy allow this for real-time 1:1 services).
-  PAYMENT_PROVIDER: z.enum(['stripe', 'test']).default('stripe'),
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
-
   // Identifiers of permanently banned accounts are stored only as HMACs with this secret.
   IDENTITY_HMAC_SECRET: z.string().min(32).optional(),
-  // Counselor payout details are sealed with AES-256-GCM: base64 of 32 random bytes.
-  PAYOUT_ENC_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be base64 of 32 bytes').optional(),
+  // Points on the Map tab are offset inside their ~2 km area with an HMAC of this secret (defaults to one derived from OTP_HMAC_SECRET).
+  MAP_HMAC_SECRET: z.string().min(32).optional(),
   // Chat messages are sealed at rest (AES-256-GCM, a key per conversation derived from these):
   // "1:<base64 of 32 bytes>" — add "2:<…>" to rotate; the highest version seals, all versions open.
   MESSAGE_ENC_KEYS: z.string().optional(),
@@ -112,16 +106,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (env.SMS_PROVIDER === 'twilio' && (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_FROM)) {
     throw new Error('Twilio credentials are required when SMS_PROVIDER=twilio');
   }
-  if (env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER === 'test') {
-    throw new Error('PAYMENT_PROVIDER=test is not allowed in production');
-  }
   if (env.NODE_ENV === 'production' && !env.MESSAGE_ENC_KEYS) {
     throw new Error('MESSAGE_ENC_KEYS is required in production (chat messages are encrypted at rest)');
   }
   if (env.MESSAGE_ENC_KEYS) parseMasterKeys(env.MESSAGE_ENC_KEYS); // throws on a malformed key
-  if (env.PAYMENT_PROVIDER === 'stripe' && (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET)) {
-    throw new Error('STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required when PAYMENT_PROVIDER=stripe');
-  }
   return env;
 }
 

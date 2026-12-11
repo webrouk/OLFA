@@ -33,7 +33,7 @@ class _FakeSubs implements SubscriptionRepository {
       );
 
   @override
-  Future<List<PlanInfo>> plans({bool professional = false}) async => const [
+  Future<List<PlanInfo>> plans() async => const [
         PlanInfo(code: PlanCode.free, dailyLikes: 10, dailyMessages: 1, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false),
         PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 5, dailyUndos: 3, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, referencePriceMinor: 3999, currency: 'AED', highlight: true, taglines: {'en': 'More likes, more chances'}),
         PlanInfo(code: PlanCode.premium, dailyLikes: 200, dailyMessages: 10, dailyUndos: 10, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, localizedPrice: '\$21.99', durationDays: 365),

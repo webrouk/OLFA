@@ -31,8 +31,6 @@ enum VerificationLevel {
       selfie && identity ? full : (selfie || identity ? partial : none);
 }
 
-/// Member plans (free / plus / premium) and counselor plans (proPlus /
-/// proPremium — licensed professionals only, with their own benefits).
 /// "Active today / a day ago / this week / this month / this year" — never an exact time.
 enum ActivityBucket { today, yesterday, week, month, year, older }
 
@@ -51,28 +49,8 @@ ActivityLevel? activityLevel({required bool online, ActivityBucket? activity}) {
   };
 }
 
-enum PlanCode {
-  free,
-  plus,
-  premium,
-  proPlus,
-  proPremium;
-
-  bool get isPro => this == proPlus || this == proPremium;
-}
-
-/// Chosen once during sign-up. Members look for marriage; professionals
-/// (psychologist / family counselor) get the counselor workspace and never
-/// appear in discovery. The server enforces it on every route.
-enum AccountType {
-  member,
-  psychologist,
-  familyCounselor;
-
-  bool get isProfessional => this != member;
-  String get api => switch (this) { member => 'MEMBER', psychologist => 'PSYCHOLOGIST', familyCounselor => 'FAMILY_COUNSELOR' };
-  static AccountType? fromApi(String? s) => switch (s) { 'MEMBER' => member, 'PSYCHOLOGIST' => psychologist, 'FAMILY_COUNSELOR' => familyCounselor, _ => null };
-}
+/// Member plans.
+enum PlanCode { free, plus, premium }
 
 T _enum<T extends Enum>(List<T> values, Object? name, T fallback) =>
     values.firstWhere((e) => e.name == name, orElse: () => fallback);
@@ -445,10 +423,6 @@ class PlanInfo {
     this.dailyExposure = 0,
     this.storeProductId,
     this.localizedPrice,
-    this.directoryBoost = 0,
-    this.featuredBadge = false,
-    this.profileInsights = false,
-    this.commissionPercent,
     this.durationDays = 30,
     this.referencePriceMinor,
     this.currency,
@@ -503,10 +477,6 @@ class PlanInfo {
         dailyExposure: dailyExposure,
         storeProductId: productId ?? storeProductId,
         localizedPrice: price ?? localizedPrice,
-        directoryBoost: directoryBoost,
-        featuredBadge: featuredBadge,
-        profileInsights: profileInsights,
-        commissionPercent: commissionPercent,
         durationDays: durationDays,
         referencePriceMinor: referencePriceMinor,
         currency: currency,
@@ -515,15 +485,6 @@ class PlanInfo {
         names: names,
       );
 
-  /// Counselor plans: placement in the counselor directory (0–2), the
-  /// "Featured counselor" mark, profile insights. Always off on member plans.
-  final int directoryBoost;
-  final bool featuredBadge;
-  final bool profileInsights;
-
-  /// Counselor plans: the platform's share of each paid consultation (%),
-  /// lower on higher plans (Free 15 · Plus 12 · Premium 10 by default). null on member plans.
-  final int? commissionPercent;
   final int dailyLikes;
   final int dailyMessages;
   final int dailyUndos;
@@ -916,11 +877,8 @@ class ChatMessage {
 
 /// One page of a thread, oldest → newest, plus the other person's positions.
 class MessagePage {
-  const MessagePage({required this.items, required this.hasMore, this.lastSeq, this.peerDeliveredSeq, this.peerReadSeq, this.retentionExpiresAt, this.retentionDays = 30});
+  const MessagePage({required this.items, required this.hasMore, this.lastSeq, this.peerDeliveredSeq, this.peerReadSeq});
 
-  /// Consultation chats: when it will be deleted for both (null while the consultation runs).
-  final DateTime? retentionExpiresAt;
-  final int retentionDays;
   final List<ChatMessage> items;
   final bool hasMore;
   final int? lastSeq;
@@ -969,11 +927,8 @@ class ChatSearchResult {
 }
 
 /// Where a conversation is listed. Inbox and archive share the plan's
-/// visible-conversation limit; unmatched and consultation chats do not.
-enum ConversationSection { inbox, archive, unmatched, consultation }
-
-/// Consultation chats in the counselor's (and client's) inbox.
-enum ConsultChatState { active, ended, archived }
+/// visible-conversation limit; unmatched chats do not.
+enum ConversationSection { inbox, archive, unmatched }
 
 /// Whole days left before a deletion date, never negative ("today" = 0).
 int daysUntil(DateTime at, {DateTime? now}) {
@@ -991,26 +946,10 @@ class RematchInfo {
   final bool byMe;
 }
 
-/// The counselor side of a consultation chat.
-class CounselorChatInfo {
-  const CounselorChatInfo({required this.consultationId, required this.name, this.status, this.scheduledAt, this.counselorSide = false, this.service});
-  final String consultationId;
-
-  /// The counselor's name (member side) or the client's first name (counselor side).
-  final String name;
-
-  /// I am the counselor in this chat.
-  final bool counselorSide;
-  final ConsultationService? service;
-  final ConsultationStatus? status;
-  final DateTime? scheduledAt;
-}
-
 class Conversation {
   const Conversation({
     required this.id,
     this.peer,
-    this.counselor,
     this.section = ConversationSection.inbox,
     this.lastMessage,
     this.lastMessageKind = MessageKind.text,
@@ -1022,16 +961,9 @@ class Conversation {
     this.expiringSoon = false,
     this.rematch,
     this.unmatchedByMe,
-    this.consultState = ConsultChatState.active,
   });
   final String id;
-
-  /// Consultation chats: running · ended (counting down to deletion) · archived by me.
-  final ConsultChatState consultState;
-
-  /// Null for consultation chats (see [counselor]).
   final UserProfile? peer;
-  final CounselorChatInfo? counselor;
   final ConversationSection section;
   final String? lastMessage;
   final MessageKind lastMessageKind;
@@ -1053,9 +985,8 @@ class Conversation {
   final RematchInfo? rematch;
   final bool? unmatchedByMe;
 
-  String get title => peer?.name ?? counselor?.name ?? '';
+  String get title => peer?.name ?? '';
   bool get isUnmatched => section == ConversationSection.unmatched;
-  bool get isConsultation => section == ConversationSection.consultation;
 
   /// One request per conversation, ever.
   bool get canRequestRematch => isUnmatched && rematch == null;
@@ -1066,7 +997,6 @@ class Conversation {
   Conversation withMessage({required String preview, required MessageKind kind, required bool fromMe, required DateTime at, required bool countUnread}) => Conversation(
         id: id,
         peer: peer,
-        counselor: counselor,
         section: section,
         lastMessage: preview,
         lastMessageKind: kind,
@@ -1074,12 +1004,10 @@ class Conversation {
         lastStatus: fromMe ? MessageStatus.sent : null,
         lastAt: at,
         unread: fromMe ? unread : unread + (countUnread ? 1 : 0),
-        // a new message in an ended consultation chat restarts its 30 days
-        expiresAt: isConsultation && expiresAt != null ? at.add(const Duration(days: 30)) : expiresAt,
+        expiresAt: expiresAt,
         expiringSoon: false,
         rematch: rematch,
         unmatchedByMe: unmatchedByMe,
-        consultState: consultState,
       );
 
   Conversation withUnread(int n) => _copy(unread: n);
@@ -1091,9 +1019,9 @@ class Conversation {
   }
 
   Conversation _copy({int? unread, MessageStatus? lastStatus}) => Conversation(
-        id: id, peer: peer, counselor: counselor, section: section, lastMessage: lastMessage, lastMessageKind: lastMessageKind,
+        id: id, peer: peer, section: section, lastMessage: lastMessage, lastMessageKind: lastMessageKind,
         lastFromMe: lastFromMe, lastStatus: lastStatus ?? this.lastStatus, lastAt: lastAt, unread: unread ?? this.unread, expiresAt: expiresAt,
-        expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe, consultState: consultState,
+        expiringSoon: expiringSoon, rematch: rematch, unmatchedByMe: unmatchedByMe,
       );
 }
 
@@ -1129,164 +1057,7 @@ class ConversationIndex {
   int count(ConversationSection s) => section(s).length + lockedIn(s).length;
 }
 
-// ───────────── consultations ─────────────
-
-enum CounselorKind { psychologist, familyCounselor }
-
-enum ConsultationService { premarital, marital, family, parenting, individual, divorceRecovery }
-
-/// Order of the counselor list: recommended (counselor plans first, then rating), rating, experience.
-enum CounselorSort { recommended, rating, experience }
-
-enum ConsultationStatus { awaitingPayment, paid, confirmed, completed, declined, cancelled, refunded, expired }
-
-enum CounselorStatus { pending, approved, rejected, suspended }
-
-/// One bookable combination: service × language × duration, with its own price.
-class CounselorOffering {
-  const CounselorOffering({required this.id, required this.service, required this.language, required this.durationMinutes, required this.priceMinor, required this.currency, this.active = true});
-  final String id;
-  final ConsultationService service;
-  final String language; // ISO 639-1
-  final int durationMinutes;
-  final int priceMinor; // integer minor units
-  final String currency; // ISO 4217
-  final bool active;
-}
-
-class CounselorReview {
-  const CounselorReview({required this.rating, required this.createdAt, this.comment, this.by, this.reply});
-  final int rating;
-  final String? comment;
-  final String? by; // first name only
-  final DateTime createdAt;
-
-  /// The counselor's public reply (shown under the review, as on the counselor's desk).
-  final String? reply;
-}
-
-class Counselor {
-  const Counselor({
-    required this.id,
-    required this.kind,
-    required this.name,
-    required this.headline,
-    required this.bio,
-    required this.yearsExperience,
-    required this.licenseAuthority,
-    required this.licenseCountry,
-    required this.languages,
-    required this.services,
-    required this.offerings,
-    this.ratingAvg = 0,
-    this.ratingCount = 0,
-    this.reviews = const [],
-    this.status,
-    this.rejectReason,
-    this.featured = false,
-  });
-  final String id;
-  final CounselorKind kind;
-  final String name;
-  final String headline;
-  final String bio;
-  final int yearsExperience;
-  final String licenseAuthority;
-  final String licenseCountry;
-  final List<String> languages;
-  final List<ConsultationService> services;
-  final List<CounselorOffering> offerings;
-  final double ratingAvg;
-  final int ratingCount;
-  final List<CounselorReview> reviews;
-
-  /// Only present on the counselor's own profile.
-  final CounselorStatus? status;
-  final String? rejectReason;
-
-  /// "Featured counselor" (counselor Premium); the server also lists them first.
-  final bool featured;
-}
-
-/// A counselor's last 30 days (counselor Plus / Premium). Who looked is never shown.
-class ProInsights {
-  const ProInsights({required this.available, required this.plan, this.featured = false, this.boost = 0, this.views = 0, this.uniqueVisitors = 0, this.requests = 0, this.conversion = 0});
-
-  /// False on the free plan: the screen shows what the plans unlock instead.
-  final bool available;
-  final PlanCode plan;
-  final bool featured;
-  final int boost;
-  final int views;
-  final int uniqueVisitors;
-  final int requests;
-
-  /// Requests per unique visitor, 0–1.
-  final double conversion;
-}
-
-class Consultation {
-  const Consultation({
-    required this.id,
-    required this.counselorId,
-    required this.counselorName,
-    required this.service,
-    required this.language,
-    required this.durationMinutes,
-    required this.priceMinor,
-    required this.currency,
-    required this.status,
-    required this.createdAt,
-    this.clientName,
-    this.note,
-    this.scheduledAt,
-    this.expiresAt,
-    this.conversationId,
-    this.myRating,
-    this.declineReason,
-    this.preferredTime,
-    this.escrow,
-  });
-  final String id;
-  final String counselorId;
-
-  /// The time the client picked from the counselor's hours (or proposed).
-  final DateTime? preferredTime;
-
-  /// HELD · RELEASED · DISPUTED · REFUNDED (null before payment).
-  final String? escrow;
-  final String counselorName;
-  final String? clientName; // counselor desk only
-  final ConsultationService service;
-  final String language;
-  final int durationMinutes;
-  final int priceMinor;
-  final String currency;
-  final ConsultationStatus status;
-  final DateTime createdAt;
-  final String? note;
-  final DateTime? scheduledAt;
-  final DateTime? expiresAt; // payment window
-  final String? conversationId;
-  final int? myRating;
-  final String? declineReason;
-
-  bool get canRate => status == ConsultationStatus.completed && myRating == null;
-  bool get canCancel => status == ConsultationStatus.awaitingPayment || status == ConsultationStatus.paid;
-}
-
-/// Result of creating a booking: what the payment sheet needs.
-class BookingIntent {
-  const BookingIntent({required this.consultationId, required this.amountMinor, required this.currency, required this.expiresAt, required this.provider, this.clientSecret});
-  final String consultationId;
-  final int amountMinor;
-  final String currency;
-  final DateTime expiresAt;
-  final String provider; // stripe | test
-  final String? clientSecret;
-}
-
-enum NotificationKind { match, like, compliment, message, verification, consultation, rematch, chatExpiring, account, reminder, suggestion, picks }
+enum NotificationKind { match, like, compliment, message, verification, rematch, chatExpiring, account, reminder, suggestion, picks }
 
 class AppNotification {
   const AppNotification({required this.id, required this.kind, required this.title, required this.createdAt, this.body, this.data = const {}, this.read = false});
@@ -1294,7 +1065,7 @@ class AppNotification {
   final NotificationKind kind;
   final String title; // localised from the server's key
   final String? body;
-  final Map<String, String> data; // conversationId, consultationId, fromUserId…
+  final Map<String, String> data; // conversationId, fromUserId…
   final DateTime createdAt;
   final bool read;
 
@@ -1303,9 +1074,7 @@ class AppNotification {
 
 enum PaymentStatus { pending, succeeded, refunded, failed }
 
-enum PaymentKind { subscription, consultation }
-
-/// One row of GET /me/payments: a store subscription charge or a consultation payment.
+/// One row of GET /me/payments: a store subscription charge.
 class PaymentRecord {
   const PaymentRecord({
     required this.id,
@@ -1313,7 +1082,6 @@ class PaymentRecord {
     required this.store,
     required this.date,
     required this.status,
-    this.kind = PaymentKind.subscription,
     this.amountMinor,
     this.currency,
     this.reference,
@@ -1323,15 +1091,14 @@ class PaymentRecord {
   });
   final String id;
   final PlanCode plan;
-  final String store; // App Store · Google Play · Card (web)
+  final String store; // App Store · Google Play
   final DateTime date;
   final PaymentStatus status;
-  final PaymentKind kind;
   final int? amountMinor; // integer minor units
   final String? currency;
   final String? reference; // short receipt reference for support
   final DateTime? refundedAt;
-  final String? description; // consultation: counselor · service
+  final String? description;
   final String? amountLabel;
 }
 
@@ -1370,7 +1137,11 @@ class PrivacySettings {
     this.showOnline = true,
     this.readReceipts = true,
     this.incognito = false,
+    this.mapVisibility = MapVisibility.nearby,
   });
+
+  /// The Map tab: hidden · nearby only (a rounded distance) · on the map (an approximate area).
+  final MapVisibility mapVisibility;
 
   /// Off: hidden from discovery; existing matches and chats continue.
   final bool discoverable;
@@ -1386,8 +1157,9 @@ class PrivacySettings {
   /// Premium: only people you liked can see you.
   final bool incognito;
 
-  PrivacySettings copyWith({bool? discoverable, bool? showCity, bool? blurPhotosUntilMatch, bool? showOnline, bool? readReceipts, bool? incognito}) =>
+  PrivacySettings copyWith({bool? discoverable, bool? showCity, bool? blurPhotosUntilMatch, bool? showOnline, bool? readReceipts, bool? incognito, MapVisibility? mapVisibility}) =>
       PrivacySettings(
+        mapVisibility: mapVisibility ?? this.mapVisibility,
         discoverable: discoverable ?? this.discoverable,
         showCity: showCity ?? this.showCity,
         blurPhotosUntilMatch: blurPhotosUntilMatch ?? this.blurPhotosUntilMatch,
@@ -1403,6 +1175,7 @@ class PrivacySettings {
         showOnline: j['showOnline'] as bool? ?? true,
         readReceipts: j['readReceipts'] as bool? ?? true,
         incognito: j['incognito'] as bool? ?? false,
+        mapVisibility: MapVisibility.fromApi(j['mapVisibility'] as String?),
       );
 
   Map<String, dynamic> toJson() => {
@@ -1412,6 +1185,7 @@ class PrivacySettings {
         'showOnline': showOnline,
         'readReceipts': readReceipts,
         'incognito': incognito,
+        'mapVisibility': mapVisibility.api,
       };
 
   /// How others currently find you (shown on My profile).
@@ -1423,6 +1197,53 @@ class PrivacySettings {
 }
 
 enum ProfileVisibility { visible, incognito, hidden }
+
+/// How a member appears to people near them (the Map tab).
+///  - hidden: not on the map, not in Nearby, no distance on their profile;
+///  - nearby: in the Nearby list with a rounded distance, never a point;
+///  - map: also a point in an approximate area (~2 km), never the real spot.
+enum MapVisibility {
+  hidden,
+  nearby,
+  map;
+
+  String get api => name.toUpperCase();
+  static MapVisibility fromApi(String? s) => values.firstWhere((v) => v.api == s, orElse: () => nearby);
+}
+
+/// A point on the map: someone who chose "on the map", placed in an approximate area.
+class MapPin {
+  const MapPin({required this.id, required this.lat, required this.lng});
+  final String id;
+  final double lat;
+  final double lng;
+}
+
+/// Everything the Map tab shows (GET /map/people).
+class PeopleMap {
+  const PeopleMap({required this.visibility, required this.located, this.centreLat, this.centreLng, this.radiusKm = 50, this.cellKm = 2, this.pins = const [], this.nearby = const []});
+
+  /// My own choice.
+  final MapVisibility visibility;
+
+  /// False until my location is known (the map then asks for it).
+  final bool located;
+
+  /// The centre of my own ~2 km area.
+  final double? centreLat;
+  final double? centreLng;
+  final int radiusKm;
+  final int cellKm;
+  final List<MapPin> pins;
+
+  /// Nearest first: everyone who shows at least their distance (with or without a point).
+  final List<UserProfile> nearby;
+
+  /// The people with a point on the map.
+  Set<String> get onMapIds => pins.map((p) => p.id).toSet();
+
+  PeopleMap withVisibility(MapVisibility v) => PeopleMap(visibility: v, located: located, centreLat: centreLat, centreLng: centreLng, radiusKm: radiusKm, cellKm: cellKm, pins: pins, nearby: nearby);
+}
 
 /// A signed-in device (one session per device; GET /auth/sessions).
 class DeviceSession {
@@ -1478,219 +1299,6 @@ class ChatEvent {
   final bool readByMe;
 }
 
-
-// ───────────── counselor wallet ─────────────
-
-/// Balance in one currency (amounts in integer minor units).
-class WalletBalance {
-  const WalletBalance({
-    required this.currency,
-    required this.availableMinor,
-    required this.pendingMinor,
-    required this.completedSessions,
-    required this.grossMinor,
-    required this.platformFeeMinor,
-    required this.netEarnedMinor,
-    required this.withdrawnMinor,
-    required this.minimumMinor,
-    this.heldMinor = 0,
-    this.heldSessions = 0,
-    this.disputedMinor = 0,
-    this.disputedSessions = 0,
-  });
-  final String currency;
-
-  /// Escrow: paid by clients, released only after the client confirms the session and rates it.
-  final int heldMinor;
-  final int heldSessions;
-
-  /// The client said the session did not happen — support decides (release or refund).
-  final int disputedMinor;
-  final int disputedSessions;
-  final int availableMinor; // withdrawable now
-  final int pendingMinor; // still in the hold period
-  final int completedSessions;
-  final int grossMinor; // what clients paid
-  final int platformFeeMinor; // 15% commission
-  final int netEarnedMinor; // the counselor's share
-  final int withdrawnMinor;
-  final int minimumMinor;
-}
-
-class WalletSummary {
-  const WalletSummary({required this.commissionPercent, required this.holdDays, required this.balances, this.openWithdrawals = const [], this.payoutsOnHold = false, this.escrowAutoReleaseDays = 0});
-
-  /// 0 = a held fee is released only by the client's confirmation + rating (or support).
-  final int escrowAutoReleaseDays;
-  final int commissionPercent;
-  final int holdDays;
-  final List<WalletBalance> balances;
-  final List<Withdrawal> openWithdrawals;
-
-  /// True while an integrity review is open: requests are kept but not paid out.
-  final bool payoutsOnHold;
-}
-
-enum WalletEntryKind { earning, earningReversal, withdrawal, withdrawalReturn, adjustment }
-
-class WalletEntry {
-  const WalletEntry({required this.id, required this.kind, required this.amountMinor, required this.currency, required this.createdAt, required this.availableAt, this.pending = false, this.memo, this.grossMinor, this.feeMinor, this.feePercent, this.service, this.durationMinutes});
-  final String id;
-  final WalletEntryKind kind;
-  final int amountMinor; // signed
-  final String currency;
-  final DateTime createdAt;
-  final DateTime availableAt;
-  final bool pending;
-  final String? memo;
-  // for earnings: the consultation's split
-  final int? grossMinor;
-  final int? feeMinor;
-  final int? feePercent;
-  final ConsultationService? service;
-  final int? durationMinutes;
-}
-
-enum PayoutKind { bankIban, bankSwift, wise, paypal, payoneer }
-
-class PayoutMethod {
-  const PayoutMethod({required this.id, required this.kind, required this.holderName, required this.countryIso, required this.currency, required this.mask, this.isDefault = false});
-  final String id;
-  final PayoutKind kind;
-  final String holderName;
-  final String countryIso;
-  final String currency;
-  final String mask; // e.g. AE07 •••• 3456 — the full number never comes back
-  final bool isDefault;
-}
-
-/// What the counselor types when adding a payout method (sent once, sealed on the server).
-class PayoutMethodDraft {
-  const PayoutMethodDraft({required this.kind, required this.holderName, required this.countryIso, required this.currency, this.iban, this.accountNumber, this.bic, this.bankName, this.email, this.makeDefault = false});
-  final PayoutKind kind;
-  final String holderName;
-  final String countryIso;
-  final String currency;
-  final String? iban;
-  final String? accountNumber;
-  final String? bic;
-  final String? bankName;
-  final String? email;
-  final bool makeDefault;
-}
-
-enum WithdrawalStatus { requested, processing, paid, rejected, failed, cancelled }
-
-class Withdrawal {
-  const Withdrawal({required this.id, required this.amountMinor, required this.currency, required this.status, required this.requestedAt, this.processedAt, this.reference, this.failureReason, this.methodMask, this.methodKind});
-  final String id;
-  final int amountMinor;
-  final String currency;
-  final WithdrawalStatus status;
-  final DateTime requestedAt;
-  final DateTime? processedAt;
-  final String? reference;
-  final String? failureReason;
-  final String? methodMask;
-  final PayoutKind? methodKind;
-  bool get open => status == WithdrawalStatus.requested || status == WithdrawalStatus.processing;
-}
-
-// ───────────── mandatory post-consultation questionnaire ─────────────
-
-enum NextSession { bookedInApp, planInApp, agreedOutside, notDiscussed, no }
-
-enum NextChannel { olfa, direct, otherApp, undecided }
-
-enum YesNoUnsure { no, yes, unsure }
-
-/// Quality questions plus direct and indirect questions about moving the
-/// relationship outside Meetedia. Counselors never see who answered what.
-class ReviewAnswers {
-  const ReviewAnswers({
-    this.rating = 0,
-    this.quality = 0,
-    this.commitment = 0,
-    this.effectiveness = 0,
-    this.outcome = 0,
-    this.nextSession,
-    this.nextChannel,
-    this.contactShared,
-    this.offPlatformPayment,
-    this.externalChannel,
-    this.comment = '',
-  });
-  final int rating;
-  final int quality;
-  final int commitment;
-  final int effectiveness;
-  final int outcome;
-  final NextSession? nextSession;
-  final NextChannel? nextChannel;
-  final YesNoUnsure? contactShared;
-  final YesNoUnsure? offPlatformPayment;
-  final YesNoUnsure? externalChannel;
-  final String comment;
-
-  bool get complete =>
-      [rating, quality, commitment, effectiveness, outcome].every((v) => v >= 1 && v <= 5) &&
-      nextSession != null && nextChannel != null && contactShared != null && offPlatformPayment != null && externalChannel != null;
-
-  ReviewAnswers copyWith({int? rating, int? quality, int? commitment, int? effectiveness, int? outcome, NextSession? nextSession, NextChannel? nextChannel, YesNoUnsure? contactShared, YesNoUnsure? offPlatformPayment, YesNoUnsure? externalChannel, String? comment}) => ReviewAnswers(
-        rating: rating ?? this.rating,
-        quality: quality ?? this.quality,
-        commitment: commitment ?? this.commitment,
-        effectiveness: effectiveness ?? this.effectiveness,
-        outcome: outcome ?? this.outcome,
-        nextSession: nextSession ?? this.nextSession,
-        nextChannel: nextChannel ?? this.nextChannel,
-        contactShared: contactShared ?? this.contactShared,
-        offPlatformPayment: offPlatformPayment ?? this.offPlatformPayment,
-        externalChannel: externalChannel ?? this.externalChannel,
-        comment: comment ?? this.comment,
-      );
-
-  static String _snake(String camel) => camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
-
-  Map<String, dynamic> toJson() => {
-        'rating': rating,
-        'quality': quality,
-        'commitment': commitment,
-        'effectiveness': effectiveness,
-        'outcome': outcome,
-        'nextSession': _snake(nextSession!.name),
-        'nextChannel': _snake(nextChannel!.name),
-        'contactShared': contactShared!.name.toUpperCase(),
-        'offPlatformPayment': offPlatformPayment!.name.toUpperCase(),
-        'externalChannel': externalChannel!.name.toUpperCase(),
-        if (comment.trim().isNotEmpty) 'comment': comment.trim(),
-      };
-}
-
-/// A completed consultation still waiting for the client's questionnaire.
-class PendingReview {
-  const PendingReview({required this.consultationId, required this.counselorName, required this.service, required this.durationMinutes, this.completedAt});
-  final String consultationId;
-  final String counselorName;
-  final ConsultationService service;
-  final int durationMinutes;
-  final DateTime? completedAt;
-}
-
-/// Integrity review of a counselor, as the counselor sees it (never who reported what).
-enum IntegrityCaseStatus { open, awaitingResponse, underReview, cleared, warned, suspended, banned }
-
-class IntegrityCase {
-  const IntegrityCase({required this.id, required this.status, required this.openedAt, this.responseDueAt, this.response, this.decisionReason});
-  final String id;
-  final IntegrityCaseStatus status;
-  final DateTime openedAt;
-  final DateTime? responseDueAt;
-  final String? response;
-  final String? decisionReason;
-  bool get needsResponse => status == IntegrityCaseStatus.awaitingResponse || status == IntegrityCaseStatus.open;
-  bool get isOpen => needsResponse || status == IntegrityCaseStatus.underReview;
-}
 
 // ───────────── store subscription state ─────────────
 

@@ -15,7 +15,7 @@ Each run is written to `ops_events` (kind MAINTENANCE) with the counts; "Run mai
 
 ## 2. Complaints (API on creation + worker sweep every 10 min — dashboard › Support › Complaints center)
 
-Support requests, member reports and consultation disputes go through one rule set (`domain/triage.ts`, Arabic / English / French keywords, spelling-variant tolerant):
+Support requests and member reports go through one rule set (`domain/triage.ts`, Arabic / English / French keywords, spelling-variant tolerant):
 
 * **Kind** — safety, harassment, fraud, payment, session dispute, account access, verification, privacy, technical, how-to, feedback. The words win over the category the member picked (a "technical" ticket about a threat is a safety case).
 * **Severity** — critical (safety, underage: reply within 1 h, team alerted at once) · high (harassment, fraud, payment, money held, repeated complaints, several reporters: 4 h) · medium (24 h) · low (72 h).

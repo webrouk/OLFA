@@ -8,7 +8,7 @@ type Stats = {
   newUsers7d: number;
   banned: number;
   suspended: number;
-  queues: { profiles: number; selfies: number; reports: number; tickets: number; disputes: number; withdrawals: number; counselors: number };
+  queues: { profiles: number; selfies: number; reports: number; tickets: number };
   plans: { free: number; plus: number; premium: number; inWelcome: number; welcomeDays: number };
   last24h: { likes: number; matches: number; messages: number; blocks: number; boosts: number; otp: number };
 };
@@ -52,9 +52,6 @@ export function Overview() {
               <Stat label={t('ov.qSelfies')} value={f.num(s.queues.selfies)} href="verification" />
               <Stat label={t('ov.qReports')} value={f.num(s.queues.reports)} href="reports" />
               <Stat label={t('ov.qTickets')} value={f.num(s.queues.tickets)} href="support" />
-              <Stat label={t('ov.qDisputes')} value={f.num(s.queues.disputes)} href="disputes" />
-              <Stat label={t('ov.qCounselors')} value={f.num(s.queues.counselors)} href="counselors" />
-              <Stat label={t('ov.qWithdrawals')} value={f.num(s.queues.withdrawals)} href="withdrawals" />
             </div>
           </>
         )}

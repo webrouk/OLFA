@@ -11,7 +11,7 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, I
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode } from '../../common/errors';
 import { AdminMfaSetup, AuthAdmin, CurrentAdmin, OlfaRequest, Public, RateLimit, Req, RequirePermissions } from '../../common/http';
-import * as box from '../../domain/payout';
+import * as box from '../../domain/sealed-box';
 import { newTotpSecret, otpauthUrl, verifyTotp } from '../../domain/totp';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
 import { parseWeights } from '../../domain/matching';
@@ -19,7 +19,7 @@ import { checkTeamChange, isRoleKey, passwordProblem, permissionsOf, ROLE_KEYS, 
 import { adsForMember, ADS_LIMITS, AdContentRating, invalidAdsFields, parseAdsSettings } from '../../domain/ads';
 import { EntitlementsService } from '../quotas/quotas.module';
 import ref from '../../reference/reference.json';
-import { IntegrityModule, IntegrityService } from '../integrity/integrity.module';
+import { BansService, IntegrityModule } from '../integrity/integrity.module';
 
 class AdminLoginDto {
   @ApiProperty() @IsEmail() email: string;
@@ -35,7 +35,6 @@ class TotpCodeDto {
 class UsersQuery {
   @ApiPropertyOptional({ description: 'name, phone or user id' }) @IsOptional() @IsString() @Length(1, 80) q?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['PENDING_VERIFICATION', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'RESTRICTED', 'BANNED', 'DELETED']) status?: string;
-  @ApiPropertyOptional() @IsOptional() @IsIn(['MEMBER', 'PSYCHOLOGIST', 'FAMILY_COUNSELOR']) accountType?: string;
   @ApiPropertyOptional({ description: 'ISO 3166-1 country of residence' }) @IsOptional() @IsIn(ref.countries) country?: string;
   @ApiPropertyOptional({ description: 'ar | en | fr — Arabic-, English- or French-speaking countries' }) @IsOptional() @IsIn(Object.keys(ref.countryGroups)) countryGroup?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(['MALE', 'FEMALE']) gender?: string;
@@ -96,13 +95,7 @@ const FEATURE_KEYS: Record<string, 'number' | 'boolean'> = {
   incognito: 'boolean',
   priority_visibility: 'boolean',
   show_ads: 'boolean', // Free plan only — refused for paid plans here and by a DB trigger
-  // counselor plans (DB trigger P0077: only on FREE = off, and PRO_* plans)
-  directory_boost: 'number',
-  featured_badge: 'boolean',
-  profile_insights: 'boolean',
-  commission_percent: 'number', // platform share of each paid consultation, 0–30 (DB trigger too)
 };
-const PRO_KEYS = new Set(['directory_boost', 'featured_badge', 'profile_insights', 'commission_percent']);
 
 class AdUnitsDto {
   @ApiProperty({ description: 'AdMob native ad unit id for Android, or empty' }) @IsString() @Length(0, 60) android!: string;
@@ -155,7 +148,7 @@ export class AdminService {
     private readonly entitlements: EntitlementsService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
-    private readonly integrity: IntegrityService,
+    private readonly bans: BansService,
   ) {}
 
   async login(dto: AdminLoginDto, ipHash: string) {
@@ -222,7 +215,7 @@ export class AdminService {
   async stats() {
     const day = 86_400_000;
     const n = (q: Promise<number>) => q;
-    const [users, active, pendingProfiles, pendingSelfies, newUsers7d, reports, tickets, disputes, withdrawals, counselors, banned, suspended] = await Promise.all([
+    const [users, active, pendingProfiles, pendingSelfies, newUsers7d, reports, tickets, banned, suspended] = await Promise.all([
       n(this.prisma.user.count({ where: { deletedAt: null } })),
       n(this.prisma.user.count({ where: { deletedAt: null, status: 'ACTIVE', lastActiveAt: { gt: new Date(Date.now() - 7 * day) } } })),
       n(this.prisma.verificationRequest.count({ where: { status: 'PENDING', type: 'PROFILE_REVIEW' } })),
@@ -230,9 +223,6 @@ export class AdminService {
       n(this.prisma.user.count({ where: { createdAt: { gt: new Date(Date.now() - 7 * day) } } })),
       n(this.prisma.report.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } })),
       n(this.prisma.supportTicket.count({ where: { status: 'OPEN' } })),
-      n(this.prisma.consultation.count({ where: { escrowStatus: 'DISPUTED' } })),
-      n(this.prisma.withdrawal.count({ where: { status: { in: ['REQUESTED', 'PROCESSING'] } } })),
-      n(this.prisma.counselorProfile.count({ where: { status: 'PENDING' } })),
       n(this.prisma.user.count({ where: { status: 'BANNED' } })),
       n(this.prisma.user.count({ where: { status: 'SUSPENDED' } })),
     ]);
@@ -257,7 +247,7 @@ export class AdminService {
     const plus = paid.PLUS ?? 0, premium = paid.PREMIUM ?? 0;
     return {
       users, activeLast7Days: active, newUsers7d, banned, suspended,
-      queues: { profiles: pendingProfiles, selfies: pendingSelfies, reports, tickets, disputes, withdrawals, counselors },
+      queues: { profiles: pendingProfiles, selfies: pendingSelfies, reports, tickets },
       plans: { free: Math.max(0, members - plus - premium), plus, premium, inWelcome, welcomeDays: welcome.days },
       last24h: { likes: likes24, matches: matches24, messages: messages24, blocks: blocks24, boosts: boosts24, otp: otp24 },
     };
@@ -269,7 +259,6 @@ export class AdminService {
     const term = q.q?.trim();
     const where: Prisma.UserWhereInput = {
       ...(q.status ? { status: q.status as Prisma.UserWhereInput['status'] } : { deletedAt: null }),
-      ...(q.accountType ? { accountType: q.accountType as Prisma.UserWhereInput['accountType'] } : {}),
       // place and gender (the same country groups members search with)
       ...(q.country || q.countryGroup || q.gender
         ? {
@@ -427,14 +416,6 @@ export class AdminService {
   /** Quota / feature edits apply to all users of the plan within ~30 s, no app update needed. */
   async setEntitlements(code: PlanCode, dto: EntitlementsDto, admin: AuthAdmin) {
     if (code !== 'FREE' && dto.values.show_ads === true) throw new AppError(ErrorCode.VALIDATION, 'Paid plans never show ads', { field: 'show_ads' });
-    const pro = code.startsWith('PRO_');
-    for (const k of Object.keys(dto.values)) {
-      if (PRO_KEYS.has(k) && !pro && code !== 'FREE') throw new AppError(ErrorCode.VALIDATION, 'Counselor features belong to counselor plans', { field: k });
-      if (pro && !PRO_KEYS.has(k) && k !== 'show_ads') throw new AppError(ErrorCode.VALIDATION, 'Member features belong to member plans', { field: k });
-    }
-    if (dto.values.directory_boost !== undefined && ((dto.values.directory_boost as number) > 2 || (code === 'FREE' && dto.values.directory_boost !== 0))) throw new AppError(ErrorCode.VALIDATION, 'Boost is 0–2, and 0 on the free plan', { field: 'directory_boost' });
-    const cp = dto.values.commission_percent;
-    if (cp !== undefined && (typeof cp !== 'number' || !Number.isInteger(cp) || cp < 0 || cp > 30)) throw new AppError(ErrorCode.VALIDATION, 'Commission is a whole percent 0–30', { field: 'commission_percent' });
     const iv = dto.values.boost_interval_hours;
     if (iv !== undefined && (typeof iv !== 'number' || !Number.isInteger(iv) || iv < 0 || iv > 720)) throw new AppError(ErrorCode.VALIDATION, 'Boost interval is 0 (none) to 720 hours', { field: 'boost_interval_hours' });
     for (const [k, v] of Object.entries(dto.values)) {
@@ -522,8 +503,8 @@ export class AdminService {
       });
       await tx.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokedReason: `admin_${dto.action}` } });
       await tx.biometricCredential.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
-      // a ban also closes the door to new accounts: phone, devices (install + hardware), licence, payout accounts
-      if (dto.action === 'ban') await this.integrity.banIdentities(tx, userId, null, admin.id, dto.reason);
+      // a ban also closes the door to new accounts: phone and devices (install + hardware)
+      if (dto.action === 'ban') await this.bans.banIdentities(tx, userId, admin.id, dto.reason);
       await this.audit.record({ actorType: 'ADMIN', actorId: admin.id, action: `user.${dto.action}`, entityType: 'user', entityId: userId, reason: dto.reason, before, after: { until: until?.toISOString() ?? null } }, tx);
     });
     return { userId, status: dto.action === 'ban' ? 'BANNED' : 'SUSPENDED', until: until?.toISOString() ?? null };

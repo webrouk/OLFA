@@ -47,12 +47,12 @@ function header(lang, path) {
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top"><div class="wrap row">
 <a class="brand" href="${base(lang)}" aria-label="${esc(t.name)}">${WORDMARK}</a>
-${path ? '' : `<nav class="menu" aria-label="${esc(t.mainNav)}"><a href="#how">${t.nav.how}</a><a href="#safety">${t.nav.safety}</a><a href="#experts">${t.nav.experts}</a><a href="#faq">${t.nav.faq}</a></nav>`}
+${path ? '' : `<nav class="menu" aria-label="${esc(t.mainNav)}"><a href="#how">${t.nav.how}</a><a href="#safety">${t.nav.safety}</a><a href="#map">${t.nav.experts}</a><a href="#faq">${t.nav.faq}</a></nav>`}
 <nav class="langs" aria-label="${t.footer.lang}">${langs}</nav>
 </div></header>`;
 }
 
-/** The public contact address (support). Privacy, safety and counselor addresses are in the policies. */
+/** The public contact address (support). Privacy and safety addresses are in the policies. */
 const CONTACT = 'support@meetedia.com';
 
 function footer(lang) {
@@ -60,7 +60,7 @@ function footer(lang) {
   const b = base(lang);
   return `<footer class="foot"><div class="wrap row">
 <div class="brand light">${WORDMARK}</div>
-<nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}professional/">${t.footer.pro}</a><a href="${b}community/">${t.footer.community}</a><a href="${b}child-safety/">${t.footer.child}</a><a href="${b}delete-account/">${t.footer.del}</a></nav>
+<nav aria-label="${t.nav.legal}"><a href="${b}terms/">${t.footer.terms}</a><a href="${b}privacy/">${t.footer.privacy}</a><a href="${b}community/">${t.footer.community}</a><a href="${b}child-safety/">${t.footer.child}</a><a href="${b}delete-account/">${t.footer.del}</a></nav>
 <small>© ${new Date().getUTCFullYear()} ${esc(t.name)} · ${t.footer.rights} · <a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a></small>
 </div></footer>`;
 }
@@ -90,7 +90,7 @@ ${t.pillars.map(([h, p], i) => `<article class="card"><span class="num">0${i + 1
 <h2 class="title">${esc(t.safety.title)}</h2>
 <div class="grid2">${t.safety.items.map(([h, p]) => `<article class="item"><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('')}</div>
 </div></section>
-<section id="experts" class="dark"><div class="wrap narrow">
+<section id="map" class="dark"><div class="wrap narrow">
 <h2 class="title">${esc(t.experts.title)}</h2>
 <p class="lead">${esc(t.experts.body)}</p>
 </div></section>

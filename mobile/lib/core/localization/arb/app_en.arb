@@ -179,7 +179,6 @@
   "@navMarriage": {
     "description": "Bottom bar: the matches tab"
   },
-  "navProfile": "Profile",
   "likesLeftToday": "{count} likes left today",
   "@likesLeftToday": {
     "placeholders": {
@@ -410,7 +409,6 @@
   "blockedManageNote": "Unblocking is available in Phase 3.",
   "signedInDevices": "Signed-in devices",
   "thisDevice": "This device",
-  "sessionsNote": "Session management connects to the API in Phase 3.",
   "downloadMyData": "Download my data",
   "downloadMyDataSub": "A copy is emailed within 48 hours.",
   "dataExportRequested": "Export requested",
@@ -588,61 +586,13 @@
   "rematchAccepted": "Matched again — the chat is open",
   "rematchDeclined": "The re-match request was declined. This chat stays closed.",
   "rematchAlreadyUsed": "A re-match request was already used in this conversation.",
-  "consultationTag": "Consultation",
-  "consultationChatNote": "Private consultation chat. Your counselor may write first.",
   "conversationMenu": "Conversation options",
   "reportAction": "Report or block",
-  "addPricesFirst": "Add at least one price so clients can book you.",
   "anyNationality": "Any nationality",
   "anyOccupation": "Any occupation",
-  "becomeCounselor": "Join as a counselor",
-  "bookConsultation": "Book a consultation",
-  "bookingOpenExists": "You already have an open booking with this counselor.",
-  "cancelBooking": "Cancel booking",
-  "cancelBookingBody": "The booking is not paid yet; nothing will be charged.",
-  "cancelBookingRefund": "The counselor hasn't confirmed yet, so you'll get a full refund.",
-  "cancelBookingTitle": "Cancel this booking?",
-  "choosePreferredTime": "Choose a preferred time",
-  "confirmBooking": "Confirm",
-  "confirmedSessions": "Confirmed",
-  "consultIntro": "Licensed psychologists and family counselors. Every counselor is reviewed before being listed, and you pay securely before the request is sent.",
-  "consultPayFirst": "Complete the payment to send your request.",
-  "consultTileSub": "Psychologists & family counselors",
-  "counselorApplyBody": "Tell us about your practice. Our team verifies your licence before your profile appears to members.",
-  "counselorApproved": "Your counselor profile is live",
-  "counselorApprovedBody": "Add your prices, then confirm paid requests from your desk.",
-  "counselorBioHint": "Your approach, specialities and who you help (no contact details).",
-  "counselorPending": "Application under review",
-  "counselorPendingBody": "We'll notify you once your licence is verified, usually within 2 working days.",
-  "counselorRejected": "Application not approved",
-  "counselorSuspended": "Counselor account suspended",
-  "counselorType": "Counselor type",
   "countryOfResidence": "Country of residence",
-  "credentialN": "Document {n}",
-  "@credentialN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "credentialRequired": "Upload at least one licence or certificate.",
-  "credentials": "Licence & certificates",
-  "credentialsNote": "Stored privately and seen only by our review team.",
-  "declineBooking": "Decline",
-  "declineBookingBody": "The client will be refunded in full.",
-  "experience": "Years of experience",
   "headline": "Professional title",
-  "headlineHint": "e.g. Marriage & family counselor",
-  "incomingRequests": "Paid requests",
-  "kindFamilyCounselor": "Family counselor",
-  "kindPsychologist": "Psychologist",
   "later": "Later",
-  "licenseAuthority": "Licensing authority",
-  "licenseCountry": "Licence country",
-  "licenseNumber": "Licence number",
-  "licenseVerified": "Licence verified",
-  "licensedBy": "Licensed by",
   "locationAllow": "Allow location",
   "locationBody": "We show you the nearest people first, then people in your country. Nobody sees your exact location — only an approximate distance.",
   "locationDenied": "Location wasn't allowed. You can still continue; results will use your country of residence.",
@@ -651,24 +601,8 @@
   "locationPrivacy": "Coordinates are rounded to about 1 km before saving.",
   "locationServiceOff": "Location services are off on this device.",
   "locationTitle": "Find people near you",
-  "markCompleted": "Mark completed",
-  "minutesShort": "{m} min",
-  "@minutesShort": {
-    "placeholders": {
-      "m": {
-        "type": "int"
-      }
-    }
-  },
-  "myPrices": "My prices",
   "nationality": "Nationality",
   "nationalityAutoHint": "Set from your country — you can change it.",
-  "noConsultations": "No consultations yet.",
-  "noCounselors": "No counselors match these filters.",
-  "noIncoming": "No new requests.",
-  "noReviewsYet": "No reviews yet.",
-  "noteForCounselor": "Note for the counselor",
-  "noteForCounselorHint": "What would you like to discuss? (optional)",
   "occAgriculture": "Agriculture",
   "occBusiness": "Business & finance",
   "occEducation": "Education",
@@ -689,108 +623,17 @@
   "occTransport": "Transport & logistics",
   "openSettings": "Settings",
   "outsideCountryLocked": "Searching outside your country is available on Plus and Premium.",
-  "payAndRequest": "Pay {amount} & send request",
-  "@payAndRequest": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "payBeforeConfirmNote": "Your request reaches the counselor only after payment. If they decline or you cancel before confirmation, you're refunded in full.",
-  "paymentCancelled": "Payment cancelled.",
-  "paymentDone": "Paid — waiting for the counselor to confirm.",
-  "paymentFailed": "The payment didn't go through. Please try again.",
-  "preferredTime": "Preferred time",
-  "preferredTimeNote": "The counselor confirms the final time.",
   "price": "Price",
-  "priceFrom": "From {price} · {m} min",
-  "@priceFrom": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      },
-      "m": {
-        "type": "int"
-      }
-    }
-  },
-  "pricing": "Prices",
-  "professionalName": "Professional name",
-  "rateCounselor": "Rate",
-  "rateCounselorBody": "Your rating helps others choose. Only your first name is shown.",
-  "rateCounselorTitle": "How was your session with {name}?",
-  "@rateCounselorTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingOutOf5": "{value} out of 5",
-  "@ratingOutOf5": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingThanks": "Thanks for your rating",
   "refresh": "Refresh",
-  "reviewComment": "Comment (optional)",
   "reviews": "Reviews",
-  "reviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
-  "@reviewsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "scopeMyCountry": "My country",
   "scopeNearby": "Nearest",
   "scopeNoteFree": "Free: nearest first, within your current country. Other countries with Plus or Premium.",
   "scopeNoteOutside": "Nearest first, then your country, then everywhere.",
-  "scopeOtherCountry": "Another country",
-  "screenBookConsultation": "Book",
-  "screenConsultations": "Family consultations",
-  "screenCounselor": "Counselor",
-  "screenCounselorApply": "Join as a counselor",
-  "screenCounselorDesk": "Counselor desk",
-  "screenMyConsultations": "My consultations",
   "searchList": "Search",
   "searchWhere": "Where to look",
-  "serviceLanguage": "Service language",
-  "serviceType": "Service type",
-  "servicesOffered": "Services offered",
-  "sessionDuration": "Session length",
-  "stAwaitingPayment": "Awaiting payment",
-  "stCancelled": "Cancelled",
-  "stCompleted": "Completed",
-  "stConfirmed": "Confirmed",
-  "stDeclined": "Declined",
-  "stExpired": "Expired",
-  "stPaid": "Paid",
-  "stRefunded": "Refunded",
-  "submitRating": "Submit",
   "summary": "Summary",
-  "svcDivorceRecovery": "After separation",
-  "svcFamily": "Family",
-  "svcIndividual": "Individual",
-  "svcMarital": "Marital",
-  "svcParenting": "Parenting",
-  "svcPremarital": "Pre-marriage",
   "total": "Total",
-  "uploadCredential": "Upload document",
-  "waitingCounselorConfirm": "Paid — the counselor will confirm a time.",
-  "yearsCount": "{count, plural, =1{1 year} other{{count} years}}",
-  "@yearsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "activity": "Activity",
   "blockedNote": "Blocked members can't find you, like you or message you. They aren't told that you blocked them.",
   "blockedOn": "Blocked on {date}",
@@ -1015,8 +858,6 @@
   "noNotificationsHere": "Nothing here",
   "swipeToRemove": "Swipe a notification to remove it",
   "subscriptions": "Subscriptions",
-  "consultationsShort": "Consultations",
-  "consultationPayment": "Consultation",
   "viewPlans": "View plans",
   "manageInStoreSub": "Change or cancel in the App Store / Google Play",
   "paymentsFootnote": "Store subscriptions renew automatically until cancelled in your store account. Consultation payments are processed securely by our payment provider; we never see your full card number.",
@@ -1027,39 +868,10 @@
   "receiptReference": "Reference (for support)",
   "pending": "Pending",
   "storeRefundNote": "Refunds for store subscriptions are handled by Apple or Google.",
-  "consultRefundNote": "Consultation refunds go back to the card you paid with (usually 5–10 days).",
-  "counselorLive": "Live",
-  "upcomingSessions": "Upcoming",
-  "rating": "Rating",
   "thisMonth": "This month",
-  "deskRequests": "Requests",
-  "deskUpcoming": "Upcoming",
-  "deskCompleted": "Completed",
-  "noUpcoming": "No upcoming sessions",
-  "noCompleted": "No completed sessions yet",
-  "confirmAndSchedule": "Confirm time",
-  "paidOn": "Paid",
   "edit": "Edit",
-  "deskFootnote": "Confirming opens a private chat — you can write first. Declining refunds the client in full. Amounts shown are before the platform fee.",
-  "accountTypeTitle": "How will you use Meetedia?",
-  "accountTypeBody": "Choose your account type. The steps, screens and features adapt to it.",
-  "accountTypeLocked": "You can’t change the account type after your profile is created. Contact support if you chose the wrong one.",
-  "typeMember": "Looking for marriage",
-  "typeMemberBody": "Find a compatible partner with serious intentions.",
-  "typeMemberP1": "Discover, likes and matches",
-  "typeMemberP2": "Partner preferences and filters",
-  "typePsychologist": "Register as a psychologist",
-  "typePsychologistBody": "Offer licensed psychological consultations to members.",
-  "typeFamilyCounselor": "Register as a family counselor",
-  "typeFamilyCounselorBody": "Offer marital and family consultations to members.",
-  "typeProP1": "Your own wallet, withdrawals to your bank",
-  "typeProP2": "Licence review before your profile goes live",
   "bodyMetricsTitle": "Height and weight",
   "bodyMetricsNote": "Optional. Shown on your profile and used in filters.",
-  "aboutYouProfessional": "Tell us about your practice",
-  "cityOfPractice": "City of practice",
-  "photosBodyProfessional": "A clear, professional photo of you. It is reviewed before your profile goes live.",
-  "professionalsRegisterNote": "Licensed professionals can register as a psychologist or family counselor when creating an account.",
   "religion": "Religion",
   "sect": "Sect / denomination",
   "sectOptional": "Sect (optional)",
@@ -1076,224 +888,8 @@
   "religionConsent": "I agree that Meetedia uses my religion to show me compatible profiles. I can remove it at any time.",
   "religionConsentRequired": "Please confirm your consent to save your religion.",
   "acceptedReligions": "Partner’s religion",
-  "walletTitle": "Wallet",
-  "navWallet": "Wallet",
-  "navDesk": "Desk",
-  "walletAvailable": "Available to withdraw",
-  "walletAvailableAmount": "Available: {amount}",
-  "@walletAvailableAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "walletPending": "{amount} pending — released {days} days after each session",
-  "@walletPending": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "walletMinimum": "Minimum withdrawal {amount}",
-  "@walletMinimum": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "walletOnHold": "Withdrawals are paused while an account review is open. Your earnings are safe.",
-  "walletActivity": "Activity",
-  "walletEmpty": "Earnings from completed consultations will appear here.",
-  "availableOn": "Available on {date}",
-  "@availableOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "clientsPaid": "Clients paid",
-  "platformFee": "Meetedia fee ({percent}%)",
-  "@platformFee": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "yourShare": "Your net earnings",
-  "commissionTitle": "What the 15% fee pays for",
-  "commissionBody": "Meetedia keeps {percent}% of each consultation. The rest is yours and reaches your wallet once the client confirms the session and rates it.",
-  "@commissionBody": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "commissionDev": "Developing and running the platform",
-  "commissionMarketing": "Marketing Meetedia to new members",
-  "commissionAds": "Advertising campaigns",
-  "commissionPromote": "Promoting your profile to clients",
-  "commissionYourNumbers": "Your numbers · {count} completed sessions",
-  "@commissionYourNumbers": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deskYouReceive": "You receive {amount} after the {percent}% Meetedia fee",
-  "@deskYouReceive": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "deskCommissionNote": "Prices are what the client pays. Meetedia keeps 15%; your net earnings go to your wallet.",
-  "withdraw": "Withdraw",
-  "requestWithdrawal": "Request withdrawal",
-  "withdrawNote": "Withdrawals are reviewed and sent within 3–5 business days. Bank or transfer fees may apply.",
-  "withdrawAmountError": "Enter an amount between the minimum and your available balance.",
-  "withdrawRequested": "Withdrawal requested",
-  "withdrawalHistory": "Withdrawals",
-  "noWithdrawals": "No withdrawals yet",
-  "payoutTo": "Send to",
-  "payoutMethods": "Payout methods",
-  "payoutMethodsHint": "Bank account (IBAN or SWIFT) or a supported international transfer service.",
-  "noPayoutMethods": "No payout method yet",
-  "addPayoutMethod": "Add payout method",
-  "addPayoutFirst": "Add a payout method first",
-  "payoutIban": "Bank account (IBAN)",
-  "payoutSwift": "Bank account (SWIFT)",
-  "payoutSecurity": "Account details are encrypted and only shown masked. They must be in your own name.",
-  "accountHolder": "Account holder name",
-  "accountNumber": "Account number",
-  "accountEmail": "Account email",
-  "bankNameOptional": "Bank name (optional)",
-  "invalidIban": "Check the IBAN",
-  "invalidBic": "Check the SWIFT/BIC code",
   "invalidEmail": "Check the email",
-  "defaultLabel": "Default",
-  "makeDefault": "Make default",
-  "ledgerEarning": "Consultation earning",
-  "ledgerReversal": "Refund reversal",
-  "ledgerWithdrawal": "Withdrawal",
-  "ledgerReturn": "Withdrawal returned",
-  "ledgerAdjustment": "Adjustment",
-  "wdRequested": "Requested",
-  "wdProcessing": "Processing",
-  "wdPaid": "Paid",
-  "wdRejected": "Rejected",
-  "wdFailed": "Failed — returned to wallet",
-  "wdCancelled": "Cancelled",
-  "professionalPolicy": "Professional conduct policy",
-  "readProfessionalPolicy": "Read the full policy",
-  "acceptProfessionalPolicy": "I agree to the professional conduct policy",
-  "policySummaryTitle": "Before you register",
-  "policyPoint1": "Meetedia keeps {percent}% of each consultation for development, marketing, advertising and promoting your profile.",
-  "@policyPoint1": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "policyPoint2": "All sessions, follow-ups and payments with clients you meet on Meetedia stay on Meetedia.",
-  "policyPoint3": "Moving clients off the platform to avoid the fee can lead to a permanent ban after a fair review in which you can respond.",
-  "policyPoint4": "Permanently banned professionals can’t register again.",
-  "integrityTitle": "Account review",
-  "integrityWarnedTitle": "Formal warning",
-  "integrityBodyRespond": "Some client feedback suggests sessions may be moving outside Meetedia. Please give your account of it by {date}. Withdrawals are paused until the review ends.",
-  "@integrityBodyRespond": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "integrityBodyReview": "Thank you for your response. Our team is reviewing the case and will tell you the outcome.",
-  "integrityRespondTitle": "Your response",
-  "integrityRespondBody": "Explain what happened. You can mention appointments, how clients reached you and anything we should know. A reviewer reads every response.",
-  "yourResponse": "Your response",
-  "responseTooShort": "Please write at least 30 characters.",
-  "sendResponse": "Send response",
-  "reviewRequiredBanner": "Please complete the short questionnaire about your last consultation before booking another.",
-  "reviewsWaiting": "{count, plural, =1{1 consultation to rate} other{{count} consultations to rate}}",
-  "@reviewsWaiting": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "reviewTitle": "Rate your consultation",
-  "reviewHeading": "How was your consultation?",
-  "reviewHeadingNamed": "How was your consultation with {name}?",
-  "@reviewHeadingNamed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "reviewIntro": "It takes a minute and helps keep the service safe and of high quality.",
-  "reviewConfidential": "Your answers are confidential. The counselor sees only the overall rating, never your name or other answers.",
-  "reviewSessionQuality": "The session",
-  "qOverall": "Overall",
-  "qQuality": "How you were treated",
-  "qCommitment": "Punctuality and commitment",
-  "qEffectiveness": "How useful it was",
-  "qOutcome": "Did you get what you hoped for?",
-  "reviewNextSteps": "Next steps",
-  "qNextSession": "Did you agree on another session?",
-  "nsBookedInApp": "Yes, booked in Meetedia",
-  "nsPlanInApp": "Yes, I’ll book it in Meetedia",
-  "nsAgreedOutside": "Yes, arranged outside Meetedia",
-  "nsNotDiscussed": "We didn’t discuss it",
-  "nsNo": "No",
-  "qNextChannel": "Where would a next session happen?",
-  "ncOlfa": "In Meetedia",
-  "ncDirect": "Directly (phone, clinic)",
-  "ncOtherApp": "Another app",
-  "ncUndecided": "Not decided",
-  "reviewSafety": "Safety",
-  "qContactShared": "Were you asked for, or given, personal contact details?",
-  "qContactSharedHint": "Phone, WhatsApp, email or social media",
-  "qOffPlatformPayment": "Were you asked to pay outside Meetedia?",
-  "qExternalChannel": "Were you invited to continue on another app or website?",
-  "qExternalChannelHint": "Including a clinic, a booking site or a messaging app",
-  "answerYes": "Yes",
-  "answerNo": "No",
-  "answerUnsure": "Not sure",
-  "reviewCommentHint": "Anything else you’d like to tell us (optional)",
-  "reviewWhyOlfa": "Sessions and payments inside Meetedia are protected: refunds, a private chat and support if something goes wrong.",
-  "answerAllQuestions": "Please answer every question.",
-  "submitReview": "Submit",
-  "startReview": "Rate now",
-  "reviewPromptTitle": "Rate your session with {name}",
-  "@reviewPromptTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "reviewPromptBody": "A one-minute questionnaire. You can book again once it’s done.",
   "errAccountBanned": "This account can’t be used on Meetedia.",
-  "errAccountTypeLocked": "The account type can’t be changed after the profile is created.",
-  "errInsufficientBalance": "The amount is more than your available balance.",
-  "errReviewRequired": "Please rate your last consultation first.",
   "errStoreVerification": "We couldn’t confirm the purchase with the store. You haven’t been charged twice — try Restore purchases.",
   "errWrongAccountType": "This feature isn’t available for your account type.",
   "respond": "Respond",
@@ -1373,7 +969,6 @@
   "appealTitle": "Write to support",
   "appealHint": "Explain your situation. Our team reads every message and reviews your account.",
   "appealSent": "Message sent to support",
-  "slotTaken": "This time was just booked. Please choose another one.",
   "captureBlockedTitle": "Screen recording is on",
   "captureBlockedBody": "To protect members' photos, Meetedia is hidden while the screen is recorded or shared. Stop the recording to continue.",
   "photosProtectedNote": "Photos are protected: screenshots and screen recordings are blocked.",
@@ -1472,145 +1067,9 @@
   "closeRequestTitle": "Close this request?",
   "closeRequestBody": "You can open a new request at any time.",
   "requestClosedNote": "This request is closed.",
-  "escrowReviewNote": "Your payment is held safely. It reaches the counselor only after you confirm the consultation took place and rate it.",
-  "qSessionHappened": "Did the consultation take place?",
-  "sessionHappenedYes": "Yes, it took place",
-  "sessionHappenedNo": "No, it didn't happen",
-  "notHappenedReason": "What happened?",
-  "notHappenedHint": "e.g. the counselor did not join, the call kept failing…",
-  "notHappenedNote": "The fee stays held. Our support team reviews what happened and refunds you if the consultation did not take place.",
-  "reportNotHappened": "Report to support",
-  "notHappenedSent": "Thanks — support will review it. Your payment stays held meanwhile.",
-  "walletHeld": "Held",
-  "walletUnderReview": "Under review",
-  "walletSoon": "Available soon",
-  "walletSoonDays": "within {days} days",
-  "@walletSoonDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "walletSessionsCount": "{count, plural, =1{1 session} other{{count} sessions}}",
-  "@walletSessionsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "walletBreakdownA11y": "Available {available}, held until clients confirm {held}, under review {review}",
-  "@walletBreakdownA11y": {
-    "placeholders": {
-      "available": {
-        "type": "String"
-      },
-      "held": {
-        "type": "String"
-      },
-      "review": {
-        "type": "String"
-      }
-    }
-  },
-  "escrowHowTitle": "How fees reach your wallet",
-  "escrowStep1Title": "The client pays — the fee is held",
-  "escrowStep1Body": "Meetedia keeps the payment safe; neither side can lose it.",
-  "escrowStep2Title": "The consultation takes place",
-  "escrowStep2Body": "At the confirmed time, in Meetedia.",
-  "escrowStep3Title": "The client confirms and rates",
-  "escrowStep3Body": "If the client reports it did not happen, support reviews it before any decision.",
-  "escrowStep4Title": "Your share is released",
-  "escrowStep4Body": "Your share after Meetedia's commission becomes withdrawable.",
-  "escrowNoAutoRelease": "Fees are released only by the client's confirmation and rating, or by a support decision.",
-  "escrowAutoRelease": "If a client does not respond, the fee is released automatically {days} days after the session.",
-  "@escrowAutoRelease": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "chooseTime": "Choose a time",
-  "noSlots": "No free times in the coming days. Please check again later.",
-  "slotsTimezoneNote": "Times are shown in your phone's time zone.",
-  "confirmPickedTime": "The client chose this time",
-  "proposeOtherTime": "Propose another time",
-  "clientPicked": "Client's choice",
-  "bookingsPaused": "Paused",
-  "myHours": "My hours",
-  "ratingsAndReviews": "Ratings & reviews",
-  "noRatingsYet": "No ratings yet",
-  "noRatingsBody": "Clients rate you after each completed consultation.",
-  "hoursNotSet": "Not set — add your hours",
-  "hoursDaysCount": "{count, plural, =1{1 day a week} other{{count} days a week}}",
-  "@hoursDaysCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "acceptingBookings": "Accepting bookings",
-  "acceptingBookingsOn": "Clients can book your free times.",
-  "acceptingBookingsOff": "Paused — no new bookings. Existing ones stay.",
-  "bookingsOpened": "Bookings are open",
-  "bookingsPausedToast": "Bookings paused",
-  "weeklyHours": "Weekly hours",
-  "timezoneLabel": "Time zone: {tz}",
-  "@timezoneLabel": {
-    "placeholders": {
-      "tz": {
-        "type": "String"
-      }
-    }
-  },
   "unavailable": "Unavailable",
   "more": "More",
-  "addPeriod": "Add a period",
-  "copyToAllDays": "Copy to every day",
-  "periodStart": "Starts at",
-  "periodEnd": "Ends at",
-  "periodEndAfterStart": "The end must be after the start.",
-  "hoursOverlap": "This period overlaps another one on the same day.",
-  "saveHours": "Save hours",
-  "bookingRules": "Booking rules",
-  "ruleBuffer": "Break between sessions",
-  "ruleNotice": "Minimum notice",
-  "ruleHorizon": "Book up to",
-  "hoursShort": "{h} h",
-  "@hoursShort": {
-    "placeholders": {
-      "h": {
-        "type": "int"
-      }
-    }
-  },
-  "daysShort": "{d} days",
-  "@daysShort": {
-    "placeholders": {
-      "d": {
-        "type": "int"
-      }
-    }
-  },
-  "saveRules": "Save rules",
-  "timeOff": "Time off",
-  "timeOffPick": "Choose the days you're away",
-  "noTimeOff": "No time off planned.",
-  "scheduleNote": "Clients only see times inside your hours that are free, after the break and the minimum notice. Two clients can never book the same time.",
-  "replyToReview": "Reply publicly",
-  "replyToReviewHint": "Shown under the review on your profile. Contact details are not allowed.",
-  "yourReply": "Your reply",
-  "publishReply": "Publish reply",
   "reply": "Reply",
-  "editReply": "Edit reply",
-  "latestReviews": "Latest reviews",
-  "escrowHeldTag": "Fee held — waiting for the client's rating",
-  "escrowReleasedTag": "Released to your wallet",
-  "escrowDisputedTag": "Under review by support",
-  "escrowRefundedTag": "Refunded to the client",
   "recordVoiceHint": "Hold to record, release to send — or tap to record hands-free",
   "slideToCancel": "Slide to cancel",
   "voiceTooShort": "Hold a little longer to record a voice message.",
@@ -1627,18 +1086,8 @@
   "adRemove": "Remove ads",
   "adContinue": "Continue",
   "filters": "Filters",
-  "counselorsFound": "{count, plural, =0{No counselors} =1{1 counselor} other{{count} counselors}}",
-  "@counselorsFound": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "clearFilters": "Clear filters",
-  "startingFrom": "Starting from",
   "services": "Services",
-  "noOfferingsYet": "No prices set yet.",
   "navBadgeCount": "{count, plural, =1{1 new} other{{count} new}}",
   "@navBadgeCount": {
     "placeholders": {
@@ -1755,79 +1204,6 @@
       }
     }
   },
-  "consultDeletesBanner": "{days, plural, =0{This chat is deleted for both of you today.} =1{This chat is deleted for both of you tomorrow ({date}).} other{This chat is deleted for both of you on {date}, in {days} days.}} A new message restarts the {retention} days.",
-  "@consultDeletesBanner": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      },
-      "retention": {
-        "type": "int"
-      }
-    }
-  },
-  "consultDaysLeft": "{days, plural, =0{Deleted today} =1{Deleted tomorrow} other{Deleted in {days} days}}",
-  "@consultDaysLeft": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "consultActive": "Active",
-  "consultEnded": "Ended",
-  "consultArchived": "Archive",
-  "consultSearchHint": "Search by name or message",
-  "consultFilterStatus": "Session status",
-  "consultEmptyActive": "No active consultations",
-  "consultEmptyActiveBody": "Confirmed sessions appear here with their chat.",
-  "consultEmptyEnded": "No ended consultations",
-  "consultEmptyEndedBody": "After a session ends, its chat stays here for 30 days, then it is deleted for both sides.",
-  "consultEmptyArchive": "Nothing archived",
-  "consultEmptyArchiveBody": "Archive a consultation chat to keep your list tidy. Archived chats follow the same 30-day rule.",
-  "consultRetentionNote": "Consultation chats are deleted for both sides 30 days after the session ends or after the last message.",
-  "consultArchiveAction": "Archive",
-  "consultRestoreAction": "Move back",
-  "consultSessionOn": "Session {date}",
-  "@consultSessionOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "paySheetTitle": "Complete payment",
-  "payMethodTitle": "Payment method",
-  "payMethodCard": "Card, Apple Pay or Google Pay",
-  "payMethodCardSub": "Secure checkout. Meetedia never sees your card number.",
-  "payNowAmount": "Pay {amount}",
-  "@payNowAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "payProcessing": "Processing your payment…",
-  "paySuccessTitle": "Payment received",
-  "paySuccessBody": "Your request has been sent. The counselor will confirm the time, and the chat will appear in Messages.",
-  "payFailedTitle": "Payment didn't go through",
-  "payCancelledTitle": "Payment cancelled",
-  "payKeptUntil": "Your booking and its time are kept until {time}. You can try again.",
-  "@payKeptUntil": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "payViewConsultations": "My consultations",
-  "payCompleteAction": "Complete payment",
-  "payWindowClosed": "The payment window has closed. Please book again.",
-  "continueToPayment": "Continue to payment",
   "accountForTitle": "Who is this account for?",
   "accountForMe": "For me",
   "accountForMeSub": "I'll run my own profile.",
@@ -1885,150 +1261,6 @@
     }
   },
   "profileSectionPhotos": "Photos",
-  "navRequests": "Requests",
-  "@navRequests": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "navChats": "Chats",
-  "@navChats": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "navPerformance": "Performance",
-  "@navPerformance": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "screenProPerformance": "Performance & visibility",
-  "@screenProPerformance": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "screenProPlans": "Counselor plans",
-  "@screenProPlans": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlansBody": "Counselor accounts never show ads. Pick a plan to raise your profile in the counselor directory and see how it is doing.",
-  "@proPlansBody": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlansTileSub": "Higher in the directory, a Featured badge and profile insights",
-  "@proPlansTileSub": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanTopPriority": "Top placement in the counselor directory",
-  "@proPlanTopPriority": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanPriority": "Priority placement in the counselor directory",
-  "@proPlanPriority": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanStandardListing": "Standard placement in the directory, by rating",
-  "@proPlanStandardListing": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanFeatured": "A “Featured counselor” badge on your card and profile",
-  "@proPlanFeatured": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanInsights": "Profile insights: views, visitors and requests over 30 days",
-  "@proPlanInsights": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "proPlanCore": "Requests, sessions, chats and wallet in full",
-  "@proPlanCore": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "last30Days": "Last 30 days",
-  "@last30Days": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growTitle": "What helps clients choose you",
-  "@growTitle": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growProfile": "Complete your profile, services and prices",
-  "@growProfile": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growProfileSub": "A clear bio and services in your languages",
-  "@growProfileSub": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growHours": "Publish your hours",
-  "@growHours": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growHoursSub": "Clients book open times directly",
-  "@growHoursSub": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growReply": "Confirm requests quickly",
-  "@growReply": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "growReplySub": "Quick replies build trust",
-  "@growReplySub": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "insightsPrivacyNote": "We never show who visited your profile; each member counts once a day.",
-  "@insightsPrivacyNote": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "visibilityTop": "Your profile appears at the top of the counselor directory.",
-  "@visibilityTop": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "visibilityPriority": "Your profile appears ahead of standard profiles.",
-  "@visibilityPriority": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "visibilityStandard": "Your profile appears in the directory by rating.",
-  "@visibilityStandard": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "featuredCounselor": "Featured counselor",
-  "@featuredCounselor": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "seeProPlans": "See counselor plans",
-  "@seeProPlans": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "manageProPlan": "Manage plan",
-  "@manageProPlan": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "statViews": "Profile views",
-  "@statViews": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "statVisitors": "Unique visitors",
-  "@statVisitors": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "statRequests": "Paid requests",
-  "@statRequests": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "statConversion": "Visitors who requested",
-  "@statConversion": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "insightsLockedTitle": "See how your profile is doing",
-  "@insightsLockedTitle": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "insightsLockedBody": "With counselor Plus or Premium you see views, visitors and requests, and your profile is placed higher.",
-  "@insightsLockedBody": {
-    "description": "Counselor account: bottom bar, performance page or counselor plans"
-  },
-  "yourProPlan": "Your plan: {plan}",
-  "@yourProPlan": {
-    "placeholders": {
-      "plan": {
-        "type": "String"
-      }
-    }
-  },
   "periodWeek": "week",
   "@periodWeek": {
     "description": "Upgrade sheet shown at a usage limit"
@@ -2177,10 +1409,6 @@
       }
     }
   },
-  "navConsultations": "Advice",
-  "@navConsultations": {
-    "description": "Bottom bar / heart page / consultations search"
-  },
   "myActivity": "My activity",
   "@myActivity": {
     "description": "Bottom bar / heart page / consultations search"
@@ -2208,42 +1436,6 @@
   "activityEmptyBody": "People you like or pass in Explore show up here.",
   "@activityEmptyBody": {
     "description": "Bottom bar / heart page / consultations search"
-  },
-  "searchCounselorHint": "Search by counselor name",
-  "@searchCounselorHint": {
-    "description": "Bottom bar / heart page / consultations search"
-  },
-  "whatHelp": "What do you need help with?",
-  "@whatHelp": {
-    "description": "Consultations page (members)"
-  },
-  "nextSession": "Your next session",
-  "@nextSession": {
-    "description": "Consultations page (members)"
-  },
-  "sortBy": "Sort",
-  "@sortBy": {
-    "description": "Consultations page (members)"
-  },
-  "sortRecommended": "Best match",
-  "@sortRecommended": {
-    "description": "Consultations page (members)"
-  },
-  "sortRating": "Highest rated",
-  "@sortRating": {
-    "description": "Consultations page (members)"
-  },
-  "sortExperience": "Most experienced",
-  "@sortExperience": {
-    "description": "Consultations page (members)"
-  },
-  "noCounselorsFiltered": "Try another name or fewer filters.",
-  "@noCounselorsFiltered": {
-    "description": "Consultations page (members)"
-  },
-  "consultNotEmergency": "Consultations aren’t emergency care; in an emergency, contact local emergency services.",
-  "@consultNotEmergency": {
-    "description": "Consultations page (members)"
   },
   "ethnicity": "Ethnicity",
   "@ethnicity": {
@@ -2844,74 +2036,6 @@
   "vsFix": "See why and fix",
   "vsGotIt": "Got it",
   "vsDetails": "Verification details",
-  "apptUpcoming": "Upcoming",
-  "apptPast": "Past",
-  "apptLater": "Later",
-  "apptNext": "Your next session",
-  "apptNoneUpcoming": "No upcoming sessions. Book one with a counselor whenever you need.",
-  "apptStepBooked": "Booked",
-  "apptStepPaid": "Paid",
-  "apptStepConfirmed": "Confirmed",
-  "apptStepSession": "Session",
-  "apptTimeToBeSet": "Time to be set by the counselor",
-  "apptNow": "It’s time",
-  "apptInDays": "{n, plural, =1{in 1 day} other{in {n} days}}",
-  "apptInHours": "{n, plural, =1{in 1 hour} other{in {n} hours}}",
-  "apptInMinutes": "{n, plural, =1{in 1 minute} other{in {n} minutes}}",
-  "apptYourTimeZone": "Your local time ({tz})",
-  "@apptInDays": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@apptInHours": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@apptInMinutes": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@apptYourTimeZone": {
-    "placeholders": {
-      "tz": {
-        "type": "String"
-      }
-    }
-  },
-  "reviewPrevious": "Previous",
-  "reviewStepOf": "Step {n} of {total}",
-  "rateWord1": "Poor",
-  "rateWord2": "Fair",
-  "rateWord3": "Good",
-  "rateWord4": "Very good",
-  "rateWord5": "Excellent",
-  "@reviewStepOf": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "proPlanCommission": "Platform commission only {n}% per session",
-  "@proPlanCommission": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "unreadCount": "{n, plural, =1{1 unread message} other{{n} unread messages}}",
   "newMessagesDivider": "New messages",
   "dayToday": "Today",
@@ -3263,5 +2387,42 @@
   "netTurnedOff": "I turned it off — try again",
   "netRetry": "Try again",
   "netStillBlocked": "The connection still goes through a VPN or proxy.",
-  "netWhy": "We ask for a direct connection to make sure every account is a real person in their own country."
+  "netWhy": "We ask for a direct connection to make sure every account is a real person in their own country.",
+  "navMap": "Map",
+  "mapTitle": "Near you",
+  "mapVisibilityTitle": "How do people near you see you?",
+  "mapVisHidden": "Hidden",
+  "mapVisHiddenBody": "Not on the map or in Nearby, and no distance on your profile.",
+  "mapVisNearby": "Nearby only",
+  "mapVisNearbyBody": "Your approximate distance shows among the nearest — never a point on the map.",
+  "mapVisMap": "On the map",
+  "mapVisMapBody": "A point in an approximate area of about {km} km — never your real spot.",
+  "mapWithin": "Within {km} km",
+  "mapEmptyTitle": "No one near you yet",
+  "mapEmptyBody": "When members near you choose to show themselves, you will find them here.",
+  "mapLocationTitle": "Set your approximate location",
+  "mapLocationBody": "The map shows people near you from your approximate location (about 1 km). Your exact spot is never shared.",
+  "mapLocationAction": "Set my location",
+  "mapHiddenBanner": "You are hidden — people near you can’t see you.",
+  "mapNearbyBanner": "Only your distance shows, without a point on the map.",
+  "mapOnMapBanner": "You appear in an approximate area on the map.",
+  "mapMyArea": "My area",
+  "mapVisibilityAction": "My visibility",
+  "mapApproxNote": "Points are approximate areas, never exact locations.",
+  "mapPrivacyRow": "Visibility on the map",
+  "mapOnMapTag": "On the map",
+  "@mapVisMapBody": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "@mapWithin": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -11,23 +11,17 @@ import '../domain/thread_order.dart';
 import '../domain/messaging_repository.dart';
 
 class ChatState {
-  const ChatState({this.messages = const [], this.hasMore = true, this.loadingMore = false, this.peerTyping = false, this.deletesAt, this.retentionDays = 30});
+  const ChatState({this.messages = const [], this.hasMore = true, this.loadingMore = false, this.peerTyping = false});
   final List<ChatMessage> messages; // oldest → newest
   final bool hasMore;
   final bool loadingMore;
   final bool peerTyping;
 
-  /// Ended consultation chats: deleted for both on this date (any new message moves it).
-  final DateTime? deletesAt;
-  final int retentionDays;
-
-  ChatState copyWith({List<ChatMessage>? messages, bool? hasMore, bool? loadingMore, bool? peerTyping, DateTime? deletesAt}) => ChatState(
+  ChatState copyWith({List<ChatMessage>? messages, bool? hasMore, bool? loadingMore, bool? peerTyping}) => ChatState(
         messages: messages ?? this.messages,
         hasMore: hasMore ?? this.hasMore,
         loadingMore: loadingMore ?? this.loadingMore,
         peerTyping: peerTyping ?? this.peerTyping,
-        deletesAt: deletesAt ?? this.deletesAt,
-        retentionDays: retentionDays,
       );
 }
 
@@ -65,14 +59,11 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
   void _set(List<ChatMessage> messages, {bool? hasMore, bool? loadingMore, bool? peerTyping}) {
     final cur = state.valueOrNull;
     if (cur == null) return;
-    // a new message (either side) restarts an ended consultation chat's 30 days
-    final grew = messages.length > cur.messages.length && cur.deletesAt != null;
     state = AsyncData(cur.copyWith(
       messages: applyPeerPositions(messages, deliveredUpTo: _peerDelivered, readUpTo: _peerRead),
       hasMore: hasMore,
       loadingMore: loadingMore,
       peerTyping: peerTyping,
-      deletesAt: grew ? DateTime.now().add(Duration(days: cur.retentionDays)) : null,
     ));
   }
 
@@ -106,8 +97,6 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
     return ChatState(
       messages: applyPeerPositions(mergeThread(page.items, waiting), deliveredUpTo: _peerDelivered, readUpTo: _peerRead),
       hasMore: page.hasMore,
-      deletesAt: page.retentionExpiresAt,
-      retentionDays: page.retentionDays,
     );
   }
 

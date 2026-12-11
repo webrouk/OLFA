@@ -15,7 +15,6 @@ import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
 import '../application/profile_controllers.dart';
-import '../../consultations/application/consultation_providers.dart';
 import '../../../shared/components/verification_ticks.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../settings/presentation/privacy_screen.dart' show VisibilityCard;
@@ -138,21 +137,6 @@ class MyProfileScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               TileGroup(children: [
                 OlfaListTile(icon: Icons.receipt_long_outlined, title: l.screenPayments, onTap: () => context.push(Routes.payments)),
-              ]),
-              SectionLabel(l.screenConsultations),
-              // Family & marital consultations — booking, and the counselor side.
-              TileGroup(children: [
-                OlfaListTile(icon: Icons.support_agent_rounded, title: l.screenConsultations, subtitle: l.consultTileSub, accent: true, onTap: () => context.push(Routes.consultations)),
-                Consumer(builder: (context, ref, _) {
-                  final pending = ref.watch(pendingReviewsProvider).valueOrNull ?? const [];
-                  return OlfaListTile(
-                    icon: Icons.event_note_outlined,
-                    title: l.screenMyConsultations,
-                    subtitle: pending.isEmpty ? null : l.reviewsWaiting(pending.length),
-                    trailing: pending.isEmpty ? null : OlfaTag('${pending.length}', style: OlfaTagStyle.primary),
-                    onTap: () => context.push(Routes.myConsultations),
-                  );
-                }),
               ]),
               SectionLabel(l.sectionAccount),
               TileGroup(children: [

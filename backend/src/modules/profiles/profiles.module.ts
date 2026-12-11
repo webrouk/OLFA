@@ -60,9 +60,8 @@ export class ProfilesService {
   }
 
   /**
-   * Sign-up step after gender: marriage member, psychologist or family
-   * counselor. Can be changed until a profile is created, then it is locked
-   * (DB trigger) — a professional and a member are separate accounts.
+   * Older apps send this sign-up step; every account is a member account
+   * (also set automatically when the profile is created).
    */
   async setAccountType(userId: string, dto: AccountTypeDto) {
     await this.prisma.user.update({ where: { id: userId }, data: { accountType: dto.accountType } }).catch((e: unknown) => {
@@ -125,8 +124,6 @@ export class ProfilesService {
     if (ageOn(birth, new Date()) < minAge) throw new AppError(ErrorCode.UNDERAGE);
     const interestIds = await this.interestIds(dto.interests);
     const religion = this.religionFields(dto);
-    const acct = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { accountType: true } });
-    if (acct.accountType && acct.accountType !== 'MEMBER') throw new AppError(ErrorCode.FORBIDDEN, 'Professional accounts complete the professional profile instead');
 
     await this.prisma.$transaction(async (tx) => {
       const exists = await tx.userProfile.findUnique({ where: { userId }, select: { userId: true } });
@@ -263,12 +260,9 @@ export class ProfilesService {
    */
   async setLocation(userId: string, dto: LocationDto, meta: { ipCountry?: string | null } = {}) {
     const lat = roundCoord(dto.latitude), lng = roundCoord(dto.longitude);
-    const acct = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { accountType: true, phoneCountry: true } });
-    const pro = acct.accountType === 'PSYCHOLOGIST' || acct.accountType === 'FAMILY_COUNSELOR';
-    const prev = pro
-      ? await this.prisma.counselorProfile.findUnique({ where: { userId }, select: { latitude: true, longitude: true, countryCode: true } })
-      : await this.prisma.userProfile.findUnique({ where: { userId }, select: { latitude: true, longitude: true, locationCountry: true, locationUpdatedAt: true } });
-    const prevAt = prev && 'locationUpdatedAt' in prev ? prev.locationUpdatedAt : null;
+    const acct = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { phoneCountry: true } });
+    const prev = await this.prisma.userProfile.findUnique({ where: { userId }, select: { latitude: true, longitude: true, locationCountry: true, locationUpdatedAt: true } });
+    const prevAt = prev?.locationUpdatedAt ?? null;
     const problem = locationProblem(
       { lat: dto.latitude, lng: dto.longitude, mocked: dto.mocked },
       prev ? { lat: prev.latitude == null ? null : Number(prev.latitude), lng: prev.longitude == null ? null : Number(prev.longitude), at: prevAt } : null,
@@ -283,13 +277,8 @@ export class ProfilesService {
       await this.audit.record({ actorType: 'USER', actorId: userId, action: 'security.location_rejected', entityType: 'user', entityId: userId, after: { problem } });
       throw new AppError(ErrorCode.LOCATION_REJECTED, problem, { reason: problem });
     }
-    const previousCountry = prev ? ('countryCode' in prev ? prev.countryCode : prev.locationCountry) : null;
+    const previousCountry = prev?.locationCountry ?? null;
     const country = trustedCountry(dto.countryCode, { ip: meta.ipCountry, phone: acct.phoneCountry, previous: previousCountry });
-    if (pro) {
-      // professionals: used to show counselors near the client and their country
-      await this.prisma.counselorProfile.update({ where: { userId }, data: { latitude: lat, longitude: lng, countryCode: country ?? undefined } });
-      return { locationCountry: country ?? previousCountry ?? null };
-    }
     await this.prisma.userProfile.update({
       where: { userId },
       data: { latitude: lat, longitude: lng, locationCountry: country ?? undefined, locationUpdatedAt: new Date() },
@@ -342,17 +331,16 @@ export class ProfilesService {
    * metadata, likes sent, matches, own messages and payments.
    */
   async exportData(userId: string) {
-    const [me, likes, matches, messages, payments, consultations] = await Promise.all([
+    const [me, likes, matches, messages, payments] = await Promise.all([
       this.me(userId),
       this.prisma.like.findMany({ where: { fromUserId: userId }, select: { toUserId: true, createdAt: true, compliment: true } }),
       this.prisma.match.findMany({ where: { OR: [{ userAId: userId }, { userBId: userId }] }, select: { id: true, status: true, createdAt: true, endedAt: true } }),
       this.prisma.message.findMany({ where: { senderId: userId, deletedAt: null }, select: { conversationId: true, body: true, createdAt: true }, orderBy: { createdAt: 'asc' } })
         .then((rows) => rows.map((m) => ({ ...m, body: this.cipher.open(m.conversationId, userId, m.body) }))), // opened for the owner only
       this.prisma.payment.findMany({ where: { userId }, select: { provider: true, amountMinor: true, currency: true, status: true, createdAt: true } }),
-      this.prisma.consultation.findMany({ where: { clientId: userId }, select: { id: true, service: true, language: true, durationMinutes: true, status: true, createdAt: true } }),
     ]);
     await this.audit.record({ actorType: 'USER', actorId: userId, action: 'user.export', entityType: 'user', entityId: userId });
-    return { exportedAt: new Date(), account: me, likesSent: likes, matches, messagesSent: messages, payments, consultations };
+    return { exportedAt: new Date(), account: me, likesSent: likes, matches, messagesSent: messages, payments };
   }
 
   async unfreeze(userId: string) {

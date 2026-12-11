@@ -10,8 +10,8 @@ export const site = {
     dir: 'rtl',
     name: 'ميتيديا',
     metaTitle: 'ميتيديا — للتعارف الجاد بنيّة الزواج',
-    metaDesc: 'ميتيديا مجتمع للبالغين الباحثين عن علاقة جادة بنيّة الزواج: حسابات موثّقة بصورة سيلفي، خصوصية أولاً، واستشارات مع مختصين.',
-    nav: { how: 'كيف تعمل', safety: 'الأمان', experts: 'المختصون', faq: 'أسئلة', legal: 'السياسات' },
+    metaDesc: 'ميتيديا مجتمع للبالغين الباحثين عن علاقة جادة بنيّة الزواج: حسابات موثّقة بصورة سيلفي، خصوصية أولاً، وخريطة للقريبين منك تختار فيها طريقة ظهورك.',
+    nav: { how: 'كيف تعمل', safety: 'الأمان', experts: 'الخريطة', faq: 'أسئلة', legal: 'السياسات' },
     hero: {
       kicker: 'تعارف جاد · بنيّة الزواج',
       title: 'تعارفٌ يبدأ بالاحترام،\nوينتهي بميتيديا.',
@@ -29,7 +29,7 @@ export const site = {
         ['أنشئ ملفك', 'رقم هاتفك، ثم صورك ونبذة صادقة عنك وعمّا تبحث عنه.'],
         ['تحقّق بصورة سيلفي', 'صورة حيّة بإيماءة نطلبها منك؛ تُراجع وفق ثمانية معايير مكتوبة، وتُحذف بعد 30 يومًا من القرار.'],
         ['أجب عن استبيان التوافق', 'أسئلة عن القيم ونمط الحياة والتوقعات من الزواج، تُستخدم لاقتراح الأنسب لك.'],
-        ['تواصل باحترام', 'محادثة بعد الإعجاب المتبادل، مع خيار إخفاء صورك حتى التوافق، وإمكانية استشارة مختص متى شئت.'],
+        ['تواصل باحترام', 'محادثة بعد الإعجاب المتبادل، مع خيار إخفاء صورك حتى التوافق.'],
       ],
     },
     safety: {
@@ -42,8 +42,8 @@ export const site = {
       ],
     },
     experts: {
-      title: 'مختصون في العلاقات والإرشاد الأسري',
-      body: 'احجز جلسة مع أخصائي نفسي أو مستشار أسري موثّق. رسوم الجلسة تبقى محجوزة ولا تُحوَّل للمختص إلا بعد تأكيدك حدوث الجلسة وتقييمها — وإن لم تتم يُفتح نزاع تراجعه الإدارة.',
+      title: 'من بالقرب منك — كما يختارون هم',
+      body: 'صفحة خريطة بحجم الشاشة تعرض الأعضاء القريبين منك الذين اختاروا الظهور. كل عضو يقرّر بضغطة: مخفي، أو ضمن الأقرب فقط بمسافة تقريبية، أو على الخريطة في منطقة تقريبية بحجم كيلومترين تقريبًا — وليس مكانه الحقيقي أبدًا.',
     },
     faq: {
       title: 'أسئلة شائعة',
@@ -54,7 +54,7 @@ export const site = {
         ['كيف أحذف حسابي؟', 'من الإعدادات داخل التطبيق ← الحساب ← حذف الحساب. وإن لم يعد التطبيق لديك فاتبع الخطوات في صفحة «حذف الحساب». تفاصيل ما يُحذف ومتى في سياسة الخصوصية.'],
       ],
     },
-    footer: { rights: 'جميع الحقوق محفوظة.', terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', pro: 'سياسة المختصين', community: 'إرشادات المجتمع', child: 'سلامة الأطفال', del: 'حذف الحساب', lang: 'اللغة' },
+    footer: { rights: 'جميع الحقوق محفوظة.', terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية',  community: 'إرشادات المجتمع', child: 'سلامة الأطفال', del: 'حذف الحساب', lang: 'اللغة' },
     back: 'العودة للرئيسية',
     skip: 'انتقل إلى المحتوى',
     mainNav: 'أقسام الصفحة',
@@ -63,8 +63,8 @@ export const site = {
     dir: 'ltr',
     name: 'Meetedia',
     metaTitle: 'Meetedia — Serious dating with marriage in mind',
-    metaDesc: 'Meetedia is a community for adults looking for a serious relationship with marriage in mind: selfie-verified profiles, privacy first, and sessions with qualified counselors.',
-    nav: { how: 'How it works', safety: 'Safety', experts: 'Counselors', faq: 'FAQ', legal: 'Policies' },
+    metaDesc: 'Meetedia is a community for adults looking for a serious relationship with marriage in mind: selfie-verified profiles, privacy first, and a map of people near you where you choose how you appear.',
+    nav: { how: 'How it works', safety: 'Safety', experts: 'The Map', faq: 'FAQ', legal: 'Policies' },
     hero: {
       kicker: 'Serious dating · Marriage in mind',
       title: 'Meeting that begins with respect,\nand grows into belonging.',
@@ -82,7 +82,7 @@ export const site = {
         ['Create your profile', 'Your phone number, then your photos and an honest bio about you and what you are looking for.'],
         ['Verify with a selfie', 'A live photo with a gesture we ask for, reviewed against eight written criteria and deleted 30 days after the decision.'],
         ['Answer the compatibility questions', 'Values, lifestyle and expectations of marriage — used to suggest the people who suit you best.'],
-        ['Connect respectfully', 'Chat after a mutual like, with the option to blur your photos until a match, and a counselor to talk to whenever you wish.'],
+        ['Connect respectfully', 'Chat after a mutual like, with the option to blur your photos until a match.'],
       ],
     },
     safety: {
@@ -95,8 +95,8 @@ export const site = {
       ],
     },
     experts: {
-      title: 'Relationship and family counselors',
-      body: 'Book a session with a verified psychologist or family counselor. The fee is held and only paid to the counselor after you confirm the session took place and rate it — if it did not happen, a dispute opens for our team to review.',
+      title: 'People near you — the way they choose',
+      body: 'A full-screen map of members near you who chose to appear. Everyone decides in one tap: hidden, nearby only with an approximate distance, or on the map in an approximate area of about 2 km — never their real location.',
     },
     faq: {
       title: 'Questions',
@@ -107,7 +107,7 @@ export const site = {
         ['How do I delete my account?', 'In the app: Settings → Account → Delete account. No longer have the app? Follow the steps on the Delete account page. What is deleted and when is described in the Privacy Policy.'],
       ],
     },
-    footer: { rights: 'All rights reserved.', terms: 'Terms of Use', privacy: 'Privacy Policy', pro: 'Professional Policy', community: 'Community Guidelines', child: 'Child Safety', del: 'Delete account', lang: 'Language' },
+    footer: { rights: 'All rights reserved.', terms: 'Terms of Use', privacy: 'Privacy Policy',  community: 'Community Guidelines', child: 'Child Safety', del: 'Delete account', lang: 'Language' },
     back: 'Back to home',
     skip: 'Skip to content',
     mainNav: 'On this page',
@@ -116,8 +116,8 @@ export const site = {
     dir: 'ltr',
     name: 'Meetedia',
     metaTitle: 'Meetedia — Des rencontres sérieuses en vue du mariage',
-    metaDesc: 'Meetedia est une communauté d’adultes qui cherchent une relation sérieuse en vue du mariage : profils vérifiés par selfie, confidentialité d’abord et séances avec des conseillers qualifiés.',
-    nav: { how: 'Fonctionnement', safety: 'Sécurité', experts: 'Conseillers', faq: 'FAQ', legal: 'Politiques' },
+    metaDesc: 'Meetedia est une communauté d’adultes qui cherchent une relation sérieuse en vue du mariage : profils vérifiés par selfie, confidentialité d’abord et une carte des personnes proches où vous choisissez comment apparaître.',
+    nav: { how: 'Fonctionnement', safety: 'Sécurité', experts: 'La carte', faq: 'FAQ', legal: 'Politiques' },
     hero: {
       kicker: 'Rencontres sérieuses · En vue du mariage',
       title: 'Une rencontre qui commence par le respect,\net grandit en complicité.',
@@ -135,7 +135,7 @@ export const site = {
         ['Créez votre profil', 'Votre numéro de téléphone, puis vos photos et une présentation sincère de vous et de ce que vous cherchez.'],
         ['Vérifiez-vous par selfie', 'Une photo en direct avec un geste demandé, examinée selon huit critères écrits et supprimée 30 jours après la décision.'],
         ['Répondez au questionnaire', 'Valeurs, mode de vie et attentes du mariage — pour vous proposer les personnes qui vous correspondent.'],
-        ['Échangez avec respect', 'Discussion après un intérêt mutuel, avec l’option de flouter vos photos jusqu’à un intérêt mutuel, et un conseiller à consulter quand vous le souhaitez.'],
+        ['Échangez avec respect', 'Discussion après un intérêt mutuel, avec l’option de flouter vos photos jusqu’à un intérêt mutuel.'],
       ],
     },
     safety: {
@@ -148,8 +148,8 @@ export const site = {
       ],
     },
     experts: {
-      title: 'Des conseillers conjugaux et familiaux',
-      body: 'Réservez une séance avec un psychologue ou un conseiller familial vérifié. Les frais sont retenus et versés au conseiller seulement après que vous avez confirmé et évalué la séance — si elle n’a pas eu lieu, un litige est ouvert et examiné par notre équipe.',
+      title: 'Les personnes proches — comme elles le choisissent',
+      body: 'Une carte plein écran des membres proches de vous qui ont choisi d’y apparaître. Chacun décide d’un geste : masqué, à proximité seulement avec une distance approximative, ou sur la carte dans une zone approximative d’environ 2 km — jamais sa position réelle.',
     },
     faq: {
       title: 'Questions fréquentes',
@@ -160,7 +160,7 @@ export const site = {
         ['Comment supprimer mon compte ?', 'Dans l’application : Réglages → Compte → Supprimer le compte. Vous n’avez plus l’application ? Suivez les étapes de la page Supprimer le compte. Ce qui est supprimé et quand est décrit dans la Politique de confidentialité.'],
       ],
     },
-    footer: { rights: 'Tous droits réservés.', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité', pro: 'Politique professionnelle', community: 'Règles de la communauté', child: 'Sécurité des enfants', del: 'Supprimer le compte', lang: 'Langue' },
+    footer: { rights: 'Tous droits réservés.', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité',  community: 'Règles de la communauté', child: 'Sécurité des enfants', del: 'Supprimer le compte', lang: 'Langue' },
     back: 'Retour à l’accueil',
     skip: 'Aller au contenu',
     mainNav: 'Sur cette page',
@@ -171,7 +171,6 @@ export const site = {
 export const LEGAL = {
   terms: { ar: 'terms_ar', en: 'terms_en', fr: 'terms_fr' },
   privacy: { ar: 'privacy_ar', en: 'privacy_en', fr: 'privacy_fr' },
-  professional: { ar: 'professional_ar', en: 'professional_en', fr: 'professional_fr' },
   community: { ar: 'community_ar', en: 'community_en', fr: 'community_fr' },
   'child-safety': { ar: 'child_safety_ar', en: 'child_safety_en', fr: 'child_safety_fr' },
   'delete-account': { ar: 'delete_account_ar', en: 'delete_account_en', fr: 'delete_account_fr' },

@@ -149,7 +149,9 @@ SELECT
   pool.distance_km, pool.boosted, p.height_cm, p.weight_kg, p.religion, p.sect, p.ethnicity, pr.religions AS pref_religions, pr.sects AS pref_sects,
   pr.age_min, pr.age_max, pr.same_country_only, pr.country_codes, pr.cities,
   pr.marital_statuses, pr.education_levels, pr.occupations, pr.wants_children AS pref_wants_children,
-  COALESCE((SELECT array_agg(i.key ORDER BY i.key) FROM user_interests ui JOIN interests i ON i.id = ui.interest_id WHERE ui.user_id = u.id), '{}') AS interests
+  COALESCE((SELECT array_agg(i.key ORDER BY i.key) FROM user_interests ui JOIN interests i ON i.id = ui.interest_id WHERE ui.user_id = u.id), '{}') AS interests,
+  -- HIDDEN members (the Map tab's "hidden") are ranked and shown without any distance
+  COALESCE((SELECT ps.map_visibility::text FROM user_privacy_settings ps WHERE ps.user_id = u.id), 'NEARBY') AS map_visibility
 FROM pool
 JOIN users u ON u.id = pool.id
 JOIN user_profiles p ON p.user_id = u.id

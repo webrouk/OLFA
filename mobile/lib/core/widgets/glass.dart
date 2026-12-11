@@ -36,7 +36,7 @@ class OlfaGlass extends StatelessWidget {
         child: BackdropFilter(
           filter: solid ? ImageFilter.blur() : ImageFilter.compose(outer: saturate(1.4), inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18)),
           child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: solid ? OlfaColors.black : OlfaColors.black.withValues(alpha: 0.70))),
+            Positioned.fill(child: ColoredBox(color: solid ? OlfaColors.black : OlfaColors.black.withValues(alpha: 0.88))),
             Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(decoration: BoxDecoration(borderRadius: radius, border: Border.all(color: OlfaColors.white.withValues(alpha: solid ? 0.30 : 0.14)))),

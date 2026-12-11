@@ -1,10 +1,10 @@
 /**
- * Admin roles and permissions (dashboard team), kept apart from member and
- * professional accounts, which are a different kind of account entirely:
+ * Admin roles and permissions (dashboard team), kept apart from member
+ * accounts, which are a different kind of account entirely:
  *
- *   - Member / professional accounts (users table): sign in with a phone code;
- *     what they reach is decided by account type (@MembersOnly / @ProfessionalsOnly)
- *     and plan entitlements. They never hold a role or a permission.
+ *   - Member accounts (users table): sign in with a phone code; what they reach
+ *     is decided by their review status (@MembersOnly) and plan entitlements.
+ *     They never hold a role or a permission.
  *   - Account managers (family-managed accounts): a relation on a member account,
  *     acting on that one account only; not a role.
  *   - Admin team (admin_users): email + password + authenticator code; what they
@@ -33,10 +33,7 @@ export const PERMISSION_KEYS = [
   'support.manage',
   'notifications.send',
   'audit.read',
-  'counselors.review',
-  'consultations.manage',
-  'payouts.manage',
-  'integrity.manage',
+  'integrity.manage', // account bans (lift a ban)
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 

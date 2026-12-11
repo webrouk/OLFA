@@ -92,13 +92,13 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
       });
 
   @override
-  Future<List<PlanInfo>> plans({bool professional = false}) async {
+  Future<List<PlanInfo>> plans() async {
     final plans = await guard(() async {
       // The store's price for the buyer's storefront is what is shown and paid;
       // the country only picks the matching fallback label (synced store price).
       final country = PlatformDispatcher.instance.locale.countryCode;
       final r = await _api.dio.get<List<dynamic>>('/plans',
-          queryParameters: {if (professional) 'audience': 'PROFESSIONAL', if (country != null && country.length == 2) 'country': country}, options: ApiClient.public());
+          queryParameters: {if (country != null && country.length == 2) 'country': country}, options: ApiClient.public());
       return r.data!.map((j) => ApiMappers.plan(Map<String, dynamic>.from(j as Map))).toList();
     });
     // Prices are the store's localized prices — never hard-coded.
@@ -124,12 +124,10 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
           for (final x in r.data!['items'] as List) {
             final j = Map<String, dynamic>.from(x as Map);
             final sub = j['subscription'] as Map?;
-            final k = j['consultation'] as Map?;
             out.add(PaymentRecord(
               id: j['id'] as String,
-              kind: j['kind'] == 'CONSULTATION' ? PaymentKind.consultation : PaymentKind.subscription,
               plan: fromApiEnum(PlanCode.values, (sub?['plan'] as Map?)?['code'], PlanCode.plus),
-              store: switch (j['provider']) { 'APPLE' => 'App Store', 'GOOGLE' => 'Google Play', 'ADMIN_GRANT' => 'Meetedia', _ => 'Card' },
+              store: switch (j['provider']) { 'APPLE' => 'App Store', 'GOOGLE' => 'Google Play', _ => 'Meetedia' },
               date: DateTime.parse(j['createdAt'] as String).toLocal(),
               status: switch (j['status']) {
                 'REFUNDED' => PaymentStatus.refunded,
@@ -141,7 +139,6 @@ class ApiSubscriptionRepository implements SubscriptionRepository {
               currency: j['currency'] as String?,
               reference: j['reference'] as String?,
               refundedAt: j['refundedAt'] is String ? DateTime.parse(j['refundedAt'] as String).toLocal() : null,
-              description: k == null ? null : '${k['counselor']} · ${k['durationMinutes']}′',
             ));
           }
           cursor = r.data!['nextCursor'] as String?;
@@ -157,7 +154,7 @@ class DemoSubscriptionRepository implements SubscriptionRepository {
   @override
   Future<Entitlements> entitlements() => _b.entitlements();
   @override
-  Future<List<PlanInfo>> plans({bool professional = false}) => _b.listPlans(professional: professional);
+  Future<List<PlanInfo>> plans() => _b.listPlans();
   @override
   Future<StoreSubscription?> storeSubscription() => _b.storeSubscription();
   @override

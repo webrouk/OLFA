@@ -118,14 +118,7 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
     try {
       await ref.read(selfieRepositoryProvider).submit(c, jpeg, checks, preferFemaleReviewer: _femaleReviewer);
       _jpeg = null; // nothing kept on the phone
-      if (!widget.retake) {
-        final d = ref.read(profileDraftProvider);
-        if (d.accountType?.isProfessional ?? false) {
-          await ref.read(profileDraftProvider.notifier).submitProfessionalPhotos();
-        } else {
-          await ref.read(profileDraftProvider.notifier).submit();
-        }
-      }
+      if (!widget.retake) await ref.read(profileDraftProvider.notifier).submit();
       ref.invalidate(verificationProvider);
       if (mounted) context.go(Routes.verification);
     } on SelfieChecksFailure catch (e) {

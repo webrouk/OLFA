@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { discoveryScope, haversineKm, proximityTier, publicDistanceKm, roundCoord, sortNearest } from '../../src/domain/proximity';
 import { defaultNationality, isCountry, isNationality, isOccupation, referenceCounts } from '../../src/domain/reference';
-import { currencyExponent, splitFee, verifyStripeSignature } from '../../src/domain/payments';
+import { currencyExponent } from '../../src/domain/payments';
 
 describe('proximity', () => {
   test('coordinates are rounded to ~1 km before storage', () => {
@@ -79,28 +79,10 @@ describe('reference data', () => {
 });
 
 describe('payments', () => {
-  test('platform fee split always sums to the price', () => {
-    for (const [p, f] of [[30000, 15], [999, 15], [1, 15], [12345, 0], [12345, 100]] as const) {
-      const s = splitFee(p, f);
-      assert.equal(s.platformMinor + s.counselorMinor, p);
-    }
-    assert.deepEqual(splitFee(30000, 15), { platformMinor: 4500, counselorMinor: 25500 });
-    assert.throws(() => splitFee(10.5, 15));
-  });
   test('currency exponents follow ISO-4217 (KWD has 3 decimals)', () => {
     assert.equal(currencyExponent('AED'), 2);
     assert.equal(currencyExponent('KWD'), 3);
     assert.throws(() => currencyExponent('XYZ'));
-  });
-  test('Stripe webhook signature: valid, tampered, replayed', () => {
-    const secret = 'whsec_test', body = '{"id":"evt_1"}', t = 1_800_000_000;
-    const sig = createHmac('sha256', secret).update(`${t}.${body}`).digest('hex');
-    const header = `t=${t},v1=${sig}`;
-    assert.equal(verifyStripeSignature(body, header, secret, t + 10), true);
-    assert.equal(verifyStripeSignature(body + ' ', header, secret, t + 10), false);
-    assert.equal(verifyStripeSignature(body, header, 'other', t + 10), false);
-    assert.equal(verifyStripeSignature(body, header, secret, t + 3600), false);
-    assert.equal(verifyStripeSignature(body, undefined, secret, t), false);
   });
 });
 

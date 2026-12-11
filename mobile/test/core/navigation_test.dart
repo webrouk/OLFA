@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:olfa/core/routing/navigation.dart';
 import 'package:olfa/core/theme/olfa_spacing.dart';
 import 'package:olfa/core/widgets/olfa_widgets.dart';
-import 'package:olfa/features/consultations/presentation/consult_labels.dart';
 
 void main() {
   group('PushGuard', () {
@@ -32,13 +31,6 @@ void main() {
     expect(badgeText(7), '7');
     expect(badgeText(99), '99');
     expect(badgeText(100), '99+');
-  });
-
-  test('counselor initials skip titles and handle Arabic', () {
-    expect(CounselorAvatar.initials('د. سارة الأحمد'), 'سا');
-    expect(CounselorAvatar.initials('Dr. Omar Haddad'), 'OH');
-    expect(CounselorAvatar.initials('Lina'), 'L');
-    expect(CounselorAvatar.initials('  '), '');
   });
 
   testWidgets('nav clearance: bar inside the shell, safe area only elsewhere', (tester) async {

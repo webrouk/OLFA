@@ -139,6 +139,7 @@ type CandidateRow = {
   pref_sects: string[];
   show_location: boolean;
   distance_km: number | null;
+  map_visibility: 'HIDDEN' | 'NEARBY' | 'MAP';
 };
 
 /** Internal callers (daily picks, new-member audience) — never the public endpoint. */
@@ -333,7 +334,8 @@ export class MatchingService {
 
     const weights = await this.weights();
     const tz = (await this.prisma.user.findUniqueOrThrow({ where: { id: viewerId }, select: { timezone: true } })).timezone;
-    const rowById = new Map(rows.map((r) => [r.id, r]));
+    // a member hidden from people nearby has no distance: not in the ranking, not on the card
+    const rowById = new Map(rows.map((r) => [r.id, r.map_visibility === 'HIDDEN' ? { ...r, distance_km: null } : r]));
     const ranked0 = rankCandidates(viewer, candidates, { weights, minScore: f.minCompatibility, dayKey: dayWindow(today, tz).dayKey });
     // daily picks: people picked recently for this member are left out here (the rotation)
     const scored = opts.exclude?.size ? ranked0.filter((x) => !opts.exclude!.has(x.member.profile.id)) : ranked0;

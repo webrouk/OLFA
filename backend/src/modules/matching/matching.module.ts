@@ -357,7 +357,7 @@ export class MatchesService {
 
 @ApiTags('discovery')
 @ApiBearerAuth()
-@MembersOnly() // professionals never see or appear in discovery
+@MembersOnly() // accounts without a profile yet never see discovery
 @Controller('v1')
 export class MatchingController {
   constructor(private readonly matching: MatchingService, private readonly likes: LikesService, private readonly matches: MatchesService) {}

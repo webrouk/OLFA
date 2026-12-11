@@ -24,7 +24,6 @@ void main() {
       photoSlots: [true, true, false, false, false, false],
       photoIds: ['p1', 'p2', null, null, null, null],
       photoRightsConfirmed: true,
-      accountType: AccountType.member,
       religion: () => 'islam',
       sect: () => 'islam.sunni',
       religionConsent: true,

@@ -124,12 +124,6 @@ class ProfileDraftController extends Notifier<ProfileDraft> {
     ref.invalidate(verificationProvider);
   }
 
-  /// Professionals: the application went out on the "about you" step and
-  /// each photo is uploaded when picked; the counselor review covers both.
-  Future<void> submitProfessionalPhotos() async {
-    _stopPersisting();
-    ref.invalidate(verificationProvider);
-  }
 }
 
 final profileDraftProvider = NotifierProvider<ProfileDraftController, ProfileDraft>(ProfileDraftController.new);

@@ -56,7 +56,6 @@ Added for professional accounts and store subscriptions (values come from the se
 | Variable | Purpose |
 |---|---|
 | `IDENTITY_HMAC_SECRET` | HMAC key for fingerprints of permanently banned phones, devices, licences and payout accounts |
-| `PAYOUT_ENC_KEY` | AES-256-GCM key (32 bytes, base64) for counselors' payout account details |
 | `APPLE_BUNDLE_ID`, `APPLE_ROOT_CA_PATH`, `APPLE_ALLOW_SANDBOX` | StoreKit 2 JWS verification |
 | `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | App Store Server API |
 | `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_RTDN_TOKEN` | Play Developer API and the RTDN push endpoint |

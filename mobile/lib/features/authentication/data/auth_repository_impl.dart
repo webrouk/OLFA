@@ -53,7 +53,6 @@ class ApiAuthRepository implements AuthRepository {
           isNewUser: d['isNewUser'] as bool,
           accountStatus: d['accountStatus'] as String,
           profileComplete: d['profileComplete'] as bool,
-          accountType: AccountType.fromApi(d['accountType'] as String?),
         );
       });
 
@@ -140,7 +139,6 @@ class ApiAuthRepository implements AuthRepository {
           isNewUser: false,
           accountStatus: d['accountStatus'] as String,
           profileComplete: d['profileComplete'] as bool,
-          accountType: AccountType.fromApi(d['accountType'] as String?),
         );
       });
     } on UnauthorizedFailure {
@@ -206,7 +204,7 @@ class DemoAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> biometricLogin() async {
     if (!_bio) throw const UnauthorizedFailure();
-    return const AuthResult(isNewUser: false, accountStatus: 'ACTIVE', profileComplete: true, accountType: AccountType.member);
+    return const AuthResult(isNewUser: false, accountStatus: 'ACTIVE', profileComplete: true);
   }
 }
 

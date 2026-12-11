@@ -83,11 +83,6 @@ INSERT INTO system_settings (key, value, description) VALUES
   ('boost.durationMinutes', '30', 'How long one boost keeps a profile at the top of Explore'),
   ('boost.maxPerPage', '3', 'At most this many boosted profiles lead one Explore page; the rest keep their normal place'),
   ('auth.biometricMaxIdleDays', '90', 'Face ID / fingerprint sign-in lapses after this many days without use; the SMS code is needed again'),
-  ('consultations.paymentWindowMinutes', '30', 'Unpaid bookings expire after this many minutes'),
-  ('consultations.platformFeePercent', '15', 'Platform commission on each consultation'),
-  ('consultations.chatRetentionDays', '30', 'Consultation chats are deleted for both sides this many days after the consultation ends or after the last message, whichever is later'),
-  ('consultations.chatWarnBeforeDays', '3', 'Notify both sides this many days before a consultation chat is deleted'),
-  ('consultations.durations', '[30,45,60,90]', 'Durations counselors may offer (minutes)'),
   ('chat.inboxRetentionDays', '15', 'Inactive conversations in Messages are deleted after N days'),
   ('chat.inboxWarnAfterDays', '10', 'Warn after N days of inactivity in Messages'),
   ('chat.archiveRetentionDays', '30', 'Archived conversations are deleted after N days'),
@@ -107,17 +102,16 @@ INSERT INTO permissions (key, description) VALUES
   ('payments.read','View payments'), ('payments.refund','Issue refunds'),
   ('settings.manage','Edit system settings and matching weights'), ('admins.manage','Manage admin accounts and roles'),
   ('support.manage','Handle tickets and FAQ'), ('notifications.send','Send broadcast notifications'), ('audit.read','Read audit logs'),
-  ('counselors.review','Approve, reject or suspend counselors'), ('consultations.manage','View consultations and resolve disputes'),
-  ('payouts.manage','Process counselor withdrawals'), ('integrity.manage','Review integrity cases and ban accounts')
+  ('integrity.manage','Ban accounts and lift bans')
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON
   r.key = 'super_admin'
   OR (r.key = 'admin' AND p.key <> 'admins.manage')
-  OR (r.key = 'moderator' AND p.key IN ('users.read','verification.review','reports.manage','chat.moderate','counselors.review','integrity.manage'))
-  OR (r.key = 'support' AND p.key IN ('users.read','support.manage','consultations.manage'))
-  OR (r.key = 'finance' AND p.key IN ('users.read','payments.read','payments.refund','plans.manage','payouts.manage','consultations.manage'))
+  OR (r.key = 'moderator' AND p.key IN ('users.read','verification.review','reports.manage','chat.moderate','integrity.manage'))
+  OR (r.key = 'support' AND p.key IN ('users.read','support.manage'))
+  OR (r.key = 'finance' AND p.key IN ('users.read','payments.read','payments.refund','plans.manage'))
   OR (r.key = 'viewer' AND p.key IN ('users.read','payments.read','audit.read'))
 ON CONFLICT DO NOTHING;
 
@@ -133,20 +127,8 @@ JOIN (VALUES ('FREE','voice_notes_per_conversation','10'), ('PLUS','voice_notes_
 ON CONFLICT (plan_id, feature_key) DO NOTHING;
 
 -- Plan presentation (migration 20261128090000): French names, "most popular".
-UPDATE subscription_plans SET name_fr = CASE code::text WHEN 'FREE' THEN 'Gratuit' WHEN 'PRO_PLUS' THEN 'Plus conseillers' WHEN 'PRO_PREMIUM' THEN 'Premium conseillers' ELSE name_en END WHERE name_fr IS NULL;
-UPDATE subscription_plans SET highlight = true WHERE code IN ('PLUS','PRO_PLUS');
-
--- Counselor plans (created by migration 20261127090000): their features, and
--- FREE's counselor features (always off). Counselors never see ads.
-INSERT INTO feature_entitlements (plan_id, feature_key, value)
-SELECT p.id, v.k, v.val::jsonb FROM subscription_plans p
-JOIN (VALUES
-  ('FREE','directory_boost','0'), ('FREE','featured_badge','false'), ('FREE','profile_insights','false'),
-  ('PRO_PLUS','directory_boost','1'), ('PRO_PLUS','featured_badge','false'), ('PRO_PLUS','profile_insights','true'),
-  ('PRO_PREMIUM','directory_boost','2'), ('PRO_PREMIUM','featured_badge','true'), ('PRO_PREMIUM','profile_insights','true'),
-  ('FREE','commission_percent','15'), ('PRO_PLUS','commission_percent','12'), ('PRO_PREMIUM','commission_percent','10')
-) v(code, k, val) ON v.code = p.code::text
-ON CONFLICT (plan_id, feature_key) DO NOTHING;
+UPDATE subscription_plans SET name_fr = CASE code::text WHEN 'FREE' THEN 'Gratuit' ELSE name_en END WHERE name_fr IS NULL;
+UPDATE subscription_plans SET highlight = true WHERE code = 'PLUS';
 
 -- Store products (App Store subscription group "OLFA": Premium = level 1, Plus = level 2;
 -- Play subscriptions with one monthly base plan each). Product ids must match
@@ -176,9 +158,9 @@ SELECT v.category::ticket_category, v.sort_order, v.q::jsonb, v.a::jsonb FROM (V
  ('VERIFICATION', 2,
   '{"ar":"لماذا يُطلب مني سيلفي عند التسجيل؟","en":"Why do I need to take a selfie when I sign up?","fr":"Pourquoi dois-je prendre un selfie à l’inscription ?"}',
   '{"ar":"بعد رفع صورك نطلب سيلفي مباشرة مع إشارة يد عشوائية ليتأكد فريق التحقق أن الصور لك وأنك شخص حقيقي. السيلفي خاصة ولا تظهر في ملفك، وتُحذف بعد القرار. يمكنك طلب أن تراجعها موظفة.","en":"After your photos we ask for a live selfie with a random hand gesture, so the verification team can confirm the photos are you and that you are a real person. The selfie is private, never shown on your profile, and deleted after the decision. You can ask that a woman from the team reviews it.","fr":"Après vos photos, nous demandons un selfie en direct avec un geste aléatoire, afin que l’équipe confirme que les photos sont bien vous et que vous êtes une vraie personne. Le selfie est privé, n’apparaît jamais sur votre profil et est supprimé après la décision. Vous pouvez demander qu’une femme de l’équipe le vérifie."}'),
- ('PAYMENT', 1,
-  '{"ar":"متى يحصل المستشار على أجر الاستشارة؟","en":"When does the counselor get paid for a consultation?","fr":"Quand le conseiller est-il payé ?"}',
-  '{"ar":"يُحتجز المبلغ عند الدفع، ولا يُحوَّل إلى محفظة المستشار إلا بعد أن تؤكد أن الجلسة تمت وتقيّم المستشار. إن لم تتم الجلسة اختر «لم تتم» وسيراجع الدعم الحالة ويعيد المبلغ عند الاقتضاء.","en":"The fee is held when you pay and only goes to the counselor’s wallet after you confirm the session took place and rate the counselor. If it did not happen, choose “It didn’t happen” and support will review it and refund you where appropriate.","fr":"Le montant est retenu au paiement et n’est versé au conseiller qu’après votre confirmation que la séance a eu lieu et votre note. Si elle n’a pas eu lieu, choisissez « Elle n’a pas eu lieu » : le support examinera et remboursera si nécessaire."}'),
+ ('ACCOUNT', 4,
+  '{"ar":"من يرى مكاني على الخريطة؟","en":"Who can see where I am on the Map?","fr":"Qui peut voir où je suis sur la carte ?"}',
+  '{"ar":"أنت تختار من الخريطة أو من «الخصوصية»: مخفي (لا تظهر على الخريطة ولا في «بالقرب» ولا تظهر مسافتك)، أو ضمن الأقرب فقط (يظهر بُعدك التقريبي دون نقطة على الخريطة)، أو على الخريطة (نقطة في منطقة تقريبية بحجم كيلومترين تقريبًا، وليست مكانك الحقيقي أبدًا). لا يظهر موقعك الدقيق لأحد.","en":"You choose, on the Map or in Privacy: Hidden (not on the map, not in Nearby, no distance on your profile), Nearby only (your approximate distance shows, never a point on the map), or On the map (a point in an approximate area of about 2 km — never your real spot). Nobody ever sees your exact location.","fr":"Vous choisissez, sur la carte ou dans Confidentialité : Masqué (ni sur la carte, ni dans « À proximité », sans distance sur votre profil), À proximité seulement (votre distance approximative s’affiche, jamais un point sur la carte) ou Sur la carte (un point dans une zone approximative d’environ 2 km — jamais votre position réelle). Personne ne voit jamais votre position exacte."}'),
  ('PAYMENT', 2,
   '{"ar":"كيف أستعيد اشتراكي على جهاز جديد؟","en":"How do I restore my subscription on a new phone?","fr":"Comment restaurer mon abonnement sur un nouveau téléphone ?"}',
   '{"ar":"سجّل الدخول بنفس رقم الهاتف ثم افتح «الاشتراكات» واضغط «استعادة المشتريات». يُدار الاشتراك وإلغاؤه من متجر التطبيقات.","en":"Sign in with the same phone number, open Subscriptions and tap “Restore purchases”. Billing and cancellation are managed by the app store.","fr":"Connectez-vous avec le même numéro, ouvrez Abonnements et touchez « Restaurer les achats ». La facturation et la résiliation se gèrent dans le store."}'),

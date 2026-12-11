@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ageOn } from '../../domain/security';
-import { activityBucket, isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
+import { activityBucket, isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf, sharesDistance } from '../../domain/privacy';
 
 /** Everything needed to render a profile; loaded with this include. */
 export const profileInclude = {
@@ -58,7 +58,7 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     city: p.showLocation ? p.city : null,
     showLocation: p.showLocation,
     nationality: p.nationality,
-    distanceKm: p.showLocation ? extra.distanceKm ?? null : null, // rounded; never coordinates
+    distanceKm: sharesDistance(p.showLocation, priv) ? extra.distanceKm ?? null : null, // rounded; never coordinates; none when hidden from people nearby
     maritalStatus: p.maritalStatus,
     education: p.education,
     occupation: p.occupation,

@@ -50,10 +50,10 @@ export function Users() {
   const f = useFmt();
   const init = queryOf();
   const [q, setQ] = useState(init.q ?? '');
-  const [applied, setApplied] = useState({ q: init.q ?? '', status: init.status ?? '', accountType: init.accountType ?? '', country: init.country ?? '', countryGroup: init.countryGroup ?? '', gender: init.gender ?? '', page: 1 });
+  const [applied, setApplied] = useState({ q: init.q ?? '', status: init.status ?? '', country: init.country ?? '', countryGroup: init.countryGroup ?? '', gender: init.gender ?? '', page: 1 });
   // empty filters are not sent (the API validates each one)
   const params = Object.fromEntries(Object.entries(applied).filter(([, v]) => v !== '')) as Record<string, string | number>;
-  const load = useLoad(() => GET<List>('users', params), [applied.q, applied.status, applied.accountType, applied.country, applied.countryGroup, applied.gender, applied.page]);
+  const load = useLoad(() => GET<List>('users', params), [applied.q, applied.status, applied.country, applied.countryGroup, applied.gender, applied.page]);
   return (
     <Page title={t('nav.users')}>
       <form
@@ -69,14 +69,6 @@ export function Users() {
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {t(('st.' + s) as Key)}
-            </option>
-          ))}
-        </select>
-        <select value={applied.accountType} onChange={(e) => setApplied((a) => ({ ...a, accountType: e.target.value, page: 1 }))} aria-label={t('col.type')}>
-          <option value="">{t('u.allTypes')}</option>
-          {['MEMBER', 'PSYCHOLOGIST', 'FAMILY_COUNSELOR'].map((s) => (
-            <option key={s} value={s}>
-              {t(('acct.' + s) as Key)}
             </option>
           ))}
         </select>
@@ -120,7 +112,6 @@ export function Users() {
                 <tr>
                   <th>{t('col.member')}</th>
                   <th>{t('u.phone')}</th>
-                  <th>{t('col.type')}</th>
                   <th>{t('col.status')}</th>
                   <th>{t('u.joined')}</th>
                   <th>{t('u.lastActive')}</th>
@@ -133,7 +124,6 @@ export function Users() {
                       <a href={'#/users/' + u.id}>{u.profile?.displayName ?? '—'}</a>
                     </td>
                     <td dir="ltr">{u.phone}</td>
-                    <td>{t(('acct.' + u.accountType) as Key)}</td>
                     <td>
                       <Badge tone={statusTone(u.status)}>{t(('st.' + u.status) as Key)}</Badge>
                     </td>
@@ -179,8 +169,6 @@ export function UserDetailPage({ id }: { id: string }) {
               <dl className="kv">
                 <dt>{t('u.phone')}</dt>
                 <dd dir="ltr">{u.phone}</dd>
-                <dt>{t('col.type')}</dt>
-                <dd>{t(('acct.' + u.accountType) as Key)}</dd>
                 <dt>{t('u.gender')}</dt>
                 <dd>{u.profile?.gender ? t(('g.' + u.profile.gender) as Key) : '—'}</dd>
                 <dt>{t('u.birth')}</dt>

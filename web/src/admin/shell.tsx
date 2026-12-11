@@ -69,15 +69,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    key: 'nav.g.consult',
-    icon: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
-    items: [
-      { path: 'counselors', key: 'nav.counselors', perm: 'counselors.review' },
-      { path: 'disputes', key: 'nav.disputes', perm: 'consultations.manage' },
-      { path: 'withdrawals', key: 'nav.withdrawals', perm: 'payouts.manage' },
-    ],
-  },
-  {
     key: 'nav.g.revenue',
     icon: 'M3 7h18v12H3zM3 11h18M7 15h3',
     items: [

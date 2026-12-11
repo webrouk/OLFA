@@ -520,3 +520,9 @@ erDiagram
 - `consultation_reviews` extended with the questionnaire; `olfa_booking_review_gate` blocks a new booking while a completed one is unrated.
 - `counselor_integrity_signals`, `counselor_integrity_cases` (one open case per counselor), `banned_identities` (HMAC fingerprints by kind: PHONE, DEVICE, LICENSE, PAYOUT).
 - `subscription_status` adds `ON_HOLD`, `PAUSED`, `PENDING`; `user_subscriptions` keeps the store's original transaction id / purchase token, auto-renew, grace period and a pending product for downgrades.
+
+
+## v0.59 — consultations removed, the Map
+
+- Migration `20261211100000_remove_consultations` drops the consultation, counselor, review, wallet, withdrawal, payout and integrity-case tables with their triggers and types; `account_type` is `MEMBER` only, `conversation_kind` is `MATCH` only, `plan_code` is `FREE|PLUS|PREMIUM`, banned identities are `PHONE|DEVICE`. The chat functions (`olfa_message_guard`, `olfa_conversation_list`, `olfa_run_retention`) no longer have consultation branches. The entries above about those tables are history.
+- Migration `20261211110000_people_map`: `user_privacy_settings.map_visibility` (`HIDDEN|NEARBY|MAP`, default `NEARBY`; existing members who hid their city start `HIDDEN`), settings `map.*`, and `olfa_map_people(viewer, radiusKm, limit, minPhotos, maxAgeDays)` — nearest eligible members who chose `NEARBY` or `MAP`. Exact coordinates never leave the API (see `domain/people-map.ts`).

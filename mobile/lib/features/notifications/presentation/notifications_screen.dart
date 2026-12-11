@@ -13,10 +13,10 @@ import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
 import '../data/notifications_repository.dart';
 
-enum _Filter { all, unread, people, messages, consultations, account }
+enum _Filter { all, unread, people, messages, account }
 
 /// 20 — Notifications: filters, grouped by day, tap to open what it's about
-/// (chat, likes, profile, consultation), swipe to remove, unread marker.
+/// (chat, likes, profile), swipe to remove, unread marker.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
   @override
@@ -33,7 +33,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationKind.compliment => (Icons.mark_chat_unread_outlined, true),
         NotificationKind.message => (Icons.chat_bubble_outline_rounded, false),
         NotificationKind.verification => (Icons.verified_outlined, false),
-        NotificationKind.consultation => (Icons.support_agent_rounded, false),
         NotificationKind.rematch => (Icons.link_rounded, false),
         NotificationKind.chatExpiring => (Icons.schedule_rounded, false),
         NotificationKind.account => (Icons.workspace_premium_outlined, false),
@@ -47,7 +46,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         _Filter.unread => !n.read,
         _Filter.people => const {NotificationKind.match, NotificationKind.like, NotificationKind.compliment, NotificationKind.rematch, NotificationKind.suggestion, NotificationKind.picks}.contains(n.kind),
         _Filter.messages => n.kind == NotificationKind.message || n.kind == NotificationKind.chatExpiring,
-        _Filter.consultations => n.kind == NotificationKind.consultation,
         _Filter.account => n.kind == NotificationKind.verification || n.kind == NotificationKind.account || n.kind == NotificationKind.reminder,
       };
 
@@ -58,9 +56,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationKind.message || NotificationKind.chatExpiring || NotificationKind.rematch => conv != null ? Routes.chatWith(conv) : Routes.conversations,
       NotificationKind.match => conv != null ? Routes.chatWith(conv) : Routes.matches,
       NotificationKind.like || NotificationKind.compliment => Routes.likes,
-      // "How was your session?" opens the review itself
-      NotificationKind.consultation when n.data['_type'] == 'REVIEW_REQUIRED' && n.data['consultationId'] != null => '${Routes.myConsultations}?rate=${n.data['consultationId']}',
-      NotificationKind.consultation => conv != null ? Routes.chatWith(conv) : Routes.myConsultations,
       NotificationKind.verification => Routes.myProfile,
       NotificationKind.account => Routes.plans,
       NotificationKind.reminder => Routes.editProfile,
@@ -150,7 +145,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               _Filter.unread => unread > 0 ? '${l.unread} · $unread' : l.unread,
                               _Filter.people => l.notifPeople,
                               _Filter.messages => l.notifMessages,
-                              _Filter.consultations => l.consultationsShort,
                               _Filter.account => l.notifAccount,
                             },
                             selected: _filter == f,

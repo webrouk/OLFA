@@ -58,11 +58,6 @@ class AccountRestrictedFailure extends Failure {
   final bool permanent;
 }
 
-/// The chosen consultation time was just taken, or is no longer offered.
-class SlotUnavailableFailure extends Failure {
-  const SlotUnavailableFailure() : super('slot_unavailable');
-}
-
 /// The selfie did not pass the automatic checks; [failed] = criteria to fix (server codes).
 class SelfieChecksFailure extends Failure {
   const SelfieChecksFailure(this.failed) : super('selfie_checks_failed');

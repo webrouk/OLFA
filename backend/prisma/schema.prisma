@@ -121,37 +121,14 @@ enum MessageType {
   @@map("message_type")
 }
 
-/// PRO_* are counselor plans (licensed professionals only; DB trigger P0076).
 enum PlanCode {
   FREE
   PLUS
   PREMIUM
-  PRO_PLUS
-  PRO_PREMIUM
 
   @@map("plan_code")
 }
 
-enum PlanAudience {
-  MEMBER
-  PROFESSIONAL
-
-  @@map("plan_audience")
-}
-
-/// One row per member per day who opened a counselor's profile (insights for
-/// counselor plans; kept 90 days; who looked is never shown).
-model CounselorProfileView {
-  counselorId String           @map("counselor_id") @db.Uuid
-  viewerId    String           @map("viewer_id") @db.Uuid
-  day         DateTime         @default(dbgenerated("((now() AT TIME ZONE 'utc'::text))::date")) @db.Date
-  counselor   CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  viewer      User             @relation("CounselorProfileViews", fields: [viewerId], references: [id], onDelete: Cascade)
-
-  @@id([counselorId, day, viewerId])
-  @@index([day], map: "counselor_profile_views_day_idx")
-  @@map("counselor_profile_views")
-}
 
 enum SubscriptionStatus {
   ACTIVE
@@ -203,21 +180,11 @@ enum NotificationType {
   VERIFICATION_REJECTED
   SUBSCRIPTION
   SYSTEM
-  CONSULTATION_REQUEST
-  CONSULTATION_CONFIRMED
-  CONSULTATION_DECLINED
-  CONSULTATION_COMPLETED
-  COUNSELOR_APPROVED
-  COUNSELOR_REJECTED
   CONVERSATION_EXPIRING
   REMATCH_REQUEST
   REMATCH_ACCEPTED
   NEW_COMPLIMENT
-  INTEGRITY_CASE
-  WITHDRAWAL_UPDATE
-  REVIEW_REQUIRED
   SUPPORT_REPLY
-  ESCROW_RELEASED
   ACCOUNT_RESTRICTED
   DAILY_PICKS
   NEW_SUGGESTION
@@ -291,9 +258,6 @@ enum ModerationActionType {
   SUSPEND
   REACTIVATE
   DISMISS_REPORT
-  APPROVE_COUNSELOR
-  REJECT_COUNSELOR
-  SUSPEND_COUNSELOR
   BAN
 
   @@map("moderation_action_type")
@@ -378,13 +342,9 @@ model User {
   blocksReceived       BlockedUser[]        @relation("Blocked")
   tickets              SupportTicket[]
   notifications        Notification[]
-  counselorProfile     CounselorProfile?
-  consultationsBooked  Consultation[]       @relation("ConsultationClient")
-  reviewsWritten       ConsultationReview[]
   rematchRequests      RematchRequest[]
 
   selfieChallenges SelfieChallenge[]
-  counselorProfileViews CounselorProfileView[] @relation("CounselorProfileViews")
   profileViewsReceived ProfileView[]     @relation("ProfileViewed")
   profileViewsMade     ProfileView[]     @relation("ProfileViewer")
   boostCredits         BoostCredit[]
@@ -637,9 +597,7 @@ model Conversation {
   kind          ConversationKind     @default(MATCH)
   /// opened by the server when the like became mutual (the first message spends the start credit)
   autoOpened    Boolean              @default(false) @map("auto_opened")
-  consultationId String?             @unique @map("consultation_id") @db.Uuid
   match         Match?               @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  consultation  Consultation?        @relation(fields: [consultationId], references: [id], onDelete: Cascade)
   starter       User                 @relation(fields: [startedBy], references: [id])
   members       ConversationMember[]
   messages      Message[]
@@ -727,7 +685,6 @@ model SubscriptionPlan {
   isActive      Boolean              @default(true) @map("is_active")
   sortOrder     Int                  @default(0) @map("sort_order") @db.SmallInt
   /// Who can subscribe: members or licensed professionals (PRO_* codes).
-  audience      PlanAudience         @default(MEMBER)
   updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   entitlements  FeatureEntitlement[]
   products      PlanProduct[]
@@ -838,11 +795,8 @@ model Payment {
   status            PaymentStatus
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
   refundedAt        DateTime?         @map("refunded_at") @db.Timestamptz
-  consultationId    String?           @map("consultation_id") @db.Uuid
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription      UserSubscription? @relation(fields: [subscriptionId], references: [id])
-  consultation      Consultation?     @relation("ConsultationPayments", fields: [consultationId], references: [id])
-  paidConsultation  Consultation?     @relation("ConsultationPayment")
   transactions      Transaction[]
 
   @@unique([provider, providerPaymentId])
@@ -901,7 +855,6 @@ model AdminUser {
   reportsHandled       Report[]
   ticketsAssigned      SupportTicket[]
   settingsUpdated      SystemSetting[]
-  counselorsReviewed   CounselorProfile[]
   accountFlagsResolved AccountFlag[]
   netRangesAdded       NetRange[]
   casesAssigned        CaseTriage[]
@@ -1128,201 +1081,15 @@ model UserSession {
   @@map("user_sessions")
 }
 
-// ───────────── Family consultations ─────────────
+// ───────────── Conversations ─────────────
 
-enum CounselorKind {
-  PSYCHOLOGIST
-  FAMILY_COUNSELOR
-
-  @@map("counselor_kind")
-}
-
-enum CounselorStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-
-  @@map("counselor_status")
-}
-
-enum ConsultationService {
-  PREMARITAL
-  MARITAL
-  FAMILY
-  PARENTING
-  INDIVIDUAL
-  DIVORCE_RECOVERY
-
-  @@map("consultation_service")
-}
-
-enum ConsultationStatus {
-  AWAITING_PAYMENT
-  PAID
-  CONFIRMED
-  COMPLETED
-  DECLINED
-  CANCELLED
-  REFUNDED
-  EXPIRED
-
-  @@map("consultation_status")
-}
 
 enum ConversationKind {
   MATCH
-  CONSULTATION
 
   @@map("conversation_kind")
 }
 
-model CounselorProfile {
-  userId           String                @id @map("user_id") @db.Uuid
-  kind             CounselorKind
-  status           CounselorStatus       @default(PENDING)
-  displayName      String                @map("display_name") @db.VarChar(60)
-  headline         String                @db.VarChar(120)
-  bio              String                @db.VarChar(1500)
-  yearsExperience  Int                   @map("years_experience") @db.SmallInt
-  licenseNumber    String                @map("license_number") @db.VarChar(80)
-  licenseAuthority String                @map("license_authority") @db.VarChar(120)
-  licenseCountry   String                @map("license_country") @db.Char(2)
-  credentialKeys   String[]              @map("credential_keys")
-  languages        String[]              @db.Char(2)
-  services         ConsultationService[]
-  ratingAvg        Decimal               @default(0) @map("rating_avg") @db.Decimal(3, 2)
-  ratingCount      Int                   @default(0) @map("rating_count")
-  rejectReason     String?               @map("reject_reason") @db.VarChar(300)
-  gender           Gender?
-  countryCode      String?               @map("country_code") @db.Char(2)
-  city             String?               @db.VarChar(80)
-  latitude         Float? // rounded (~1 km), never exposed
-  longitude        Float?
-  policyVersion    String?               @map("policy_version") @db.VarChar(20)
-  policyAcceptedAt DateTime?             @map("policy_accepted_at") @db.Timestamptz
-  reviewedBy       String?               @map("reviewed_by") @db.Uuid
-  reviewedAt       DateTime?             @map("reviewed_at") @db.Timestamptz
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reviewer         AdminUser?            @relation(fields: [reviewedBy], references: [id])
-  offerings        CounselorOffering[]
-  consultations    Consultation[]
-  reviews          ConsultationReview[]
-  payoutMethods    PayoutMethod[]
-  withdrawals      Withdrawal[]
-  walletEntries    WalletEntry[]
-  integritySignals CounselorIntegritySignal[]
-  integrityCases   CounselorIntegrityCase[]
-  profileViews     CounselorProfileView[]
-  schedule         CounselorSchedule?
-  availability     CounselorAvailability[]
-  timeOff          CounselorTimeOff[]
-
-  @@index([status, kind, ratingAvg(sort: Desc)], map: "counselor_profiles_listing_idx")
-  @@map("counselor_profiles")
-}
-
-model CounselorOffering {
-  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId     String              @map("counselor_id") @db.Uuid
-  service         ConsultationService
-  language        String              @db.Char(2)
-  durationMinutes Int                 @map("duration_minutes") @db.SmallInt
-  priceMinor      Int                 @map("price_minor")
-  currency        String              @db.Char(3)
-  active          Boolean             @default(true)
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  counselor       CounselorProfile    @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  consultations   Consultation[]
-
-  @@unique([counselorId, service, language, durationMinutes])
-  @@map("counselor_offerings")
-}
-
-/// State machine and "paid before confirmation" are enforced by the
-/// olfa_consultation_guard trigger (see migration 20261114140000).
-model Consultation {
-  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clientId        String              @map("client_id") @db.Uuid
-  counselorId     String              @map("counselor_id") @db.Uuid
-  offeringId      String              @map("offering_id") @db.Uuid
-  service         ConsultationService
-  language        String              @db.Char(2)
-  durationMinutes Int                 @map("duration_minutes") @db.SmallInt
-  priceMinor      Int                 @map("price_minor")
-  currency        String              @db.Char(3)
-  status          ConsultationStatus  @default(AWAITING_PAYMENT)
-  clientNote      String?             @map("client_note") @db.VarChar(1000)
-  preferredTime   DateTime?           @map("preferred_time") @db.Timestamptz
-  scheduledAt     DateTime?           @map("scheduled_at") @db.Timestamptz
-  declineReason   String?             @map("decline_reason") @db.VarChar(300)
-  paymentId       String?             @unique @map("payment_id") @db.Uuid
-  expiresAt       DateTime            @map("expires_at") @db.Timestamptz
-  paidAt          DateTime?           @map("paid_at") @db.Timestamptz
-  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz
-  completedAt     DateTime?           @map("completed_at") @db.Timestamptz
-  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz
-  /// Commission snapshot taken when the client pays (DB trigger).
-  platformFeePercent Int?             @map("platform_fee_percent") @db.SmallInt
-  platformFeeMinor   Int?             @map("platform_fee_minor")
-  counselorNetMinor  Int?             @map("counselor_net_minor")
-  /// HELD from payment until the client confirms the session and rates it (DB triggers).
-  escrowStatus       EscrowStatus?    @map("escrow_status")
-  escrowReleasedAt   DateTime?        @map("escrow_released_at") @db.Timestamptz
-  disputeReason      String?          @map("dispute_reason") @db.VarChar(500)
-  /// Generated: [scheduled_at or preferred_time, + duration) — no double booking (exclusion constraint).
-  slot               Unsupported("tstzrange")?
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  client          User                @relation("ConsultationClient", fields: [clientId], references: [id], onDelete: Cascade)
-  counselor       CounselorProfile    @relation(fields: [counselorId], references: [userId])
-  offering        CounselorOffering   @relation(fields: [offeringId], references: [id])
-  payment         Payment?            @relation("ConsultationPayment", fields: [paymentId], references: [id])
-  payments        Payment[]           @relation("ConsultationPayments")
-  conversation    Conversation?
-  review          ConsultationReview?
-  walletEntries   WalletEntry[]
-  integritySignals CounselorIntegritySignal[]
-
-  reminders       ConsultationReminder[]
-  @@index([clientId, createdAt(sort: Desc)], map: "consultations_client_idx")
-  @@index([counselorId, status, createdAt(sort: Desc)], map: "consultations_counselor_idx")
-  @@map("consultations")
-}
-
-model ConsultationReview {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  consultationId String           @unique @map("consultation_id") @db.Uuid
-  clientId       String           @map("client_id") @db.Uuid
-  counselorId    String           @map("counselor_id") @db.Uuid
-  rating         Int?              @db.SmallInt
-  comment        String?          @db.VarChar(1000)
-  hidden         Boolean          @default(false)
-  /// Mandatory questionnaire (v1). Direct + indirect anti-circumvention answers.
-  questionnaireVersion Int?       @map("questionnaire_version") @db.SmallInt
-  quality        Int?             @db.SmallInt
-  commitment     Int?             @db.SmallInt
-  effectiveness  Int?             @db.SmallInt
-  outcome        Int?             @db.SmallInt
-  nextSession    String?          @map("next_session") @db.VarChar(20)
-  nextChannel    String?          @map("next_channel") @db.VarChar(12)
-  contactShared  String?          @map("contact_shared") @db.VarChar(6)
-  offPlatformPayment String?      @map("off_platform_payment") @db.VarChar(6)
-  externalChannel String?         @map("external_channel") @db.VarChar(6)
-  /// "Did the session take place?" — yes releases the escrow, no opens a dispute.
-  sessionHappened Boolean?         @map("session_happened")
-  counselorReply  String?          @map("counselor_reply") @db.VarChar(1000)
-  counselorRepliedAt DateTime?     @map("counselor_replied_at") @db.Timestamptz
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  consultation   Consultation     @relation(fields: [consultationId], references: [id], onDelete: Cascade)
-  client         User             @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-
-  @@index([counselorId, createdAt(sort: Desc)], map: "consultation_reviews_counselor_idx")
-  @@map("consultation_reviews")
-}
 
 // ───────────── Conversation lifecycle (migration 20261114150000) ─────────────
 
@@ -1355,6 +1122,14 @@ model RematchRequest {
 }
 
 /// Privacy choices enforced by the server (discovery, presence, receipts, photos).
+enum MapVisibility {
+  HIDDEN
+  NEARBY
+  MAP
+
+  @@map("map_visibility")
+}
+
 model UserPrivacySettings {
   userId       String   @id @map("user_id") @db.Uuid
   discoverable Boolean  @default(true)
@@ -1362,6 +1137,8 @@ model UserPrivacySettings {
   readReceipts Boolean  @default(true) @map("read_receipts")
   incognito    Boolean  @default(false)
   blurPhotos   Boolean  @default(false) @map("blur_photos")
+  /// How this member appears to people near them (the Map tab): HIDDEN · NEARBY (distance only) · MAP (approximate area).
+  mapVisibility MapVisibility @default(NEARBY) @map("map_visibility")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1406,12 +1183,10 @@ model StorageGarbage {
   @@map("storage_garbage")
 }
 
-// ───────────── Account types, religion, wallet, integrity (migration 20261114180000) ─────────────
+// ───────────── Account types, religion, bans (migration 20261114180000) ─────────────
 
 enum AccountType {
   MEMBER
-  PSYCHOLOGIST
-  FAMILY_COUNSELOR
 
   @@map("account_type")
 }
@@ -1438,153 +1213,10 @@ model Sect {
   @@map("sects")
 }
 
-enum WalletEntryKind {
-  EARNING
-  EARNING_REVERSAL
-  WITHDRAWAL
-  WITHDRAWAL_RETURN
-  ADJUSTMENT
-
-  @@map("wallet_entry_kind")
-}
-
-enum PayoutMethodKind {
-  BANK_IBAN
-  BANK_SWIFT
-  WISE
-  PAYPAL
-  PAYONEER
-
-  @@map("payout_method_kind")
-}
-
-enum WithdrawalStatus {
-  REQUESTED
-  PROCESSING
-  PAID
-  REJECTED
-  FAILED
-  CANCELLED
-
-  @@map("withdrawal_status")
-}
-
-/// Payout destination. Details are sealed (AES-256-GCM); only the mask is readable.
-model PayoutMethod {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId String           @map("counselor_id") @db.Uuid
-  kind        PayoutMethodKind
-  holderName  String           @map("holder_name") @db.VarChar(120)
-  countryCode String           @map("country_code") @db.Char(2)
-  currency    String           @db.Char(3)
-  detailsEnc  Bytes            @map("details_enc")
-  detailsMask String           @map("details_mask") @db.VarChar(60)
-  fingerprint String           @db.Char(64)
-  isDefault   Boolean          @default(false) @map("is_default")
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz
-  counselor   CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  withdrawals Withdrawal[]
-
-  @@map("payout_methods")
-}
-
-/// Ledger debit is written with the request (DB trigger); failures return the funds.
-model Withdrawal {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId    String           @map("counselor_id") @db.Uuid
-  payoutMethodId String           @map("payout_method_id") @db.Uuid
-  amountMinor    Int              @map("amount_minor")
-  currency       String           @db.Char(3)
-  status         WithdrawalStatus @default(REQUESTED)
-  providerRef    String?          @map("provider_ref") @db.VarChar(120)
-  failureReason  String?          @map("failure_reason") @db.VarChar(300)
-  processedBy    String?          @map("processed_by") @db.Uuid
-  requestedAt    DateTime         @default(now()) @map("requested_at") @db.Timestamptz
-  processedAt    DateTime?        @map("processed_at") @db.Timestamptz
-  updatedAt      DateTime         @default(now()) @map("updated_at") @db.Timestamptz
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId])
-  payoutMethod   PayoutMethod     @relation(fields: [payoutMethodId], references: [id])
-  entries        WalletEntry[]
-
-  @@map("withdrawals")
-}
-
-/// Append-only counselor ledger (earnings net of the platform fee, withdrawals).
-model WalletEntry {
-  id             BigInt           @id @default(autoincrement())
-  counselorId    String           @map("counselor_id") @db.Uuid
-  currency       String           @db.Char(3)
-  kind           WalletEntryKind
-  amountMinor    Int              @map("amount_minor")
-  consultationId String?          @map("consultation_id") @db.Uuid
-  withdrawalId   String?          @map("withdrawal_id") @db.Uuid
-  availableAt    DateTime         @default(now()) @map("available_at") @db.Timestamptz
-  memo           String?          @db.VarChar(200)
-  createdBy      String?          @map("created_by") @db.Uuid
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId])
-  consultation   Consultation?    @relation(fields: [consultationId], references: [id])
-  withdrawal     Withdrawal?      @relation(fields: [withdrawalId], references: [id])
-
-  @@index([counselorId, currency, createdAt(sort: Desc)], map: "wallet_entries_counselor_idx")
-  @@map("wallet_entries")
-}
-
-model CounselorIntegritySignal {
-  id             BigInt           @id @default(autoincrement())
-  counselorId    String           @map("counselor_id") @db.Uuid
-  clientId       String?          @map("client_id") @db.Uuid
-  consultationId String?          @map("consultation_id") @db.Uuid
-  kind           String           @db.VarChar(40)
-  weight         Int              @db.SmallInt
-  details        Json             @default("{}")
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  consultation   Consultation?    @relation(fields: [consultationId], references: [id])
-
-  @@index([counselorId, createdAt(sort: Desc)], map: "counselor_integrity_signals_idx")
-  @@map("counselor_integrity_signals")
-}
-
-enum IntegrityCaseStatus {
-  OPEN
-  AWAITING_RESPONSE
-  UNDER_REVIEW
-  CLEARED
-  WARNED
-  SUSPENDED
-  BANNED
-
-  @@map("integrity_case_status")
-}
-
-/// Human review of a counselor; the counselor is notified and can respond before a decision.
-model CounselorIntegrityCase {
-  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId       String              @map("counselor_id") @db.Uuid
-  status            IntegrityCaseStatus @default(OPEN)
-  score             Int                 @db.SmallInt
-  reasons           String[]            @default([])
-  openedAt          DateTime            @default(now()) @map("opened_at") @db.Timestamptz
-  notifiedAt        DateTime?           @map("notified_at") @db.Timestamptz
-  responseDueAt     DateTime?           @map("response_due_at") @db.Timestamptz
-  counselorResponse String?             @map("counselor_response") @db.VarChar(3000)
-  respondedAt       DateTime?           @map("responded_at") @db.Timestamptz
-  decidedBy         String?             @map("decided_by") @db.Uuid
-  decidedAt         DateTime?           @map("decided_at") @db.Timestamptz
-  decisionReason    String?             @map("decision_reason") @db.VarChar(1000)
-  counselor         CounselorProfile    @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  bans              BannedIdentity[]
-
-  @@map("counselor_integrity_cases")
-}
 
 enum BanIdentityKind {
   PHONE
   DEVICE
-  LICENSE
-  PAYOUT
 
   @@map("ban_identity_kind")
 }
@@ -1595,27 +1227,17 @@ model BannedIdentity {
   kind      BanIdentityKind
   valueHash String                  @map("value_hash") @db.Char(64)
   userId    String?                 @map("user_id") @db.Uuid
-  caseId    String?                 @map("case_id") @db.Uuid
   reason    String                  @db.VarChar(300)
   createdBy String?                 @map("created_by") @db.Uuid
   createdAt DateTime                @default(now()) @map("created_at") @db.Timestamptz
   liftedAt  DateTime?               @map("lifted_at") @db.Timestamptz
   liftedBy  String?                 @map("lifted_by") @db.Uuid
-  case      CounselorIntegrityCase? @relation(fields: [caseId], references: [id])
 
   @@map("banned_identities")
 }
 
 // ───────────── Escrow, scheduling, support attachments, FAQ (migration 20261124160000) ─────────────
 
-enum EscrowStatus {
-  HELD
-  RELEASED
-  DISPUTED
-  REFUNDED
-
-  @@map("escrow_status")
-}
 
 enum AttachmentStatus {
   PENDING
@@ -1624,42 +1246,6 @@ enum AttachmentStatus {
   @@map("attachment_status")
 }
 
-model CounselorSchedule {
-  counselorId    String           @id @map("counselor_id") @db.Uuid
-  timezone       String           @default("Asia/Dubai") @db.VarChar(64)
-  bufferMinutes  Int              @default(10) @map("buffer_minutes") @db.SmallInt
-  minNoticeHours Int              @default(12) @map("min_notice_hours") @db.SmallInt
-  maxDaysAhead   Int              @default(30) @map("max_days_ahead") @db.SmallInt
-  accepting      Boolean          @default(true)
-  updatedAt      DateTime         @default(now()) @map("updated_at") @db.Timestamptz
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-
-  @@map("counselor_schedules")
-}
-
-/// Weekly window in the counselor's time zone; weekday 1 = Monday … 7 = Sunday. No overlaps (exclusion constraint).
-model CounselorAvailability {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId String           @map("counselor_id") @db.Uuid
-  weekday     Int              @db.SmallInt
-  startMinute Int              @map("start_minute") @db.SmallInt
-  endMinute   Int              @map("end_minute") @db.SmallInt
-  counselor   CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-
-  @@map("counselor_availability")
-}
-
-model CounselorTimeOff {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId String           @map("counselor_id") @db.Uuid
-  startsAt    DateTime         @map("starts_at") @db.Timestamptz
-  endsAt      DateTime         @map("ends_at") @db.Timestamptz
-  note        String?          @db.VarChar(120)
-  counselor   CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-
-  @@index([counselorId, endsAt], map: "counselor_time_off_idx")
-  @@map("counselor_time_off")
-}
 
 /// Image or PDF on a support message (≤ 10 MB, ≤ 3 per message). Private storage, signed URLs.
 model TicketAttachment {
@@ -1993,16 +1579,6 @@ model BiometricCredential {
   @@map("biometric_credentials")
 }
 
-/// One reminder per consultation and kind ('24h' | '1h'), so the hourly sweep never repeats it.
-model ConsultationReminder {
-  consultationId String       @map("consultation_id") @db.Uuid
-  kind           String       @db.VarChar(8)
-  sentAt         DateTime     @default(now()) @map("sent_at") @db.Timestamptz
-  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
-
-  @@id([consultationId, kind])
-  @@map("consultation_reminders")
-}
 
 /// A device an account was created on or signed in from. Only HMACs of the
 /// install id and of the reinstall-proof hardware id are kept.
@@ -2103,7 +1679,7 @@ model AccountFlag {
 
 // ───────────────────────── operations (v0.50) ─────────────────────────
 
-/// Triage of a complaint (support request, member report or consultation dispute): kind, severity, SLA, route.
+/// Triage of a complaint (support request or member report): kind, severity, SLA, route.
 model CaseTriage {
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   source          String     @db.VarChar(8)

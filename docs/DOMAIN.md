@@ -18,12 +18,11 @@ Status: **not bought yet.** Everything in the code already uses `meetedia.com`; 
 | `support@meetedia.com` | website footer, Terms › Contact, App Store / Google Play "support email" | support team |
 | `privacy@meetedia.com` | Privacy Policy › Contact, Delete account › Without the app, store privacy forms | privacy / data requests (answer within 30 days) |
 | `safety@meetedia.com` | Community guidelines, Child safety standards (Google Play's designated contact) | trust & safety — must be watched daily |
-| `pro@meetedia.com` | Professional policy (counselors: applications, payouts) | counselor operations |
 | `legal@meetedia.com` | company filings, store legal contact, requests from authorities | management |
 | `admin@meetedia.com` | owner of the Apple Developer, Google Play Console, Stripe, AdMob, Twilio and Hostinger accounts | owner only (2FA) |
 | `noreply@meetedia.com` | sender for any future system e-mail (none is sent today) | nobody — no inbox needed, an alias is enough |
 
-Hostinger business e-mail: create `support`, `privacy`, `safety`, `pro`, `legal`, `admin` as mailboxes (or aliases to one mailbox at first) and `noreply` as an alias. The API never sends e-mail today; reports and alerts go to webhooks (`ALERT_WEBHOOK_URL`, `REPORT_WEBHOOK_URL`).
+Hostinger business e-mail: create `support`, `privacy`, `safety`, `legal`, `admin` as mailboxes (or aliases to one mailbox at first) and `noreply` as an alias. The API never sends e-mail today; reports and alerts go to webhooks (`ALERT_WEBHOOK_URL`, `REPORT_WEBHOOK_URL`).
 
 ## DNS (Hostinger › Domains › meetedia.com › DNS)
 

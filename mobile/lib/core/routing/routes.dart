@@ -1,5 +1,5 @@
-/// Route map: the 26 core screens plus the location step, Archive /
-/// Unmatched and the consultation screens (C1–C6). Paths are stable identifiers used by
+/// Route map: the core screens plus the location step, Archive / Unmatched and
+/// the Map tab. Paths are stable identifiers used by
 /// deep links, push notifications and analytics — do not rename casually.
 abstract final class Routes {
   // 1. Authentication & onboarding (6)
@@ -13,8 +13,6 @@ abstract final class Routes {
   // 2. Profile setup (5)
   static const gender = '/setup/gender';
   static const accountFor = '/setup/account-for';
-  static const accountType = '/setup/account-type'; // member · psychologist · family counselor
-  static const professionalInfo = '/setup/professional'; // "about you" for professionals
   static const profileInfo = '/setup/info';
   static const preferences = '/setup/preferences';
   static const photos = '/setup/photos';
@@ -28,6 +26,8 @@ abstract final class Routes {
   static const likes = '/likes';
   static const matches = '/matches';
   static const myProfile = '/me';
+  /// The Map tab: people near me (approximate areas) and my visibility.
+  static const map = '/map';
 
   // 4. Communication (3)
   static const conversations = '/messages';
@@ -64,47 +64,9 @@ abstract final class Routes {
   static const selfieRetake = '/setup/selfie/retake';
   static const supportThread = '/me/help/tickets/:id';
   static const newTicket = '/me/help/new';
-  static const counselorSchedule = '/counselor/schedule';
-  static const counselorReviews = '/counselor/reviews';
-
-  // 6. Family & marital consultations
-  static const consultations = '/consultations';
-  static const myConsultations = '/consultations/mine';
-  static const counselor = '/consultations/counselor/:id';
-  static const book = '/consultations/counselor/:id/book';
-  static const counselorApply = '/counselor/apply';
-  static const reviewConsultationPath = '/consultations/:id/review'; // mandatory questionnaire
-
-  // 7. Professional workspace (psychologist / family counselor accounts) — floating-nav tabs
-  static const counselorDesk = '/counselor/desk';
-  static const wallet = '/counselor/wallet';
-  static const proMessages = '/counselor/messages';
-  static const proProfile = '/counselor/profile';
-  /// Counselor tab on the round button: plan, directory placement, last 30 days.
-  static const proPerformance = '/counselor/performance';
-  /// Counselor plans (Free / Plus / Premium for counselors).
-  static const proPlans = '/counselor/plans';
-  static const payoutMethods = '/counselor/wallet/payout-methods';
-  static const withdrawals = '/counselor/wallet/withdrawals';
-  static const professionalPolicy = '/legal/professional';
-
-  /// Marriage-only areas a professional account never reaches (router redirect;
-  /// the server refuses them too).
-  static bool memberOnly(String loc) =>
-      loc.startsWith('/discover') || loc.startsWith('/likes') || loc.startsWith('/matches') || loc == myProfile || loc == conversations ||
-      loc.startsWith(editProfile) || loc == partnerPreferences || loc == accountManagement || loc == plans || loc == preferences || loc == profileInfo || loc == accountFor || loc == archive || loc == unmatched ||
-      // a counselor may open their own public card (counselorDetails), never booking or the list
-      (loc.startsWith('/consultations') && !RegExp(r'^/consultations/counselor/[^/]+$').hasMatch(loc));
-
-  /// The professional workspace (members are sent to Discover).
-  static bool professionalOnly(String loc) => loc.startsWith('/counselor/') || loc == professionalInfo;
 
   static String ticket(String id) => '/me/help/tickets/$id';
 
-  static String reviewConsultation(String id) => '/consultations/$id/review';
-
-  static String counselorDetails(String id) => '/consultations/counselor/$id';
-  static String bookCounselor(String id) => '/consultations/counselor/$id/book';
   static String profile(String id) => '/discover/profile/$id';
   static String settingsSection(String section) => '/me/settings/section/$section';
   static String chatWith(String conversationId) => '/messages/$conversationId';

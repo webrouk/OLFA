@@ -82,15 +82,18 @@ void main() {
     expect(() => b.profile('d1'), throwsA(isA<ServerFailure>()));
   });
 
-  test('counselors can be sorted by rating or experience', () async {
-    final byRating = await b.counselors(null, null, null, null, sort: CounselorSort.rating);
-    for (var i = 1; i < byRating.length; i++) {
-      expect(byRating[i - 1].ratingAvg >= byRating[i].ratingAvg, isTrue);
+  test('the map: points only for "on the map", everyone in Nearby nearest first, my own choice', () async {
+    final m = await b.peopleMap();
+    expect(m.located, isTrue);
+    expect(m.nearby, isNotEmpty);
+    final d = [for (final p in m.nearby) p.distanceKm ?? 0];
+    for (var i = 1; i < d.length; i++) {
+      expect(d[i - 1] <= d[i], isTrue);
     }
-    final byYears = await b.counselors(null, null, null, null, sort: CounselorSort.experience);
-    for (var i = 1; i < byYears.length; i++) {
-      expect(byYears[i - 1].yearsExperience >= byYears[i].yearsExperience, isTrue);
-    }
+    expect(m.pins.every((p) => m.nearby.any((n) => n.id == p.id)), isTrue);
+    expect(m.pins.length, lessThan(m.nearby.length), reason: 'some show their distance only');
+    expect(m.nearby.every((p) => p.gender != b.myGender), isTrue);
+    expect(m.visibility, MapVisibility.nearby);
   });
 
   test('who viewed my profile: count for everyone, people only with Premium', () async {

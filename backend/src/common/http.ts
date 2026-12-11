@@ -28,7 +28,7 @@ import { ErrorTracker, PrismaService, RateLimiter, REDIS, SecurityMonitor } from
 
 // ───────────── request context ─────────────
 
-export type AccountTypeName = 'MEMBER' | 'PSYCHOLOGIST' | 'FAMILY_COUNSELOR';
+export type AccountTypeName = 'MEMBER';
 export interface AuthUser {
   id: string;
   sessionId: string;
@@ -144,13 +144,12 @@ export const AllowPending = () => SetMetadata(ALLOW_PENDING, true);
 
 /**
  * Restricts a route (or controller) to account types: marriage features are
- * for MEMBER accounts, the counselor workspace for professionals. Accounts
- * that have not chosen a type yet are refused too.
+ * for MEMBER accounts. An account becomes a member when its profile is created;
+ * until then it is refused.
  */
 export const ACCOUNT_TYPES = 'olfa:accountTypes';
 export const AccountTypes = (...types: AccountTypeName[]) => SetMetadata(ACCOUNT_TYPES, types);
 export const MembersOnly = () => AccountTypes('MEMBER');
-export const ProfessionalsOnly = () => AccountTypes('PSYCHOLOGIST', 'FAMILY_COUNSELOR');
 
 export const ADMIN_ROUTE = 'olfa:admin';
 export const PERMISSIONS = 'olfa:permissions';

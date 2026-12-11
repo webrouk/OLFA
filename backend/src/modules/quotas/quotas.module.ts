@@ -31,10 +31,6 @@ export interface Entitlements {
   voiceNotesPerConversation: number;
   /** Native ads in Discovery: only ever true on the Free plan. */
   showAds: boolean;
-  /** Counselor plans: directory placement 0–2, "Featured counselor", profile insights. */
-  directoryBoost: number;
-  featuredBadge: boolean;
-  profileInsights: boolean;
   /** Free accounts in their first days: when the raised welcome limits end (else null). */
   welcomeUntil: Date | null;
 }
@@ -83,9 +79,6 @@ export class EntitlementsService {
       monthlyCompliments: num('monthly_compliments'),
       voiceNotesPerConversation: typeof v['voice_notes_per_conversation'] === 'number' ? (v['voice_notes_per_conversation'] as number) : 10,
       showAds: plan === 'FREE' && bool('show_ads'),
-      directoryBoost: Math.max(0, Math.min(2, num('directory_boost'))),
-      featuredBadge: bool('featured_badge'),
-      profileInsights: bool('profile_insights'),
     };
   }
 
@@ -238,14 +231,13 @@ export class PlansController {
    * (?country= the store's country) when synced, else the base price.
    */
   @Public() @Get('plans')
-  async plans(@Query('audience') audience?: string, @Query('country') country?: string) {
+  async plans(@Query('country') country?: string) {
     const cc = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : null;
-    // Member plans unless counselor plans are asked for (older apps never ask).
     const plans = await this.prisma.subscriptionPlan.findMany({
-      where: { isActive: true, OR: [{ code: 'FREE' }, { audience: audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'MEMBER' }] },
+      where: { isActive: true },
       orderBy: { sortOrder: 'asc' },
       select: {
-        code: true, nameAr: true, nameEn: true, nameFr: true, audience: true, highlight: true, taglineAr: true, taglineEn: true, taglineFr: true,
+        code: true, nameAr: true, nameEn: true, nameFr: true, highlight: true, taglineAr: true, taglineEn: true, taglineFr: true,
         entitlements: { select: { featureKey: true, value: true } },
         // durations and reference prices come from the dashboard; the store's own price wins in the app
         products: {

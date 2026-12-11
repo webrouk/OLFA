@@ -31,10 +31,9 @@ String? _err(AppLocalizations l, String? key) => switch (key) {
       _ => l.errorValidation,
     };
 
-/// Sign-up steps: members 6 (gender, account type, about you, partner,
-/// location, photos); professionals 5 (no partner preferences).
-/// Steps shown in the progress bar; the last one is the verification selfie (after the photos).
-int setupTotal(ProfileDraft d) => d.accountType?.isProfessional ?? false ? 6 : 7;
+/// Sign-up steps shown in the progress bar: gender, who the account is for,
+/// about you, partner, location, photos, and the verification selfie last.
+int setupTotal(ProfileDraft d) => 7;
 
 /// 7 — Gender (step 1)
 class GenderScreen extends ConsumerWidget {
@@ -77,7 +76,7 @@ class GenderScreen extends ConsumerWidget {
     final d = ref.watch(profileDraftProvider);
     return FormPage(
       header: SetupProgress(step: 1, total: setupTotal(d)),
-      action: PrimaryButton(label: l.continueLabel, onPressed: g == null ? null : () => context.pushOnce(Routes.accountType)),
+      action: PrimaryButton(label: l.continueLabel, onPressed: g == null ? null : () => context.pushOnce(Routes.accountFor)),
       children: [
         PageHeading(l.genderTitle, body: l.genderBody),
         Row(children: [card(Gender.male, l.man, Icons.male_rounded), const SizedBox(width: 12), card(Gender.female, l.woman, Icons.female_rounded)]),
@@ -672,9 +671,9 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
     final ctrl = ref.read(profileDraftProvider.notifier);
     return FormPage(
       header: SetupProgress(step: setupTotal(d) - 1, total: setupTotal(d)),
-      action: PrimaryButton(label: l.continueLabel, onPressed: (d.accountType?.isProfessional ?? false ? d.professionalPhotosReady : d.photosReady) ? _submit : null),
+      action: PrimaryButton(label: l.continueLabel, onPressed: d.photosReady ? _submit : null),
       children: [
-        PageHeading(l.photosTitle, body: d.accountType?.isProfessional ?? false ? l.photosBodyProfessional : l.photosBody),
+        PageHeading(l.photosTitle, body: l.photosBody),
         PhotoGrid(slots: d.photoSlots, videos: d.videoSlots, onToggle: ctrl.togglePhoto, onAddVideo: ctrl.addVideo),
         const SizedBox(height: 18),
         for (final tip in [l.photoTip1, l.photoTip2, l.photoTip3, l.videoTip])

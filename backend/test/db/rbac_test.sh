@@ -25,12 +25,12 @@ check "super admin holds every permission" "$(q "SELECT count(*) FROM permission
 check "only super admin manages the team" "$(q "SELECT string_agg(r.key, ',') FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE p.key='admins.manage'")" "super_admin"
 
 echo "separation of duties"
-check "support reads disputes" "$(has support consultations.manage)" "1"
+check "support handles tickets" "$(has support support.manage)" "1"
 check "support cannot move money" "$(has support payments.refund)" "0"
-check "support cannot pay counselors" "$(has support payouts.manage)" "0"
-check "finance decides escrow (needs both)" "$(has finance consultations.manage)$(has finance payments.refund)" "11"
+check "support cannot refund" "$(has support payments.refund)" "0"
+check "finance refunds and edits plans" "$(has finance payments.refund)$(has finance plans.manage)" "11"
 check "finance cannot ban or verify" "$(has finance integrity.manage)$(has finance verification.review)" "00"
-check "moderator cannot touch money or plans" "$(has moderator payments.read)$(has moderator plans.manage)$(has moderator payouts.manage)" "000"
+check "moderator cannot touch money or plans" "$(has moderator payments.read)$(has moderator plans.manage)$(has moderator payments.refund)" "000"
 check "moderator cannot change settings" "$(has moderator settings.manage)" "0"
 check "viewer only reads" "$(q "SELECT string_agg(p.key, ',' ORDER BY p.key) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.key='viewer'")" "audit.read,payments.read,users.read"
 

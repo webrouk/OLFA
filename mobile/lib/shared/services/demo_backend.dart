@@ -31,15 +31,10 @@ class DemoBackend {
 
   final Map<PlanCode, PlanInfo> plans = const {
     // the plan ladder (backend/src/domain/plan-tiers.ts)
-    PlanCode.free: PlanInfo(code: PlanCode.free, commissionPercent: 15, dailyLikes: 25, dailyMessages: 3, dailyUndos: 1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: 10, voiceNotesPerConversation: 15, showAds: true),
+    PlanCode.free: PlanInfo(code: PlanCode.free, dailyLikes: 25, dailyMessages: 3, dailyUndos: 1, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, boostIntervalHours: 48, dailyExposure: 60, monthlyCompliments: 5, visibleConversations: 10, voiceNotesPerConversation: 15, showAds: true),
     PlanCode.plus: PlanInfo(code: PlanCode.plus, dailyLikes: 100, dailyMessages: 10, dailyUndos: 5, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: false, boostIntervalHours: 24, dailyExposure: 90, monthlyCompliments: 15, visibleConversations: 30, voiceNotesPerConversation: 50, searchOutsideCountry: true, storeProductId: 'olfa.plus.monthly', referencePriceMinor: 3999, currency: 'AED', highlight: true),
     PlanCode.premium: PlanInfo(code: PlanCode.premium, dailyLikes: 500, dailyMessages: 40, dailyUndos: 50, advancedFilters: true, seeWhoLikedYou: true, priorityVisibility: true, seeProfileViewers: true, boostIntervalHours: 8, dailyExposure: 150, monthlyCompliments: 40, visibleConversations: -1, voiceNotesPerConversation: -1, searchOutsideCountry: true, incognito: true, storeProductId: 'olfa.premium.monthly', referencePriceMinor: 7999, currency: 'AED'),
-    PlanCode.proPlus: PlanInfo(code: PlanCode.proPlus, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.plus.monthly', directoryBoost: 1, profileInsights: true, commissionPercent: 12, referencePriceMinor: 9900, currency: 'AED', highlight: true),
-    PlanCode.proPremium: PlanInfo(code: PlanCode.proPremium, dailyLikes: 0, dailyMessages: 0, dailyUndos: 0, advancedFilters: false, seeWhoLikedYou: false, priorityVisibility: false, storeProductId: 'olfa.pro.premium.monthly', directoryBoost: 2, featuredBadge: true, profileInsights: true, commissionPercent: 10, referencePriceMinor: 19900, currency: 'AED'),
   };
-
-  /// The counselor account's own plan (demo): counselor plans never mix with member ones.
-  PlanCode proPlan = PlanCode.free;
 
   final _liked = <String>{};
   final _passed = <String>{};
@@ -103,10 +98,9 @@ class DemoBackend {
   Entitlements entitlementsNow() {
     final p = plans[plan]!;
     // demo member: a new Free account in its welcome period (server: plans.freeWelcome)
-    final welcome = plan == PlanCode.free && !accountType.isProfessional;
+    final welcome = plan == PlanCode.free;
     return Entitlements(
-      // a counselor account shows its counselor plan
-      plan: accountType.isProfessional ? proPlan : plan,
+      plan: plan,
       welcomeUntil: welcome ? DateTime.now().add(const Duration(days: 12)) : null,
       dailyLikes: welcome ? 50 : p.dailyLikes,
       likesUsed: likesUsed,
@@ -131,31 +125,11 @@ class DemoBackend {
   }
 
   Future<Entitlements> entitlements() => _call(entitlementsNow, ms: 200);
-  Future<List<PlanInfo>> listPlans({bool professional = false}) =>
-      _call(() => plans.values.where((p) => p.code == PlanCode.free || p.code.isPro == professional).toList());
-
-  /// Counselor insights (demo figures, clearly sample data in demo mode only).
-  Future<ProInsights> proInsights() => _call(() {
-        final paid = proPlan != PlanCode.free;
-        return ProInsights(
-          available: paid,
-          plan: proPlan,
-          featured: proPlan == PlanCode.proPremium,
-          boost: proPlan == PlanCode.proPremium ? 2 : (proPlan == PlanCode.proPlus ? 1 : 0),
-          views: paid ? 184 : 0,
-          uniqueVisitors: paid ? 121 : 0,
-          requests: paid ? 9 : 0,
-          conversion: paid ? 0.07 : 0,
-        );
-      }, ms: 300);
+  Future<List<PlanInfo>> listPlans() => _call(() => plans.values.toList());
 
   Future<void> purchase(PlanCode code) => _call(() {
         // Real flow: StoreKit / Play Billing → server receipt validation.
-        if (code.isPro) {
-          proPlan = code;
-        } else {
-          plan = code;
-        }
+        plan = code;
         _payments.insert(
           0,
           PaymentRecord(
@@ -164,33 +138,14 @@ class DemoBackend {
             store: 'App Store',
             date: DateTime.now(),
             status: PaymentStatus.succeeded,
-            amountMinor: code == PlanCode.premium || code == PlanCode.proPremium ? 7999 : 3999,
+            amountMinor: code == PlanCode.premium ? 7999 : 3999,
             currency: 'AED',
             reference: 'DEMO${8800 + _payments.length}',
           ),
         );
       }, ms: 900);
 
-  Future<List<PaymentRecord>> payments() => _call(() {
-        _seedConsultations();
-        // consultation payments appear next to store purchases, like GET /me/payments
-        final consult = [
-          for (final k in _bookings.where((b) => b.status != ConsultationStatus.awaitingPayment && b.status != ConsultationStatus.expired))
-            PaymentRecord(
-              id: 'P-${k.id}',
-              kind: PaymentKind.consultation,
-              plan: plan,
-              store: 'Card',
-              date: k.createdAt,
-              status: k.status == ConsultationStatus.refunded ? PaymentStatus.refunded : PaymentStatus.succeeded,
-              amountMinor: k.priceMinor,
-              currency: k.currency,
-              reference: 'DEMO-${k.id.toUpperCase()}',
-              description: '${k.counselorName} · ${k.durationMinutes}′',
-            ),
-        ];
-        return [..._payments, ...consult]..sort((a, b) => b.date.compareTo(a.date));
-      });
+  Future<List<PaymentRecord>> payments() => _call(() => [..._payments]..sort((a, b) => b.date.compareTo(a.date)));
 
   // ───────────── discovery ─────────────
   Future<List<UserProfile>> discover(DiscoverFilters f) => _call(() {
@@ -240,7 +195,7 @@ class DemoBackend {
 
   Future<UserProfile> profile(String id) => _call(() {
         if (_blocked.contains(id)) throw const ServerFailure('not_found');
-        final p = _all().firstWhere((p) => p.id == id, orElse: () => throw const ServerFailure('not_found'));
+        final p = _everyone().firstWhere((p) => p.id == id, orElse: () => throw const ServerFailure('not_found'));
         // a man sees only women and a woman only men (same as the server)
         if (p.gender == myGender) throw const ServerFailure('not_found');
         return p;
@@ -321,7 +276,7 @@ class DemoBackend {
 
   /// Returns the created match, or null when the like is not mutual.
   int complimentsUsed = 0;
-  int get monthlyCompliments => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 5, PlanCode.plus => 15, PlanCode.premium => 40 };
+  int get monthlyCompliments => switch (plan) { PlanCode.free => 5, PlanCode.plus => 15, PlanCode.premium => 40 };
 
   Future<MatchItem?> like(String id, {String? compliment}) => _call(() {
         if (_liked.contains(id)) throw const AlreadyActedFailure();
@@ -334,7 +289,7 @@ class DemoBackend {
         _history.insert(0, (id: id, liked: true, at: DateTime.now(), compliment: compliment));
         likesUsed++;
         if (_likesMe.contains(id)) {
-          final m = MatchItem(id: 'm-$id', peer: _all().firstWhere((p) => p.id == id), createdAt: DateTime.now(), isNew: true);
+          final m = MatchItem(id: 'm-$id', peer: _everyone().firstWhere((p) => p.id == id), createdAt: DateTime.now(), isNew: true);
           _matches[m.id] = m;
           return m;
         }
@@ -351,7 +306,7 @@ class DemoBackend {
   final _history = <({String id, bool liked, DateTime at, String? compliment})>[];
 
   Future<List<SwipeRecord>> recentSwipes() => _call(() {
-        final all = _all();
+        final all = _everyone();
         return [
           for (final h in _history.take(30))
             if (all.where((p) => p.id == h.id).firstOrNull case final p?)
@@ -407,7 +362,7 @@ class DemoBackend {
   // ───────────── conversations (same rules as olfa_conversation_list) ─────────────
   static const inboxDays = 15, inboxWarnAfter = 10, archiveDays = 30, archiveWarnBefore = 7, unmatchedDays = 30;
 
-  int get visibleLimit => switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 10, PlanCode.plus => 30, PlanCode.premium => -1 };
+  int get visibleLimit => switch (plan) { PlanCode.free => 10, PlanCode.plus => 30, PlanCode.premium => -1 };
 
   Conversation _row(MatchItem m, _DemoConv st) {
     final msgs = _messages[m.conversationId] ?? const <ChatMessage>[];
@@ -419,7 +374,6 @@ class DemoBackend {
           now.isAfter(st.anchor.add(const Duration(days: archiveDays - archiveWarnBefore))),
         ),
       ConversationSection.unmatched => (st.unmatchedAt!.add(const Duration(days: unmatchedDays)), false),
-      ConversationSection.consultation => (null, false),
     };
     return Conversation(
       id: m.conversationId!,
@@ -445,26 +399,6 @@ class DemoBackend {
       final id = m.conversationId;
       if (id == null || _blocked.contains(m.peer.id)) continue;
       rows.add(_row(m, _conv.putIfAbsent(id, _DemoConv.new)));
-    }
-    _seedConsultations();
-    // client side shows the counselor's name; the counselor desk shows the client's
-    for (final k in [..._bookings, ..._desk].where((k) => k.conversationId != null)) {
-      final msgs = _messages[k.conversationId] ?? const <ChatMessage>[];
-      final exp = _consultExpiry(k, msgs);
-      rows.add(Conversation(
-        id: k.conversationId!,
-        section: ConversationSection.consultation,
-        counselor: CounselorChatInfo(consultationId: k.id, name: k.clientName ?? k.counselorName, status: k.status, scheduledAt: k.scheduledAt, counselorSide: k.clientName != null, service: k.service),
-        consultState: _consultArchived.contains(k.conversationId) ? ConsultChatState.archived : (exp != null ? ConsultChatState.ended : ConsultChatState.active),
-        expiresAt: exp,
-        expiringSoon: exp != null && daysUntil(exp) <= 3,
-        lastMessage: msgs.isEmpty ? null : msgs.last.body,
-        lastMessageKind: msgs.isEmpty ? MessageKind.text : msgs.last.kind,
-        lastFromMe: msgs.isNotEmpty && msgs.last.fromMe,
-        lastStatus: msgs.isNotEmpty && msgs.last.fromMe ? msgs.last.status : null,
-        lastAt: msgs.isEmpty ? k.createdAt : msgs.last.sentAt,
-        unread: msgs.where((x) => !x.fromMe && x.status != MessageStatus.read).length,
-      ));
     }
     rows.sort((a, b) => b.lastAt!.compareTo(a.lastAt!));
     final visible = <Conversation>[], locked = <LockedConversation>[];
@@ -601,25 +535,6 @@ class DemoBackend {
         return _compatState(id);
       }, ms: 300);
 
-  // ───────────── consultation chat retention (same rule as the server) ─────────────
-
-  final _consultArchived = <String>{};
-  static const consultRetentionDays = 30;
-
-  /// Ended consultations: deleted 30 days after the end or the last message, whichever is later.
-  DateTime? _consultExpiry(Consultation k, List<ChatMessage> msgs) {
-    const ended = {ConsultationStatus.completed, ConsultationStatus.cancelled, ConsultationStatus.refunded, ConsultationStatus.declined, ConsultationStatus.expired};
-    if (!ended.contains(k.status)) return null;
-    final end = k.scheduledAt ?? k.createdAt;
-    final last = msgs.isEmpty ? end : msgs.last.sentAt;
-    return (last.isAfter(end) ? last : end).add(const Duration(days: consultRetentionDays));
-  }
-
-  DateTime? consultRetention(String conversationId) {
-    final k = [..._bookings, ..._desk].where((x) => x.conversationId == conversationId).firstOrNull;
-    return k == null ? null : _consultExpiry(k, _messages[conversationId] ?? const []);
-  }
-
   Future<Conversation> conversation(String id) => _call(() {
         final ix = _index();
         if (ix.locked.any((c) => c.id == id)) throw const EntitlementRequiredFailure('visibleConversations');
@@ -629,11 +544,6 @@ class DemoBackend {
   _DemoConv _state(String id) => _conv[id] ?? (throw const ServerFailure('not_found'));
 
   Future<void> setFolder(String id, ConversationSection folder) => _call(() {
-        if ([..._bookings, ..._desk].any((k) => k.conversationId == id)) {
-          folder == ConversationSection.archive ? _consultArchived.add(id) : _consultArchived.remove(id);
-          _events.add(ChatEvent.moved(id, ConversationSection.consultation));
-          return;
-        }
         final st = _state(id);
         if (st.section == ConversationSection.unmatched) throw const ServerFailure('conversation_closed');
         st
@@ -714,8 +624,6 @@ class DemoBackend {
         }
         final peerId = convId.substring(2);
         if (_blocked.contains(peerId)) throw const ServerFailure('blocked');
-        final k = _bookings.where((b) => b.conversationId == convId).firstOrNull;
-        if (k != null && k.status != ConsultationStatus.confirmed && k.status != ConsultationStatus.completed) throw const ServerFailure('conversation_closed');
         final st = _conv[convId];
         if (st?.section == ConversationSection.unmatched) throw const ServerFailure('conversation_closed');
         if (_index().locked.any((c) => c.id == convId)) throw const EntitlementRequiredFailure('visibleConversations');
@@ -751,7 +659,7 @@ class DemoBackend {
       }, ms: 250);
 
   ({int limit, int? remaining}) _voiceLeft(String convId) {
-    final limit = switch (plan) { PlanCode.free || PlanCode.proPlus || PlanCode.proPremium => 15, PlanCode.plus => 50, PlanCode.premium => -1 };
+    final limit = switch (plan) { PlanCode.free => 15, PlanCode.plus => 50, PlanCode.premium => -1 };
     if (limit < 0 || convId.startsWith('k-')) return (limit: -1, remaining: null);
     final used = (_messages[convId] ?? const <ChatMessage>[]).where((m) => m.fromMe && m.kind == MessageKind.voice).length;
     return (limit: limit, remaining: (limit - used).clamp(0, limit).toInt());
@@ -796,462 +704,16 @@ class DemoBackend {
     });
   }
 
-  // ───────────── consultations (demo data — sample counselors, clearly not real) ─────────────
-  final _bookings = <Consultation>[];
-  final _desk = <Consultation>[];
-  Counselor? _myCounselor;
-  int _bookingSeq = 0;
-
-  CounselorOffering _o(String id, ConsultationService s, String lang, int d, int price) =>
-      CounselorOffering(id: id, service: s, language: lang, durationMinutes: d, priceMinor: price, currency: 'AED');
-
-  List<Counselor> _counselorsAll() {
-    final ar = lang == 'ar';
-    const s = ConsultationService.values;
-    return [
-      Counselor(
-        id: 'k1',
-        kind: CounselorKind.familyCounselor,
-        name: ar ? 'د. هدى المنصوري (نموذج)' : 'Dr. Huda Al Mansoori (sample)',
-        headline: ar ? 'مستشارة أسرية وزوجية' : 'Marriage & family counselor',
-        bio: ar ? 'خبرة في الإرشاد قبل الزواج وتحسين الحوار بين الزوجين وحل الخلافات الأسرية بأسلوب عملي.' : 'Experienced in premarital guidance, couple communication and resolving family conflict with practical tools.',
-        yearsExperience: 12,
-        licenseAuthority: ar ? 'هيئة تنمية المجتمع' : 'Community Development Authority',
-        licenseCountry: 'AE',
-        languages: const ['ar', 'en'],
-        services: [s[0], s[1], s[2]],
-        offerings: [
-          _o('o11', ConsultationService.premarital, 'ar', 45, 25000),
-          _o('o12', ConsultationService.marital, 'ar', 60, 30000),
-          _o('o13', ConsultationService.marital, 'en', 60, 30000),
-          _o('o14', ConsultationService.family, 'ar', 90, 42000),
-        ],
-        ratingAvg: 4.9,
-        ratingCount: 128,
-        featured: true, // sample: on counselor Premium
-      ),
-      Counselor(
-        id: 'k2',
-        kind: CounselorKind.psychologist,
-        name: ar ? 'د. عمر الخطيب (نموذج)' : 'Dr. Omar Al Khatib (sample)',
-        headline: ar ? 'أخصائي نفسي إكلينيكي' : 'Clinical psychologist',
-        bio: ar ? 'يساعد الأفراد والأزواج على التعامل مع القلق والضغوط والتعافي بعد الانفصال.' : 'Helps individuals and couples with anxiety, stress and recovery after separation.',
-        yearsExperience: 9,
-        licenseAuthority: ar ? 'هيئة الصحة بدبي' : 'Dubai Health Authority',
-        licenseCountry: 'AE',
-        languages: const ['ar', 'en', 'fr'],
-        services: [s[4], s[5], s[1]],
-        offerings: [
-          _o('o21', ConsultationService.individual, 'ar', 45, 28000),
-          _o('o22', ConsultationService.divorceRecovery, 'en', 60, 35000),
-          _o('o23', ConsultationService.marital, 'fr', 60, 35000),
-        ],
-        ratingAvg: 4.8,
-        ratingCount: 86,
-      ),
-      Counselor(
-        id: 'k3',
-        kind: CounselorKind.familyCounselor,
-        name: ar ? 'أ. ريم السيد (نموذج)' : 'Reem Elsayed (sample)',
-        headline: ar ? 'مستشارة تربوية وأسرية' : 'Parenting & family counselor',
-        bio: ar ? 'تركّز على التربية الإيجابية والتوازن بين الحياة الزوجية والأبناء.' : 'Focused on positive parenting and balancing married life with children.',
-        yearsExperience: 7,
-        licenseAuthority: ar ? 'وزارة التضامن الاجتماعي' : 'Ministry of Social Solidarity',
-        licenseCountry: 'EG',
-        languages: const ['ar'],
-        services: [s[3], s[2]],
-        offerings: [_o('o31', ConsultationService.parenting, 'ar', 30, 15000), _o('o32', ConsultationService.family, 'ar', 60, 24000)],
-        ratingAvg: 4.7,
-        ratingCount: 41,
-      ),
-    ];
-  }
-
-  void _seedConsultations() {
-    if (_bookingSeq > 0) return;
-    _bookingSeq = 2;
-    final c = _counselorsAll();
-    final now = DateTime.now();
-    Consultation mk(String id, Counselor k, CounselorOffering o, ConsultationStatus st, {String? conv, DateTime? at, int? rating}) => Consultation(
-          id: id,
-          counselorId: k.id,
-          counselorName: k.name,
-          service: o.service,
-          language: o.language,
-          durationMinutes: o.durationMinutes,
-          priceMinor: o.priceMinor,
-          currency: o.currency,
-          status: st,
-          createdAt: now.subtract(const Duration(days: 2)),
-          scheduledAt: at,
-          conversationId: conv,
-          myRating: rating,
-        );
-    _bookings
-      ..add(mk('b1', c[0], c[0].offerings[1], ConsultationStatus.confirmed, conv: 'k-b1', at: now.add(const Duration(days: 1, hours: 3))))
-      ..add(mk('b2', c[1], c[1].offerings[0], ConsultationStatus.completed, conv: 'k-b2', at: now.subtract(const Duration(days: 3))));
-    final ar = lang == 'ar';
-    _messages['k-b1'] = [
-      ChatMessage(
-        id: 'kb1', clientId: 'kb1', conversationId: 'k-b1', fromMe: false, status: MessageStatus.delivered, sentAt: now.subtract(const Duration(hours: 5)),
-        body: ar ? 'أهلًا بك، أنا د. هدى. يسعدني مساعدتك. هل تود أن تخبرني باختصار عن موضوع الجلسة؟' : "Welcome, I'm Dr. Huda. Happy to help — could you tell me briefly what you'd like to focus on?",
-      ),
-    ];
-    _messages['k-b2'] = [
-      ChatMessage(id: 'kb2', clientId: 'kb2', conversationId: 'k-b2', fromMe: false, status: MessageStatus.read, sentAt: now.subtract(const Duration(days: 3)), body: ar ? 'شكرًا لك على الجلسة، أتمنى لك التوفيق.' : 'Thank you for the session — wishing you all the best.'),
-    ];
-  }
-
-  Future<List<Counselor>> counselors(CounselorKind? kind, ConsultationService? svc, String? language, int? duration, {String? name, CounselorSort sort = CounselorSort.recommended}) => _call(() {
-        final n = name?.trim().toLowerCase() ?? '';
-        final list = _counselorsAll()
-            .where((c) => n.isEmpty || c.name.toLowerCase().contains(n))
-            .where((c) => kind == null || c.kind == kind)
-            .where((c) => c.offerings.any((o) => (svc == null || o.service == svc) && (language == null || o.language == language) && (duration == null || o.durationMinutes == duration)))
-            .toList();
-        int byRating(Counselor a, Counselor b) => b.ratingAvg.compareTo(a.ratingAvg) != 0 ? b.ratingAvg.compareTo(a.ratingAvg) : b.ratingCount.compareTo(a.ratingCount);
-        list.sort(switch (sort) {
-          CounselorSort.rating => byRating,
-          CounselorSort.experience => (a, b) => b.yearsExperience.compareTo(a.yearsExperience) != 0 ? b.yearsExperience.compareTo(a.yearsExperience) : byRating(a, b),
-          CounselorSort.recommended => (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) != 0 ? (b.featured ? 1 : 0) - (a.featured ? 1 : 0) : byRating(a, b),
-        });
-        return list;
-      });
-
-  Future<Counselor> counselor(String id) => _call(() {
-        final c = _counselorsAll().firstWhere((x) => x.id == id, orElse: () => throw const ServerFailure('not_found'));
-        final ar = lang == 'ar';
-        return Counselor(
-          id: c.id, kind: c.kind, name: c.name, headline: c.headline, bio: c.bio, yearsExperience: c.yearsExperience, licenseAuthority: c.licenseAuthority,
-          licenseCountry: c.licenseCountry, languages: c.languages, services: c.services, offerings: c.offerings, ratingAvg: c.ratingAvg, ratingCount: c.ratingCount,
-          featured: c.featured,
-          reviews: [
-            CounselorReview(rating: 5, by: ar ? 'مريم' : 'Mariam', comment: ar ? 'نصائح عملية غيّرت طريقة حوارنا.' : 'Practical advice that changed how we talk.', createdAt: DateTime.now().subtract(const Duration(days: 4))),
-            CounselorReview(rating: 5, by: ar ? 'خالد' : 'Khaled', comment: ar ? 'مستمع رائع ومتفهم.' : 'A wonderful, understanding listener.', createdAt: DateTime.now().subtract(const Duration(days: 11))),
-            CounselorReview(rating: 4, by: ar ? 'نور' : 'Nour', comment: ar ? 'جلسة مفيدة جدًا.' : 'A very helpful session.', createdAt: DateTime.now().subtract(const Duration(days: 20))),
-          ],
-        );
-      });
-
-  Future<BookingIntent> book(String offeringId, String? note) => _call(() {
-        _seedConsultations();
-        if (_bookings.any((b) => b.status == ConsultationStatus.completed && b.myRating == null)) throw const ServerFailure('review_required');
-        final k = _counselorsAll().firstWhere((c) => c.offerings.any((o) => o.id == offeringId), orElse: () => throw const ServerFailure('not_found'));
-        if (_bookings.any((b) => b.counselorId == k.id && (b.status == ConsultationStatus.awaitingPayment || b.status == ConsultationStatus.paid || b.status == ConsultationStatus.confirmed))) {
-          throw const ServerFailure('conflict');
-        }
-        final o = k.offerings.firstWhere((x) => x.id == offeringId);
-        final id = 'b${++_bookingSeq}';
-        final exp = DateTime.now().add(const Duration(minutes: 30));
-        _bookings.insert(0, Consultation(
-          id: id, counselorId: k.id, counselorName: k.name, service: o.service, language: o.language, durationMinutes: o.durationMinutes,
-          priceMinor: o.priceMinor, currency: o.currency, status: ConsultationStatus.awaitingPayment, createdAt: DateTime.now(), expiresAt: exp, note: note,
-        ));
-        return BookingIntent(consultationId: id, amountMinor: o.priceMinor, currency: o.currency, expiresAt: exp, provider: 'test');
-      });
-
-  void _setBooking(String id, Consultation Function(Consultation k) f) {
-    final i = _bookings.indexWhere((b) => b.id == id);
-    if (i < 0) throw const ServerFailure('not_found');
-    _bookings[i] = f(_bookings[i]);
-  }
-
-  Consultation _with(Consultation k, {ConsultationStatus? status, String? conversationId, DateTime? scheduledAt, int? myRating}) => Consultation(
-        id: k.id, counselorId: k.counselorId, counselorName: k.counselorName, clientName: k.clientName, service: k.service, language: k.language,
-        durationMinutes: k.durationMinutes, priceMinor: k.priceMinor, currency: k.currency, status: status ?? k.status, createdAt: k.createdAt,
-        note: k.note, scheduledAt: scheduledAt ?? k.scheduledAt, expiresAt: k.expiresAt, conversationId: conversationId ?? k.conversationId, myRating: myRating ?? k.myRating,
-      );
-
-  /// Demo payment: succeeds immediately; then the (sample) counselor confirms and writes first.
-  Future<void> payBooking(String id) => _call(() {
-        _setBooking(id, (k) {
-          if (k.status != ConsultationStatus.awaitingPayment) throw const ServerFailure('invalid_state');
-          return _with(k, status: ConsultationStatus.paid);
-        });
-        Timer(const Duration(seconds: 3), () {
-          final k = _bookings.where((b) => b.id == id && b.status == ConsultationStatus.paid).firstOrNull;
-          if (k == null) return;
-          final conv = 'k-$id';
-          _setBooking(id, (k) => _with(k, status: ConsultationStatus.confirmed, conversationId: conv, scheduledAt: DateTime.now().add(const Duration(days: 1))));
-          _messages[conv] = [
-            ChatMessage(id: 'k$id', clientId: 'k$id', conversationId: conv, fromMe: false, status: MessageStatus.delivered, sentAt: DateTime.now(),
-                body: lang == 'ar' ? 'مرحبًا، تم تأكيد موعدك. أخبرني بما تود التركيز عليه في الجلسة.' : 'Hello, your session is confirmed. Tell me what you would like to focus on.'),
-          ];
-          _events.add(ChatEvent.moved(conv, ConversationSection.consultation));
-        });
-      }, ms: 1200);
-
-  Future<BookingIntent> retryPayment(String id) => _call(() {
-        final k = _bookings.firstWhere((b) => b.id == id, orElse: () => throw const ServerFailure('not_found'));
-        if (k.status != ConsultationStatus.awaitingPayment) throw const ServerFailure('invalid_state');
-        final exp = k.expiresAt ?? DateTime.now().add(const Duration(minutes: 30));
-        if (exp.isBefore(DateTime.now())) throw const ServerFailure('invalid_state');
-        return BookingIntent(consultationId: id, amountMinor: k.priceMinor, currency: k.currency, expiresAt: exp, provider: 'test');
-      });
-
-  Future<List<Consultation>> myConsultations() => _call(() {
-        _seedConsultations();
-        return List.unmodifiable(_bookings);
-      });
-
-  Future<void> cancelConsultation(String id) => _call(() => _setBooking(id, (k) {
-        if (!k.canCancel) throw const ServerFailure('invalid_state');
-        return _with(k, status: k.status == ConsultationStatus.paid ? ConsultationStatus.refunded : ConsultationStatus.cancelled);
-      }));
-
-  Future<void> reviewConsultation(String id, int rating) => _call(() => _setBooking(id, (k) {
-        if (k.status != ConsultationStatus.completed) throw const ServerFailure('invalid_state');
-        if (k.myRating != null) throw const ServerFailure('conflict');
-        return _with(k, myRating: rating);
-      }));
-
-  // counselor side (demo: moderation approves after a few seconds)
-  Future<Counselor?> myCounselor() => _call(() => _myCounselor, ms: 200);
-
-  Future<Counselor> applyCounselor(CounselorKind kind, String name, String headline, String bio, int years, String authority, String country, List<String> langs, List<ConsultationService> svcs) => _call(() {
-        final c = Counselor(id: 'me', kind: kind, name: name, headline: headline, bio: bio, yearsExperience: years, licenseAuthority: authority, licenseCountry: country, languages: langs, services: svcs, offerings: _myCounselor?.offerings ?? const [], status: CounselorStatus.pending);
-        _myCounselor = c;
-        Timer(const Duration(seconds: 5), () => _myCounselor = _counselorWith(status: CounselorStatus.approved));
-        return c;
-      }, ms: 900);
-
-  Counselor _counselorWith({CounselorStatus? status, List<CounselorOffering>? offerings}) {
-    final c = _myCounselor!;
-    return Counselor(id: c.id, kind: c.kind, name: c.name, headline: c.headline, bio: c.bio, yearsExperience: c.yearsExperience, licenseAuthority: c.licenseAuthority, licenseCountry: c.licenseCountry, languages: c.languages, services: c.services, offerings: offerings ?? c.offerings, status: status ?? c.status);
-  }
-
-  Future<void> saveOffering(ConsultationService svc, String language, int duration, int price, String currency) => _call(() {
-        final c = _myCounselor;
-        if (c?.status != CounselorStatus.approved) throw const ServerFailure('invalid_state');
-        final rest = c!.offerings.where((o) => !(o.service == svc && o.language == language && o.durationMinutes == duration));
-        _myCounselor = _counselorWith(offerings: [...rest, CounselorOffering(id: 'mo${DateTime.now().microsecondsSinceEpoch}', service: svc, language: language, durationMinutes: duration, priceMinor: price, currency: currency)]);
-      });
-
-  Future<List<Consultation>> desk() => _call(() {
-        if (_myCounselor?.status != CounselorStatus.approved) throw const ServerFailure('invalid_state');
-        if (_desk.isEmpty) {
-          final ar = lang == 'ar';
-          Consultation d(String id, String client, ConsultationService s, int dur, int price) => Consultation(
-              id: id, counselorId: 'me', counselorName: _myCounselor!.name, clientName: client, service: s, language: 'ar', durationMinutes: dur,
-              priceMinor: price, currency: 'AED', status: ConsultationStatus.paid, createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-              note: ar ? 'نرغب في تحسين أسلوب الحوار بيننا.' : 'We would like to improve how we communicate.');
-          _desk.addAll([d('dk1', ar ? 'عميل نموذجي ١' : 'Sample client 1', ConsultationService.marital, 60, 30000), d('dk2', ar ? 'عميل نموذجي ٢' : 'Sample client 2', ConsultationService.premarital, 45, 25000)]);
-          // earlier sessions: their chats count down to deletion (30 days after the end or the last message)
-          final now = DateTime.now();
-          for (final (id, name, days, svc) in [
-            ('dk3', ar ? 'عميلة نموذجية ٣' : 'Sample client 3', 26, ConsultationService.marital),
-            ('dk4', ar ? 'عميل نموذجي ٤' : 'Sample client 4', 2, ConsultationService.family),
-            ('dk5', ar ? 'عميلة نموذجية ٥' : 'Sample client 5', 12, ConsultationService.premarital),
-          ]) {
-            final at = now.subtract(Duration(days: days));
-            _desk.add(_with(d(id, name, svc, 60, 30000), status: ConsultationStatus.completed, conversationId: 'k-$id', scheduledAt: at));
-            _messages['k-$id'] = [
-              ChatMessage(id: 'm$id', clientId: 'm$id', conversationId: 'k-$id', fromMe: false, status: MessageStatus.read, sentAt: at.add(const Duration(hours: 2)),
-                  body: ar ? 'شكرًا على الجلسة، كانت مفيدة جدًا.' : 'Thank you for the session, it was very helpful.'),
-            ];
-          }
-          _consultArchived.add('k-dk5');
-        }
-        return List.unmodifiable(_desk);
-      });
-
-  void _setDesk(String id, ConsultationStatus st, {String? conv, DateTime? at}) {
-    final i = _desk.indexWhere((x) => x.id == id);
-    if (i < 0) throw const ServerFailure('not_found');
-    _desk[i] = _with(_desk[i], status: st, conversationId: conv, scheduledAt: at);
-  }
-
-  Future<String> confirmBooking(String id, DateTime at) => _call(() {
-        final conv = 'k-$id';
-        _setDesk(id, ConsultationStatus.confirmed, conv: conv, at: at);
-        _messages.putIfAbsent(conv, () => []);
-        return conv;
-      });
-  Future<void> declineBooking(String id) => _call(() => _setDesk(id, ConsultationStatus.refunded));
-  Future<void> completeBooking(String id) => _call(() {
-        _setDesk(id, ConsultationStatus.completed);
-        _seedWallet();
-        final k = _desk.firstWhere((x) => x.id == id);
-        final fee = (k.priceMinor * commissionPercent + 50) ~/ 100;
-        // held until the client confirms the session and rates it
-        _escrow.add((id: id, net: k.priceMinor - fee, disputed: false));
-      });
-
-
-  // ───────────── account type (chosen at sign-up) ─────────────
-
-  /// The demo starts as a marriage member; choosing a professional type in
-  /// setup switches the app to the counselor workspace (desk, wallet).
-  AccountType accountType = AccountType.member;
-  Future<void> setAccountType(AccountType t) => _call(() => accountType = t, ms: 250);
-
-  // ───────────── mandatory questionnaire ─────────────
-
-  Future<List<PendingReview>> pendingReviews() => _call(() {
-        _seedConsultations();
-        return [
-          for (final k in _bookings.where((b) => b.status == ConsultationStatus.completed && b.myRating == null))
-            PendingReview(consultationId: k.id, counselorName: k.counselorName, service: k.service, durationMinutes: k.durationMinutes, completedAt: k.scheduledAt),
-        ];
-      }, ms: 200);
-
-  /// "The session did not take place": no rating; the fee stays held for support.
-  Future<void> reportNotHappened(String id, String reason) => _call(() {
-        if (reason.trim().length < 3) throw const ValidationFailure('disputeReason');
-        _setBooking(id, (k) {
-          if (k.status != ConsultationStatus.completed) throw const ServerFailure('invalid_state');
-          return _with(k, myRating: 0);
-        });
-      }, ms: 700);
-
-  Future<void> submitReview(String id, ReviewAnswers a) => _call(() {
-        if (!a.complete) throw const ValidationFailure('questionnaire');
-        _setBooking(id, (k) {
-          if (k.status != ConsultationStatus.completed) throw const ServerFailure('invalid_state');
-          if (k.myRating != null) throw const ServerFailure('conflict');
-          return _with(k, myRating: a.rating);
-        });
-      }, ms: 700);
-
-  // ───────────── counselor wallet (demo ledger) ─────────────
-
-  static const commissionPercent = 15, holdDays = 0;
-  final _wallet = <WalletEntry>[];
-  // escrow: net amounts paid by clients, not yet confirmed + rated (disputed = "did not happen")
-  final _escrow = <({String id, int net, bool disputed})>[];
-  final _payoutMethods = <PayoutMethod>[];
-  final _withdrawals = <Withdrawal>[];
-  IntegrityCase? integrityCase;
-
-  void _seedWallet() {
-    if (_wallet.isNotEmpty) return;
-    final now = DateTime.now();
-    WalletEntry earn(String id, int gross, int daysAgo, ConsultationService s, int dur) {
-      final fee = (gross * commissionPercent + 50) ~/ 100;
-      final at = now.subtract(Duration(days: daysAgo));
-      return WalletEntry(id: id, kind: WalletEntryKind.earning, amountMinor: gross - fee, currency: 'AED', createdAt: at, availableAt: at.add(const Duration(days: holdDays)),
-          pending: at.add(const Duration(days: holdDays)).isAfter(now), grossMinor: gross, feeMinor: fee, feePercent: commissionPercent, service: s, durationMinutes: dur);
-    }
-    _wallet.addAll([
-      earn('w5', 30000, 2, ConsultationService.marital, 60),
-      earn('w4', 25000, 5, ConsultationService.premarital, 45),
-      earn('w3', 30000, 12, ConsultationService.marital, 60),
-      earn('w2', 18000, 16, ConsultationService.family, 30),
-      earn('w1', 30000, 24, ConsultationService.marital, 60),
-    ]);
-    _withdrawals.add(Withdrawal(id: 'wd1', amountMinor: 40000, currency: 'AED', status: WithdrawalStatus.paid, requestedAt: now.subtract(const Duration(days: 20)), processedAt: now.subtract(const Duration(days: 18)), reference: 'FT26110412', methodMask: 'AE07 •••• 3456', methodKind: PayoutKind.bankIban));
-    _wallet.add(WalletEntry(id: 'w0', kind: WalletEntryKind.withdrawal, amountMinor: -40000, currency: 'AED', createdAt: now.subtract(const Duration(days: 20)), availableAt: now.subtract(const Duration(days: 20))));
-    _escrow.addAll([(id: 'k-held-1', net: 25500, disputed: false), (id: 'k-held-2', net: 21250, disputed: false), (id: 'k-disp-1', net: 15300, disputed: true)]);
-    _payoutMethods.add(const PayoutMethod(id: 'pm1', kind: PayoutKind.bankIban, holderName: 'Huda Al Mansoori', countryIso: 'AE', currency: 'AED', mask: 'AE07 •••• 3456', isDefault: true));
-  }
-
-  WalletSummary _walletSummary() {
-    _seedWallet();
-    final now = DateTime.now();
-    var avail = 0, pending = 0, gross = 0, fee = 0, net = 0, withdrawn = 0, sessions = 0;
-    for (final e in _wallet) {
-      if (e.amountMinor < 0 || !e.availableAt.isAfter(now)) {
-        avail += e.amountMinor;
-      } else {
-        pending += e.amountMinor;
-      }
-      if (e.kind == WalletEntryKind.earning) {
-        gross += e.grossMinor ?? 0;
-        fee += e.feeMinor ?? 0;
-        net += e.amountMinor;
-        sessions++;
-      }
-    }
-    withdrawn = _withdrawals.where((w) => w.status == WithdrawalStatus.paid).fold(0, (a, w) => a + w.amountMinor);
-    return WalletSummary(
-      commissionPercent: commissionPercent,
-      holdDays: holdDays,
-      balances: [
-        WalletBalance(
-          currency: 'AED', availableMinor: avail, pendingMinor: pending, completedSessions: sessions, grossMinor: gross, platformFeeMinor: fee, netEarnedMinor: net, withdrawnMinor: withdrawn, minimumMinor: 5000,
-          heldMinor: _escrow.where((e) => !e.disputed).fold(0, (a, e) => a + e.net),
-          heldSessions: _escrow.where((e) => !e.disputed).length,
-          disputedMinor: _escrow.where((e) => e.disputed).fold(0, (a, e) => a + e.net),
-          disputedSessions: _escrow.where((e) => e.disputed).length,
-        ),
-      ],
-      openWithdrawals: _withdrawals.where((w) => w.open).toList(),
-      payoutsOnHold: integrityCase?.isOpen ?? false,
-    );
-  }
-
-  Future<WalletSummary> wallet() => _call(_walletSummary, ms: 300);
-  Future<List<WalletEntry>> walletEntries() => _call(() {
-        _seedWallet();
-        final now = DateTime.now();
-        return [
-          for (final e in _wallet..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
-            WalletEntry(id: e.id, kind: e.kind, amountMinor: e.amountMinor, currency: e.currency, createdAt: e.createdAt, availableAt: e.availableAt, pending: e.amountMinor > 0 && e.availableAt.isAfter(now), grossMinor: e.grossMinor, feeMinor: e.feeMinor, feePercent: e.feePercent, service: e.service, durationMinutes: e.durationMinutes, memo: e.memo),
-        ];
-      });
-  Future<List<PayoutMethod>> payoutMethods() => _call(() {
-        _seedWallet();
-        return List.unmodifiable(_payoutMethods);
-      });
-  Future<PayoutMethod> addPayoutMethod(PayoutMethodDraft d) => _call(() {
-        final id = (d.iban ?? d.accountNumber ?? d.email ?? '').replaceAll(' ', '').toUpperCase();
-        final mask = d.email != null ? '${d.email!.substring(0, 2)}•••@${d.email!.split('@').last}' : '${id.substring(0, 4)} •••• ${id.substring(id.length - 4)}';
-        if (_payoutMethods.any((m) => m.mask == mask)) throw const ServerFailure('conflict');
-        final makeDefault = d.makeDefault || _payoutMethods.isEmpty;
-        if (makeDefault) {
-          for (var i = 0; i < _payoutMethods.length; i++) {
-            final m = _payoutMethods[i];
-            _payoutMethods[i] = PayoutMethod(id: m.id, kind: m.kind, holderName: m.holderName, countryIso: m.countryIso, currency: m.currency, mask: m.mask);
-          }
-        }
-        final m = PayoutMethod(id: 'pm${DateTime.now().microsecondsSinceEpoch}', kind: d.kind, holderName: d.holderName, countryIso: d.countryIso, currency: d.currency, mask: mask, isDefault: makeDefault);
-        _payoutMethods.insert(0, m);
-        return m;
-      }, ms: 700);
-  Future<void> removePayoutMethod(String id) => _call(() {
-        if (_withdrawals.any((w) => w.open && w.methodMask == _payoutMethods.firstWhere((m) => m.id == id).mask)) throw const ServerFailure('invalid_state');
-        _payoutMethods.removeWhere((m) => m.id == id);
-      });
-  Future<Withdrawal> withdraw(String methodId, int amountMinor) => _call(() {
-        final s = _walletSummary();
-        final b = s.balances.first;
-        if (amountMinor < b.minimumMinor) throw const ValidationFailure('amountMinor');
-        if (amountMinor > b.availableMinor) throw const ServerFailure('insufficient_balance');
-        if (_withdrawals.any((w) => w.open)) throw const ServerFailure('conflict');
-        final m = _payoutMethods.firstWhere((x) => x.id == methodId);
-        final w = Withdrawal(id: 'wd${_withdrawals.length + 1}', amountMinor: amountMinor, currency: 'AED', status: WithdrawalStatus.requested, requestedAt: DateTime.now(), methodMask: m.mask, methodKind: m.kind);
-        _withdrawals.insert(0, w);
-        _wallet.add(WalletEntry(id: 'e${w.id}', kind: WalletEntryKind.withdrawal, amountMinor: -amountMinor, currency: 'AED', createdAt: DateTime.now(), availableAt: DateTime.now()));
-        return w;
-      }, ms: 800);
-  Future<List<Withdrawal>> withdrawals() => _call(() {
-        _seedWallet();
-        return List.unmodifiable(_withdrawals);
-      });
-  Future<void> cancelWithdrawal(String id) => _call(() {
-        final i = _withdrawals.indexWhere((w) => w.id == id && w.status == WithdrawalStatus.requested);
-        if (i < 0) throw const ServerFailure('invalid_state');
-        final w = _withdrawals[i];
-        _withdrawals[i] = Withdrawal(id: w.id, amountMinor: w.amountMinor, currency: w.currency, status: WithdrawalStatus.cancelled, requestedAt: w.requestedAt, processedAt: DateTime.now(), methodMask: w.methodMask, methodKind: w.methodKind);
-        _wallet.add(WalletEntry(id: 'r${w.id}', kind: WalletEntryKind.withdrawalReturn, amountMinor: w.amountMinor, currency: 'AED', createdAt: DateTime.now(), availableAt: DateTime.now()));
-      });
-
-  Future<IntegrityCase?> myIntegrityCase() => _call(() => integrityCase, ms: 150);
-  Future<IntegrityCase> respondIntegrity(String id, String text) => _call(() {
-        final c = integrityCase!;
-        return integrityCase = IntegrityCase(id: c.id, status: IntegrityCaseStatus.underReview, openedAt: c.openedAt, responseDueAt: c.responseDueAt, response: text);
-      });
-
   // ───────────── store subscription (demo) ─────────────
 
   PlanCode? pendingDowngrade;
   bool autoRenew = true;
   bool billingIssue = false;
   Future<StoreSubscription?> storeSubscription() => _call(
-        () => (accountType.isProfessional ? proPlan : plan) == PlanCode.free
+        () => plan == PlanCode.free
             ? null
             : StoreSubscription(
-                plan: accountType.isProfessional ? proPlan : plan,
+                plan: plan,
                 status: billingIssue ? StoreSubStatus.gracePeriod : (autoRenew ? StoreSubStatus.active : StoreSubStatus.cancelled),
                 autoRenew: autoRenew,
                 expiresAt: DateTime.now().add(const Duration(days: 23)),
@@ -1263,15 +725,6 @@ class DemoBackend {
 
   /// Store rules: upgrades apply now; downgrades wait for the renewal date.
   Future<void> changePlan(PlanCode code) async {
-    final current = code.isPro ? proPlan : plan;
-    if (code.isPro) {
-      if (current == PlanCode.free || code.index > current.index) {
-        await purchase(code);
-      } else {
-        await _call(() => proPlan = code, ms: 700);
-      }
-      return;
-    }
     if (plan == PlanCode.free || code.index > plan.index) {
       pendingDowngrade = null;
       await purchase(code);
@@ -1290,7 +743,7 @@ class DemoBackend {
   Future<void> block(String userId) => _call(() => _blocked.add(userId));
   Future<int> blockedCount() => _call(() => _blocked.length);
   Future<List<BlockedUser>> blockedUsers() => _call(() {
-        final all = _all();
+        final all = _everyone();
         return [
           for (final id in _blocked)
             BlockedUser(userId: id, name: all.where((p) => p.id == id).firstOrNull?.name ?? id, blockedAt: DateTime.now().subtract(const Duration(days: 2))),
@@ -1335,11 +788,6 @@ class DemoBackend {
           n('n2', NotificationKind.like, 'لديك 3 إعجابات جديدة', 'You have 3 new likes', 'اطّلع على من أعجب بك', 'See who liked you', const Duration(hours: 1)),
           n('n6', NotificationKind.chatExpiring, 'محادثة ستُحذف قريبًا', 'A chat expires soon', 'أرسل رسالة لتبقى المحادثة', 'Send a message to keep it', const Duration(hours: 2)),
           n('n3', NotificationKind.verification, 'تم اعتماد ملفك وصورك', 'Your profile and photos were approved', 'ملفك ظاهر الآن لمن يناسبك', 'Your profile is now live', const Duration(hours: 3), read: true),
-          // after a finished, unrated session: the review prompt lives here, not as a banner on a page
-          if (_bookings.any((b) => b.status == ConsultationStatus.completed && b.myRating == null))
-            n('n8', NotificationKind.consultation, 'كيف كانت جلستك؟', 'How was your session?', 'أجب عن أسئلة التقييم القصيرة — تقييمك يحمي المجتمع', 'Answer the short review — it keeps the community safe', const Duration(minutes: 30),
-                data: {'_type': 'REVIEW_REQUIRED', 'consultationId': _bookings.firstWhere((b) => b.status == ConsultationStatus.completed && b.myRating == null).id}),
-          n('n7', NotificationKind.consultation, 'تم تأكيد استشارتك', 'Consultation confirmed', 'يمكنك الآن التحدث مع الاستشاري', 'You can now chat with your counselor', const Duration(hours: 20), data: const {'conversationId': 'k-b1'}, read: true),
           n('n4', NotificationKind.message, 'رسالة جديدة من مريم', 'New message from Mariam', 'لديك رسالة جديدة', 'You have a new message', const Duration(days: 1), read: true),
           n('n5', NotificationKind.reminder, 'أكمل ملفك لزيادة فرص التوافق', 'Complete your profile to get better matches', 'أضف الطول والاهتمامات وصورة ثالثة', 'Add your height, interests and a third photo', const Duration(days: 4), read: true),
         ].where((x) => !_removedNotifications.contains(x.id)).toList();
@@ -1367,7 +815,7 @@ class DemoBackend {
           ('account', {"ar": "لماذا يظهر لي أن حسابي مغلق؟", "en": "Why does it say my account is closed?", "fr": "Pourquoi mon compte apparaît-il comme fermé ?"}, {"ar": "تُغلق الحسابات التي تخالف سياسة المجتمع إما لمدة محددة (وتُفتح تلقائياً عند انتهائها) أو نهائياً. يظهر لك السبب والمدة على شاشة الحساب المغلق، ويمكنك التواصل مع الدعم.", "en": "Accounts that break the community policy are closed either for a set period (they reopen by themselves when it ends) or permanently. The closed-account screen shows the reason and the period, and you can contact support.", "fr": "Les comptes qui enfreignent la charte sont fermés pour une durée déterminée (réouverture automatique ensuite) ou définitivement. L’écran indique le motif et la durée ; vous pouvez contacter le support."}),
           ('verification', {"ar": "كيف تحمي ميتيديا صوري الشخصية؟", "en": "How does Meetedia protect my photos?", "fr": "Comment Meetedia protège-t-elle mes photos ?"}, {"ar": "تُراجع الصور قبل ظهورها، ويمنع التطبيق لقطات الشاشة وتسجيلها على أندرويد، ويخفي المحتوى عند التسجيل أو في قائمة التطبيقات على iOS. لا يمكن لأي تطبيق منع تصوير الشاشة بكاميرا أخرى، لذا شارك ما ترتاح له فقط.", "en": "Photos are reviewed before they appear. On Android the app blocks screenshots and screen recording; on iOS it hides content while the screen is recorded and in the app switcher. No app can stop someone photographing the screen with another camera, so share only what you are comfortable with.", "fr": "Les photos sont vérifiées avant publication. Sur Android, l’app bloque captures et enregistrements d’écran ; sur iOS, elle masque le contenu pendant un enregistrement et dans le sélecteur d’apps. Aucune app ne peut empêcher de photographier l’écran avec un autre appareil : ne partagez que ce qui vous convient."}),
           ('verification', {"ar": "لماذا يُطلب مني سيلفي عند التسجيل؟", "en": "Why do I need to take a selfie when I sign up?", "fr": "Pourquoi dois-je prendre un selfie à l’inscription ?"}, {"ar": "بعد رفع صورك نطلب سيلفي مباشرة مع إشارة يد عشوائية ليتأكد فريق التحقق أن الصور لك وأنك شخص حقيقي. السيلفي خاصة ولا تظهر في ملفك، وتُحذف بعد القرار. يمكنك طلب أن تراجعها موظفة.", "en": "After your photos we ask for a live selfie with a random hand gesture, so the verification team can confirm the photos are you and that you are a real person. The selfie is private, never shown on your profile, and deleted after the decision. You can ask that a woman from the team reviews it.", "fr": "Après vos photos, nous demandons un selfie en direct avec un geste aléatoire, afin que l’équipe confirme que les photos sont bien vous et que vous êtes une vraie personne. Le selfie est privé, n’apparaît jamais sur votre profil et est supprimé après la décision. Vous pouvez demander qu’une femme de l’équipe le vérifie."}),
-          ('payment', {"ar": "متى يحصل المستشار على أجر الاستشارة؟", "en": "When does the counselor get paid for a consultation?", "fr": "Quand le conseiller est-il payé ?"}, {"ar": "يُحتجز المبلغ عند الدفع، ولا يُحوَّل إلى محفظة المستشار إلا بعد أن تؤكد أن الجلسة تمت وتقيّم المستشار. إن لم تتم الجلسة اختر «لم تتم» وسيراجع الدعم الحالة ويعيد المبلغ عند الاقتضاء.", "en": "The fee is held when you pay and only goes to the counselor’s wallet after you confirm the session took place and rate the counselor. If it did not happen, choose “It didn’t happen” and support will review it and refund you where appropriate.", "fr": "Le montant est retenu au paiement et n’est versé au conseiller qu’après votre confirmation que la séance a eu lieu et votre note. Si elle n’a pas eu lieu, choisissez « Elle n’a pas eu lieu » : le support examinera et remboursera si nécessaire."}),
+          ('account', {"ar": "من يرى مكاني على الخريطة؟", "en": "Who can see where I am on the Map?", "fr": "Qui peut voir où je suis sur la carte ?"}, {"ar": "أنت تختار من الخريطة أو من «الخصوصية»: مخفي (لا تظهر على الخريطة ولا في «بالقرب» ولا تظهر مسافتك)، أو ضمن الأقرب فقط (يظهر بُعدك التقريبي دون نقطة على الخريطة)، أو على الخريطة (نقطة في منطقة تقريبية بحجم كيلومترين تقريبًا، وليست مكانك الحقيقي أبدًا). لا يظهر موقعك الدقيق لأحد.", "en": "You choose, on the Map or in Privacy: Hidden (not on the map, not in Nearby, no distance on your profile), Nearby only (your approximate distance shows, never a point on the map), or On the map (a point in an approximate area of about 2 km — never your real spot). Nobody ever sees your exact location.", "fr": "Vous choisissez, sur la carte ou dans Confidentialité : Masqué (ni sur la carte, ni dans « À proximité », sans distance sur votre profil), À proximité seulement (votre distance approximative s’affiche, jamais un point sur la carte) ou Sur la carte (un point dans une zone approximative d’environ 2 km — jamais votre position réelle). Personne ne voit jamais votre position exacte."}),
           ('payment', {"ar": "كيف أستعيد اشتراكي على جهاز جديد؟", "en": "How do I restore my subscription on a new phone?", "fr": "Comment restaurer mon abonnement sur un nouveau téléphone ?"}, {"ar": "سجّل الدخول بنفس رقم الهاتف ثم افتح «الاشتراكات» واضغط «استعادة المشتريات». يُدار الاشتراك وإلغاؤه من متجر التطبيقات.", "en": "Sign in with the same phone number, open Subscriptions and tap “Restore purchases”. Billing and cancellation are managed by the app store.", "fr": "Connectez-vous avec le même numéro, ouvrez Abonnements et touchez « Restaurer les achats ». La facturation et la résiliation se gèrent dans le store."}),
           ('technical', {"ar": "لا تصلني الإشعارات، ماذا أفعل؟", "en": "I am not getting notifications — what can I do?", "fr": "Je ne reçois pas les notifications, que faire ?"}, {"ar": "تأكد من السماح بإشعارات ميتيديا في إعدادات الهاتف ومن تفعيلها في «الإشعارات» داخل التطبيق، ثم أعد فتح التطبيق.", "en": "Make sure Meetedia notifications are allowed in your phone settings and switched on under Notifications in the app, then reopen the app.", "fr": "Vérifiez que les notifications d’Meetedia sont autorisées dans les réglages du téléphone et activées dans l’app, puis rouvrez l’app."}),
           ('other', {"ar": "كيف أتواصل مع الدعم؟", "en": "How do I contact support?", "fr": "Comment contacter le support ?"}, {"ar": "من «المساعدة والدعم» اضغط «طلب جديد»، اكتب رسالتك وأرفق صورة أو ملف PDF إن لزم. تصلك ردود الفريق في نفس الصفحة وبإشعار.", "en": "In Help & Support tap “New request”, write your message and attach an image or a PDF if needed. Replies arrive on the same page and as a notification.", "fr": "Dans Aide et support, touchez « Nouvelle demande », écrivez votre message et joignez une image ou un PDF si besoin. Les réponses arrivent sur la même page et par notification."}),
@@ -1424,6 +872,40 @@ class DemoBackend {
       });
   void pickSeen(String id) => _picksSeen.add(id);
 
+  // ───────────── the Map tab (demo: sample members around Dubai, clearly sample data) ─────────────
+
+  /// Sample people near the demo member: distance in km, and an offset in degrees
+  /// for those who chose "on the map" (null = "nearby only", no point).
+  List<(UserProfile, (double, double)?)> _mapSample() => [
+        (_p('m1', 'رنا', 'Rana', 26, Gender.female, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.bachelor, 'مصممة', 'Designer', MarriageTimeline.within1Year, 'أحب الفن والمشي على البحر.', 'I love art and walks by the sea.', ['art', 'travel'], 86, true, true, distance: 2), (0.012, 0.018)),
+        (_p('m2', 'دانة', 'Dana', 29, Gender.female, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.master, 'مهندسة', 'Engineer', MarriageTimeline.within1Year, 'هادئة ومحبة للعائلة.', 'Calm and family-minded.', ['family', 'reading'], 81, true, false, distance: 5), (-0.028, 0.031)),
+        (_p('m3', 'آمنة', 'Amna', 27, Gender.female, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.bachelor, 'محاسبة', 'Accountant', MarriageTimeline.within2Years, 'أقدّر الصدق والوضوح.', 'I value honesty and clarity.', ['cooking', 'nature'], 77, true, false, distance: 5), null),
+        (_p('m4', 'سلمى', 'Salma', 31, Gender.female, 'AE', 'الشارقة', 'Sharjah', MaritalStatus.divorced, Education.master, 'معلمة', 'Teacher', MarriageTimeline.within1Year, 'أحب التعليم والقراءة.', 'I love teaching and reading.', ['reading', 'volunteering'], 74, true, false, distance: 20), (0.115, 0.205)),
+        (_p('m5', 'جود', 'Joud', 25, Gender.female, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.bachelor, 'صيدلانية', 'Pharmacist', MarriageTimeline.within2Years, 'اجتماعية وأحب السفر.', 'Sociable and love travel.', ['travel', 'languages'], 72, true, true, distance: 10), (0.052, -0.041)),
+        (_p('m6', 'فيصل', 'Faisal', 30, Gender.male, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.master, 'مهندس', 'Engineer', MarriageTimeline.within1Year, 'أحب الرياضة والعائلة.', 'Into sports and family.', ['fitness', 'family'], 83, true, true, distance: 2), (0.009, -0.016)),
+        (_p('m7', 'سالم', 'Salem', 33, Gender.male, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.bachelor, 'طيار', 'Pilot', MarriageTimeline.within1Year, 'أحب السفر والقراءة.', 'I love travel and reading.', ['travel', 'reading'], 79, true, false, distance: 10), (-0.061, 0.044)),
+        (_p('m8', 'ماجد', 'Majed', 29, Gender.male, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.bachelor, 'محاسب', 'Accountant', MarriageTimeline.within2Years, 'هادئ ومنظم.', 'Calm and organised.', ['nature', 'cooking'], 75, true, false, distance: 5), null),
+      ];
+
+  static const _mapCentre = (25.08, 55.14); // demo: Dubai Marina
+
+  /// Explore's sample members and the map's.
+  List<UserProfile> _everyone() => [..._all(), for (final x in _mapSample()) x.$1];
+
+  Future<PeopleMap> peopleMap() => _call(() {
+        final sample = _mapSample().where((x) => x.$1.gender != myGender && !_passed.contains(x.$1.id) && !_blocked.contains(x.$1.id) && !_liked.contains(x.$1.id)).toList()
+          ..sort((a, b) => (a.$1.distanceKm ?? 0).compareTo(b.$1.distanceKm ?? 0));
+        return PeopleMap(
+          visibility: privacy.mapVisibility,
+          located: true,
+          centreLat: _mapCentre.$1,
+          centreLng: _mapCentre.$2,
+          pins: [for (final (p, o) in sample) if (o != null) MapPin(id: p.id, lat: _mapCentre.$1 + o.$1, lng: _mapCentre.$2 + o.$2)],
+          nearby: [for (final x in sample) x.$1],
+        );
+      }, ms: 350);
+
+
   List<UserProfile> _all() => [
         _p('d1', 'سارة', 'Sara', 27, Gender.female, 'AE', 'دبي', 'Dubai', MaritalStatus.neverMarried, Education.master, 'مهندسة معمارية', 'Architect', MarriageTimeline.within1Year, 'أحب التصميم والقراءة، وأبحث عن شريك حياة يقدّر الأسرة والطموح معًا.', 'I love design and reading. Looking for a partner who values both family and ambition.', ['reading', 'travel', 'cooking'], 92, true, true),
         _p('d2', 'مريم', 'Mariam', 29, Gender.female, 'SA', 'الرياض', 'Riyadh', MaritalStatus.neverMarried, Education.bachelor, 'طبيبة أسنان', 'Dentist', MarriageTimeline.within6Months, 'هادئة ومحبة للطبيعة. أقدّر الصدق والوضوح منذ البداية.', 'Calm and nature-loving. I value honesty and clarity from the start.', ['volunteering', 'fitness', 'nature'], 86, true, false),
@@ -1436,7 +918,7 @@ class DemoBackend {
         _p('d8', 'خالد', 'Khalid', 28, Gender.male, 'KW', 'الكويت', 'Kuwait City', MaritalStatus.neverMarried, Education.bachelor, 'رائد أعمال', 'Entrepreneur', MarriageTimeline.within2Years, 'أدير مشروعي الخاص، وأبحث عن علاقة جادة مبنية على الثقة.', 'I run my own business and want a serious relationship built on trust.', ['technology', 'travel', 'arts'], 75, true, true),
       ];
 
-  UserProfile _p(String id, String nAr, String nEn, int age, Gender g, String iso, String cAr, String cEn, MaritalStatus m, Education e, String jAr, String jEn, MarriageTimeline t, String bAr, String bEn, List<String> ints, int cmp, bool reviewed, bool live, {int completeness = 85}) {
+  UserProfile _p(String id, String nAr, String nEn, int age, Gender g, String iso, String cAr, String cEn, MaritalStatus m, Education e, String jAr, String jEn, MarriageTimeline t, String bAr, String bEn, List<String> ints, int cmp, bool reviewed, bool live, {int completeness = 85, int? distance}) {
     final ar = lang == 'ar';
     return UserProfile(
       id: id,
@@ -1455,7 +937,7 @@ class DemoBackend {
       sect: id == 'd4' ? 'greek_orthodox' : 'sunni',
       ethnicity: id == 'd8' ? 'persian' : 'arab',
       // demo distances from Dubai, rounded like the server (≥1 km)
-      distanceKm: const {'AE': 12, 'SA': 870, 'EG': 2420, 'JO': 2050, 'KW': 850, 'QA': 380, 'OM': 340, 'BH': 480}[iso] ?? (id.hashCode % 40 + 3),
+      distanceKm: distance ?? const {'AE': 12, 'SA': 870, 'EG': 2420, 'JO': 2050, 'KW': 850, 'QA': 380, 'OM': 340, 'BH': 480}[iso] ?? (id.hashCode % 40 + 3),
       // demo sample values (deterministic per profile)
       heightCm: (g == Gender.female ? 155 : 168) + (id.codeUnits.fold<int>(0, (x, c) => x + c) % 18),
       weightKg: (g == Gender.female ? 52 : 68) + (id.codeUnits.fold<int>(0, (x, c) => x * 7 + c) % 20),

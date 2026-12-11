@@ -37,7 +37,7 @@ The server never trusts the app about **who** is calling, **what** they may do o
 ## 3. Permissions
 - **RBAC** for the dashboard: roles → permissions, one `@RequirePermissions` per admin route. Admin TOTP is required (`domain/rbac.ts`, `test/unit/rbac.test.ts`, `test/db/rbac_test.sh`).
 - **Account types**: `@MembersOnly` and `@ProfessionalsOnly` on every route. The type is immutable by DB trigger.
-- **Ownership on every id**: every user route filters by the caller (`where: { id, userId }`, `clientId`, `counselorId`, conversation membership through `assertCanChat`). Another person's id answers **404**, identical to a missing one, so ids can't be probed. Socket events validate ids before use.
+- **Ownership on every id**: every user route filters by the caller (`where: { id, userId }`, conversation membership through `assertCanChat`). Another person's id answers **404**, identical to a missing one, so ids can't be probed. Socket events validate ids before use.
 - Database triggers keep the rules even if the API had a bug: blocked users, unmatched chats, quoted messages from the same conversation, plan audience, commission range.
 
 ## 4. Data

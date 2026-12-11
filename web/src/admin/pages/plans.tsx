@@ -22,7 +22,6 @@ type Plan = {
   highlight: boolean;
   isActive: boolean;
   sortOrder: number;
-  audience: 'MEMBER' | 'PROFESSIONAL';
   entitlements: Record<string, number | boolean>;
   products: Product[];
   entitledCount: number;
@@ -68,12 +67,6 @@ const MEMBER_KEYS: [string, 'number' | 'boolean'][] = [
 ];
 /** -1 (unlimited) is accepted only where the app understands it. */
 const UNLIMITED_OK = new Set(['visible_conversations', 'voice_notes_per_conversation']);
-const PRO_KEYS: [string, 'number' | 'boolean'][] = [
-  ['directory_boost', 'number'],
-  ['featured_badge', 'boolean'],
-  ['profile_insights', 'boolean'],
-  ['commission_percent', 'number'], // platform share of each paid consultation, 0–30 (editable on Free too)
-];
 const exp = (cur: string | null) => (cur && ['KWD', 'BHD', 'OMR', 'JOD'].includes(cur) ? 3 : 2);
 const toMinor = (s: string, cur: string) => (s.trim() === '' ? null : Math.round(Number(s) * 10 ** exp(cur)));
 const fromMinor = (m: number | null, cur: string | null) => (m == null ? '' : (m / 10 ** exp(cur)).toFixed(exp(cur)));
@@ -360,17 +353,14 @@ function StorePrices() {
 
 // ───────────── features & limits ─────────────
 
-function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'number' | 'boolean'][]; pro: boolean; onSaved: () => void }) {
+function Features({ plan, keys, onSaved }: { plan: Plan; keys: [string, 'number' | 'boolean'][]; onSaved: () => void }) {
   const { t } = useT();
   const act = useAction();
   const initial = (): Values => Object.fromEntries(keys.map(([k, ty]) => [k, plan.entitlements[k] ?? (ty === 'number' ? 0 : false)]));
   const [v, setV] = useState<Values>(initial);
   useEffect(() => setV(initial()), [plan]); // eslint-disable-line react-hooks/exhaustive-deps
-  const locked = pro && plan.code === 'FREE';
   const badNum = (k: string) => {
     const n = v[k] as number;
-    if (k === 'directory_boost') return !Number.isInteger(n) || n < 0 || n > 2;
-    if (k === 'commission_percent') return !Number.isInteger(n) || n < 0 || n > 30;
     return !Number.isInteger(n) || n < (UNLIMITED_OK.has(k) ? -1 : 0) || n > 10000;
   };
   const invalid = keys.some(([k, ty]) => ty === 'number' && badNum(k));
@@ -379,45 +369,28 @@ function Features({ plan, keys, pro, onSaved }: { plan: Plan; keys: [string, 'nu
       <h2>
         {plan.nameAr} <span className="muted small" dir="ltr">{plan.code}</span>
       </h2>
-      {locked && <p className="muted small">{t('plans.proFree')}</p>}
       {keys.map(([k, ty]) =>
         ty === 'boolean' ? (
           <label key={k} className="inline" style={{ display: 'flex', margin: '6px 0' }}>
-            <input type="checkbox" disabled={locked} checked={v[k] === true} onChange={(e) => setV({ ...v, [k]: e.target.checked })} />
+            <input type="checkbox" checked={v[k] === true} onChange={(e) => setV({ ...v, [k]: e.target.checked })} />
             {t(('plans.k.' + k) as Key)}
           </label>
-        ) : k === 'directory_boost' ? (
-          <Field key={k} label={t('plans.k.directory_boost')}>
-            <select disabled={locked} value={String(v[k])} onChange={(e) => setV({ ...v, [k]: Number(e.target.value) })}>
-              <option value="0">{t('plans.boost0')}</option>
-              <option value="1">{t('plans.boost1')}</option>
-              <option value="2">{t('plans.boost2')}</option>
-            </select>
-          </Field>
-        ) : k === 'commission_percent' ? (
-          <Field key={k} label={t('plans.k.commission_percent')} hint={badNum(k) ? t('plans.commissionBad') : t('plans.commissionHint')}>
-            <input type="number" min={0} max={30} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
-          </Field>
         ) : (
           <Field key={k} label={t(('plans.k.' + k) as Key)} hint={badNum(k) ? t(UNLIMITED_OK.has(k) ? 'plans.numBad' : 'plans.numBad0') : UNLIMITED_OK.has(k) ? t('plans.numHint') : undefined}>
             <input type="number" min={UNLIMITED_OK.has(k) ? -1 : 0} max={10000} value={v[k] as number} onChange={(e) => setV({ ...v, [k]: Math.trunc(Number(e.target.value)) })} aria-invalid={badNum(k)} />
           </Field>
         ),
       )}
-      {(!locked || keys.some(([k]) => k === 'commission_percent')) && (
-        <div className="row end">
-          <Btn
-            disabled={invalid || act.busy}
-            onClick={async () => {
-              // on the free counselor plan only the commission can change
-              const values = locked ? { commission_percent: v.commission_percent } : v;
-              if (await act.run(() => PUT(`plans/${plan.code}/entitlements`, { values }), t('saved'))) onSaved();
-            }}
-          >
-            {t('save')}
-          </Btn>
-        </div>
-      )}
+      <div className="row end">
+        <Btn
+          disabled={invalid || act.busy}
+          onClick={async () => {
+            if (await act.run(() => PUT(`plans/${plan.code}/entitlements`, { values: v }), t('saved'))) onSaved();
+          }}
+        >
+          {t('save')}
+        </Btn>
+      </div>
     </div>
   );
 }
@@ -615,7 +588,6 @@ export function PlansPage() {
   const { t } = useT();
   const [tab, setTab] = useState<'plans' | 'features' | 'prices' | 'subs'>('plans');
   const load = useLoad(() => GET<Plan[]>('catalog'));
-  const group = (plans: Plan[], pro: boolean) => plans.filter((p) => (pro ? p.code === 'FREE' || p.audience === 'PROFESSIONAL' : p.audience === 'MEMBER'));
   return (
     <Page title={t('nav.plans')}>
       <p className="muted">{t('plans.intro')}</p>
@@ -634,18 +606,10 @@ export function PlansPage() {
         <View load={load}>
           {(plans) => (
             <>
-              <h2>{t('plans.members')}</h2>
               <div className={tab === 'plans' ? 'stack' : 'grid-3'}>
-                {group(plans, false).map((p) => (tab === 'plans' ? <PlanDetails key={p.code} plan={p} onSaved={load.reload} /> : <Features key={p.code} plan={p} keys={MEMBER_KEYS} pro={false} onSaved={load.reload} />))}
+                {plans.map((p) => (tab === 'plans' ? <PlanDetails key={p.code} plan={p} onSaved={load.reload} /> : <Features key={p.code} plan={p} keys={MEMBER_KEYS} onSaved={load.reload} />))}
               </div>
               {tab === 'features' && <FreeWelcome />}
-              <h2>{t('plans.counselors')}</h2>
-              <p className="muted small">{t('plans.counselorsIntro')}</p>
-              <div className={tab === 'plans' ? 'stack' : 'grid-3'}>
-                {group(plans, true)
-                  .filter((p) => tab === 'features' || p.code !== 'FREE')
-                  .map((p) => (tab === 'plans' ? <PlanDetails key={'pro-' + p.code} plan={p} onSaved={load.reload} /> : <Features key={'pro-' + p.code} plan={p} keys={PRO_KEYS} pro onSaved={load.reload} />))}
-              </div>
             </>
           )}
         </View>

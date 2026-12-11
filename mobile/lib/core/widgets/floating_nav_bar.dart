@@ -16,37 +16,22 @@ class OlfaNavItem {
   final String label;
 }
 
-/// The two tab sets, shared by the bottom bar and the side rail so both always
-/// show the same tabs, icons and labels.
+/// The tabs, shared by the bottom bar and the side rail so both always show
+/// the same tabs, icons and labels.
 abstract final class OlfaNavItems {
   static List<OlfaNavItem> member(AppLocalizations l) => [
         OlfaNavItem(Icons.explore_outlined, Icons.explore, l.navExplore),
         OlfaNavItem(Icons.favorite_border_rounded, Icons.favorite_rounded, l.navLikes),
-        OlfaNavItem(Icons.support_agent_outlined, Icons.support_agent_rounded, l.navConsultations),
+        OlfaNavItem(Icons.map_outlined, Icons.map_rounded, l.navMap),
         OlfaNavItem(Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, l.navChat),
         OlfaNavItem(Icons.person_outline_rounded, Icons.person_rounded, l.navMenu),
       ];
 
-  /// Member phone bar: Explore · Consultations · Chat · Menu in the capsule
+  /// Member phone bar: Explore · Map · Chat · Menu in the capsule
   /// (reading order — in Arabic, Explore first on the right) and the heart on
   /// its own round button at the far end (far left in Arabic), icon only: likes
   /// received, matches and my own activity in one page.
   static const memberLayout = OlfaNavLayout(bar: [0, 2, 3, 4], solo: 1);
-
-  /// Counselor tabs (router indexes): 0 requests (the desk), 1 wallet, 2 chats,
-  /// 3 profile, 4 performance. No Discovery, likes or member search.
-  static List<OlfaNavItem> professional(AppLocalizations l) => [
-        OlfaNavItem(Icons.inbox_outlined, Icons.inbox_rounded, l.navRequests),
-        OlfaNavItem(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, l.navWallet),
-        OlfaNavItem(Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, l.navChats),
-        OlfaNavItem(Icons.person_outline_rounded, Icons.person_rounded, l.navProfile),
-        OlfaNavItem(Icons.insights_outlined, Icons.insights_rounded, l.navPerformance),
-      ];
-
-  /// Counselor phone bar, same design as the members': Requests · Chats ·
-  /// Wallet · Profile in the capsule (Arabic: Requests first on the right) and
-  /// Performance (plan, placement, last 30 days) on the round button.
-  static const professionalLayout = OlfaNavLayout(bar: [0, 2, 1, 3], solo: 4);
 }
 
 /// Where each tab sits on the phone bar. [bar] lists tab indexes in reading

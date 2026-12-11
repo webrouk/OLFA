@@ -13,9 +13,7 @@ import { AutomationPage } from './pages/automation';
 import { CasesPage, HealthPage } from './pages/ops';
 import { MonitoringPage, NetworkPage } from './pages/network';
 import { CompatPage } from './pages/compat';
-import { Counselors, Integrity } from './pages/counselors';
 import { FaqPage, Settings } from './pages/config';
-import { Disputes, Withdrawals } from './pages/money';
 import { Overview } from './pages/overview';
 import { Reports } from './pages/reports';
 import { Tickets, TicketThread } from './pages/support';
@@ -69,18 +67,6 @@ function App() {
       break;
     case 'support':
       page = b ? <TicketThread id={b} /> : <Tickets />;
-      break;
-    case 'disputes':
-      page = <Disputes />;
-      break;
-    case 'counselors':
-      page = <Counselors />;
-      break;
-    case 'integrity':
-      page = <Integrity />;
-      break;
-    case 'withdrawals':
-      page = <Withdrawals />;
       break;
     case 'faq':
       page = <FaqPage />;

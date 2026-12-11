@@ -28,7 +28,6 @@ class ProfileDraft {
     this.videoSlots = const [false, false, false, false, false, false],
     this.photoRightsConfirmed = false,
     this.policyAccepted = false,
-    this.accountType,
     this.religion,
     this.sect,
     this.religionConsent = false,
@@ -61,7 +60,6 @@ class ProfileDraft {
   final bool? willingToRelocate;
 
   /// Chosen on the step after gender; decides the rest of the sign-up flow.
-  final AccountType? accountType;
 
   /// Religion key (shared/reference/religions.tsv), its sect, and the explicit
   /// consent to store it ("undisclosed" needs none).
@@ -128,8 +126,6 @@ class ProfileDraft {
   int get photoCount => photoSlots.where((x) => x).length;
   bool get photosReady => photoCount >= minPhotos && photoRightsConfirmed && policyAccepted;
 
-  /// Professionals need one clear professional photo.
-  bool get professionalPhotosReady => photoCount >= 1 && photoRightsConfirmed && policyAccepted;
 
   ProfileDraft copyWith({
     Gender? gender,
@@ -157,7 +153,6 @@ class ProfileDraft {
     List<bool>? videoSlots,
     bool? photoRightsConfirmed,
     bool? policyAccepted,
-    AccountType? accountType,
     String? Function()? religion,
     String? Function()? sect,
     bool? religionConsent,
@@ -199,7 +194,6 @@ class ProfileDraft {
         videoSlots: videoSlots ?? this.videoSlots,
         photoRightsConfirmed: photoRightsConfirmed ?? this.photoRightsConfirmed,
         policyAccepted: policyAccepted ?? this.policyAccepted,
-        accountType: accountType ?? this.accountType,
         religion: religion != null ? religion() : this.religion,
         sect: sect != null ? sect() : this.sect,
         religionConsent: religionConsent ?? this.religionConsent,
@@ -244,7 +238,6 @@ class ProfileDraft {
         videoSlots: [for (var i = 0; i < 6; i++) i < p.photos.length && p.photos[i].isVideo],
         photoRightsConfirmed: true,
         policyAccepted: true,
-        accountType: AccountType.member,
         religion: p.religion ?? 'undisclosed',
         sect: p.sect,
         religionConsent: p.religion != null,
@@ -315,7 +308,6 @@ abstract final class ProfileDraftCodec {
         'videoSlots': d.videoSlots,
         'photoRightsConfirmed': d.photoRightsConfirmed,
         'policyAccepted': d.policyAccepted,
-        'accountType': d.accountType?.name,
         'religion': d.religion,
         'sect': d.sect,
         'religionConsent': d.religionConsent,
@@ -367,7 +359,6 @@ abstract final class ProfileDraftCodec {
         videoSlots: vids.length == 6 ? vids : const [false, false, false, false, false, false],
         photoRightsConfirmed: j['photoRightsConfirmed'] == true,
         policyAccepted: j['policyAccepted'] == true,
-        accountType: en(AccountType.values, j['accountType']),
         religion: j['religion'] as String?,
         sect: j['sect'] as String?,
         religionConsent: j['religionConsent'] == true,

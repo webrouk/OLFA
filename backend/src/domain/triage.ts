@@ -1,12 +1,12 @@
 /**
- * Complaint triage — one set of rules for support requests, member reports and
- * consultation disputes. Rule-based and explainable (every decision lists its
+ * Complaint triage — one set of rules for support requests and member reports.
+ * Rule-based and explainable (every decision lists its
  * reasons); it never decides money or punishes anyone: it sorts, sets an SLA,
  * answers simple questions, and sends everything sensitive or complex to a person.
  */
 import { foldForSearch } from './text-fold';
 
-export type CaseSource = 'TICKET' | 'REPORT' | 'DISPUTE';
+export type CaseSource = 'TICKET' | 'REPORT';
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type Route = 'AUTO' | 'HUMAN';
 export type CaseKind =
@@ -14,7 +14,6 @@ export type CaseKind =
   | 'HARASSMENT'
   | 'FRAUD' // scams, asking for money, fake profiles
   | 'PAYMENT' // charged, refund, subscription money
-  | 'CONSULTATION_DISPUTE'
   | 'ACCOUNT_ACCESS' // can't sign in, hacked, code not received
   | 'VERIFICATION'
   | 'PRIVACY' // data, deletion, photos shared
@@ -81,7 +80,7 @@ const bump = (s: Severity, to: Severity): Severity => (SEVERITY_RANK[to] > SEVER
 const REPORT_KIND: Record<string, CaseKind> = { UNDERAGE: 'SAFETY', HARASSMENT: 'HARASSMENT', SPAM_SCAM: 'FRAUD', FAKE_PROFILE: 'FRAUD', INAPPROPRIATE_PHOTO: 'HARASSMENT', NOT_SERIOUS: 'OTHER', OTHER: 'OTHER' };
 const TICKET_KIND: Record<string, CaseKind> = { PAYMENT: 'PAYMENT', ACCOUNT: 'ACCOUNT_ACCESS', VERIFICATION: 'VERIFICATION', TECHNICAL: 'BUG', OTHER: 'OTHER' };
 const BASE: Record<CaseKind, Severity> = {
-  SAFETY: 'CRITICAL', HARASSMENT: 'HIGH', FRAUD: 'HIGH', PAYMENT: 'HIGH', CONSULTATION_DISPUTE: 'HIGH', ACCOUNT_ACCESS: 'MEDIUM',
+  SAFETY: 'CRITICAL', HARASSMENT: 'HIGH', FRAUD: 'HIGH', PAYMENT: 'HIGH', ACCOUNT_ACCESS: 'MEDIUM',
   VERIFICATION: 'MEDIUM', PRIVACY: 'MEDIUM', BUG: 'MEDIUM', HOW_TO: 'LOW', FEEDBACK: 'LOW', OTHER: 'LOW',
 };
 
@@ -90,7 +89,7 @@ export function triage(i: TriageInput): TriageResult {
   const reasons: string[] = [];
   // 1 · kind: what the words say wins over the category the member picked (a "technical" ticket about a threat is a safety case)
   let kind: CaseKind =
-    i.source === 'DISPUTE' ? 'CONSULTATION_DISPUTE' : i.source === 'REPORT' ? (REPORT_KIND[i.category ?? ''] ?? 'OTHER') : (TICKET_KIND[i.category ?? ''] ?? 'OTHER');
+    i.source === 'REPORT' ? (REPORT_KIND[i.category ?? ''] ?? 'OTHER') : (TICKET_KIND[i.category ?? ''] ?? 'OTHER');
   const found = KEYWORDS.find(([, w]) => has(text, w))?.[0];
   if (found && (SEVERITY_RANK[BASE[found]] > SEVERITY_RANK[BASE[kind]] || kind === 'OTHER')) {
     reasons.push(`words:${found}`);

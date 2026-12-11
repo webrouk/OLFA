@@ -12,7 +12,6 @@ import '../../../core/theme/olfa_spacing.dart';
 import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/services/demo_backend.dart';
-import '../../account/account_type.dart';
 import '../../../core/security/biometric_gateway.dart';
 import '../../authentication/presentation/app_lock.dart';
 import 'app_version.dart';
@@ -20,6 +19,7 @@ import 'change_phone_screen.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../authentication/data/auth_repository_impl.dart';
 import '../../authentication/presentation/auth_screens.dart' show biometricName;
+import '../../people_map/presentation/map_screen.dart' show mapVisibilityLabel, showMapVisibilitySheet;
 import '../data/settings_repository.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/components/language_flag.dart';
@@ -92,7 +92,6 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
   final lang = ref.watch(localeProvider).languageCode;
   final np = ref.watch(notificationPrefsProvider);
-  final pro = ref.watch(accountTypeProvider)?.isProfessional ?? false;
   final plan = ref.watch(entitlementsProvider).valueOrNull?.plan;
   final sounds = ref.watch(soundsEnabledProvider);
   final media = ref.watch(mediaPrefsProvider);
@@ -103,8 +102,8 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
   return [
     // account
     _Entry(SettingsSection.account, l.editProfile, 'profile photos bio name', OlfaListTile(icon: Icons.edit_outlined, title: l.editProfile, onTap: () => context.push(Routes.editProfile))),
-    if (!pro) _Entry(SettingsSection.account, l.prefsTitleShort, 'partner preferences age country', OlfaListTile(icon: Icons.people_alt_outlined, title: l.prefsTitleShort, onTap: () => context.push(Routes.partnerPreferences))),
-    if (!pro) _Entry(SettingsSection.account, l.accountManagement, 'family guardian manager', OlfaListTile(icon: Icons.family_restroom_rounded, title: l.accountManagement, onTap: () => context.push(Routes.accountManagement))),
+    _Entry(SettingsSection.account, l.prefsTitleShort, 'partner preferences age country', OlfaListTile(icon: Icons.people_alt_outlined, title: l.prefsTitleShort, onTap: () => context.push(Routes.partnerPreferences))),
+    _Entry(SettingsSection.account, l.accountManagement, 'family guardian manager', OlfaListTile(icon: Icons.family_restroom_rounded, title: l.accountManagement, onTap: () => context.push(Routes.accountManagement))),
     _Entry(SettingsSection.account, l.mobileNumberLabel, 'phone mobile number change', const _PhoneTile()),
     _Entry(SettingsSection.account, l.setSignIn, 'face id fingerprint biometric sign in', const _BiometricTile()),
     _Entry(SettingsSection.account, l.setSignIn, 'app lock face id fingerprint open', const AppLockTile()),
@@ -118,11 +117,12 @@ List<_Entry> _entries(BuildContext context, WidgetRef ref) {
           title: l.currentPlan,
           subtitle: plan == null ? null : l.planLabel(plan),
           accent: true,
-          onTap: () => context.push(pro ? Routes.proPlans : Routes.plans),
+          onTap: () => context.push(Routes.plans),
         )),
     _Entry(SettingsSection.subscription, l.screenPayments, 'payments receipts invoices', OlfaListTile(icon: Icons.receipt_long_outlined, title: l.screenPayments, onTap: () => context.push(Routes.payments))),
     // privacy & safety
     _Entry(SettingsSection.privacy, l.screenPrivacy, 'visibility photos hide', OlfaListTile(icon: Icons.visibility_outlined, title: l.screenPrivacy, subtitle: l.setPrivacySub, onTap: () => context.push(Routes.privacy))),
+    _Entry(SettingsSection.privacy, l.mapPrivacyRow, 'map nearby location visibility', OlfaListTile(icon: Icons.map_outlined, title: l.mapPrivacyRow, subtitle: mapVisibilityLabel(l, ref.watch(privacyProvider).valueOrNull?.mapVisibility ?? MapVisibility.nearby), onTap: () => showMapVisibilitySheet(context, ref))),
     _Entry(SettingsSection.privacy, l.blockedUsers, 'block blocked', OlfaListTile(icon: Icons.block_rounded, title: l.blockedUsers, onTap: () => context.push(Routes.blockedUsers))),
     _Entry(SettingsSection.privacy, l.signedInDevices, 'devices sessions', OlfaListTile(icon: Icons.devices_rounded, title: l.signedInDevices, subtitle: l.signedInDevicesSub, onTap: () => context.push(Routes.devices))),
     // notifications & sounds

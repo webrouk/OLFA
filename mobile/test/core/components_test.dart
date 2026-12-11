@@ -48,7 +48,7 @@ void main() {
       await tester.pumpWidget(host(Align(alignment: Alignment.bottomCenter, child: Builder(builder: (c) => FloatingNavBar(items: OlfaNavItems.member(AppLocalizations.of(c)), index: 0, onTap: (i) => tapped = i))), locale: locale));
       await tester.pumpAndSettle();
       final l = await AppLocalizations.delegate.load(locale);
-      for (final label in [l.navExplore, l.navLikes, l.navConsultations, l.navChat, l.navMenu]) {
+      for (final label in [l.navExplore, l.navLikes, l.navMap, l.navChat, l.navMenu]) {
         expect(find.text(label), findsOneWidget);
       }
       await tester.tap(find.text(l.navChat));
@@ -85,16 +85,16 @@ void main() {
   testWidgets('side rail shows the same tabs as the bottom bar', (tester) async {
     int? tapped;
     await tester.pumpWidget(host(
-      Builder(builder: (c) => Row(children: [OlfaSideNav(items: OlfaNavItems.professional(AppLocalizations.of(c)), index: 1, badges: const {0: 2}, onTap: (i) => tapped = i), const Expanded(child: SizedBox())])),
+      Builder(builder: (c) => Row(children: [OlfaSideNav(items: OlfaNavItems.member(AppLocalizations.of(c)), index: 1, badges: const {0: 2}, onTap: (i) => tapped = i), const Expanded(child: SizedBox())])),
       size: const Size(1024, 768),
       locale: const Locale('en'),
     ));
     await tester.pumpAndSettle();
     final l = await AppLocalizations.delegate.load(const Locale('en'));
-    for (final label in [l.navRequests, l.navWallet, l.navChats, l.navProfile, l.navPerformance]) {
+    for (final label in [l.navExplore, l.navLikes, l.navMap, l.navChat, l.navMenu]) {
       expect(find.text(label), findsOneWidget);
     }
-    await tester.tap(find.text(l.navChats));
+    await tester.tap(find.text(l.navMap));
     expect(tapped, 2);
     expect(find.text('2'), findsOneWidget);
   });

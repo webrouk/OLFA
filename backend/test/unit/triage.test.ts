@@ -38,9 +38,8 @@ test('reports: underage is critical; several reporters raise a "not serious" rep
   assert.equal(triage({ source: 'REPORT', category: 'NOT_SERIOUS', text: '', reporters: 3 }).severity, 'HIGH');
 });
 
-test('disputes with money held are high and human', () => {
-  const r = triage({ source: 'DISPUTE', text: 'session did not happen', amountMinor: 25000 });
-  assert.equal(r.kind, 'CONSULTATION_DISPUTE');
+test('complaints about money are high and human', () => {
+  const r = triage({ source: 'TICKET', category: 'OTHER', text: 'I was charged twice', amountMinor: 3999 });
   assert.equal(r.severity, 'HIGH');
   assert.equal(r.route, 'HUMAN');
 });

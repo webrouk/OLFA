@@ -141,23 +141,8 @@ abstract final class ApiMappers {
       searchOutsideCountry: e['search_outside_country'] == true,
       incognito: e['incognito'] == true,
       showAds: e['show_ads'] == true,
-      directoryBoost: n('directory_boost').clamp(0, 2),
-      featuredBadge: e['featured_badge'] == true,
-      profileInsights: e['profile_insights'] == true,
-      commissionPercent: (e['commission_percent'] as num?)?.toInt(),
     );
   }
-
-  static ProInsights proInsights(Map<String, dynamic> j) => ProInsights(
-        available: j['available'] == true,
-        plan: fromApiEnum(PlanCode.values, j['plan'], PlanCode.free),
-        featured: j['featured'] == true,
-        boost: (j['boost'] as num?)?.toInt() ?? 0,
-        views: (j['views'] as num?)?.toInt() ?? 0,
-        uniqueVisitors: (j['uniqueVisitors'] as num?)?.toInt() ?? 0,
-        requests: (j['requests'] as num?)?.toInt() ?? 0,
-        conversion: (j['conversion'] as num?)?.toDouble() ?? 0,
-      );
 
   static ChatMessage message(Map<String, dynamic> j, String conversationId, String myId) {
     final receipts = (j['receipts'] as List? ?? const []).cast<Map>();
@@ -209,8 +194,7 @@ abstract final class ApiMappers {
         'NEW_LIKE' => NotificationKind.like,
         'NEW_COMPLIMENT' => NotificationKind.compliment,
         'NEW_MESSAGE' => NotificationKind.message,
-        'VERIFICATION_APPROVED' || 'VERIFICATION_REJECTED' || 'COUNSELOR_APPROVED' || 'COUNSELOR_REJECTED' => NotificationKind.verification,
-        'CONSULTATION_REQUEST' || 'CONSULTATION_CONFIRMED' || 'CONSULTATION_DECLINED' || 'CONSULTATION_COMPLETED' => NotificationKind.consultation,
+        'VERIFICATION_APPROVED' || 'VERIFICATION_REJECTED' => NotificationKind.verification,
         'REMATCH_REQUEST' || 'REMATCH_ACCEPTED' => NotificationKind.rematch,
         'CONVERSATION_EXPIRING' => NotificationKind.chatExpiring,
         'NEW_SUGGESTION' => NotificationKind.suggestion,
@@ -303,25 +287,10 @@ abstract final class ApiMappers {
   static Conversation conversation(Map<String, dynamic> j) {
     final last = j['lastMessage'] as Map?;
     final rm = j['rematch'] as Map?;
-    final k = j['consultation'] as Map?;
-    final c = k?['counselor'] as Map?;
-    final client = k?['client'] as Map?;
     return Conversation(
       id: j['id'] as String,
       section: fromApiEnum(ConversationSection.values, j['section'], ConversationSection.inbox),
       peer: j['peer'] is Map ? profile(Map<String, dynamic>.from(j['peer'] as Map)) : null,
-      counselor: k == null
-          ? null
-          : CounselorChatInfo(
-              consultationId: k['id'] as String,
-              // member side: the counselor's name · counselor side: the client's first name
-              name: (c?['displayName'] ?? client?['displayName']) as String? ?? '',
-              counselorSide: c == null && client != null,
-              service: k['service'] == null ? null : fromApiEnum(ConsultationService.values, k['service'], ConsultationService.marital),
-              status: fromApiEnum(ConsultationStatus.values, k['status'], ConsultationStatus.confirmed),
-              scheduledAt: _date(k['scheduledAt']),
-            ),
-      consultState: fromApiEnum(ConsultChatState.values, j['consultState'] == 'ARCHIVE' ? 'ARCHIVED' : j['consultState'], ConsultChatState.active),
       lastMessage: last?['body'] as String?,
       lastMessageKind: switch (last?['type']) { 'IMAGE' => MessageKind.image, 'VOICE' => MessageKind.voice, 'COMPAT' => MessageKind.compat, _ => MessageKind.text },
       lastFromMe: last?['mine'] == true,
@@ -335,63 +304,21 @@ abstract final class ApiMappers {
     );
   }
 
-  static CounselorOffering offering(Map<String, dynamic> j) => CounselorOffering(
-        id: j['id'] as String,
-        service: fromApiEnum(ConsultationService.values, j['service'], ConsultationService.marital),
-        language: j['language'] as String,
-        durationMinutes: (j['durationMinutes'] as num).toInt(),
-        priceMinor: (j['priceMinor'] as num).toInt(),
-        currency: j['currency'] as String,
-        active: j['active'] as bool? ?? true,
-      );
-
-  static Counselor counselor(Map<String, dynamic> j) => Counselor(
-        id: j['userId'] as String,
-        kind: fromApiEnum(CounselorKind.values, j['kind'], CounselorKind.familyCounselor),
-        name: j['displayName'] as String? ?? '',
-        headline: j['headline'] as String? ?? '',
-        bio: j['bio'] as String? ?? '',
-        yearsExperience: (j['yearsExperience'] as num?)?.toInt() ?? 0,
-        licenseAuthority: j['licenseAuthority'] as String? ?? '',
-        licenseCountry: j['licenseCountry'] as String? ?? '',
-        languages: (j['languages'] as List? ?? const []).cast<String>(),
-        services: (j['services'] as List? ?? const []).map((x) => fromApiEnum(ConsultationService.values, x, ConsultationService.marital)).toList(),
-        offerings: (j['offerings'] as List? ?? const []).map((x) => offering(Map<String, dynamic>.from(x as Map))).toList(),
-        // Prisma Decimal arrives as a string
-        ratingAvg: double.tryParse('${j['ratingAvg'] ?? 0}') ?? 0,
-        ratingCount: (j['ratingCount'] as num?)?.toInt() ?? 0,
-        reviews: (j['reviews'] as List? ?? const [])
-            .map((x) => Map<String, dynamic>.from(x as Map))
-            .map((r) => CounselorReview(rating: (r['rating'] as num).toInt(), comment: r['comment'] as String?, by: r['by'] as String?, reply: r['reply'] as String?, createdAt: _date(r['createdAt']) ?? DateTime.now()))
-            .toList(),
-        status: j['status'] == null ? null : fromApiEnum(CounselorStatus.values, j['status'], CounselorStatus.pending),
-        rejectReason: j['rejectReason'] as String?,
-        featured: j['featured'] == true,
-      );
-
-  static Consultation consultation(Map<String, dynamic> j) {
-    final c = j['counselor'] as Map?;
-    final client = j['client'] as Map?;
-    return Consultation(
-      id: j['id'] as String,
-      counselorId: (c?['userId'] ?? j['counselorId'] ?? '') as String,
-      counselorName: c?['displayName'] as String? ?? '',
-      clientName: (client?['profile'] as Map?)?['displayName'] as String?,
-      service: fromApiEnum(ConsultationService.values, j['service'], ConsultationService.marital),
-      language: j['language'] as String,
-      durationMinutes: (j['durationMinutes'] as num).toInt(),
-      priceMinor: (j['priceMinor'] as num).toInt(),
-      currency: j['currency'] as String,
-      status: fromApiEnum(ConsultationStatus.values, j['status'], ConsultationStatus.awaitingPayment),
-      createdAt: _date(j['createdAt']) ?? DateTime.now(),
-      note: j['clientNote'] as String?,
-      scheduledAt: _date(j['scheduledAt']),
-      expiresAt: _date(j['expiresAt']),
-      conversationId: (j['conversation'] as Map?)?['id'] as String?,
-      myRating: ((j['review'] as Map?)?['rating'] as num?)?.toInt(),
-      declineReason: j['declineReason'] as String?,
-      preferredTime: _date(j['preferredTime']),
-      escrow: j['escrowStatus'] as String?,
+  /// GET /map/people
+  static PeopleMap peopleMap(Map<String, dynamic> j) {
+    final centre = j['centre'] as Map?;
+    return PeopleMap(
+      visibility: MapVisibility.fromApi(j['visibility'] as String?),
+      located: j['located'] == true,
+      centreLat: (centre?['lat'] as num?)?.toDouble(),
+      centreLng: (centre?['lng'] as num?)?.toDouble(),
+      radiusKm: (j['radiusKm'] as num?)?.toInt() ?? 50,
+      cellKm: (j['cellKm'] as num?)?.toInt() ?? 2,
+      pins: (j['pins'] as List? ?? const [])
+          .map((x) => Map<String, dynamic>.from(x as Map))
+          .map((p) => MapPin(id: p['id'] as String, lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble()))
+          .toList(),
+      nearby: (j['nearby'] as List? ?? const []).map((x) => profile(Map<String, dynamic>.from(x as Map))).toList(),
     );
   }
 }

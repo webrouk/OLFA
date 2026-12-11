@@ -131,41 +131,13 @@ Push sounds: APNs `sound` and Android channels `olfa_messages` / `olfa_matches` 
 | GET | `/auth/sessions` · DELETE `/auth/sessions/:id` | signed-in devices (one session per device). |
 | POST | `/me/freeze` · `/me/unfreeze` | hides the account everywhere; data, matches, chats and the store subscription are kept. |
 | GET | `/me/export` | JSON copy of the user's data. |
-| GET | `/me/payments?cursor=` | subscriptions and consultation payments/refunds, newest first. |
 | POST | `/likes {toUserId, compliment?}` | compliment ≤ 300 chars; entitlement `monthly_compliments`: Free 3, Plus 10, Premium 20. |
 
 Discovery filters accept `heightMin/heightMax` (cm) and `weightMin/weightMax` (kg).
 
-## Account types (Nov 2026)
-
-`PUT /me/account-type {type: MEMBER|PSYCHOLOGIST|FAMILY_COUNSELOR}` — chosen once at sign-up, after the gender step (which now also takes `heightCm` / `weightKg`). A DB trigger locks it once a profile exists (`account_type_locked`). Members get discovery, likes, matches, preferences and plans; professionals get the counselor desk, wallet and client chats. Member-only routes answer `wrong_account_type` to professionals and vice versa; professionals never appear in discovery and can't be liked.
-
-Sign-up order — member: gender + height/weight → account type → about you (incl. religion & sect) → partner preferences → location → photos. Professional: gender + height/weight → account type → about your practice (licence, services, policy acceptance) → location → photo.
-
 ## Religion & sect
 
 Reference keys come from `shared/reference/religions.tsv` (`GET /reference` includes them). Profile: `religion`, `sect` (must belong to the religion; consent required, `undisclosed` allowed). Preferences: `religions[]`, `sects[]` (`religion.sect`; a sect is only accepted under a chosen religion). Discovery filters: `religions=islam,christianity&sects=christianity.maronite` — a religion with no sect selected matches all of its sects; `undisclosed` profiles are excluded only when a religion filter is set.
-
-## Professional wallet
-
-| method | path | notes |
-|---|---|---|
-| GET | `/wallet` | balances per currency: available, pending (released `wallet.holdDays` after each completed session, default 7), minimum withdrawal, gross / fee / net totals, `payoutsOnHold` while an integrity case is open. |
-| GET | `/wallet/entries?cursor=` | immutable ledger: EARNING (gross, fee, net), EARNING_REVERSAL (refund), WITHDRAWAL, WITHDRAWAL_RETURN, ADJUSTMENT. |
-| GET/POST/DELETE | `/wallet/payout-methods` | IBAN, SWIFT, Wise, PayPal, Payoneer. Details AES-256-GCM encrypted (`PAYOUT_ENC_KEY`), only a mask is returned; fingerprints of banned accounts are refused. |
-| GET/POST | `/wallet/withdrawals` · POST `/wallet/withdrawals/:id/cancel` | one open request per currency; the DB refuses a debit above the available balance. |
-
-The fee is snapshotted on each consultation (`consultations.platformFeePercent`, default 15). The earning is written by a DB trigger when a consultation completes, and reversed on refund.
-
-Admin: `GET /admin/withdrawals`, `POST /admin/withdrawals/:id/processing|paid|reject|failed` (failed/rejected return the money), `POST /admin/wallets/:counselorId/adjust`.
-
-## Post-consultation questionnaire & integrity
-
-`GET /consultations/pending-review` · `POST /consultations/:id/review` — mandatory before the member can book again (DB trigger, `review_required`). It asks for 5 ratings (overall, treatment, commitment, effectiveness, outcome), whether another session was agreed and where, and three safety questions: contact details shared, payment asked outside Meetedia, invitation to another app. Answers are confidential; the counselor sees only the overall rating.
-
-Direct and indirect answers, plus phone numbers detected in consultation chats, become `counselor_integrity_signals`. Each (client, kind) counts once; a case opens when the 90-day score reaches 12 from at least 2 different clients. The counselor is notified, withdrawals pause, and they respond through `GET /counselors/me/integrity` and `POST /counselors/me/integrity/:id/respond`. A human decides via `POST /admin/integrity/cases/:id/decide {decision: CLEAR|WARN|SUSPEND|BAN, reason}`.
-
-A permanent ban stores HMAC fingerprints (`IDENTITY_HMAC_SECRET`) of the phone, devices, licence and payout accounts in `banned_identities`. OTP requests, new accounts on a banned device, counselor applications with a banned licence and banned payout accounts are refused (`account_banned`).
 
 ## Store subscriptions
 
@@ -211,16 +183,10 @@ Criteria and review flow: [VERIFICATION.md](VERIFICATION.md).
 | GET | `/v1/admin/verification/queue` | profile reviews and stand-alone selfies, with `type` and `preferFemaleReviewer` |
 | GET | `/v1/admin/verification/:id` | adds `selfie {url (signed, 5 min), gesture, checks, preferFemaleReviewer, criteria}` |
 
-## Escrow, schedules, support, account closure (migration 20261124160000)
+## Support, account closure (migration 20261124160000)
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/v1/counselors/:id/slots?offeringId=` | Bookable start times (UTC) from the counselor's weekly hours, time off, bookings + buffer, notice and horizon |
-| POST | `/v1/consultations` | `slot` required when the counselor publishes a schedule; `409 SLOT_TAKEN`, `422 SLOT_UNAVAILABLE` |
-| POST | `/v1/consultations/:id/review` | `sessionHappened` — yes (questionnaire) releases the held fee; no (`disputeReason`) opens a dispute |
-| GET/PUT | `/v1/counselors/me/schedule` · PUT `/availability` · POST/DELETE `/time-off` | Controlled from the counselor's account |
-| GET | `/v1/counselors/me/reviews` · PUT `/reviews/:consultationId/reply` | Rating breakdown + public reply |
-| GET | `/v1/admin/consultations/disputes` · POST `/:id/escrow {decision: RELEASE|REFUND, reason}` | Support reads disputes (`consultations.manage`); releasing or refunding needs `payments.refund` too (finance) |
 | GET | `/v1/support/faq?lang=` | Public, ar/en/fr |
 | POST | `/v1/support/attachments` | Image/PDF ≤ 10 MB, presigned private upload |
 | POST/GET | `/v1/support/tickets` · GET `/tickets/:id` · POST `/tickets/:id/messages` · POST `/tickets/:id/close` · GET `/unread` | In-page thread; staff replies arrive by socket `support:message` + push |
@@ -242,15 +208,6 @@ Errors `403 ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` carry `{permanent, until, reas
   - Switching ads on needs at least one unit id. The change is audited (`settings.ads`).
 - `PUT /v1/admin/plans/:code/entitlements` accepts `show_ads` for FREE only. A paid plan → 400, and the DB refuses it too (P0060).
 
-## Consultation chats: retention, counselor inbox (migration 20261126090000)
-- An ended consultation (completed, cancelled, declined, refunded or expired) keeps its chat for `consultations.chatRetentionDays` (30) after **the later of** the end and the last message. Any new message from either side restarts the 30 days. Then `olfa_run_retention()` deletes the conversation, its messages and attachments **for both people** (`deleted_consultation`); the consultation record itself stays (payments, reviews, disputes). Both get one warning `consultations.chatWarnBeforeDays` (3) days before.
-- The chat stays writable until that date (DB trigger `olfa_message_guard`); past it the API answers 404 and the list no longer shows it, even before the hourly sweep.
-- `GET /v1/conversations?section=CONSULTATION&consult=ACTIVE|ENDED|ARCHIVE&q=` — counselor inbox tabs and search (name or last message, Arabic spelling folded). Rows carry `consultState`, `folder`, `expiresAt` (deletion date) and, on the counselor side, the client's first name (`consultation.client.displayName`). Archive/restore use the existing `POST :id/archive|restore`.
-- `GET /v1/conversations/:id/messages` returns `retention: { expiresAt, retentionDays }` for consultation chats (null `expiresAt` while the consultation runs).
-
-## Payment retry
-- `POST /v1/consultations/:id/payment` — a new payment attempt for a booking still `AWAITING_PAYMENT` inside its window (declined card or closed payment sheet). Same booking, time and note; earlier unfinished attempts are marked FAILED. Response = the booking response (`payment.clientSecret`).
-
 ## Managed accounts
 - `GET /v1/me/manager` → `{ managerName, relation, phoneHolder, ownerConsentAt, since } | null`
 - `PUT /v1/me/manager` `{ managerName, relation: FATHER|MOTHER|BROTHER|SISTER|GRANDPARENT|UNCLE|AUNT|LEGAL_GUARDIAN|RELATIVE|FRIEND, phoneHolder: OWNER|MANAGER, ownerConsent: true }` — members only; consent is required every time (DTO `Equals(true)` + `owner_consent_at NOT NULL`).
@@ -266,18 +223,6 @@ Errors `403 ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` carry `{permanent, until, reas
 - DB guarantees: answers only from members, only for questions in their own set, only existing options, frozen once the result exists (P0074); no result row unless both finished (P0075); answered questions keep their options (P0073).
 - Admin (`settings.manage`): `GET|POST /v1/admin/compat/questions`, `PUT /v1/admin/compat/questions/:id`, `POST /v1/admin/compat/questions/:id/active {active}`, `PUT /v1/admin/compat/enabled {active}`; `GET /v1/admin/compat/stats` (users.read) — totals only.
 
-## Counselor plans, directory placement, insights (migrations 20261127080000, 20261127090000)
-Licensed professionals have their own account area: no Discovery, likes, member search or member plans (app redirect + `@MembersOnly` on the server), and never ads (ads only run in Discovery).
-- **Plans:** `PRO_PLUS` and `PRO_PREMIUM` (`subscription_plans.audience = PROFESSIONAL`); `FREE` is everyone's base. A member can't hold a counselor plan and a counselor can't hold a member plan: `WRONG_ACCOUNT_TYPE` from `POST /v1/subscriptions/{apple|google}`, and DB trigger P0076.
-- **Features** (admin-editable, DB trigger P0077): `directory_boost` 0/1/2 (FREE = 0), `featured_badge`, `profile_insights` (FREE = off). Defaults: Plus → boost 1 + insights; Premium → boost 2 + badge + insights.
-- `GET /v1/plans?audience=PROFESSIONAL` → Free + counselor plans. Without the parameter → member plans (older apps are unchanged).
-- `GET /v1/subscriptions/products` → only the products the signed-in account can buy (each with `audience`).
-- `/v1/subscriptions/me|apple|google|restore` are open to counselors (each account type buys only its own plans).
-- `GET /v1/counselors` order: boost (Premium, Plus, Free), then rating, number of ratings, id. Items carry `featured`; `nextCursor` is opaque (an old-style cursor restarts from the top).
-- `GET /v1/counselors/:id` → also `featured`; a member opening it counts one profile view per day (`counselor_profile_views`, kept 90 days, viewer never exposed).
-- `GET /v1/counselors/me/insights` (professionals) → `{ available: false, plan }` on Free, otherwise `{ available: true, plan, featured, boost, days: 30, views, uniqueVisitors, requests, conversion }` (conversion = paid requests ÷ unique visitors, 0–1).
-- Admin: `GET /v1/admin/plans` (with `audience`), `PUT /v1/admin/plans/:code/entitlements` refuses counselor features on member plans and member features on counselor plans. Dashboard page: Plans & features.
-
 ## Subscription management (migration 20261128090000)
 - **Plans** carry `nameFr`, `highlight` ("most popular") and taglines (`taglineAr|En|Fr`, ≤ 120). FREE is always on sale (DB check) and has no store products (trigger P0078).
 - **Store products** carry `durationDays` (7, 30, 60, 90, 180 or 365) and an optional reference price (`referencePriceMinor` + ISO `currency`, both or neither). The price the user pays is always the one App Store / Google Play show; the app uses the reference price only when the store price can't load. A product id, store and plan never change once created (P0078).
@@ -286,10 +231,8 @@ Licensed professionals have their own account area: no Discovery, likes, member 
 - **Purchase validation & idempotency:** a plan is granted only after the server verifies the purchase with the store (App Store JWS / App Store Server API, Google Play Developer API); the app finishes the store transaction only after that, so a failed verify is retried by the store. Verify, restore and store notices for the same store subscription are serialized with a per-subscription advisory lock and re-read inside it; payments are unique per store transaction; notices are de-duplicated by event id. Renewal, grace, billing retry, cancellation, expiry, refund and revoke come from the store and update status, features and limits.
 - **Daily sweep** (safety net when a store notice never arrives; access already ends at `expiresAt`): ACTIVE + auto-renew a day past expiry → EXPIRED, ACTIVE without renewal or CANCELLED an hour past → EXPIRED (one "expired" notice), GRACE_PERIOD past its grace → BILLING_RETRY. A later store notice still wins.
 
-## My activity, counselor name search
+## My activity
 - `GET /v1/swipes/recent` (members) → `{ items: [{ kind: LIKE|PASS, at, compliment, matched, profile }], limit: 30 }` — my own last 30 likes and passes, newest first; accounts gone, frozen or blocked either way are left out; `matched` = the like became an active match.
-- `GET /v1/counselors?q=` — part of the counselor's display name (case-insensitive; `%` and `_` match literally), with the other filters.
-- `GET /v1/counselors?sort=recommended|rating|experience` — `recommended` (default) = boost, rating, number of ratings; `rating` = rating, number of ratings; `experience` = years of experience, rating. Ties end on id. `nextCursor` carries the sort; a cursor from another sort restarts from the top.
 - **Opposite gender only:** `GET /v1/profiles/:id` answers `404` when the viewer has the same gender; a like or pass between two people of the same gender is refused by a DB trigger (`P0079` → `NOT_ELIGIBLE`).
 
 ## v0.24 additions
@@ -364,7 +307,6 @@ Credentials are revoked on account deletion, admin restriction and integrity ban
 ### v0.34
 - `GET /v1/discovery` for an account awaiting review (`PENDING_VERIFICATION` / `REJECTED`): allowed (browse-only) but **every filter is ignored** — only `limit` is kept. Likes, passes, compliments and profile pages still answer `ACCOUNT_NOT_ACTIVE` until approval.
 - Discovery never returns an account that the team has not verified (status `ACTIVE` + `PROFILE_REVIEW` + approved photos).
-- Plan feature `commission_percent` (FREE and PRO_* plans, 0–30; DB trigger P0077): `PUT /admin/plans/:code/entitlements {values:{commission_percent}}`. `GET /v1/subscriptions/plans` returns it for counselor plans; `GET /v1/wallet` `commissionPercent` is the counselor's current plan value. The consultation fee is fixed when it is paid (`olfa_counselor_commission`).
 
 
 ### v0.36 — security
@@ -381,3 +323,13 @@ Credentials are revoked on account deletion, admin restriction and integrity ban
 - Admin: `GET /admin/users/:id/violations`, `POST /admin/users/:id/hold {on, reason}`. `POST /admin/reports/:id/resolve` returns `suspended`. Reports list the reported member's hold, report count and violation count. Banning a member also blocks the member's identities.
 - Settings: `antiabuse.maxAccountsPerDevice`, `antiabuse.deviceWindowDays`, `safety.autoHoldReporters`, `safety.strikesToSuspend`, `chat.accountDailyLimit`, `chat.duplicateFanout`. Env: `MESSAGE_ENC_KEYS` (required in production), `DEVICE_HMAC_SECRET`.
 
+
+
+## The Map (v0.59 — replaces consultations)
+
+Consultations, counselors, the wallet, payouts and professional plans and accounts were removed (migration `20261211100000_remove_consultations`). In their place:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/v1/map/people` | Members only. `{ visibility, located, radiusKm, cellKm, centre: {lat,lng} | null, pins: [{id,lat,lng}], nearby: [PublicProfile & {onMap}] }`. `pins` are only members who chose `MAP`, each placed inside an approximate ~`cellKm` area by an HMAC (`MAP_HMAC_SECRET`) — never the stored position. `nearby` (nearest first) also lists members who chose `NEARBY`, with a rounded distance only. Same eligibility as Explore (`olfa_map_people`), within `map.radiusKm` (50) of the viewer, location reported in the last `map.maxLocationAgeDays` (30). `located: false` until the member sets a location. |
+| PUT | `/v1/me/map-visibility` | `{ visibility: HIDDEN | NEARBY | MAP }` (also part of `PUT /me/privacy` as `mapVisibility`). `HIDDEN` also removes the distance from the member's profile and Explore ranking. Audited (`privacy.map_visibility`). |

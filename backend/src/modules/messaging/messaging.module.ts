@@ -12,7 +12,6 @@ import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'node:crypto';
 import { containsPhoneNumber } from '../../domain/phone-detect';
 import { foldForSearch, foldedLikePattern } from '../../domain/text-fold';
-import { IntegrityService } from '../integrity/integrity.module';
 import { MEDIA_QUEUE, MediaModule } from '../media/media.module';
 import { StorageService } from '../media/storage.service';
 import { EventEmitter } from 'node:events';
@@ -57,9 +56,7 @@ class SearchQuery {
 }
 
 class ListQuery {
-  @ApiPropertyOptional({ enum: ['INBOX', 'ARCHIVE', 'UNMATCHED', 'CONSULTATION'] }) @IsOptional() @IsIn(['INBOX', 'ARCHIVE', 'UNMATCHED', 'CONSULTATION']) section?: string;
-  /** Consultation chats only: running · ended (countdown to deletion) · archived by me. */
-  @ApiPropertyOptional({ enum: ['ACTIVE', 'ENDED', 'ARCHIVE'] }) @IsOptional() @IsIn(['ACTIVE', 'ENDED', 'ARCHIVE']) consult?: 'ACTIVE' | 'ENDED' | 'ARCHIVE';
+  @ApiPropertyOptional({ enum: ['INBOX', 'ARCHIVE', 'UNMATCHED'] }) @IsOptional() @IsIn(['INBOX', 'ARCHIVE', 'UNMATCHED']) section?: string;
   /** Search by the other person's name or the last message (case and diacritics folded on the device too). */
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 60) q?: string;
 }
@@ -113,7 +110,6 @@ export class MessagingService {
     private readonly storage: StorageService,
     @InjectQueue(MEDIA_QUEUE) private readonly mediaQueue: Queue,
     @Inject(ENV) private readonly env: Env,
-    private readonly integrity: IntegrityService,
     private readonly cipher: MessageCipher,
     private readonly limiter: RateLimiter,
   ) {}
@@ -122,7 +118,6 @@ export class MessagingService {
    * Membership + conversation open + no block + not locked by the plan.
    * Match chats: the match must be ACTIVE (after an unmatch the chat is
    * closed until a re-match is accepted — also enforced by a DB trigger).
-   * Consultation chats: open while CONFIRMED and for N days after completion.
    */
   async assertCanChat(userId: string, conversationId: string, opts: { forWrite?: boolean } = {}) {
     const c = await this.prisma.conversation.findUnique({
@@ -131,59 +126,35 @@ export class MessagingService {
         id: true,
         kind: true,
         match: { select: { status: true, userAId: true, userBId: true } },
-        consultation: { select: { id: true, status: true, completedAt: true, clientId: true, counselorId: true } },
         members: { select: { userId: true } },
       },
     });
     if (!c || !c.members.some((m) => m.userId === userId)) throw new AppError(ErrorCode.NOT_FOUND);
-    let peerId: string;
-    if (c.kind === 'CONSULTATION') {
-      const k = c.consultation!;
-      // Running consultations are open; ended ones stay open until the chat's
-      // deletion date (each message moves it — see olfa_consult_chat_expires_at).
-      const expiresAt = await this.consultChatExpiresAt(conversationId);
-      const open = k.status === 'PAID' || k.status === 'CONFIRMED' || (!!expiresAt && expiresAt.getTime() > Date.now());
-      if (!open && expiresAt && expiresAt.getTime() <= Date.now()) throw new AppError(ErrorCode.NOT_FOUND); // past its date: gone for both
-      if (opts.forWrite && !open) throw new AppError(ErrorCode.CONVERSATION_CLOSED, 'Consultation chat is closed');
-      peerId = k.clientId === userId ? k.counselorId : k.clientId;
-    } else {
-      const m = c.match!;
-      if (m.status === 'BLOCKED') throw new AppError(ErrorCode.NOT_FOUND);
-      if (opts.forWrite && m.status !== 'ACTIVE') throw new AppError(ErrorCode.CONVERSATION_CLOSED, 'Unmatched — request a re-match first');
-      peerId = m.userAId === userId ? m.userBId : m.userAId;
-      if (m.status === 'ACTIVE') {
-        const row = await this.listRows(userId).then((r) => r.find((x) => x.conversation_id === conversationId));
-        if (row?.locked) throw new AppError(ErrorCode.CONVERSATION_LOCKED, 'Upgrade to open more conversations', { feature: 'visibleConversations' });
-      }
+    const m = c.match!;
+    if (m.status === 'BLOCKED') throw new AppError(ErrorCode.NOT_FOUND);
+    if (opts.forWrite && m.status !== 'ACTIVE') throw new AppError(ErrorCode.CONVERSATION_CLOSED, 'Unmatched — request a re-match first');
+    const peerId = m.userAId === userId ? m.userBId : m.userAId;
+    if (m.status === 'ACTIVE') {
+      const row = await this.listRows(userId).then((r) => r.find((x) => x.conversation_id === conversationId));
+      if (row?.locked) throw new AppError(ErrorCode.CONVERSATION_LOCKED, 'Upgrade to open more conversations', { feature: 'visibleConversations' });
     }
     const blocked = await this.prisma.blockedUser.findFirst({ where: { OR: [{ blockerId: userId, blockedId: peerId }, { blockerId: peerId, blockedId: userId }] } });
     if (blocked) throw new AppError(ErrorCode.BLOCKED);
-    // set only when the sender is the counselor of a consultation chat (integrity checks)
-    const consultationId = c.kind === 'CONSULTATION' && c.consultation!.counselorId === userId ? c.consultation!.id : null;
-    return { peerId, kind: c.kind, consultationId };
-  }
-
-  /** Deletion date of an ended consultation chat (null while it runs). */
-  async consultChatExpiresAt(conversationId: string): Promise<Date | null> {
-    const [row] = await this.prisma.$queryRaw<{ at: Date | null }[]>`SELECT olfa_consult_chat_expires_at(${conversationId}::uuid) AS at`;
-    return row?.at ?? null;
+    return { peerId, kind: c.kind };
   }
 
   private async listRows(userId: string) {
     const ent = await this.entitlements.forUser(userId);
-    return this.prisma.$queryRaw<{ conversation_id: string; section: 'INBOX' | 'ARCHIVE' | 'UNMATCHED' | 'CONSULTATION'; list_position: number | null; locked: boolean; expires_at: Date | null; warn: boolean; folder: 'INBOX' | 'ARCHIVE'; consult_ended: boolean }[]>`
+    return this.prisma.$queryRaw<{ conversation_id: string; section: 'INBOX' | 'ARCHIVE' | 'UNMATCHED'; list_position: number | null; locked: boolean; expires_at: Date | null; warn: boolean; folder: 'INBOX' | 'ARCHIVE' }[]>`
       SELECT * FROM olfa_conversation_list(${userId}::uuid, ${ent.visibleConversations}::int)`;
   }
 
   /**
-   * Sections: INBOX · ARCHIVE · UNMATCHED · CONSULTATION. Locked rows (over the
+   * Sections: INBOX · ARCHIVE · UNMATCHED. Locked rows (over the
    * plan's limit) carry no peer identity and no message preview.
    */
-  async list(userId: string, section?: string, consult?: 'ACTIVE' | 'ENDED' | 'ARCHIVE', q?: string) {
-    const consultState = (r: { folder: string; consult_ended: boolean }) => (r.folder === 'ARCHIVE' ? 'ARCHIVE' : r.consult_ended ? 'ENDED' : 'ACTIVE');
-    const rows = (await this.listRows(userId))
-      .filter((r) => !section || r.section === section)
-      .filter((r) => !consult || (r.section === 'CONSULTATION' && consultState(r) === consult));
+  async list(userId: string, section?: string, q?: string) {
+    const rows = (await this.listRows(userId)).filter((r) => !section || r.section === section);
     const viewer = privacyOf(await this.prisma.userPrivacySettings.findUnique({ where: { userId } }));
     const ids = rows.filter((r) => !r.locked).map((r) => r.conversation_id);
     const convs = await this.prisma.conversation.findMany({
@@ -194,14 +165,6 @@ export class MessagingService {
         lastMessageAt: true,
         rematch: { select: { requestedBy: true, status: true } },
         match: { select: { userAId: true, endedAt: true, endedBy: true, userA: { include: profileInclude }, userB: { include: profileInclude } } },
-        consultation: {
-          select: {
-            id: true, status: true, scheduledAt: true, completedAt: true, service: true, clientId: true,
-            counselor: { select: { userId: true, displayName: true, kind: true } },
-            // the counselor sees the client's first name only
-            client: { select: { profile: { select: { displayName: true } } } },
-          },
-        },
         members: { where: { userId }, select: { lastReadAt: true } },
         lastSeq: true,
         messages: { where: { deletedAt: null }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true, receipts: { select: { userId: true, deliveredAt: true, readAt: true } } } },
@@ -242,19 +205,6 @@ export class MessagingService {
         if (r.locked || !c) return base;
         const unread = unreadOf.get(c.id) ?? 0;
         const rematch = c.rematch ? { status: c.rematch.status, byMe: c.rematch.requestedBy === userId } : null;
-        if (c.kind === 'CONSULTATION') {
-          const k = c.consultation!;
-          const iAmClient = k.clientId === userId;
-          return {
-            ...base, kind: c.kind, unread, lastMessage: last(c), lastMessageAt: c.lastMessageAt, lastSeq: Number(c.lastSeq),
-            consultState: consultState(r),
-            consultation: {
-              id: k.id, status: k.status, scheduledAt: k.scheduledAt, completedAt: k.completedAt, service: k.service,
-              counselor: iAmClient ? k.counselor : null,
-              client: iAmClient ? null : { displayName: k.client.profile?.displayName ?? null },
-            },
-          };
-        }
         const m = c.match!;
         const peer = m.userAId === userId ? m.userB : m.userA;
         const matched = r.section !== 'UNMATCHED';
@@ -275,9 +225,9 @@ export class MessagingService {
     if (!q) return out;
     const needle = foldForSearch(q.trim());
     return out.filter((row) => {
-      const r = row as { locked?: boolean; peer?: { displayName?: string } | null; consultation?: { counselor?: { displayName?: string } | null; client?: { displayName?: string | null } | null }; lastMessage?: { body?: string } | null };
+      const r = row as { locked?: boolean; peer?: { displayName?: string } | null; lastMessage?: { body?: string } | null };
       if (r.locked) return false;
-      const hay = [r.peer?.displayName, r.consultation?.counselor?.displayName, r.consultation?.client?.displayName, r.lastMessage?.body].filter(Boolean).join(' ');
+      const hay = [r.peer?.displayName, r.lastMessage?.body].filter(Boolean).join(' ');
       return foldForSearch(hay).includes(needle);
     });
   }
@@ -333,7 +283,7 @@ export class MessagingService {
   }
 
   async page(userId: string, conversationId: string, q: PageQuery) {
-    const { peerId, kind } = await this.assertCanChat(userId, conversationId).catch((e) => {
+    const { peerId } = await this.assertCanChat(userId, conversationId).catch((e) => {
       if (e instanceof AppError && e.code === ErrorCode.BLOCKED) throw new AppError(ErrorCode.NOT_FOUND);
       throw e;
     });
@@ -385,8 +335,6 @@ export class MessagingService {
       // positions of the other person: "delivered / read up to N" for my messages
       peerDeliveredSeq: Number(peer?.lastDeliveredSeq ?? 0),
       peerReadSeq: showRead ? Number(peer?.lastReadSeq ?? 0) : null,
-      // consultation chats: deletion date for the countdown (null while the consultation runs)
-      retention: kind === 'CONSULTATION' ? { expiresAt: await this.consultChatExpiresAt(conversationId), retentionDays: await this.settings.get('consultations.chatRetentionDays', 30) } : null,
     };
   }
 
@@ -413,7 +361,7 @@ export class MessagingService {
    *  - every_message: every message also consumes the daily message quota.
    */
   async send(userId: string, conversationId: string, dto: SendMessageDto) {
-    const { peerId, kind, consultationId } = await this.assertCanChat(userId, conversationId, { forWrite: true });
+    const { peerId, kind } = await this.assertCanChat(userId, conversationId, { forWrite: true });
     const existing = await this.prisma.message.findUnique({
       where: { conversationId_senderId_clientMessageId: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId } },
     });
@@ -450,7 +398,6 @@ export class MessagingService {
       msg = await this.prisma.$transaction(async (tx) => {
         // counter key "msg:<conversationId>" fits varchar(40) exactly
         await this.quotas.consume(userId, `msg:${conversationId}`, contLimit, { type: 'message', id: conversationId }, tx);
-        // Paid consultation chats never consume dating message credits.
         if (firstOfAutoChat) {
           const ent = await this.entitlements.forUser(userId);
           await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'conversation_start', id: conversationId }, tx);
@@ -459,7 +406,7 @@ export class MessagingService {
           const ent = await this.entitlements.forUser(userId);
           await this.quotas.consume(userId, 'messages', ent.dailyMessages, { type: 'message', id: conversationId }, tx);
         }
-        if (type === 'VOICE') await this.consumeVoice(tx, userId, conversationId, kind);
+        if (type === 'VOICE') await this.consumeVoice(tx, userId, conversationId);
         // sealed at rest with this conversation's key (checks above ran on the plain text)
         const m = await tx.message.create({ data: { conversationId, senderId: userId, clientMessageId: dto.clientMessageId, body: this.cipher.seal(conversationId, userId, body), type, containsPhone, replyToId: dto.replyToId ?? null } });
         for (const [i, a] of atts.entries()) {
@@ -486,10 +433,6 @@ export class MessagingService {
       select: { id: true, seq: true, clientMessageId: true, senderId: true, body: true, type: true, createdAt: true, containsPhone: true, replyTo: { select: replySelect }, attachments: { orderBy: { position: 'asc' }, select: attachmentSelect } },
     });
     const out = { ...full, body, replyTo: quoteOf(full.replyTo, conversationId, this.cipher), seq: Number(full.seq), attachments: await this.signAttachments(full.attachments) };
-    // Counselor sharing off-platform contact details in a consultation chat → integrity signal.
-    if (kind === 'CONSULTATION' && consultationId && body) {
-      await this.integrity.fromCounselorMessage(userId, consultationId, body).catch(() => undefined);
-    }
     this.events.emit('message', { conversationId, userIds: [userId, peerId], message: out });
     // A burst of messages in one chat makes one alert (the chat itself shows every message live).
     const gap = await this.settings.get('notifications.messageGapSeconds', 60);
@@ -502,7 +445,6 @@ export class MessagingService {
    *  - at most chat.accountDailyLimit messages a day across all chats;
    *  - the same text (folded) to chat.duplicateFanout different chats within
    *    10 minutes is refused as spam and recorded as a violation signal.
-   * Consultation chats count toward the daily cap but not the copy check.
    */
   private async antiSpam(userId: string, conversationId: string, body: string, kind: string) {
     const daily = await this.settings.get('chat.accountDailyLimit', 1000);
@@ -544,9 +486,8 @@ export class MessagingService {
     return items.map((m) => (m.type === 'COMPAT' ? { ...m, compat: byMsg.get(m.id) ?? null } : m));
   }
 
-  /** Voice notes per conversation: Free 15 · Plus 50 · Premium unlimited (consultation chats unlimited). */
-  private async consumeVoice(tx: Prisma.TransactionClient, userId: string, conversationId: string, kind: string) {
-    if (kind === 'CONSULTATION') return;
+  /** Voice notes per conversation: Free 15 · Plus 50 · Premium unlimited. */
+  private async consumeVoice(tx: Prisma.TransactionClient, userId: string, conversationId: string) {
     const ent = await this.entitlements.forUser(userId);
     if (ent.voiceNotesPerConversation < 0) return;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'voice:' + conversationId + ':' + userId}, 0))`;
@@ -558,16 +499,16 @@ export class MessagingService {
 
   /** Voice notes left in this conversation (null = unlimited). */
   async voiceLeft(userId: string, conversationId: string) {
-    const { kind } = await this.assertCanChat(userId, conversationId);
+    await this.assertCanChat(userId, conversationId);
     const ent = await this.entitlements.forUser(userId);
-    if (kind === 'CONSULTATION' || ent.voiceNotesPerConversation < 0) return { limit: -1, used: null, remaining: null };
+    if (ent.voiceNotesPerConversation < 0) return { limit: -1, used: null, remaining: null };
     const used = await this.prisma.message.count({ where: { conversationId, senderId: userId, type: 'VOICE' } });
     return { limit: ent.voiceNotesPerConversation, used, remaining: Math.max(0, ent.voiceNotesPerConversation - used) };
   }
 
   /** Upload slot in the private bucket (presigned POST; size and type are part of the signature). */
   async createAttachment(userId: string, conversationId: string, dto: AttachmentDto) {
-    const { kind } = await this.assertCanChat(userId, conversationId, { forWrite: true });
+    await this.assertCanChat(userId, conversationId, { forWrite: true });
     const isVoice = dto.kind === 'VOICE';
     if (isVoice !== dto.mime.startsWith('audio/')) throw new AppError(ErrorCode.VALIDATION, 'mime does not match kind');
     if (isVoice && !dto.durationMs) throw new AppError(ErrorCode.VALIDATION, 'durationMs is required for voice notes');
@@ -575,7 +516,6 @@ export class MessagingService {
       const left = await this.voiceLeft(userId, conversationId);
       if (left.remaining === 0) throw new AppError(ErrorCode.QUOTA_EXCEEDED, 'Voice note limit for this conversation', { quota: 'voice', limit: left.limit });
     }
-    void kind;
     const pending = await this.prisma.messageAttachment.count({ where: { uploaderId: userId, messageId: null, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
     if (pending >= 30) throw new AppError(ErrorCode.RATE_LIMITED, 'Too many pending uploads');
     const key = `chat/${conversationId}/${randomUUID()}`;
@@ -616,10 +556,8 @@ export class MessagingService {
         FROM conversation_members cm
         JOIN conversations c ON c.id = cm.conversation_id
         LEFT JOIN user_profiles p ON p.user_id = cm.user_id
-        LEFT JOIN consultations k ON k.id = c.consultation_id
-        LEFT JOIN counselor_profiles cp ON cp.user_id = k.counselor_id
         WHERE cm.conversation_id = ANY(${allowed}::uuid[]) AND cm.user_id <> ${userId}::uuid
-          AND (olfa_fold(p.display_name) LIKE ${like} OR olfa_fold(cp.display_name) LIKE ${like})
+          AND olfa_fold(p.display_name) LIKE ${like}
         LIMIT 20`,
       // Message bodies are sealed at rest, so the database cannot search them:
       // the newest 3,000 text/photo messages of the user's own open chats are
@@ -816,10 +754,10 @@ export class ChatGateway implements OnGatewayConnection {
 export class MessagingController {
   constructor(private readonly messaging: MessagingService) {}
 
-  /** Sections: INBOX · ARCHIVE · UNMATCHED · CONSULTATION (omit for all). */
+  /** Sections: INBOX · ARCHIVE · UNMATCHED (omit for all). */
   @Get()
   list(@CurrentUser() u: AuthUser, @Query() q: ListQuery) {
-    return this.messaging.list(u.id, q.section, q.consult, q.q);
+    return this.messaging.list(u.id, q.section, q.q);
   }
 
   @Post(':id/archive') @HttpCode(204)

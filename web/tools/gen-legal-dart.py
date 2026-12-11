@@ -17,7 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / 'web/content/legal.json'
 OUT = ROOT / 'mobile/lib/features/legal/legal_content.dart'
-KINDS = ['terms', 'privacy', 'professional', 'community', 'child_safety', 'delete_account']
+KINDS = ['terms', 'privacy', 'community', 'child_safety', 'delete_account']
 LANGS = ['ar', 'en', 'fr']
 VERSION = '2026-12'
 
@@ -67,7 +67,6 @@ def render(docs: dict) -> str:
         '',
         'LegalDoc termsOf(String lang) => legalDoc(LegalKind.terms, lang);',
         'LegalDoc privacyOf(String lang) => legalDoc(LegalKind.privacy, lang);',
-        'LegalDoc professionalPolicyOf(String lang) => legalDoc(LegalKind.professional, lang);',
         '',
         'const Map<LegalKind, Map<String, LegalDoc>> _docs = {',
     ]

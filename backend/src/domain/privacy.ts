@@ -8,15 +8,28 @@ export interface PrivacyPrefs {
   readReceipts: boolean;
   incognito: boolean;
   blurPhotos: boolean;
+  /** The Map tab: HIDDEN (no distance, not on the map) · NEARBY (rounded distance only) · MAP (also an approximate point). */
+  mapVisibility: MapVisibility;
 }
 
-export const DEFAULT_PRIVACY: PrivacyPrefs = { discoverable: true, showOnline: true, readReceipts: true, incognito: false, blurPhotos: false };
+export type MapVisibility = 'HIDDEN' | 'NEARBY' | 'MAP';
+export const MAP_VISIBILITIES: readonly MapVisibility[] = ['HIDDEN', 'NEARBY', 'MAP'];
+
+export const DEFAULT_PRIVACY: PrivacyPrefs = { discoverable: true, showOnline: true, readReceipts: true, incognito: false, blurPhotos: false, mapVisibility: 'NEARBY' };
 
 export const ONLINE_WINDOW_MS = 5 * 60_000;
 
 export function privacyOf(row: Partial<PrivacyPrefs> | null | undefined): PrivacyPrefs {
-  return { ...DEFAULT_PRIVACY, ...Object.fromEntries(Object.entries(row ?? {}).filter(([, v]) => typeof v === 'boolean')) };
+  const mv = row?.mapVisibility;
+  return {
+    ...DEFAULT_PRIVACY,
+    ...Object.fromEntries(Object.entries(row ?? {}).filter(([k, v]) => k !== 'mapVisibility' && k in DEFAULT_PRIVACY && typeof v === 'boolean')),
+    mapVisibility: mv && MAP_VISIBILITIES.includes(mv) ? mv : DEFAULT_PRIVACY.mapVisibility,
+  };
 }
+
+/** A distance is shown on someone's profile only if they show their city and are not hidden from people nearby. */
+export const sharesDistance = (showCity: boolean, p: PrivacyPrefs) => showCity && p.mapVisibility !== 'HIDDEN';
 
 /** Reciprocal: you only see others' online status if you show yours. */
 export function isOnlineVisible(viewer: PrivacyPrefs, target: PrivacyPrefs, targetLastActive: Date | null | undefined, now = Date.now()): boolean {

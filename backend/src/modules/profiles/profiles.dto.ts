@@ -79,9 +79,9 @@ export class PreferencesDto {
   @ApiPropertyOptional({ type: [String], example: ['islam.sunni'], description: '"religion.sect" (empty = any)' }) @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(71, { each: true }) sects?: string[];
 }
 
-/** Chosen once during sign-up (locked when the profile exists). */
+/** Older apps send this sign-up step; every account is a member account. */
 export class AccountTypeDto {
-  @ApiProperty({ enum: ['MEMBER', 'PSYCHOLOGIST', 'FAMILY_COUNSELOR'] }) @IsIn(['MEMBER', 'PSYCHOLOGIST', 'FAMILY_COUNSELOR']) accountType: 'MEMBER' | 'PSYCHOLOGIST' | 'FAMILY_COUNSELOR';
+  @ApiProperty({ enum: ['MEMBER'] }) @IsIn(['MEMBER']) accountType: 'MEMBER';
 }
 
 /** Device location; the server rounds to ~1 km and never returns it. */
@@ -100,6 +100,8 @@ export class PrivacyDto {
   @ApiPropertyOptional({ description: 'Premium' }) @IsOptional() @IsBoolean() incognito?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() blurPhotos?: boolean;
   @ApiPropertyOptional({ description: 'Show city and distance' }) @IsOptional() @IsBoolean() showCity?: boolean;
+  @ApiPropertyOptional({ enum: ['HIDDEN', 'NEARBY', 'MAP'], description: 'The Map tab: hidden · nearby (distance only) · on the map (approximate area)' })
+  @IsOptional() @IsIn(['HIDDEN', 'NEARBY', 'MAP']) mapVisibility?: 'HIDDEN' | 'NEARBY' | 'MAP';
 }
 
 export class LocaleDto {

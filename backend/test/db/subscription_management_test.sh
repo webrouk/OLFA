@@ -18,7 +18,7 @@ $PSQL -d "$DB" -f prisma/seed.sql >/dev/null
 plan(){ q "SELECT id FROM subscription_plans WHERE code='$1'"; }
 
 echo "plans"
-check "Plus and counselor Plus are 'most popular'" "$(q "SELECT string_agg(code::text, ',' ORDER BY sort_order) FROM subscription_plans WHERE highlight")" "PLUS,PRO_PLUS"
+check "Plus is 'most popular'" "$(q "SELECT string_agg(code::text, ',' ORDER BY sort_order) FROM subscription_plans WHERE highlight")" "PLUS"
 check "French names filled" "$(q "SELECT count(*) FROM subscription_plans WHERE name_fr IS NULL")" "0"
 expect_error "the free plan can't be switched off" "subscription_plans_free_active_ck" "UPDATE subscription_plans SET is_active=false WHERE code='FREE'"
 q "UPDATE subscription_plans SET is_active=false WHERE code='PREMIUM'" >/dev/null && ok "a paid plan can be switched off" || bad "switch off premium"

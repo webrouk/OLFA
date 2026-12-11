@@ -1,19 +1,18 @@
 # Accounts, roles and permissions
 
-Meetedia has three kinds of identity. They never mix.
+Meetedia has two kinds of identity. They never mix.
 
 | Identity | Table | Signs in with | What decides access |
 |---|---|---|---|
 | Member (marriage) | `users` (`account_type = MEMBER`) | Mobile number + one-time SMS code | Account type (`@MembersOnly`), account status, plan entitlements |
-| Professional (psychologist / family counselor) | `users` (`account_type = PSYCHOLOGIST | FAMILY_COUNSELOR`) | Mobile number + one-time SMS code | Account type (`@ProfessionalsOnly`), approval, counselor plan |
 | Dashboard team | `admin_users` | Email + password + authenticator code | **Permissions only**, granted through roles |
 
-- A member or professional **never** holds a role or a permission; an admin token is
+- A member **never** holds a role or a permission; an admin token is
   signed with a different secret and is refused on app routes, and the reverse.
 - A family **account manager** is a relation on one member account (who manages it,
   e.g. father), not a role. It never reaches the dashboard.
-- The app router and the server both keep members out of the counselor workspace
-  and professionals out of marriage features (`WRONG_ACCOUNT_TYPE`).
+- Consultations and professional accounts were removed in v0.59; every account is a
+  member account (set when the profile is created).
 
 ## Permissions (what code checks)
 
@@ -32,16 +31,13 @@ does not exist or the two lists drift.
 | `chat.moderate` | View reported message content (reserved) |
 | `plans.manage` | Plans, limits, store products and prices |
 | `payments.read` | Subscriptions and payments |
-| `payments.refund` | Money decisions: release or refund a disputed consultation fee |
+| `payments.refund` | Refunds and payment corrections |
 | `settings.manage` | System settings, compatibility weights and questions, ads |
 | `admins.manage` | Team members, roles, access resets |
 | `support.manage` | Tickets and FAQ |
 | `notifications.send` | Broadcast notifications (reserved) |
 | `audit.read` | Audit log |
-| `counselors.review` | Approve / reject counselors |
-| `consultations.manage` | View consultations and disputes |
-| `payouts.manage` | Counselor withdrawals and wallet adjustments |
-| `integrity.manage` | Integrity cases, bans of counselors |
+| `integrity.manage` | Lift account bans |
 
 ## Roles (bundles of permissions)
 
@@ -49,9 +45,9 @@ does not exist or the two lists drift.
 |---|---|
 | `super_admin` | Everything, including the team |
 | `admin` | Everything except `admins.manage` |
-| `moderator` | users.read, verification.review, reports.manage, chat.moderate, counselors.review, integrity.manage |
-| `support` | users.read, support.manage, consultations.manage (read disputes — no money) |
-| `finance` | users.read, payments.read, payments.refund, plans.manage, payouts.manage, consultations.manage |
+| `moderator` | users.read, verification.review, reports.manage, chat.moderate, integrity.manage |
+| `support` | users.read, support.manage |
+| `finance` | users.read, payments.read, payments.refund, plans.manage |
 | `viewer` | users.read, payments.read, audit.read |
 
 Separation of duties that the tests pin: support cannot move money; finance cannot

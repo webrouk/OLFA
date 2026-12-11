@@ -138,8 +138,7 @@ String phoneProblemText(BuildContext context, Country c, PhoneCheck check) {
 
 /// Where a signed-in member with a complete profile lands.
 void goAfterSignIn(BuildContext context, AuthResult r) {
-  final pro = r.accountType?.isProfessional ?? false;
-  context.go(r.accountStatus == 'ACTIVE' ? (pro ? Routes.counselorDesk : Routes.discover) : Routes.verification);
+  context.go(r.accountStatus == 'ACTIVE' ? Routes.discover : Routes.verification);
 }
 
 String biometricName(AppLocalizations l, BiometricKind k) => switch (k) {

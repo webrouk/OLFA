@@ -91,15 +91,15 @@ export function HealthPage() {
 }
 
 type Case = {
-  id: string; source: 'TICKET' | 'REPORT' | 'DISPUTE'; sourceId: string; kind: string; severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; route: 'AUTO' | 'HUMAN';
+  id: string; source: 'TICKET' | 'REPORT'; sourceId: string; kind: string; severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; route: 'AUTO' | 'HUMAN';
   autoAnswer: string | null; reasons: string[]; slaDueAt: string; firstResponseAt: string | null; escalations: number; status: string; createdAt: string;
   assignee: { id: string; name: string } | null; member: { id: string; profile: { displayName: string } | null } | null; subjectUser: { id: string; profile: { displayName: string } | null } | null;
 };
-const SRC_LINK: Record<Case['source'], (c: Case) => string> = { TICKET: (c) => `#/support/${c.sourceId}`, REPORT: () => '#/reports', DISPUTE: () => '#/disputes' };
+const SRC_LINK: Record<Case['source'], (c: Case) => string> = { TICKET: (c) => `#/support/${c.sourceId}`, REPORT: () => '#/reports' };
 const SEV_TONE: Record<Case['severity'], 'wine' | 'ink' | 'line' | 'mist'> = { CRITICAL: 'wine', HIGH: 'ink', MEDIUM: 'line', LOW: 'mist' };
 
 /**
- * Complaints center: every support request, report and consultation dispute,
+ * Complaints center: every support request and report,
  * classified by kind and severity with its reply deadline. Simple questions were
  * answered automatically; the rest are assigned to the least busy team member
  * who can handle them. Overdue cases rise one level by themselves.

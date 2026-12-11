@@ -18,6 +18,7 @@ import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
 import '../../profile/application/profile_controllers.dart';
+import '../../profile/presentation/setup_screens.dart' show setupTotal;
 import '../data/location_service.dart';
 import '../data/map_config.dart';
 
@@ -130,8 +131,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final pro = ref.watch(profileDraftProvider).accountType?.isProfessional ?? false;
-    final header = SetupProgress(step: pro ? 4 : 5, total: pro ? 5 : 6);
+    final header = SetupProgress(step: 5, total: setupTotal(ref.watch(profileDraftProvider)));
     if (_device != null) return _confirmStep(context, l, header);
     final t = context.type;
     return FormPage(

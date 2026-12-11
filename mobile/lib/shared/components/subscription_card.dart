@@ -28,31 +28,19 @@ List<String> memberPlanFeatures(AppLocalizations l, PlanInfo plan) => [
     ];
 
 class SubscriptionCard extends StatelessWidget {
-  const SubscriptionCard({super.key, required this.plan, required this.selected, required this.current, required this.onTap, this.highlight = false, this.professional = false});
+  const SubscriptionCard({super.key, required this.plan, required this.selected, required this.current, required this.onTap, this.highlight = false});
   final PlanInfo plan;
   final bool selected;
   final bool current;
   final bool highlight;
   final VoidCallback onTap;
 
-  /// Counselor plans list their own benefits (directory placement, badge, insights).
-  final bool professional;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.type;
     final fg = highlight ? OlfaColors.white : OlfaColors.black;
-    final features = professional
-        ? <String>[
-            // the commission falls as the plan rises (Free 15 % on the free card)
-            l.proPlanCommission(plan.commissionPercent ?? 15),
-            switch (plan.directoryBoost) { 2 => l.proPlanTopPriority, 1 => l.proPlanPriority, _ => l.proPlanStandardListing },
-            if (plan.featuredBadge) l.proPlanFeatured,
-            if (plan.profileInsights) l.proPlanInsights,
-            if (plan.code == PlanCode.free) l.proPlanCore,
-          ]
-        : memberPlanFeatures(l, plan);
+    final features = memberPlanFeatures(l, plan);
     return Semantics(
       selected: selected,
       button: true,

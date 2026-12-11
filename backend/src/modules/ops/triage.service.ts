@@ -39,12 +39,11 @@ const ACK: Record<AppLocaleCode, string> = {
   en: 'We have your message and marked it urgent — a member of our team will follow up as soon as possible. If you are in danger right now, call your local emergency number.',
   fr: 'Nous avons bien reçu votre message, marqué comme urgent — un membre de l’équipe vous répondra au plus vite. Si vous êtes en danger, appelez les urgences.',
 };
-const PERM: Record<CaseSource, string> = { TICKET: 'support.manage', REPORT: 'reports.manage', DISPUTE: 'consultations.manage' };
+const PERM: Record<CaseSource, string> = { TICKET: 'support.manage', REPORT: 'reports.manage' };
 const SYSTEM_AUTHOR = '00000000-0000-0000-0000-000000000000';
 
 /**
- * Complaint management: every support request, member report and consultation
- * dispute is classified (kind · severity · SLA). Simple questions get a ready
+ * Complaint management: every support request and member report is classified (kind · severity · SLA). Simple questions get a ready
  * answer at once; everything else — and anything sensitive or about money — is
  * assigned to the least busy team member who can handle it. Cases past their
  * SLA without a reply move up one level and are re-announced.
@@ -121,12 +120,6 @@ export class TriageService {
     await this.save('REPORT', r.id, r.reporterId, r.reportedUserId, { source: 'REPORT', category: r.reason, text: r.details ?? '', reporters: reporters.length });
   }
 
-  async onDispute(consultationId: string) {
-    const k = await this.prisma.consultation.findUnique({ where: { id: consultationId }, select: { id: true, clientId: true, counselorId: true, priceMinor: true, disputeReason: true } });
-    if (!k) return;
-    await this.save('DISPUTE', k.id, k.clientId, k.counselorId, { source: 'DISPUTE', text: k.disputeReason ?? '', amountMinor: k.priceMinor });
-  }
-
   /**
    * Every 10 minutes: triage anything that slipped through (e.g. created while
    * the API was restarting), close cases whose source is closed, assign
@@ -134,20 +127,17 @@ export class TriageService {
    */
   async sweep() {
     const since = new Date(Date.now() - 7 * 86_400_000);
-    const [tickets, reports, disputes] = await Promise.all([
+    const [tickets, reports] = await Promise.all([
       this.prisma.$queryRaw<{ id: string }[]>`SELECT t.id FROM support_tickets t WHERE t.created_at > ${since} AND NOT EXISTS (SELECT 1 FROM case_triage c WHERE c.source = 'TICKET' AND c.source_id = t.id) LIMIT 200`,
       this.prisma.$queryRaw<{ id: string }[]>`SELECT r.id FROM reports r WHERE r.created_at > ${since} AND NOT EXISTS (SELECT 1 FROM case_triage c WHERE c.source = 'REPORT' AND c.source_id = r.id) LIMIT 200`,
-      this.prisma.$queryRaw<{ id: string }[]>`SELECT k.id FROM consultations k WHERE k.escrow_status = 'DISPUTED' AND NOT EXISTS (SELECT 1 FROM case_triage c WHERE c.source = 'DISPUTE' AND c.source_id = k.id) LIMIT 200`,
     ]);
     for (const { id } of tickets) await this.onTicket(id).catch((e) => this.log.warn(String(e)));
     for (const { id } of reports) await this.onReport(id).catch((e) => this.log.warn(String(e)));
-    for (const { id } of disputes) await this.onDispute(id).catch((e) => this.log.warn(String(e)));
     // close cases whose source was closed
     const closed = await this.prisma.$executeRaw`
       UPDATE case_triage c SET status = 'CLOSED', updated_at = now() WHERE c.status = 'OPEN' AND (
         (c.source = 'TICKET' AND EXISTS (SELECT 1 FROM support_tickets t WHERE t.id = c.source_id AND t.status IN ('RESOLVED', 'CLOSED'))) OR
-        (c.source = 'REPORT' AND EXISTS (SELECT 1 FROM reports r WHERE r.id = c.source_id AND r.status IN ('ACTION_TAKEN', 'DISMISSED'))) OR
-        (c.source = 'DISPUTE' AND EXISTS (SELECT 1 FROM consultations k WHERE k.id = c.source_id AND k.escrow_status <> 'DISPUTED')))`;
+        (c.source = 'REPORT' AND EXISTS (SELECT 1 FROM reports r WHERE r.id = c.source_id AND r.status IN ('ACTION_TAKEN', 'DISMISSED')))))`;
     // a moderator picked up a report (or resolved it): that is its first response
     await this.prisma.$executeRaw`
       UPDATE case_triage c SET first_response_at = COALESCE(r.resolved_at, now()), updated_at = now()

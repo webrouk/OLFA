@@ -25,7 +25,7 @@ import '../../../shared/components/verification_ticks.dart';
 import '../../../core/routing/navigation.dart';
 
 /// 18 — Messages: search, Archive and Unmatched shortcuts, the plan's
-/// visible-conversation meter, consultation chats, expiry chips and the
+/// visible-conversation meter, expiry chips and the
 /// locked rows past the plan's limit.
 class ConversationsScreen extends ConsumerStatefulWidget {
   const ConversationsScreen({super.key});
@@ -115,13 +115,11 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
               value: ix,
               onRetry: () => ref.invalidate(conversationIndexProvider),
               data: (ix) {
-                // archived consultation chats live in the Archive screen
-                final consult = ix.section(ConversationSection.consultation).where((c) => c.consultState != ConsultChatState.archived).toList();
                 final inbox = ix.section(ConversationSection.inbox);
                 final locked = ix.lockedIn(ConversationSection.inbox);
                 final typed = _search.text.trim();
                 if (typed.length >= 2) return _SearchResults(query: _q.isEmpty ? typed : _q, typed: typed, index: ix);
-                if (consult.isEmpty && inbox.isEmpty && locked.isEmpty) {
+                if (inbox.isEmpty && locked.isEmpty) {
                   return EmptyState(
                     icon: Icons.chat_bubble_outline_rounded,
                     title: l.noChatsTitle,
@@ -130,15 +128,10 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                   );
                 }
                 // Lazy list: only the rows on screen are built, however long the inbox.
-                // Consultation chats and member chats are labelled when both exist.
-                final both = consult.isNotEmpty && inbox.isNotEmpty;
                 return RefreshIndicator(
                   color: OlfaColors.primary,
                   onRefresh: () => ref.refresh(conversationIndexProvider.future),
                   child: CustomScrollView(slivers: [
-                    if (both) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.screenConsultations, top: 8))),
-                    SliverList.builder(itemCount: consult.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(consult[i].id), conversation: consult[i])),
-                    if (both) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionLabel(l.screenConversations, top: 12))),
                     SliverList.builder(itemCount: inbox.length, itemBuilder: (_, i) => ConversationTile(key: ValueKey(inbox[i].id), conversation: inbox[i])),
                     SliverPadding(
                     padding: EdgeInsets.only(bottom: OlfaSize.navBarClearance(context)),
@@ -253,11 +246,7 @@ class _SectionScreenState extends ConsumerState<_SectionScreen> {
         value: ref.watch(conversationIndexProvider),
         onRetry: () => ref.invalidate(conversationIndexProvider),
         data: (ix) {
-          final all = [
-            ...ix.section(widget.section),
-            // archived consultation chats (same 30-day rule) sit with the archived member chats
-            if (widget.section == ConversationSection.archive) ...ix.section(ConversationSection.consultation).where((c) => c.consultState == ConsultChatState.archived),
-          ];
+          final all = ix.section(widget.section);
           final locked = ix.lockedIn(widget.section);
           if (all.isEmpty && locked.isEmpty) return EmptyState(icon: widget.icon, title: widget.emptyTitle, body: widget.emptyBody);
           final typed = _search.text.trim();
@@ -417,7 +406,7 @@ class ConversationTile extends ConsumerWidget {
     final c = conversation;
     final actions = ref.read(conversationActionsProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final archived = c.section == ConversationSection.archive || c.consultState == ConsultChatState.archived;
+    final archived = c.section == ConversationSection.archive;
     HapticFeedback.mediumImpact();
     try {
       await (archived ? actions.restore(c.id) : actions.archive(c.id));
@@ -441,8 +430,8 @@ class ConversationTile extends ConsumerWidget {
     final unread = c.unread > 0 && !c.isUnmatched;
     final typing = !c.isUnmatched && ref.watch(typingConversationsProvider.select((s) => s.contains(c.id)));
     final days = c.expiresAt == null ? null : daysUntil(c.expiresAt!).clamp(0, 99).toInt();
-    // ended consultation chats always show their countdown; member chats only near the end
-    final showCountdown = days != null && (c.isConsultation || c.expiringSoon);
+    // the countdown shows only near the end
+    final showCountdown = days != null && c.expiringSoon;
     final previewStyle = t.bodySmall.copyWith(color: unread ? OlfaColors.black : OlfaColors.textMuted, fontWeight: unread ? FontWeight.w600 : FontWeight.w400);
 
     Widget preview() {
@@ -459,7 +448,7 @@ class ConversationTile extends ConsumerWidget {
         MessageKind.voice => (Icons.mic_none_rounded, l.voiceMessageShort),
         MessageKind.compat => (Icons.join_inner_rounded, l.compatResultPreview),
         MessageKind.image => (Icons.photo_outlined, (c.lastMessage ?? '').isEmpty ? l.photoMessageShort : c.lastMessage!),
-        _ => (null, (c.lastMessage ?? '').isEmpty ? (c.isConsultation ? l.consultationChatNote : l.saySalam) : c.lastMessage!),
+        _ => (null, (c.lastMessage ?? '').isEmpty ? l.saySalam : c.lastMessage!),
       };
       final mine = c.lastFromMe && c.lastAt != null;
       // "Message previews" off (chat settings): the list never shows what was written
@@ -486,19 +475,11 @@ class ConversationTile extends ConsumerWidget {
 
     final row = InkWell(
       onTap: () => context.pushOnce(Routes.chatWith(c.id)),
-      onLongPress: () => c.isConsultation ? showConsultChatMenu(context, ref, c) : showConversationMenu(context, ref, c),
+      onLongPress: () => showConversationMenu(context, ref, c),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(children: [
-          if (c.peer != null)
-            OlfaAvatar(size: 56, url: c.peer!.mainPhoto?.thumbUrl, online: c.peer!.online, activity: c.peer!.activity, showActivity: !c.isUnmatched)
-          else
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: OlfaColors.primaryTint(), shape: BoxShape.circle),
-              child: const Icon(Icons.support_agent_rounded, color: OlfaColors.primary),
-            ),
+          OlfaAvatar(size: 56, url: c.peer?.mainPhoto?.thumbUrl, online: c.peer?.online ?? false, activity: c.peer?.activity, showActivity: !c.isUnmatched && c.peer != null),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -511,7 +492,6 @@ class ConversationTile extends ConsumerWidget {
                   ),
                 ),
                 if (c.peer != null) ...[const SizedBox(width: 6), VerificationMark(profile: c.peer!, size: 15)],
-                if (c.isConsultation) ...[const SizedBox(width: 6), OlfaTag(l.consultationTag, style: OlfaTagStyle.accent)],
                 const Spacer(),
                 if (c.lastAt != null)
                   Text(
@@ -524,7 +504,7 @@ class ConversationTile extends ConsumerWidget {
                 Expanded(child: preview()),
                 if (showCountdown) ...[
                   const SizedBox(width: 8),
-                  OlfaTag(c.isConsultation ? l.consultDaysLeft(days) : l.expiresShort(days), style: c.expiringSoon ? OlfaTagStyle.accent : OlfaTagStyle.neutral, icon: Icons.schedule_rounded),
+                  OlfaTag(l.expiresShort(days), style: c.expiringSoon ? OlfaTagStyle.accent : OlfaTagStyle.neutral, icon: Icons.schedule_rounded),
                 ],
                 if (c.isUnmatched && c.rematch?.status == RematchStatus.pending) ...[
                   const SizedBox(width: 8),
@@ -561,9 +541,9 @@ class ConversationTile extends ConsumerWidget {
       ].join(', '),
       child: row,
     );
-    final canSwipe = c.section == ConversationSection.inbox || c.section == ConversationSection.archive || c.isConsultation;
+    final canSwipe = c.section == ConversationSection.inbox || c.section == ConversationSection.archive;
     if (!canSwipe) return semantics;
-    final archived = c.section == ConversationSection.archive || c.consultState == ConsultChatState.archived;
+    final archived = c.section == ConversationSection.archive;
     return Dismissible(
       key: ValueKey('swipe-${c.id}'),
       direction: DismissDirection.endToStart,
@@ -825,37 +805,3 @@ class _Highlighted extends StatelessWidget {
 }
 
 
-/// Archive / move back for a consultation chat (the 30-day rule is the same in both places).
-Future<void> showConsultChatMenu(BuildContext context, WidgetRef ref, Conversation c) async {
-  final l = AppLocalizations.of(context);
-  final actions = ref.read(conversationActionsProvider);
-  final archived = c.consultState == ConsultChatState.archived;
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (sheet) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(c.title, style: sheet.type.h3)),
-          TileGroup(children: [
-            OlfaListTile(
-              icon: archived ? Icons.unarchive_outlined : Icons.inventory_2_outlined,
-              title: archived ? l.consultRestoreAction : l.consultArchiveAction,
-              showChevron: false,
-              onTap: () async {
-                Navigator.of(sheet).pop();
-                try {
-                  await (archived ? actions.restore(c.id) : actions.archive(c.id));
-                  if (context.mounted) showToast(context, archived ? l.restored : l.archived);
-                } on Failure catch (e) {
-                  if (context.mounted) showToast(context, failureMessage(context, e));
-                }
-              },
-            ),
-          ]),
-          Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 0), child: Text(l.consultRetentionNote, style: sheet.type.caption)),
-        ]),
-      ),
-    ),
-  );
-}

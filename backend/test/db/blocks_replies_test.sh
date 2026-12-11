@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Blocking between members (every path, both directions), replies to a message,
-# and consultation reminders sent once (v0.32).
+# (v0.32).
 #   PGHOST=/tmp PGUSER=postgres bash test/db/blocks_replies_test.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -70,7 +70,6 @@ check "unblocking does not reopen it" "$(q "DELETE FROM blocked_users WHERE bloc
 check "blocking twice is harmless" "$(q "INSERT INTO blocked_users (blocker_id, blocked_id) VALUES ('$F','$M') ON CONFLICT DO NOTHING; SELECT count(*) FROM blocked_users WHERE blocker_id='$F'")" "1"
 expect_error "nobody can block themselves" "blocked_users\|check" "INSERT INTO blocked_users (blocker_id, blocked_id) VALUES ('$M','$M')"
 
-echo "consultation reminders"
-check "one reminder per kind" "$(q "SELECT count(*) FROM information_schema.table_constraints WHERE table_name='consultation_reminders' AND constraint_type='PRIMARY KEY'")" "1"
-check "settings for sign-in codes and reminders" "$(q "SELECT count(*) FROM system_settings WHERE key IN ('otp.perPhoneMaxRequests','otp.perPhoneWindowSeconds','otp.perIpMaxRequests','otp.perIpWindowSeconds','otp.smsDomain','consultations.reminders')")" "6"
+echo "settings"
+check "settings for sign-in codes" "$(q "SELECT count(*) FROM system_settings WHERE key IN ('otp.perPhoneMaxRequests','otp.perPhoneWindowSeconds','otp.perIpMaxRequests','otp.perIpWindowSeconds','otp.smsDomain')")" "5"
 echo; echo "blocks & replies: $pass passed, $fail failed"; [ $fail -eq 0 ]

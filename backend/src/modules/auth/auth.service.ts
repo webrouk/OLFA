@@ -143,8 +143,7 @@ export class AuthService {
     const tokens = await this.openSession(user.id, dto, meta);
     if (isNew) await this.audit.record({ actorType: 'USER', actorId: user.id, action: 'user.register', entityType: 'user', entityId: user.id, ipHash: meta.ipHash });
     const profile = await this.prisma.userProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
-    const counselor = profile ? null : await this.prisma.counselorProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
-    return { ...tokens, isNewUser: isNew, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile || !!counselor };
+    return { ...tokens, isNewUser: isNew, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile };
   }
 
   /** Checks and consumes a code exactly once (attempt reserved atomically before comparing). */
@@ -390,8 +389,7 @@ export class AuthService {
     const tokens = await this.openSession(user.id, dto, meta);
     await this.audit.record({ actorType: 'USER', actorId: user.id, action: 'auth.biometric_login', entityType: 'user', entityId: user.id, ipHash: meta.ipHash });
     const profile = await this.prisma.userProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
-    const counselor = profile ? null : await this.prisma.counselorProfile.findUnique({ where: { userId: user.id }, select: { userId: true } });
-    return { ...tokens, secret: next.token, isNewUser: false, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile || !!counselor };
+    return { ...tokens, secret: next.token, isNewUser: false, accountStatus: user.status === 'SUSPENDED' ? 'ACTIVE' : user.status, accountType: user.accountType, profileComplete: !!profile };
   }
 
   private async openSession(userId: string, dto: { deviceId: string; platform: 'ios' | 'android' | 'web'; appVersion?: string }, meta: { ipHash: string; userAgent?: string }) {

@@ -211,7 +211,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   Widget _choosing(AppLocalizations l, Entitlements? ent, List<PlanInfo> all) {
     final t = context.type;
     final current = ent?.plan ?? PlanCode.free;
-    final upgrades = all.where((p) => !p.code.isPro && p.code != PlanCode.free && p.code.index > current.index).toList();
+    final upgrades = all.where((p) => p.code != PlanCode.free && p.code.index > current.index).toList();
     final sel = _selected ?? (upgrades.where((p) => p.highlight).firstOrNull ?? upgrades.firstOrNull)?.code;
     final buying = _phase == _Phase.buying;
     final (icon, title, body) = _header(l, ent, current, upgrades.isEmpty);

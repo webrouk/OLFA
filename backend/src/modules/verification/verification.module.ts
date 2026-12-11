@@ -202,7 +202,7 @@ export class VerificationService {
 
   queue(cursor?: string) {
     return this.prisma.verificationRequest.findMany({
-      // profile reviews and stand-alone selfies (e.g. professionals); a member's selfie is decided with the profile
+      // profile reviews and stand-alone selfies; a member's selfie is decided with the profile
       where: { status: 'PENDING', type: { in: ['PROFILE_REVIEW', 'LIVENESS'] } },
       orderBy: { submittedAt: 'asc' },
       take: 50,

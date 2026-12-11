@@ -8,13 +8,10 @@ class OtpChallenge {
 }
 
 class AuthResult {
-  const AuthResult({required this.isNewUser, required this.accountStatus, required this.profileComplete, this.accountType});
+  const AuthResult({required this.isNewUser, required this.accountStatus, required this.profileComplete});
   final bool isNewUser;
   final String accountStatus; // PENDING_VERIFICATION | ACTIVE | REJECTED | …
   final bool profileComplete;
-
-  /// Null until chosen during sign-up.
-  final AccountType? accountType;
 }
 
 abstract interface class AuthRepository {
