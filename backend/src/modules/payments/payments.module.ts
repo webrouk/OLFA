@@ -5,7 +5,7 @@ import { AllowPending, AuthUser, CurrentUser } from '../../common/http';
 import { PrismaService } from '../../common/infra';
 
 class PaymentsQuery {
-  @ApiPropertyOptional({ enum: ['SUBSCRIPTION', 'CONSULTATION'] }) @IsOptional() @IsIn(['SUBSCRIPTION', 'CONSULTATION']) kind?: 'SUBSCRIPTION' | 'CONSULTATION';
+  @ApiPropertyOptional({ enum: ['SUBSCRIPTION'] }) @IsOptional() @IsIn(['SUBSCRIPTION']) kind?: 'SUBSCRIPTION';
   @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
 
@@ -13,7 +13,7 @@ const PAGE = 30;
 
 /**
  * Payment history for the member: store subscriptions (App Store / Google
- * Play) and consultation payments (web). Amounts are integer minor units;
+ * Play). Amounts are integer minor units;
  * full card details never reach us.
  */
 @Injectable()
@@ -25,7 +25,6 @@ export class PaymentsService {
       where: {
         userId,
         ...(q.kind === 'SUBSCRIPTION' ? { subscriptionId: { not: null } } : {}),
-        ...(q.kind === 'CONSULTATION' ? { consultationId: { not: null } } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: PAGE + 1,
@@ -40,12 +39,11 @@ export class PaymentsService {
         createdAt: true,
         refundedAt: true,
         subscription: { select: { status: true, expiresAt: true, plan: { select: { code: true, nameAr: true, nameEn: true } } } },
-        consultation: { select: { id: true, service: true, durationMinutes: true, status: true, counselor: { select: { displayName: true } } } },
       },
     });
     const items = rows.slice(0, PAGE).map((p) => ({
       id: p.id,
-      kind: p.consultation ? 'CONSULTATION' : 'SUBSCRIPTION',
+      kind: 'SUBSCRIPTION' as const,
       provider: p.provider,
       // receipt reference shown to the member for support requests (no secrets)
       reference: p.providerPaymentId.slice(-12),
@@ -55,9 +53,6 @@ export class PaymentsService {
       createdAt: p.createdAt,
       refundedAt: p.refundedAt,
       subscription: p.subscription ? { plan: p.subscription.plan, status: p.subscription.status, expiresAt: p.subscription.expiresAt } : null,
-      consultation: p.consultation
-        ? { id: p.consultation.id, service: p.consultation.service, durationMinutes: p.consultation.durationMinutes, status: p.consultation.status, counselor: p.consultation.counselor.displayName }
-        : null,
     }));
     return { items, nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null };
   }

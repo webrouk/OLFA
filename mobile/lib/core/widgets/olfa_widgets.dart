@@ -2,6 +2,7 @@
 export 'buttons.dart';
 export 'feedback.dart';
 export 'floating_nav_bar.dart';
+export 'glass.dart';
 export 'inputs.dart';
 export 'layout.dart';
 export 'media.dart';

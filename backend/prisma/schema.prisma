@@ -1,4 +1,4 @@
-// OLFA — Prisma schema. Mirrors prisma/migrations/*/migration.sql
+// Meetedia — Prisma schema. Mirrors prisma/migrations/*/migration.sql
 // (checked by test/db/check_prisma_vs_db.py). SQL functions olfa_like and
 // olfa_consume_quota are called through $queryRaw.
 
@@ -20,6 +20,7 @@ enum AccountStatus {
   SUSPENDED
   RESTRICTED
   DELETED
+  BANNED
 
   @@map("account_status")
 }
@@ -29,6 +30,15 @@ enum Gender {
   FEMALE
 
   @@map("gender")
+}
+
+/// Whom a member wants to meet (v0.61): Explore shows ~75 % of that gender, or a random mix for BOTH.
+enum InterestedIn {
+  WOMEN
+  MEN
+  BOTH
+
+  @@map("interested_in")
 }
 
 enum MaritalStatus {
@@ -61,6 +71,8 @@ enum MarriageTimeline {
 enum AppLocale {
   ar
   en
+  fr
+  es
 
   @@map("app_locale")
 }
@@ -108,22 +120,29 @@ enum MatchStatus {
   @@map("match_status")
 }
 
+/// COMPAT = the compatibility result card (compat_results.message_id points to it)
+/// LOCATION / CONTACT / BANK (v0.66): shared from the attach menu — JSON body, sealed at rest.
 enum MessageType {
   TEXT
   SYSTEM
   IMAGE
   VOICE
+  COMPAT
+  FILE
+  LOCATION
+  CONTACT
+  BANK
 
   @@map("message_type")
 }
 
 enum PlanCode {
   FREE
-  PLUS
   PREMIUM
 
   @@map("plan_code")
 }
+
 
 enum SubscriptionStatus {
   ACTIVE
@@ -133,6 +152,9 @@ enum SubscriptionStatus {
   EXPIRED
   REFUNDED
   REVOKED
+  ON_HOLD
+  PAUSED
+  PENDING
 
   @@map("subscription_status")
 }
@@ -172,16 +194,14 @@ enum NotificationType {
   VERIFICATION_REJECTED
   SUBSCRIPTION
   SYSTEM
-  CONSULTATION_REQUEST
-  CONSULTATION_CONFIRMED
-  CONSULTATION_DECLINED
-  CONSULTATION_COMPLETED
-  COUNSELOR_APPROVED
-  COUNSELOR_REJECTED
   CONVERSATION_EXPIRING
   REMATCH_REQUEST
   REMATCH_ACCEPTED
   NEW_COMPLIMENT
+  SUPPORT_REPLY
+  ACCOUNT_RESTRICTED
+  DAILY_PICKS
+  NEW_SUGGESTION
 
   @@map("notification_type")
 }
@@ -252,9 +272,7 @@ enum ModerationActionType {
   SUSPEND
   REACTIVATE
   DISMISS_REPORT
-  APPROVE_COUNSELOR
-  REJECT_COUNSELOR
-  SUSPEND_COUNSELOR
+  BAN
 
   @@map("moderation_action_type")
 }
@@ -267,15 +285,26 @@ model User {
   phoneCountry        String        @map("phone_country") @db.Char(2)
   phoneVerifiedAt     DateTime?     @map("phone_verified_at") @db.Timestamptz
   status              AccountStatus @default(PENDING_VERIFICATION)
-  locale              AppLocale     @default(ar)
+  locale              AppLocale     @default(en)
   timezone            String        @default("UTC") @db.VarChar(64)
   ageConfirmedAt      DateTime?     @map("age_confirmed_at") @db.Timestamptz
   termsVersion        String?       @map("terms_version") @db.VarChar(20)
   termsAcceptedAt     DateTime?     @map("terms_accepted_at") @db.Timestamptz
   lastActiveAt        DateTime?     @map("last_active_at") @db.Timestamptz
+  /// hidden from Discover after a long absence (automation.accounts.inactiveDays); cleared on the next visit
+  dormantAt           DateTime?     @map("dormant_at") @db.Timestamptz
   deletionRequestedAt DateTime?     @map("deletion_requested_at") @db.Timestamptz
+  /// Put on hold for review after several reports (or one "underage" report): hidden from Explore, no likes.
+  moderationHoldAt     DateTime?     @map("moderation_hold_at") @db.Timestamptz
+  moderationHoldReason String?       @map("moderation_hold_reason") @db.VarChar(60)
   frozenAt            DateTime?     @map("frozen_at") @db.Timestamptz
+  /// SUSPENDED with a date = temporary; BANNED = permanent (shown on the closed-account screen).
+  suspendedUntil      DateTime?     @map("suspended_until") @db.Timestamptz
+  restrictionReason   String?       @map("restriction_reason") @db.VarChar(300)
+  restrictedAt        DateTime?     @map("restricted_at") @db.Timestamptz
   freezeReason        String?       @map("freeze_reason") @db.VarChar(40)
+  /// Chosen once at sign-up; locked when a profile exists (DB trigger).
+  accountType         AccountType?  @map("account_type")
   privacy             UserPrivacySettings?
   deletedAt           DateTime?     @map("deleted_at") @db.Timestamptz
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
@@ -285,9 +314,12 @@ model User {
   preferences          UserPreference?
   interests            UserInterest[]
   photos               UserPhoto[]
+  stories              Story[]
+  storyViews           StoryView[]
   verifications        UserVerification[]
   verificationRequests VerificationRequest[]
   sessions             UserSession[]
+  otpChallenges        OtpChallenge[]
   likesSent            Like[]               @relation("LikeFrom")
   likesReceived        Like[]               @relation("LikeTo")
   passesSent           Pass[]               @relation("PassFrom")
@@ -311,15 +343,30 @@ model User {
   moderationActions    ModerationAction[]
   reportsFiled         Report[]             @relation("Reporter")
   reportsAgainst       Report[]             @relation("Reported")
+  violations           UserViolation[]
+  deviceLinks          DeviceLink[]
+  dailyPicks           DailyPick[]            @relation("PickOwner")
+  pickedIn             DailyPick[]            @relation("PickCandidate")
+  notificationPrefs    NotificationPreference?
+  notificationThrottle NotificationThrottle[]
+  accountFlags         AccountFlag[]
+  netEvents            NetEvent[]
+  loginGeos            LoginGeo[]
+  casesFiled           CaseTriage[]           @relation("CaseMember")
+  casesAbout           CaseTriage[]           @relation("CaseSubject")
   blocksMade           BlockedUser[]        @relation("Blocker")
   blocksReceived       BlockedUser[]        @relation("Blocked")
   tickets              SupportTicket[]
   notifications        Notification[]
-  counselorProfile     CounselorProfile?
-  consultationsBooked  Consultation[]       @relation("ConsultationClient")
-  reviewsWritten       ConsultationReview[]
   rematchRequests      RematchRequest[]
 
+  selfieChallenges SelfieChallenge[]
+  profileViewsReceived ProfileView[]     @relation("ProfileViewed")
+  profileViewsMade     ProfileView[]     @relation("ProfileViewer")
+  boostCredits         BoostCredit[]
+  boostAccrual         BoostAccrual?
+  boosts               Boost[]
+  biometricCredentials BiometricCredential[]
   @@map("users")
 }
 
@@ -347,10 +394,24 @@ model UserProfile {
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   nationality       String?          @db.Char(2)
+  /// Key from shared/reference/religions.tsv; stored only with explicit consent.
+  religion          String?          @db.VarChar(30)
+  sect              String?          @db.VarChar(40)
+  religionConsentAt DateTime?        @map("religion_consent_at") @db.Timestamptz
+  /// Key from shared/reference/ethnicities.tsv; optional, stored only with explicit consent, never scored.
+  ethnicity          String?         @db.VarChar(40)
+  ethnicityConsentAt DateTime?       @map("ethnicity_consent_at") @db.Timestamptz
   latitude          Float? // rounded to 2 decimals (~1 km), never exposed
   longitude         Float?
   locationCountry   String?          @map("location_country") @db.Char(2)
   locationUpdatedAt DateTime?        @map("location_updated_at") @db.Timestamptz
+  /// First-level region (ISO 3166-2, e.g. AE-DU) inside countryCode; optional.
+  regionCode        String?          @map("region_code") @db.VarChar(6)
+  /// Spoken languages (ISO 639 codes from spoken_languages), up to 8.
+  languages         String[]         @default([])
+  /// very_practicing | practicing | moderate | not_practicing | prefer_not — needs the religion consent.
+  religiosity       String?          @db.VarChar(20)
+  region            Region?          @relation(fields: [regionCode], references: [code])
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([gender, countryCode, birthDate], map: "user_profiles_discovery_idx")
@@ -393,6 +454,10 @@ model UserPreference {
   educationLevels EducationLevel[] @default([]) @map("education_levels")
   occupations     String[]         @default([])
   wantsChildren   Boolean?         @map("wants_children")
+  /// Accepted religions (empty = any) and sects as "religion.sect".
+  religions       String[]         @default([]) @db.VarChar(30)
+  sects           String[]         @default([]) @db.VarChar(71)
+  interestedIn    InterestedIn     @default(BOTH) @map("interested_in")
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -410,6 +475,9 @@ model UserPhoto {
   sha256          String?     @db.Char(64)
   phash           String?     @db.VarChar(32)
   variants        Json        @default("{}")
+  /// image | video (≤ 15 s, re-encoded; poster frame in the image variants)
+  kind            String      @default("image") @db.VarChar(8)
+  durationMs      Int?        @map("duration_ms")
   position        Int         @db.SmallInt
   status          PhotoStatus @default(UPLOADING)
   rightsConfirmed Boolean     @map("rights_confirmed")
@@ -448,6 +516,9 @@ model VerificationRequest {
   reviewedBy   String?            @map("reviewed_by") @db.Uuid
   submittedAt  DateTime           @default(now()) @map("submitted_at") @db.Timestamptz
   reviewedAt   DateTime?          @map("reviewed_at") @db.Timestamptz
+  /// Selfie (LIVENESS): the gesture asked for, and whether a woman from the team should review it.
+  challengeGesture     String?    @map("challenge_gesture") @db.VarChar(20)
+  preferFemaleReviewer Boolean    @default(false) @map("prefer_female_reviewer")
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   reviewer     AdminUser?         @relation(fields: [reviewedBy], references: [id])
 
@@ -538,10 +609,16 @@ model Conversation {
   startedBy     String               @map("started_by") @db.Uuid
   createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz
   lastMessageAt DateTime?            @map("last_message_at") @db.Timestamptz
+  /// Sequence of the latest message (messages are numbered 1, 2, 3 … per conversation by the DB).
+  lastSeq       BigInt               @default(0) @map("last_seq")
   kind          ConversationKind     @default(MATCH)
-  consultationId String?             @unique @map("consultation_id") @db.Uuid
+  /// opened by the server when the like became mutual (the first message spends the start credit)
+  autoOpened    Boolean              @default(false) @map("auto_opened")
+  /// Disappearing messages: 60 · 120 · 300 · 3600 · 86400 · 604800 seconds, or off (null).
+  disappearSeconds Int?              @map("disappear_seconds")
+  disappearSetBy   String?           @map("disappear_set_by") @db.Uuid
+  disappearSetAt   DateTime?         @map("disappear_set_at") @db.Timestamptz
   match         Match?               @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  consultation  Consultation?        @relation(fields: [consultationId], references: [id], onDelete: Cascade)
   starter       User                 @relation(fields: [startedBy], references: [id])
   members       ConversationMember[]
   messages      Message[]
@@ -556,6 +633,9 @@ model ConversationMember {
   userId         String       @map("user_id") @db.Uuid
   joinedAt       DateTime     @default(now()) @map("joined_at") @db.Timestamptz
   lastReadAt     DateTime?    @map("last_read_at") @db.Timestamptz
+  /// "Read / received up to message N" (only move forward).
+  lastReadSeq      BigInt     @default(0) @map("last_read_seq")
+  lastDeliveredSeq BigInt     @default(0) @map("last_delivered_seq")
   muted          Boolean      @default(false)
   folder            ConversationFolder @default(INBOX)
   archivedAt        DateTime?    @map("archived_at") @db.Timestamptz
@@ -574,18 +654,28 @@ model Message {
   conversationId  String           @map("conversation_id") @db.Uuid
   senderId        String           @map("sender_id") @db.Uuid
   clientMessageId String           @map("client_message_id") @db.Uuid
+  /// Position in the conversation, assigned by the database (strict order, no gaps).
+  seq             BigInt           @default(dbgenerated("0"))
   type            MessageType      @default(TEXT)
-  body            String           @default("") @db.VarChar(2000)
+  /// Sealed at rest (AES-256-GCM, a key per conversation): "e<v>.<iv>.<tag>.<ct>".
+  body            String           @default("")
   flagged         Boolean          @default(false)
   containsPhone   Boolean          @default(false) @map("contains_phone")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
   deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz
+  /// Disappearing messages: set by the database from the conversation's timer; removed after it.
+  expiresAt       DateTime?        @map("expires_at") @db.Timestamptz
   conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender          User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
   receipts        MessageReceipt[]
   attachments     MessageAttachment[]
+  /// The message this one replies to (same conversation, checked by a trigger).
+  replyToId       String?          @map("reply_to_id") @db.Uuid
+  replyTo         Message?         @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         Message[]        @relation("MessageReply")
 
   @@unique([conversationId, senderId, clientMessageId])
+  @@unique([conversationId, seq], map: "messages_conversation_seq_key")
   @@index([conversationId, createdAt(sort: Desc)], map: "messages_conv_idx")
   @@map("messages")
 }
@@ -609,6 +699,12 @@ model SubscriptionPlan {
   code          PlanCode             @unique
   nameAr        String               @map("name_ar") @db.VarChar(40)
   nameEn        String               @map("name_en") @db.VarChar(40)
+  nameFr        String?              @map("name_fr") @db.VarChar(40)
+  /// "Most popular" on the paywall and plans screen.
+  highlight     Boolean              @default(false)
+  taglineAr     String?              @map("tagline_ar") @db.VarChar(120)
+  taglineEn     String?              @map("tagline_en") @db.VarChar(120)
+  taglineFr     String?              @map("tagline_fr") @db.VarChar(120)
   isActive      Boolean              @default(true) @map("is_active")
   sortOrder     Int                  @default(0) @map("sort_order") @db.SmallInt
   updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
@@ -635,9 +731,17 @@ model PlanProduct {
   planId       String           @map("plan_id") @db.Uuid
   provider     PaymentProvider
   productId    String           @map("product_id") @db.VarChar(120)
+  /// 7, 30, 60, 90, 180 or 365 (DB check).
   durationDays Int              @map("duration_days") @db.SmallInt
   isActive     Boolean          @default(true) @map("is_active")
+  /// Reference price for the dashboard and as a fallback label; the store price is what the user pays.
+  referencePriceMinor Int?      @map("reference_price_minor")
+  currency     String?          @db.Char(3)
+  /// Base storefront set in App Store Connect / Play Console (informational).
+  baseCountry  String?          @map("base_country") @db.Char(2)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   plan         SubscriptionPlan @relation(fields: [planId], references: [id])
+  storePrices  StoreProductPrice[]
 
   @@unique([provider, productId])
   @@map("plan_products")
@@ -655,6 +759,13 @@ model UserSubscription {
   expiresAt             DateTime           @map("expires_at") @db.Timestamptz
   autoRenew             Boolean            @default(true) @map("auto_renew")
   cancelledAt           DateTime?          @map("cancelled_at") @db.Timestamptz
+  /// Product that takes over at the next renewal (scheduled downgrade).
+  pendingProductId      String?            @map("pending_product_id") @db.VarChar(120)
+  graceUntil            DateTime?          @map("grace_until") @db.Timestamptz
+  sandbox               Boolean            @default(false)
+  replacedBy            String?            @map("replaced_by") @db.Uuid
+  lastVerifiedAt        DateTime?          @map("last_verified_at") @db.Timestamptz
+  latestTransactionId   String?            @map("latest_transaction_id") @db.VarChar(200)
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz
   updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -663,6 +774,7 @@ model UserSubscription {
 
   @@unique([provider, originalTransactionId])
   @@index([userId, status, expiresAt(sort: Desc)], map: "user_subscriptions_active_idx")
+  @@index([status, expiresAt], map: "user_subscriptions_status_expiry_idx")
   @@map("user_subscriptions")
 }
 
@@ -705,11 +817,8 @@ model Payment {
   status            PaymentStatus
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
   refundedAt        DateTime?         @map("refunded_at") @db.Timestamptz
-  consultationId    String?           @map("consultation_id") @db.Uuid
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription      UserSubscription? @relation(fields: [subscriptionId], references: [id])
-  consultation      Consultation?     @relation("ConsultationPayments", fields: [consultationId], references: [id])
-  paidConsultation  Consultation?     @relation("ConsultationPayment")
   transactions      Transaction[]
 
   @@unique([provider, providerPaymentId])
@@ -752,7 +861,13 @@ model AdminUser {
   email                String                @unique @db.VarChar(160)
   name                 String                @db.VarChar(80)
   passwordHash         String                @map("password_hash")
+  /// One-time password set by another admin: must be replaced before anything else.
+  passwordChangeRequired Boolean             @default(false) @map("password_change_required")
   totpSecretEnc        String?               @map("totp_secret_enc")
+  /// Two-factor sign-in confirmed (set after the first valid code).
+  totpConfirmedAt      DateTime?             @map("totp_confirmed_at") @db.Timestamptz
+  /// Last accepted 30-second step (replay protection).
+  totpLastStep         BigInt?               @map("totp_last_step")
   isActive             Boolean               @default(true) @map("is_active")
   lastLoginAt          DateTime?             @map("last_login_at") @db.Timestamptz
   createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz
@@ -762,7 +877,9 @@ model AdminUser {
   reportsHandled       Report[]
   ticketsAssigned      SupportTicket[]
   settingsUpdated      SystemSetting[]
-  counselorsReviewed   CounselorProfile[]
+  accountFlagsResolved AccountFlag[]
+  netRangesAdded       NetRange[]
+  casesAssigned        CaseTriage[]
 
   @@map("admin_users")
 }
@@ -890,9 +1007,13 @@ model SupportTicket {
   assignedTo String?         @map("assigned_to") @db.Uuid
   createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  lastMessageAt   DateTime   @default(now()) @map("last_message_at") @db.Timestamptz
+  userLastReadAt  DateTime?  @map("user_last_read_at") @db.Timestamptz
+  staffLastReadAt DateTime?  @map("staff_last_read_at") @db.Timestamptz
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignee   AdminUser?      @relation(fields: [assignedTo], references: [id])
   messages   TicketMessage[]
+  attachments TicketAttachment[]
 
   @@index([status, category, createdAt], map: "support_tickets_queue_idx")
   @@map("support_tickets")
@@ -903,9 +1024,10 @@ model TicketMessage {
   ticketId   String        @map("ticket_id") @db.Uuid
   authorType ActorType     @map("author_type")
   authorId   String        @map("author_id") @db.Uuid
-  body       String        @db.VarChar(4000)
+  body       String        @default("") @db.VarChar(4000)
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
   ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments TicketAttachment[]
 
   @@map("ticket_messages")
 }
@@ -947,9 +1069,13 @@ model OtpChallenge {
   maxAttempts Int       @default(5) @map("max_attempts") @db.SmallInt
   ipHash      String?   @map("ip_hash") @db.Char(64)
   deviceId    String?   @map("device_id") @db.VarChar(80)
+  /// signin | phone_change (a code for a new number, asked by a signed-in account)
+  purpose     String    @default("signin") @db.VarChar(16)
+  userId      String?   @map("user_id") @db.Uuid
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz
   consumedAt  DateTime? @map("consumed_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([phoneE164, createdAt(sort: Desc)], map: "otp_challenges_phone_idx")
   @@map("otp_challenges")
@@ -977,157 +1103,15 @@ model UserSession {
   @@map("user_sessions")
 }
 
-// ───────────── Family consultations ─────────────
+// ───────────── Conversations ─────────────
 
-enum CounselorKind {
-  PSYCHOLOGIST
-  FAMILY_COUNSELOR
-
-  @@map("counselor_kind")
-}
-
-enum CounselorStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-
-  @@map("counselor_status")
-}
-
-enum ConsultationService {
-  PREMARITAL
-  MARITAL
-  FAMILY
-  PARENTING
-  INDIVIDUAL
-  DIVORCE_RECOVERY
-
-  @@map("consultation_service")
-}
-
-enum ConsultationStatus {
-  AWAITING_PAYMENT
-  PAID
-  CONFIRMED
-  COMPLETED
-  DECLINED
-  CANCELLED
-  REFUNDED
-  EXPIRED
-
-  @@map("consultation_status")
-}
 
 enum ConversationKind {
   MATCH
-  CONSULTATION
 
   @@map("conversation_kind")
 }
 
-model CounselorProfile {
-  userId           String                @id @map("user_id") @db.Uuid
-  kind             CounselorKind
-  status           CounselorStatus       @default(PENDING)
-  displayName      String                @map("display_name") @db.VarChar(60)
-  headline         String                @db.VarChar(120)
-  bio              String                @db.VarChar(1500)
-  yearsExperience  Int                   @map("years_experience") @db.SmallInt
-  licenseNumber    String                @map("license_number") @db.VarChar(80)
-  licenseAuthority String                @map("license_authority") @db.VarChar(120)
-  licenseCountry   String                @map("license_country") @db.Char(2)
-  credentialKeys   String[]              @map("credential_keys")
-  languages        String[]              @db.Char(2)
-  services         ConsultationService[]
-  ratingAvg        Decimal               @default(0) @map("rating_avg") @db.Decimal(3, 2)
-  ratingCount      Int                   @default(0) @map("rating_count")
-  rejectReason     String?               @map("reject_reason") @db.VarChar(300)
-  reviewedBy       String?               @map("reviewed_by") @db.Uuid
-  reviewedAt       DateTime?             @map("reviewed_at") @db.Timestamptz
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reviewer         AdminUser?            @relation(fields: [reviewedBy], references: [id])
-  offerings        CounselorOffering[]
-  consultations    Consultation[]
-  reviews          ConsultationReview[]
-
-  @@index([status, kind, ratingAvg(sort: Desc)], map: "counselor_profiles_listing_idx")
-  @@map("counselor_profiles")
-}
-
-model CounselorOffering {
-  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  counselorId     String              @map("counselor_id") @db.Uuid
-  service         ConsultationService
-  language        String              @db.Char(2)
-  durationMinutes Int                 @map("duration_minutes") @db.SmallInt
-  priceMinor      Int                 @map("price_minor")
-  currency        String              @db.Char(3)
-  active          Boolean             @default(true)
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  counselor       CounselorProfile    @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-  consultations   Consultation[]
-
-  @@unique([counselorId, service, language, durationMinutes])
-  @@map("counselor_offerings")
-}
-
-/// State machine and "paid before confirmation" are enforced by the
-/// olfa_consultation_guard trigger (see migration 20261114140000).
-model Consultation {
-  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clientId        String              @map("client_id") @db.Uuid
-  counselorId     String              @map("counselor_id") @db.Uuid
-  offeringId      String              @map("offering_id") @db.Uuid
-  service         ConsultationService
-  language        String              @db.Char(2)
-  durationMinutes Int                 @map("duration_minutes") @db.SmallInt
-  priceMinor      Int                 @map("price_minor")
-  currency        String              @db.Char(3)
-  status          ConsultationStatus  @default(AWAITING_PAYMENT)
-  clientNote      String?             @map("client_note") @db.VarChar(1000)
-  preferredTime   DateTime?           @map("preferred_time") @db.Timestamptz
-  scheduledAt     DateTime?           @map("scheduled_at") @db.Timestamptz
-  declineReason   String?             @map("decline_reason") @db.VarChar(300)
-  paymentId       String?             @unique @map("payment_id") @db.Uuid
-  expiresAt       DateTime            @map("expires_at") @db.Timestamptz
-  paidAt          DateTime?           @map("paid_at") @db.Timestamptz
-  confirmedAt     DateTime?           @map("confirmed_at") @db.Timestamptz
-  completedAt     DateTime?           @map("completed_at") @db.Timestamptz
-  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  client          User                @relation("ConsultationClient", fields: [clientId], references: [id], onDelete: Cascade)
-  counselor       CounselorProfile    @relation(fields: [counselorId], references: [userId])
-  offering        CounselorOffering   @relation(fields: [offeringId], references: [id])
-  payment         Payment?            @relation("ConsultationPayment", fields: [paymentId], references: [id])
-  payments        Payment[]           @relation("ConsultationPayments")
-  conversation    Conversation?
-  review          ConsultationReview?
-
-  @@index([clientId, createdAt(sort: Desc)], map: "consultations_client_idx")
-  @@index([counselorId, status, createdAt(sort: Desc)], map: "consultations_counselor_idx")
-  @@map("consultations")
-}
-
-model ConsultationReview {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  consultationId String           @unique @map("consultation_id") @db.Uuid
-  clientId       String           @map("client_id") @db.Uuid
-  counselorId    String           @map("counselor_id") @db.Uuid
-  rating         Int              @db.SmallInt
-  comment        String?          @db.VarChar(1000)
-  hidden         Boolean          @default(false)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  consultation   Consultation     @relation(fields: [consultationId], references: [id], onDelete: Cascade)
-  client         User             @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  counselor      CounselorProfile @relation(fields: [counselorId], references: [userId], onDelete: Cascade)
-
-  @@index([counselorId, createdAt(sort: Desc)], map: "consultation_reviews_counselor_idx")
-  @@map("consultation_reviews")
-}
 
 // ───────────── Conversation lifecycle (migration 20261114150000) ─────────────
 
@@ -1160,6 +1144,14 @@ model RematchRequest {
 }
 
 /// Privacy choices enforced by the server (discovery, presence, receipts, photos).
+enum MapVisibility {
+  HIDDEN
+  NEARBY
+  MAP
+
+  @@map("map_visibility")
+}
+
 model UserPrivacySettings {
   userId       String   @id @map("user_id") @db.Uuid
   discoverable Boolean  @default(true)
@@ -1167,6 +1159,8 @@ model UserPrivacySettings {
   readReceipts Boolean  @default(true) @map("read_receipts")
   incognito    Boolean  @default(false)
   blurPhotos   Boolean  @default(false) @map("blur_photos")
+  /// How this member appears to people near them (the Map tab): HIDDEN · NEARBY (distance only) · MAP (approximate area).
+  mapVisibility MapVisibility @default(NEARBY) @map("map_visibility")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1176,6 +1170,7 @@ model UserPrivacySettings {
 enum AttachmentKind {
   IMAGE
   VOICE
+  FILE
 
   @@map("attachment_kind")
 }
@@ -1189,10 +1184,14 @@ model MessageAttachment {
   conversationId String         @map("conversation_id") @db.Uuid
   kind           AttachmentKind
   storageKey     String         @unique @map("storage_key") @db.VarChar(200)
-  mime           String         @db.VarChar(40)
+  mime           String         @db.VarChar(100)
   bytes          Int
-  width          Int?           @db.SmallInt
-  height         Int?           @db.SmallInt
+  width          Int?
+  height         Int?
+  /// Documents: the name shown on the bubble (sanitised by the API).
+  fileName       String?        @map("file_name") @db.VarChar(200)
+  /// Photos: a light preview (≤ 1280 px) next to the original.
+  previewKey     String?        @unique @map("preview_key") @db.VarChar(200)
   durationMs     Int?           @map("duration_ms")
   waveform       Int[]          @db.SmallInt
   position       Int            @default(0) @db.SmallInt
@@ -1209,4 +1208,668 @@ model StorageGarbage {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("storage_garbage")
+}
+
+// ───────────── Account types, religion, bans (migration 20261114180000) ─────────────
+
+enum AccountType {
+  MEMBER
+
+  @@map("account_type")
+}
+
+model Religion {
+  key       String  @id @db.VarChar(30)
+  nameEn    String  @map("name_en") @db.VarChar(60)
+  nameAr    String  @map("name_ar") @db.VarChar(60)
+  sortOrder Int     @default(0) @map("sort_order") @db.SmallInt
+  sects     Sect[]
+
+  @@map("religions")
+}
+
+model Sect {
+  religionKey String   @map("religion_key") @db.VarChar(30)
+  key         String   @db.VarChar(40)
+  nameEn      String   @map("name_en") @db.VarChar(60)
+  nameAr      String   @map("name_ar") @db.VarChar(60)
+  sortOrder   Int      @default(0) @map("sort_order") @db.SmallInt
+  religion    Religion @relation(fields: [religionKey], references: [key])
+
+  @@id([religionKey, key])
+  @@map("sects")
+}
+
+
+enum BanIdentityKind {
+  PHONE
+  DEVICE
+
+  @@map("ban_identity_kind")
+}
+
+/// HMAC-SHA256 of an identifier of a permanently banned account (re-registration block).
+model BannedIdentity {
+  id        String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind      BanIdentityKind
+  valueHash String                  @map("value_hash") @db.Char(64)
+  userId    String?                 @map("user_id") @db.Uuid
+  reason    String                  @db.VarChar(300)
+  createdBy String?                 @map("created_by") @db.Uuid
+  createdAt DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  liftedAt  DateTime?               @map("lifted_at") @db.Timestamptz
+  liftedBy  String?                 @map("lifted_by") @db.Uuid
+
+  @@map("banned_identities")
+}
+
+// ───────────── Escrow, scheduling, support attachments, FAQ (migration 20261124160000) ─────────────
+
+
+enum AttachmentStatus {
+  PENDING
+  READY
+
+  @@map("attachment_status")
+}
+
+
+/// Image or PDF on a support message (≤ 10 MB, ≤ 3 per message). Private storage, signed URLs.
+model TicketAttachment {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId   String?          @map("ticket_id") @db.Uuid
+  messageId  String?          @map("message_id") @db.Uuid
+  uploaderId String           @map("uploader_id") @db.Uuid
+  storageKey String           @unique @map("storage_key") @db.VarChar(200)
+  fileName   String           @map("file_name") @db.VarChar(120)
+  mime       String           @db.VarChar(80)
+  bytes      Int
+  status     AttachmentStatus @default(PENDING)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  ticket     SupportTicket?   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message    TicketMessage?   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId], map: "ticket_attachments_message_idx")
+  @@map("ticket_attachments")
+}
+
+/// FAQ shown in Help, in Arabic, English and French ({ar,en,fr} JSON).
+model FaqEntry {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category  TicketCategory @default(OTHER)
+  question  Json
+  answer    Json
+  sortOrder Int            @default(0) @map("sort_order") @db.SmallInt
+  published Boolean        @default(true)
+  updatedAt DateTime       @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("faq_entries")
+}
+
+/// One-time selfie capture (random gesture + private upload slot, 10 minutes). Criteria: src/domain/selfie.ts.
+model SelfieChallenge {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  gesture    String    @db.VarChar(20)
+  storageKey String    @unique @map("storage_key") @db.VarChar(200)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  usedAt     DateTime? @map("used_at") @db.Timestamptz
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "selfie_challenges_user_idx")
+  @@map("selfie_challenges")
+}
+
+// ───────────────────────── in-chat compatibility ─────────────────────────
+
+enum CompatDomain {
+  FINANCE
+  FUTURE
+  FAMILY_ROLES
+  LIFESTYLE
+  MARRIAGE
+
+  @@map("compat_domain")
+}
+
+enum CompatAudience {
+  ALL
+  MALE
+  FEMALE
+
+  @@map("compat_audience")
+}
+
+model CompatQuestion {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// answers are compared per topic (a men's and a women's version share one)
+  topic     String         @db.VarChar(40)
+  domain    CompatDomain
+  audience  CompatAudience @default(ALL)
+  prompt    Json
+  options   Json
+  weight    Int            @default(3) @db.SmallInt
+  scoring   String         @default("SCALE") @db.VarChar(5)
+  active    Boolean        @default(true)
+  sortOrder Int            @default(0) @map("sort_order")
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @default(now()) @map("updated_at") @db.Timestamptz
+  /// CORE (70 % of the score) or SECONDARY
+  tier      String         @default("SECONDARY") @db.VarChar(9)
+  /// the pack (question set) this topic belongs to
+  pack      Int            @default(1) @db.SmallInt
+  packRef   CompatPack     @relation(fields: [pack], references: [id])
+  answers   CompatAnswer[]
+
+  @@unique([topic, audience])
+  @@map("compat_questions")
+}
+
+model CompatSession {
+  conversationId  String         @map("conversation_id") @db.Uuid
+  /// 1, 2, 3 … — a new set of never-asked questions after each result
+  round           Int            @db.SmallInt
+  pack            Int            @db.SmallInt
+  packRef         CompatPack     @relation(fields: [pack], references: [id])
+  startedBy       String         @map("started_by") @db.Uuid
+  maleQuestions   String[]       @map("male_questions") @db.Uuid
+  femaleQuestions String[]       @map("female_questions") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  answers         CompatAnswer[]
+  result          CompatResult?
+
+  @@id([conversationId, round])
+  @@map("compat_sessions")
+}
+
+model CompatAnswer {
+  conversationId String         @map("conversation_id") @db.Uuid
+  round          Int            @db.SmallInt
+  userId         String         @map("user_id") @db.Uuid
+  questionId     String         @map("question_id") @db.Uuid
+  optionKey      String         @map("option_key") @db.VarChar(20)
+  answeredAt     DateTime       @default(now()) @map("answered_at") @db.Timestamptz
+  session        CompatSession  @relation(fields: [conversationId, round], references: [conversationId, round], onDelete: Cascade)
+  question       CompatQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, round, userId, questionId])
+  @@map("compat_answers")
+}
+
+model CompatResult {
+  conversationId String        @map("conversation_id") @db.Uuid
+  round          Int           @db.SmallInt
+  score          Int           @db.SmallInt
+  breakdown      Json
+  messageId      String?       @map("message_id") @db.Uuid
+  computedAt     DateTime      @default(now()) @map("computed_at") @db.Timestamptz
+  session        CompatSession @relation(fields: [conversationId, round], references: [conversationId, round], onDelete: Cascade)
+
+  @@id([conversationId, round])
+  @@map("compat_results")
+}
+
+/// A set of compatibility questions, released at a date (new rounds draw from released packs).
+model CompatPack {
+  id         Int              @id @db.SmallInt
+  title      Json
+  releasedAt DateTime         @default(now()) @map("released_at") @db.Timestamptz
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  questions  CompatQuestion[]
+  sessions   CompatSession[]
+
+  @@map("compat_packs")
+}
+
+// ───────────── Viewers, ethnicity, store prices (migration 20261201090000) ─────────────
+
+/// Who opened a member's profile: one row per viewer, newest 30 kept by a DB trigger.
+model ProfileView {
+  viewedId String   @map("viewed_id") @db.Uuid
+  viewerId String   @map("viewer_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  viewed   User     @relation("ProfileViewed", fields: [viewedId], references: [id], onDelete: Cascade)
+  viewer   User     @relation("ProfileViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([viewedId, viewerId])
+  @@index([viewedId, viewedAt(sort: Desc)], map: "profile_views_recent_idx")
+  @@index([viewerId], map: "profile_views_viewer_idx")
+  @@map("profile_views")
+}
+
+model Ethnicity {
+  key       String @id @db.VarChar(40)
+  groupKey  String @map("group_key") @db.VarChar(30)
+  nameEn    String @map("name_en") @db.VarChar(80)
+  nameAr    String @map("name_ar") @db.VarChar(80)
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@map("ethnicities")
+}
+
+/// Read-only copy of each storefront's price (synced from App Store Connect / Google Play).
+model StoreProductPrice {
+  planProductId String      @map("plan_product_id") @db.Uuid
+  country       String      @db.Char(2)
+  currency      String      @db.Char(3)
+  amountMinor   BigInt      @map("amount_minor")
+  syncedAt      DateTime    @default(now()) @map("synced_at") @db.Timestamptz
+  product       PlanProduct @relation(fields: [planProductId], references: [id], onDelete: Cascade)
+
+  @@id([planProductId, country])
+  @@map("store_product_prices")
+}
+
+// ───────────── Boosts (migration 20261201120000) ─────────────
+
+/// One boost credit: earned on the plan's schedule, alive 72 h, spent once.
+model BoostCredit {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  grantedAt DateTime  @map("granted_at") @db.Timestamptz
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boost     Boost?
+
+  @@unique([userId, grantedAt], map: "boost_credits_once")
+  @@map("boost_credits")
+}
+
+/// Where a member's credit schedule stands.
+model BoostAccrual {
+  userId        String   @id @map("user_id") @db.Uuid
+  nextGrantAt   DateTime @map("next_grant_at") @db.Timestamptz
+  intervalHours Int      @map("interval_hours")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("boost_accrual")
+}
+
+/// A boost window (one at a time per member, enforced by an exclusion constraint).
+model Boost {
+  id       String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String      @map("user_id") @db.Uuid
+  creditId String      @unique @map("credit_id") @db.Uuid
+  startsAt DateTime    @default(now()) @map("starts_at") @db.Timestamptz
+  endsAt   DateTime    @map("ends_at") @db.Timestamptz
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credit   BoostCredit @relation(fields: [creditId], references: [id])
+
+  @@index([endsAt, userId], map: "boosts_active_idx")
+  @@map("boosts")
+}
+
+
+// ───────────── Reference data, profile structure, biometric sign-in (migration 20261201180000) ─────────────
+
+model Region {
+  code        String        @id @db.VarChar(6)
+  countryCode String        @map("country_code") @db.Char(2)
+  nameEn      String        @map("name_en") @db.VarChar(120)
+  nameAr      String        @map("name_ar") @db.VarChar(120)
+  nameFr      String        @map("name_fr") @db.VarChar(120)
+  profiles    UserProfile[]
+
+  @@index([countryCode], map: "regions_country_idx")
+  @@map("regions")
+}
+
+model SpokenLanguage {
+  code      String @id @db.VarChar(3)
+  nameEn    String @map("name_en") @db.VarChar(80)
+  nameAr    String @map("name_ar") @db.VarChar(80)
+  nameFr    String @map("name_fr") @db.VarChar(80)
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@map("spoken_languages")
+}
+
+model OccupationCategory {
+  key         String       @id @db.VarChar(30)
+  nameEn      String       @map("name_en") @db.VarChar(80)
+  nameAr      String       @map("name_ar") @db.VarChar(80)
+  nameFr      String       @map("name_fr") @db.VarChar(80)
+  sortOrder   Int          @default(0) @map("sort_order")
+  occupations Occupation[]
+
+  @@map("occupation_categories")
+}
+
+model Occupation {
+  key         String             @id @db.VarChar(60)
+  categoryKey String             @map("category_key") @db.VarChar(30)
+  nameEn      String             @map("name_en") @db.VarChar(100)
+  nameAr      String             @map("name_ar") @db.VarChar(100)
+  nameFr      String             @map("name_fr") @db.VarChar(100)
+  category    OccupationCategory @relation(fields: [categoryKey], references: [key])
+
+  @@index([categoryKey], map: "occupations_category_idx")
+  @@map("occupations")
+}
+
+/// Face ID / fingerprint sign-in on one device: only the SHA-256 of the device
+/// secret is stored; each use rotates it.
+model BiometricCredential {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  deviceId   String    @map("device_id") @db.VarChar(64)
+  secretHash String    @unique @map("secret_hash") @db.Char(64)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "biometric_credentials_user_idx")
+  @@map("biometric_credentials")
+}
+
+
+/// A device an account was created on or signed in from. Only HMACs of the
+/// install id and of the reinstall-proof hardware id are kept.
+model DeviceLink {
+  id          BigInt   @id @default(autoincrement())
+  userId      String   @map("user_id") @db.Uuid
+  kind        String   @db.VarChar(10)
+  valueHash   String   @map("value_hash") @db.Char(64)
+  platform    String?  @db.VarChar(10)
+  registered  Boolean  @default(false)
+  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, valueHash, userId])
+  @@index([userId], map: "device_links_user_idx")
+  @@map("device_links")
+}
+
+/// Upheld reports, automatic holds and abuse signals (moderation history).
+model UserViolation {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id") @db.Uuid
+  kind      String   @db.VarChar(40)
+  severity  Int      @db.SmallInt
+  source    String   @db.VarChar(10)
+  reportId  String?  @map("report_id") @db.Uuid
+  details   Json     @default("{}")
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "user_violations_user_idx")
+  @@map("user_violations")
+}
+
+// ───────────────────────── automation (v0.49) ─────────────────────────
+
+/// Today's suggestions for a member, prepared once per local day (rotation: no repeat within matching.picks.rotationDays).
+model DailyPick {
+  userId      String    @map("user_id") @db.Uuid
+  dayKey      DateTime  @map("day_key") @db.Date
+  candidateId String    @map("candidate_id") @db.Uuid
+  position    Int       @db.SmallInt
+  score       Int       @default(0) @db.SmallInt
+  seenAt      DateTime? @map("seen_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user        User      @relation("PickOwner", fields: [userId], references: [id], onDelete: Cascade)
+  candidate   User      @relation("PickCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dayKey, candidateId])
+  @@index([userId, candidateId, dayKey(sort: Desc)], map: "daily_picks_rotation_idx")
+  @@map("daily_picks")
+}
+
+/// Which pushes a member wants (the in-app list keeps everything).
+model NotificationPreference {
+  userId      String   @id @map("user_id") @db.Uuid
+  matches     Boolean  @default(true)
+  likes       Boolean  @default(true)
+  messages    Boolean  @default(true)
+  suggestions Boolean  @default(true)
+  /// Show the sender's name and the first words in push notifications.
+  previews    Boolean  @default(false)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+/// Last time an alert of a kind went to a member (repeats inside the window are dropped).
+model NotificationThrottle {
+  userId     String   @map("user_id") @db.Uuid
+  key        String   @db.VarChar(80)
+  lastSentAt DateTime @default(now()) @map("last_sent_at") @db.Timestamptz
+  suppressed Int      @default(0)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("notification_throttle")
+}
+
+/// What the automatic account rules found, for a person to confirm or dismiss.
+model AccountFlag {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  kind       String     @db.VarChar(24)
+  details    Json       @default("{}")
+  autoAction String     @default("NONE") @map("auto_action") @db.VarChar(12)
+  status     String     @default("OPEN") @db.VarChar(12)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt DateTime?  @map("resolved_at") @db.Timestamptz
+  resolvedBy String?    @map("resolved_by") @db.Uuid
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resolver   AdminUser? @relation(fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)], map: "account_flags_queue_idx")
+  @@map("account_flags")
+}
+
+// ───────────────────────── operations (v0.50) ─────────────────────────
+
+/// Triage of a complaint (support request or member report): kind, severity, SLA, route.
+model CaseTriage {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source          String     @db.VarChar(8)
+  sourceId        String     @map("source_id") @db.Uuid
+  memberId        String?    @map("member_id") @db.Uuid
+  subjectUserId   String?    @map("subject_user_id") @db.Uuid
+  kind            String     @db.VarChar(24)
+  severity        String     @db.VarChar(8)
+  route           String     @db.VarChar(6)
+  autoAnswer      String?    @map("auto_answer") @db.VarChar(32)
+  reasons         Json       @default("[]")
+  slaDueAt        DateTime   @map("sla_due_at") @db.Timestamptz
+  firstResponseAt DateTime?  @map("first_response_at") @db.Timestamptz
+  escalations     Int        @default(0) @db.SmallInt
+  assignedTo      String?    @map("assigned_to") @db.Uuid
+  status          String     @default("OPEN") @db.VarChar(8)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @default(now()) @map("updated_at") @db.Timestamptz
+  member          User?      @relation("CaseMember", fields: [memberId], references: [id], onDelete: SetNull)
+  subjectUser     User?      @relation("CaseSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  assignee        AdminUser? @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  @@unique([source, sourceId])
+  @@index([status, route, severity, slaDueAt], map: "case_triage_queue_idx")
+  @@map("case_triage")
+}
+
+/// Incidents (a health check went bad), maintenance runs, error reports, restarts.
+model OpsEvent {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       String    @db.VarChar(12)
+  checkName  String?   @map("check_name") @db.VarChar(40)
+  status     String    @default("OPEN") @db.VarChar(10)
+  severity   String?   @db.VarChar(10)
+  title      String    @db.VarChar(200)
+  details    Json      @default("{}")
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
+
+  @@index([kind, startedAt(sort: Desc)], map: "ops_events_recent_idx")
+  @@map("ops_events")
+}
+
+/// Server errors grouped per hour by place and kind.
+model ErrorEvent {
+  fingerprint String   @db.Char(8)
+  hour        DateTime @db.Timestamptz
+  route       String   @db.VarChar(160)
+  message     String   @db.VarChar(300)
+  count       Int      @default(1)
+  lastSeen    DateTime @default(now()) @map("last_seen") @db.Timestamptz
+
+  @@id([fingerprint, hour])
+  @@map("error_events")
+}
+
+/// Audit entries older than maintenance.auditArchiveDays, moved here (same columns).
+model AuditLogArchive {
+  id         BigInt    @id
+  actorType  ActorType @map("actor_type")
+  actorId    String?   @map("actor_id") @db.Uuid
+  action     String    @db.VarChar(80)
+  entityType String    @map("entity_type") @db.VarChar(40)
+  entityId   String    @map("entity_id") @db.VarChar(80)
+  before     Json?
+  after      Json?
+  reason     String?   @db.VarChar(300)
+  ipHash     String?   @map("ip_hash") @db.Char(64)
+  requestId  String?   @map("request_id") @db.VarChar(64)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  archivedAt DateTime  @default(now()) @map("archived_at") @db.Timestamptz
+
+  @@index([entityType, entityId, createdAt(sort: Desc)], map: "audit_logs_archive_entity_idx")
+  @@map("audit_logs_archive")
+}
+
+/// Address ranges: public lists loaded by the worker (TOR_LIST, VPN_LIST, DC_LIST) or the team's own (MANUAL). ALLOW always wins.
+model NetRange {
+  id        BigInt     @id @default(autoincrement())
+  cidr      String     @db.Inet
+  kind      String     @db.VarChar(12)
+  source    String     @default("MANUAL") @db.VarChar(16)
+  label     String?    @db.VarChar(80)
+  addedBy   String?    @map("added_by") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime?  @map("expires_at") @db.Timestamptz
+  adder     AdminUser? @relation(fields: [addedBy], references: [id], onDelete: SetNull)
+
+  @@unique([cidr, kind, source])
+  @@index([source], map: "net_ranges_source_idx")
+  @@map("net_ranges")
+}
+
+/// Refused (BLOCK), recorded (FLAG) and paused (PAUSE) connections. Address as HMAC + readable prefix only.
+model NetEvent {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  userId   String?  @map("user_id") @db.Uuid
+  isAdmin  Boolean  @default(false) @map("is_admin")
+  ipHash   String   @map("ip_hash") @db.Char(64)
+  ipPrefix String   @map("ip_prefix") @db.VarChar(48)
+  country  String?  @db.Char(2)
+  kinds    String[] @default([])
+  signals  String[] @default([])
+  score    Int      @db.SmallInt
+  action   String   @db.VarChar(8)
+  route    String   @default("") @db.VarChar(120)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([at(sort: Desc)], map: "net_events_at_idx")
+  @@index([action, at(sort: Desc)], map: "net_events_action_idx")
+  @@map("net_events")
+}
+
+/// Where a member connected from (travel and mismatch checks).
+model LoginGeo {
+  id       BigInt   @id @default(autoincrement())
+  userId   String   @map("user_id") @db.Uuid
+  at       DateTime @default(now()) @db.Timestamptz
+  ipHash   String   @map("ip_hash") @db.Char(64)
+  ipPrefix String   @map("ip_prefix") @db.VarChar(48)
+  country  String?  @db.Char(2)
+  lat      Float?
+  lon      Float?
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at(sort: Desc)], map: "login_geo_user_idx")
+  @@map("login_geo")
+}
+
+/// Outside checks of the site and the API.
+model UptimeCheck {
+  id       BigInt   @id @default(autoincrement())
+  target   String   @db.VarChar(32)
+  at       DateTime @default(now()) @db.Timestamptz
+  ok       Boolean
+  status   Int?     @db.SmallInt
+  ms       Int
+  error    String?  @db.VarChar(200)
+  certDays Int?     @map("cert_days") @db.SmallInt
+
+  @@index([target, at(sort: Desc)], map: "uptime_checks_target_idx")
+  @@map("uptime_checks")
+}
+
+/// Page speed from visitors' browsers (sampled, anonymous).
+model RumSample {
+  id     BigInt   @id @default(autoincrement())
+  at     DateTime @default(now()) @db.Timestamptz
+  page   String   @db.VarChar(64)
+  metric String   @db.VarChar(4)
+  value  Float
+  device String   @db.VarChar(8)
+
+  @@index([metric, at(sort: Desc)], map: "rum_samples_metric_idx")
+  @@map("rum_samples")
+}
+
+/// The API's figures per hour.
+model ApiHourly {
+  hour     DateTime @id @db.Timestamptz
+  requests Int
+  errors   Int
+  p95Ms    Int      @map("p95_ms")
+
+  @@map("api_hourly")
+}
+
+/// v0.68: a photo or a short video (≤ 15 s) on a member's profile for 24 hours.
+/// Private files (signed links); LIVE once processed and scanned, HIDDEN when the scan flags it.
+model Story {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  kind         String      @db.VarChar(8)
+  storageKey   String      @unique @map("storage_key")
+  mimeType     String?     @map("mime_type") @db.VarChar(32)
+  bytes        Int?
+  status       String      @default("UPLOADING") @db.VarChar(12)
+  variants     Json        @default("{}")
+  durationMs   Int?        @map("duration_ms")
+  moderation   Json?
+  rejectReason String?     @map("reject_reason") @db.VarChar(60)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  liveAt       DateTime?   @map("live_at") @db.Timestamptz
+  expiresAt    DateTime?   @map("expires_at") @db.Timestamptz
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views        StoryView[]
+
+  @@index([userId, expiresAt(sort: Desc)], map: "stories_owner_live_idx")
+  @@index([expiresAt], map: "stories_expired_idx")
+  @@map("stories")
+}
+
+model StoryView {
+  storyId  String   @map("story_id") @db.Uuid
+  viewerId String   @map("viewer_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, viewerId])
+  @@index([viewerId, viewedAt(sort: Desc)], map: "story_views_viewer_idx")
+  @@map("story_views")
 }

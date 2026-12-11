@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/olfa_colors.dart';
 import '../theme/olfa_spacing.dart';
 import '../theme/olfa_typography.dart';
+import 'glass.dart';
 
 /// Caps content width on tablets / landscape so lines stay readable.
 class ContentWidth extends StatelessWidget {
@@ -19,9 +20,16 @@ class ContentWidth extends StatelessWidget {
 
 /// Scrollable form with a pinned bottom action that rises with the keyboard.
 class FormPage extends StatelessWidget {
-  const FormPage({super.key, required this.children, this.action, this.header, this.title, this.actions});
+  const FormPage({super.key, required this.children, this.action, this.secondary, this.ready = false, this.header, this.title, this.actions});
   final List<Widget> children;
   final Widget? action;
+
+  /// A quieter second choice ("Have an account? Sign in", "Later"): a plain
+  /// word right under the glass button, not a second button.
+  final Widget? secondary;
+
+  /// Everything needed is filled in: the action bar shows without scrolling.
+  final bool ready;
   final Widget? header;
   final String? title;
   final List<Widget>? actions;
@@ -32,22 +40,24 @@ class FormPage extends StatelessWidget {
       appBar: AppBar(title: title == null ? null : Text(title!), actions: actions),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ContentWidth(
           child: Column(
             children: [
               if (header != null) header!,
+              // the action floats in glass over the content (like the tab bar)
               Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                child: GlassActionLayout(
+                  action: action,
+                  secondary: secondary,
+                  ready: ready,
+                  builder: (context, bottom) => SingleChildScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                  ),
                 ),
               ),
-              if (action != null)
-                DecoratedBox(
-                  decoration: const BoxDecoration(color: OlfaColors.white, border: Border(top: BorderSide(color: OlfaColors.gray))),
-                  child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), child: action),
-                ),
             ],
           ),
         ),
@@ -57,20 +67,24 @@ class FormPage extends StatelessWidget {
 }
 
 class PageHeading extends StatelessWidget {
-  const PageHeading(this.title, {super.key, this.body});
+  const PageHeading(this.title, {super.key, this.body, this.center = false});
   final String title;
   final String? body;
+
+  /// Centred (short pages such as the code entry).
+  final bool center;
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
+    final align = center ? TextAlign.center : TextAlign.start;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          Text(title, style: t.h1),
-          if (body != null) ...[const SizedBox(height: 8), Text(body!, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted))],
+          Text(title, style: t.h1, textAlign: align),
+          if (body != null) ...[const SizedBox(height: 8), Text(body!, style: t.bodyMedium.copyWith(color: OlfaColors.textMuted), textAlign: align)],
         ],
       ),
     );
@@ -78,9 +92,13 @@ class PageHeading extends StatelessWidget {
 }
 
 class SetupProgress extends StatelessWidget {
-  const SetupProgress({super.key, required this.step, this.total = 4});
+  const SetupProgress({super.key, required this.step, this.total = 4, this.partial});
   final int step;
   final int total;
+
+  /// Progress inside a step made of chapters (0–1): the bar moves forward as
+  /// they are completed instead of jumping only between steps.
+  final double? partial;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +112,7 @@ class SetupProgress extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: OlfaRadius.all(2),
                 child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: step / total),
+                  tween: Tween(end: partial == null ? step / total : (step - 1 + partial!) / total),
                   duration: const Duration(milliseconds: 300),
                   builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 4, color: OlfaColors.primary, backgroundColor: OlfaColors.gray),
                 ),
@@ -155,6 +173,7 @@ class OlfaListTile extends StatelessWidget {
     this.accent = false,
     this.danger = false,
     this.showChevron = true,
+    this.leading,
   });
   final IconData icon;
   final String title;
@@ -164,6 +183,9 @@ class OlfaListTile extends StatelessWidget {
   final bool accent;
   final bool danger;
   final bool showChevron;
+
+  /// Replaces the icon tile (e.g. a language flag).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -177,12 +199,13 @@ class OlfaListTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: hl ? OlfaColors.primaryTint() : OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
-                child: Icon(icon, size: 20, color: hl ? OlfaColors.primary : OlfaColors.black),
-              ),
+              leading ??
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: hl ? OlfaColors.primaryTint() : OlfaColors.gray, borderRadius: OlfaRadius.all(12)),
+                    child: Icon(icon, size: 20, color: hl ? OlfaColors.primary : OlfaColors.black),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -273,3 +296,30 @@ class OlfaTag extends StatelessWidget {
 }
 
 enum OlfaTagStyle { neutral, accent, dark, primary, onImage }
+
+/// Keeps every page readable on tablets and wide windows: up to
+/// [OlfaBreakpoints.readable] wide, centred on the grey surface. Phones are
+/// unaffected (the page fills the screen as before).
+class AdaptivePage extends StatelessWidget {
+  const AdaptivePage({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth <= OlfaBreakpoints.readable + 40) return child;
+      return ColoredBox(
+        color: OlfaColors.gray,
+        child: Center(
+          child: SizedBox(
+            width: OlfaBreakpoints.readable,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(color: OlfaColors.white, border: BorderDirectional(start: BorderSide(color: OlfaColors.gray), end: BorderSide(color: OlfaColors.gray))),
+              child: ClipRect(child: child),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}

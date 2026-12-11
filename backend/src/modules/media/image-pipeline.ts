@@ -3,9 +3,11 @@ import sharp from 'sharp';
 
 export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
 export type AllowedMime = (typeof ALLOWED_MIME)[number];
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // full-resolution phone photos (HEIC/JPEG 48 MP)
 
-export const VARIANTS = { thumb: 200, card: 800, full: 1600 } as const;
+// high resolution for today's phones (3x screens): full 2048 px, card 1080 px, thumb 320 px
+export const VARIANTS = { thumb: 320, card: 1080, full: 2048 } as const;
+const QUALITY: Record<keyof typeof VARIANTS, number> = { thumb: 78, card: 86, full: 90 };
 /** `blur` is a small, heavily blurred copy used while a member hides photos until match. */
 export type VariantName = keyof typeof VARIANTS | 'blur';
 
@@ -31,7 +33,7 @@ export async function processImage(original: Buffer): Promise<Processed> {
     variants[name] = await base
       .clone()
       .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: name === 'thumb' ? 70 : 80 })
+      .webp({ quality: QUALITY[name], smartSubsample: true, effort: 5 })
       .toBuffer(); // sharp drops metadata unless .withMetadata() is called
   }
   // Heavily blurred small copy for "blur photos until match" — the only one shown then.
@@ -79,15 +81,22 @@ export function sniffImage(buf: Buffer): AllowedMime | null {
 }
 
 /**
- * Chat photo: already compressed on the device (≤ 2048 px, high quality).
- * The server re-encodes once more to guarantee no metadata (EXIF/GPS)
- * survives and the long side stays ≤ 2048 px — visually lossless (q86, 4:4:4).
+ * Chat photo at its original size (v0.60): the server re-encodes once, only to
+ * guarantee no metadata (EXIF/GPS) survives — same pixel size, near-lossless
+ * (q95, 4:4:4). Up to 100 MP; larger pictures are refused.
  */
 export async function sanitizeChatImage(buf: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
-  const { data, info } = await sharp(buf, { failOn: 'error' })
+  const { data, info } = await sharp(buf, { failOn: 'error', limitInputPixels: 100_000_000 })
     .rotate() // apply EXIF orientation, then drop all metadata
-    .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .jpeg({ quality: 95, mozjpeg: true, chromaSubsampling: '4:4:4' })
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
+}
+
+/** The light picture shown in the chat bubble (the original opens full screen): ≤ 1280 px, q82. */
+export async function chatPreview(buf: Buffer): Promise<Buffer> {
+  return sharp(buf, { failOn: 'error', limitInputPixels: 100_000_000 })
+    .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
 }

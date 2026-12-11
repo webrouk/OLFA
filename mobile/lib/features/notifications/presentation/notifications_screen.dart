@@ -13,10 +13,10 @@ import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
 import '../data/notifications_repository.dart';
 
-enum _Filter { all, unread, people, messages, consultations, account }
+enum _Filter { all, unread, people, messages, account }
 
 /// 20 — Notifications: filters, grouped by day, tap to open what it's about
-/// (chat, likes, profile, consultation), swipe to remove, unread marker.
+/// (chat, likes, profile), swipe to remove, unread marker.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
   @override
@@ -33,19 +33,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationKind.compliment => (Icons.mark_chat_unread_outlined, true),
         NotificationKind.message => (Icons.chat_bubble_outline_rounded, false),
         NotificationKind.verification => (Icons.verified_outlined, false),
-        NotificationKind.consultation => (Icons.support_agent_rounded, false),
         NotificationKind.rematch => (Icons.link_rounded, false),
         NotificationKind.chatExpiring => (Icons.schedule_rounded, false),
         NotificationKind.account => (Icons.workspace_premium_outlined, false),
         NotificationKind.reminder => (Icons.lightbulb_outline_rounded, false),
+        NotificationKind.suggestion => (Icons.person_add_alt_rounded, true),
+        NotificationKind.picks => (Icons.auto_awesome_rounded, true),
       };
 
   bool _matches(AppNotification n) => switch (_filter) {
         _Filter.all => true,
         _Filter.unread => !n.read,
-        _Filter.people => const {NotificationKind.match, NotificationKind.like, NotificationKind.compliment, NotificationKind.rematch}.contains(n.kind),
+        _Filter.people => const {NotificationKind.match, NotificationKind.like, NotificationKind.compliment, NotificationKind.rematch, NotificationKind.suggestion, NotificationKind.picks}.contains(n.kind),
         _Filter.messages => n.kind == NotificationKind.message || n.kind == NotificationKind.chatExpiring,
-        _Filter.consultations => n.kind == NotificationKind.consultation,
         _Filter.account => n.kind == NotificationKind.verification || n.kind == NotificationKind.account || n.kind == NotificationKind.reminder,
       };
 
@@ -56,10 +56,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationKind.message || NotificationKind.chatExpiring || NotificationKind.rematch => conv != null ? Routes.chatWith(conv) : Routes.conversations,
       NotificationKind.match => conv != null ? Routes.chatWith(conv) : Routes.matches,
       NotificationKind.like || NotificationKind.compliment => Routes.likes,
-      NotificationKind.consultation => conv != null ? Routes.chatWith(conv) : Routes.myConsultations,
       NotificationKind.verification => Routes.myProfile,
       NotificationKind.account => Routes.plans,
       NotificationKind.reminder => Routes.editProfile,
+      // a suitable new member: their profile (daily picks were removed in v0.68: older alerts open Explore)
+      NotificationKind.suggestion => n.data['userId'] != null ? Routes.profile(n.data['userId']!) : Routes.discover,
+      NotificationKind.picks => Routes.discover,
     };
   }
 
@@ -143,7 +145,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               _Filter.unread => unread > 0 ? '${l.unread} · $unread' : l.unread,
                               _Filter.people => l.notifPeople,
                               _Filter.messages => l.notifMessages,
-                              _Filter.consultations => l.consultationsShort,
                               _Filter.account => l.notifAccount,
                             },
                             selected: _filter == f,
@@ -198,7 +199,7 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.type;
-    final strong = icon.$2; // match / compliment get the filled burgundy badge
+    final strong = icon.$2; // match / compliment get the filled black badge
     return Semantics(
       button: true,
       label: '${n.title}. ${n.body ?? ''}. ${shortTime(context, n.createdAt)}',

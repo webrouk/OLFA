@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "Meetedia";
+"NSMicrophoneUsageDescription" = "Meetedia usa el micrófono para grabar los mensajes de voz que decides enviar.";
+"NSPhotoLibraryUsageDescription" = "Meetedia usa tus fotos para tu perfil y para las fotos que envías en las conversaciones.";
+"NSCameraUsageDescription" = "Meetedia usa la cámara para hacer tus fotos de perfil, tu selfie de verificación y las fotos que envías en las conversaciones.";
+"NSLocationWhenInUseUsageDescription" = "Meetedia usa tu ubicación aproximada para mostrarte primero a las personas más cercanas. Los demás solo ven una distancia aproximada.";
+"NSFaceIDUsageDescription" = "Meetedia usa Face ID para que inicies sesión rápidamente en este dispositivo. Los datos de tu cara se quedan en tu dispositivo.";

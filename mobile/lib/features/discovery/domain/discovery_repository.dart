@@ -10,4 +10,10 @@ abstract interface class DiscoveryRepository {
   Future<MatchItem?> like(String userId, {String? compliment});
   Future<void> pass(String userId);
   Future<void> undo(String userId);
+
+  /// My last 30 likes and passes, newest first.
+  Future<List<SwipeRecord>> recentSwipes();
+
+  /// The last 30 members who opened my profile (identities with Premium only).
+  Future<ProfileViewers> viewers();
 }

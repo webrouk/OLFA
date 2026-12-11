@@ -2,27 +2,37 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Module, Pa
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { EducationLevel, MaritalStatus } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsISO31661Alpha2, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, IsIn } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, IsIn } from 'class-validator';
 import { monthWindow } from '../../domain/quota-period';
 import { privacyOf } from '../../domain/privacy';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
-import { AllowPending, AuthUser, CurrentUser, RateLimit } from '../../common/http';
+import { AllowPending, AuthUser, CurrentUser, MembersOnly, RateLimit } from '../../common/http';
 import { AuditService, PrismaService, SettingsService } from '../../common/infra';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 import { NotificationsService } from '../notifications/notifications.module';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
 import { MatchingService } from './matching.service';
+import { ChatEvents, MessagingModule } from '../messaging/messaging.module';
 
 import ref from '../../reference/reference.json';
 
+const RELIGIOSITY = ['very_practicing', 'practicing', 'moderate', 'not_practicing'];
+const OCC_CATS = Object.fromEntries(Object.values(ref.occupationCategories as Record<string, string>).map((c) => [c, true]));
+
 const csv = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',').filter(Boolean) : value);
+const upperCsv = (x: { value: unknown }) => {
+  const v = csv(x);
+  return Array.isArray(v) ? v.map((c) => (typeof c === 'string' ? c.toUpperCase() : c)) : v;
+};
 
 class DiscoveryQuery {
   @ApiPropertyOptional({ default: 10, maximum: 20 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) limit = 10;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMin?: number;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMax?: number;
-  @ApiPropertyOptional() @IsOptional() @IsISO31661Alpha2() countryCode?: string;
+  @ApiPropertyOptional({ description: 'ISO 3166-1 alpha-2 (countries.tsv; includes XK)' }) @IsOptional() @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value)) @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'Premium · comma-separated ISO 3166-1 codes (up to 60)' }) @IsOptional() @Transform((x) => upperCsv(x)) @IsArray() @ArrayMaxSize(60) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
+  @ApiPropertyOptional({ description: 'Premium · ar | en | fr | es: Arabic-, English-, French- or Spanish-speaking countries', enum: Object.keys(ref.countryGroups), isArray: true }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(3) @IsIn(Object.keys(ref.countryGroups), { each: true }) countryGroups?: string[];
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) city?: string;
   @ApiPropertyOptional({ description: 'comma-separated; free plans: one basic interest' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) interests?: string[];
   @ApiPropertyOptional({ enum: MaritalStatus, isArray: true, description: 'paid' }) @IsOptional() @Transform(csv) @IsArray() @IsEnum(MaritalStatus, { each: true }) maritalStatuses?: MaritalStatus[];
@@ -33,6 +43,13 @@ class DiscoveryQuery {
   @ApiPropertyOptional({ minimum: 35, maximum: 250 }) @IsOptional() @Type(() => Number) @IsInt() @Min(35) @Max(250) weightMin?: number;
   @ApiPropertyOptional({ minimum: 35, maximum: 250 }) @IsOptional() @Type(() => Number) @IsInt() @Min(35) @Max(250) weightMax?: number;
   @ApiPropertyOptional({ description: 'paid · nationality ISO code' }) @IsOptional() @IsIn(ref.nationalities) nationality?: string;
+  @ApiPropertyOptional({ description: 'comma-separated religion keys (all plans)' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(ref.religions, { each: true }) religions?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated "religion.sect" keys; must belong to the chosen religions' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(71, { each: true }) sects?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated ethnicity keys (all plans); members who did not share theirs are left out only when this is set' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsIn(ref.ethnicities, { each: true }) ethnicities?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated ISO 3166-2 region codes (all plans); must be in the searched country' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(20) @IsIn(ref.regions, { each: true }) regions?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated spoken-language codes (all plans): speaks at least one' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(ref.languages, { each: true }) languages?: string[];
+  @ApiPropertyOptional({ description: 'comma-separated religiosity levels (all plans)', enum: RELIGIOSITY, isArray: true }) @IsOptional() @Transform(csv) @IsArray() @IsIn(RELIGIOSITY, { each: true }) religiosity?: string[];
+  @ApiPropertyOptional({ description: 'paid · comma-separated occupation category keys' }) @IsOptional() @Transform(csv) @IsArray() @ArrayMaxSize(10) @IsIn(Object.keys(OCC_CATS), { each: true }) occupationCategories?: string[];
   @ApiPropertyOptional({ enum: ['nearest', 'best'], description: 'nearest (default): closest first, then own country' }) @IsOptional() @IsIn(['nearest', 'best']) sort?: 'nearest' | 'best';
   @ApiPropertyOptional({ description: 'paid' }) @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100) minCompatibility?: number;
 }
@@ -62,7 +79,31 @@ export class LikesService {
     private readonly notifications: NotificationsService,
     private readonly settings: SettingsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly events: ChatEvents,
   ) {}
+
+  /**
+   * Mutual interest: the conversation opens by itself, for both, the moment the
+   * second like lands. Nothing is spent here — the daily "start a chat" credit
+   * is taken from whoever sends the first message (messaging.send).
+   */
+  async openMatchChat(matchId: string, by: string): Promise<string | null> {
+    const m = await this.prisma.match.findUnique({ where: { id: matchId }, select: { userAId: true, userBId: true, status: true, conversation: { select: { id: true } } } });
+    if (!m || m.status !== 'ACTIVE') return null;
+    if (m.conversation) return m.conversation.id;
+    try {
+      const c = await this.prisma.conversation.create({
+        data: { matchId, startedBy: by, autoOpened: true, members: { create: [{ userId: m.userAId }, { userId: m.userBId }] } },
+        select: { id: true },
+      });
+      this.events.emit('conversation', { conversationId: c.id, userIds: [m.userAId, m.userBId], section: 'INBOX' });
+      return c.id;
+    } catch (e) {
+      // the other like's request opened it a moment earlier (unique match_id)
+      if (fromPgError(e)?.code === ErrorCode.CONFLICT) return (await this.prisma.conversation.findUnique({ where: { matchId }, select: { id: true } }))?.id ?? null;
+      throw e;
+    }
+  }
 
   /**
    * 1 account (SQL) · 2 quota (SQL, atomic) · 3 preferences (engine) ·
@@ -96,19 +137,25 @@ export class LikesService {
       throw fromPgError(e) ?? e;
     }
 
+    let conversationId: string | null = null;
     if (row.match_id) {
       await this.prisma.match.update({ where: { id: row.match_id }, data: { score: pair.score } });
+      conversationId = (await this.settings.get('matching.autoOpenChat', true)) ? await this.openMatchChat(row.match_id, fromId) : null;
+      const data = { matchId: row.match_id, ...(conversationId ? { conversationId } : {}) };
+      // one alert per match and person, even if a request is retried
+      const dedupe = { key: `match:${row.match_id}`, seconds: 7 * 86_400 };
       await Promise.all([
-        this.notifications.notify(fromId, 'NEW_MATCH', 'push.new_match', { matchId: row.match_id }),
-        this.notifications.notify(toId, 'NEW_MATCH', 'push.new_match', { matchId: row.match_id }),
+        this.notifications.notify(fromId, 'NEW_MATCH', 'push.new_match', data, undefined, { dedupe }),
+        this.notifications.notify(toId, 'NEW_MATCH', 'push.new_match', data, undefined, { dedupe }),
       ]);
     } else {
       // The liked person learns *that* someone liked them; identity is gated by plan —
       // except for compliments, which always arrive with the sender.
       if (text) await this.notifications.notify(toId, 'NEW_COMPLIMENT', 'push.new_compliment', { fromUserId: fromId });
-      else await this.notifications.notify(toId, 'NEW_LIKE', 'push.new_like');
+      // plain likes: at most one alert per window (the Likes tab lists them all)
+      else await this.notifications.notify(toId, 'NEW_LIKE', 'push.new_like', {}, undefined, { dedupe: { key: 'like', seconds: 60 * (await this.settings.get('notifications.likeGapMinutes', 30)) } });
     }
-    return { matched: !!row.match_id, matchId: row.match_id, likesRemaining: row.likes_remaining, complimentsRemaining };
+    return { matched: !!row.match_id, matchId: row.match_id, conversationId, likesRemaining: row.likes_remaining, complimentsRemaining };
   }
 
   async pass(fromId: string, toId: string) {
@@ -120,7 +167,7 @@ export class LikesService {
     ]);
   }
 
-  /** Undo the last decision on a profile (plan-limited). Matches cannot be undone this way. */
+  /** Undo the last decision on a profile (unlimited on every plan since v0.62). Matches cannot be undone this way. */
   async undo(fromId: string, toId: string) {
     const ent = await this.entitlements.forUser(fromId);
     const [a, b] = [fromId, toId].sort();
@@ -132,7 +179,7 @@ export class LikesService {
     ]);
     if (!like && !pass) throw new AppError(ErrorCode.NOT_FOUND);
     await this.prisma.$transaction(async (tx) => {
-      await this.quotas.consume(fromId, 'undos', ent.dailyUndos, { type: 'undo', id: toId }, tx);
+      if (ent.dailyUndos >= 0) await this.quotas.consume(fromId, 'undos', ent.dailyUndos, { type: 'undo', id: toId }, tx); // -1 = unlimited (v0.62: every plan)
       if (like) await tx.like.delete({ where: { id: like.id } }); // like quota is not refunded (anti-abuse)
       if (pass) await tx.pass.delete({ where: { id: pass.id } });
     });
@@ -142,6 +189,55 @@ export class LikesService {
    * Count for everyone; identities only with see_who_liked_you. Compliments
    * are always shown with their sender, first. Cursor-paginated (30 per page).
    */
+  /**
+   * My own recent activity: the last 30 profiles I liked or passed, newest
+   * first, with whether a like became a match. Only my own actions; accounts
+   * that are gone, frozen or blocked either way are left out.
+   */
+  async recent(userId: string) {
+    const LIMIT = 30;
+    const viewer = privacyOf(await this.prisma.userPrivacySettings.findUnique({ where: { userId } }));
+    const visible = { status: 'ACTIVE' as const, deletedAt: null, frozenAt: null, blocksMade: { none: { blockedId: userId } }, blocksReceived: { none: { blockerId: userId } }, profile: { isNot: null } };
+    const [likes, passes] = await Promise.all([
+      this.prisma.like.findMany({ where: { fromUserId: userId, to: visible }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: LIMIT, select: { createdAt: true, compliment: true, to: { include: profileInclude } } }),
+      this.prisma.pass.findMany({ where: { fromUserId: userId, to: visible }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: LIMIT, select: { createdAt: true, to: { include: profileInclude } } }),
+    ]);
+    const merged = [
+      ...likes.map((x) => ({ kind: 'LIKE' as const, at: x.createdAt, compliment: x.compliment, to: x.to })),
+      ...passes.map((x) => ({ kind: 'PASS' as const, at: x.createdAt, compliment: null, to: x.to })),
+    ]
+      .sort((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, LIMIT);
+    const likedIds = merged.filter((x) => x.kind === 'LIKE').map((x) => x.to.id);
+    const matched = likedIds.length
+      ? await this.prisma.match.findMany({ where: { status: 'ACTIVE', OR: [{ userAId: userId, userBId: { in: likedIds } }, { userBId: userId, userAId: { in: likedIds } }] }, select: { userAId: true, userBId: true } })
+      : [];
+    const m = new Set(matched.map((x) => (x.userAId === userId ? x.userBId : x.userAId)));
+    return {
+      items: merged.map((x) => ({ kind: x.kind, at: x.at, compliment: x.compliment, matched: x.kind === 'LIKE' && m.has(x.to.id), profile: toPublicProfile(x.to, this.env.CDN_BASE_URL, { viewer }) })),
+      limit: LIMIT,
+    };
+  }
+
+  /**
+   * Who opened my profile: the newest 30 (the DB keeps no more). Everyone sees
+   * how many; the people themselves are a Premium feature (see_profile_viewers).
+   * Accounts that are gone, frozen or blocked either way are left out.
+   */
+  async viewers(userId: string) {
+    const LIMIT = 30;
+    const ent = await this.entitlements.forUser(userId);
+    const where = {
+      viewedId: userId,
+      viewer: { status: 'ACTIVE' as const, deletedAt: null, frozenAt: null, blocksMade: { none: { blockedId: userId } }, blocksReceived: { none: { blockerId: userId } }, profile: { isNot: null } },
+    };
+    const count = await this.prisma.profileView.count({ where });
+    if (!ent.seeProfileViewers) return { count, locked: true, items: [], limit: LIMIT };
+    const viewer = privacyOf(await this.prisma.userPrivacySettings.findUnique({ where: { userId } }));
+    const rows = await this.prisma.profileView.findMany({ where, orderBy: { viewedAt: 'desc' }, take: LIMIT, select: { viewedAt: true, viewer: { include: profileInclude } } });
+    return { count, locked: false, limit: LIMIT, items: rows.map((r) => ({ at: r.viewedAt, profile: toPublicProfile(r.viewer, this.env.CDN_BASE_URL, { viewer }) })) };
+  }
+
   async received(userId: string, cursor?: string) {
     const PAGE = 30;
     const ent = await this.entitlements.forUser(userId);
@@ -261,14 +357,19 @@ export class MatchesService {
 
 @ApiTags('discovery')
 @ApiBearerAuth()
+@MembersOnly() // accounts without a profile yet never see discovery
 @Controller('v1')
 export class MatchingController {
   constructor(private readonly matching: MatchingService, private readonly likes: LikesService, private readonly matches: MatchesService) {}
 
-  /** New accounts can browse (read-only) while their profile is reviewed; liking and opening profiles wait for approval. */
+  /**
+   * New accounts can browse (read-only) while their profile is reviewed; liking, filters and
+   * opening profiles wait for approval — a pending account's filters are ignored here, so the
+   * feed is the plain default one (they are not shown to anyone either: olfa_candidate_ok).
+   */
   @AllowPending() @RateLimit(120, 3600) @Get('discovery')
   discover(@CurrentUser() u: AuthUser, @Query() q: DiscoveryQuery) {
-    return this.matching.discover(u.id, q);
+    return this.matching.discover(u.id, u.status === 'ACTIVE' || u.status === 'RESTRICTED' ? q : browseOnly(q));
   }
 
   @RateLimit(300, 3600) @Post('likes') @HttpCode(200)
@@ -284,6 +385,16 @@ export class MatchingController {
   @Post('undo') @HttpCode(204)
   async undo(@CurrentUser() u: AuthUser, @Body() dto: TargetDto) {
     await this.likes.undo(u.id, dto.userId);
+  }
+
+  @Get('swipes/recent')
+  recent(@CurrentUser() u: AuthUser) {
+    return this.likes.recent(u.id);
+  }
+
+  @Get('profile-views')
+  viewers(@CurrentUser() u: AuthUser) {
+    return this.likes.viewers(u.id);
   }
 
   @Get('likes/received')
@@ -307,5 +418,12 @@ export class MatchingController {
   }
 }
 
-@Module({ controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
+@Module({ imports: [MessagingModule], controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
 export class MatchingModule {}
+
+/** Pending accounts browse the default feed: only paging survives, every filter is dropped. */
+export function browseOnly(q: DiscoveryQuery): DiscoveryQuery {
+  const keep: Record<string, unknown> = {};
+  for (const k of ['cursor', 'limit'] as const) if ((q as Record<string, unknown>)[k] !== undefined) keep[k] = (q as Record<string, unknown>)[k];
+  return keep as DiscoveryQuery;
+}

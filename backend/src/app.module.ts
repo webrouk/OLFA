@@ -8,16 +8,25 @@ import { ENV, Env } from './config/env';
 import { AllExceptionsFilter, AuthGuard, Public, RequestContextMiddleware } from './common/http';
 import { InfraModule, PrismaService, REDIS } from './common/infra';
 import { AdminModule } from './modules/admin/admin.module';
+import { AppReleaseModule } from './modules/app/app-release.module';
+import { BoostsModule } from './modules/boosts/boosts.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { MapModule } from './modules/map/map.module';
 import { MatchingModule } from './modules/matching/matching.module';
+import { AutomationModule } from './modules/automation/automation.module';
+import { OpsModule } from './modules/ops/ops.module';
+import { NetworkGuard, NetworkModule } from './modules/network/network.module';
 import { MediaModule } from './modules/media/media.module';
 import { PaymentsModule } from './modules/payments/payments.module';
-import { ConsultationsModule } from './modules/consultations/consultations.module';
+import { IntegrityModule } from './modules/integrity/integrity.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { CompatModule } from './modules/compat/compat.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { QuotasModule } from './modules/quotas/quotas.module';
 import { SafetyModule } from './modules/safety/safety.module';
+import { SupportModule } from './modules/support/support.module';
 import { VerificationModule } from './modules/verification/verification.module';
 
 @ApiTags('health')
@@ -50,23 +59,34 @@ export const bullConnection = {
   imports: [
     InfraModule,
     BullModule.forRootAsync(bullConnection),
+    NetworkModule,
     JwtModule.register({}),
     QuotasModule,
     NotificationsModule,
+    IntegrityModule,
     AuthModule,
     ProfilesModule,
     MediaModule,
     VerificationModule,
+    SupportModule,
     MatchingModule,
+    MapModule,
+    AutomationModule,
+    OpsModule,
+    BoostsModule,
     MessagingModule,
-    ConsultationsModule,
+    CompatModule,
     PaymentsModule,
+    SubscriptionsModule,
     SafetyModule,
     AdminModule,
+    AppReleaseModule,
   ],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
+    // after authentication: VPN / Tor / proxy / data-center / script traffic (the team's exemption needs to know who it is)
+    { provide: APP_GUARD, useExisting: NetworkGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

@@ -13,13 +13,12 @@ import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/components/labels.dart';
 import '../../../shared/models/models.dart';
-import '../../consultations/presentation/consult_labels.dart' show money;
+import '../../../shared/components/money.dart' show money;
 import '../../subscriptions/application/entitlements_controller.dart';
 
-/// 23 — Payment history: current plan, store subscriptions and consultation
-/// payments, grouped by month, with a receipt sheet per payment. Store
-/// subscriptions are managed in the App Store / Google Play (as both stores
-/// require); consultation refunds go back to the original card.
+/// 23 — Payment history: current plan and store subscription payments,
+/// grouped by month, with a receipt sheet per payment. Subscriptions are
+/// managed in the App Store / Google Play (as both stores require).
 class PaymentHistoryScreen extends ConsumerStatefulWidget {
   const PaymentHistoryScreen({super.key});
   @override
@@ -27,8 +26,6 @@ class PaymentHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
-  PaymentKind? _kind;
-
   Future<void> _manage() async {
     final l = AppLocalizations.of(context);
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
@@ -47,7 +44,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
         value: ref.watch(paymentsProvider),
         onRetry: () => ref.invalidate(paymentsProvider),
         data: (all) {
-          final list = _kind == null ? all : all.where((p) => p.kind == _kind).toList();
+          final list = all;
           final fmtMonth = DateFormat.yMMMM(langOf(context));
           final groups = <String, List<PaymentRecord>>{};
           for (final p in list) {
@@ -80,13 +77,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                   ]),
                 ),
                 const SizedBox(height: 16),
-                ChoiceWrap<PaymentKind?>(
-                  options: const [null, PaymentKind.subscription, PaymentKind.consultation],
-                  label: (k) => switch (k) { null => l.all, PaymentKind.subscription => l.subscriptions, PaymentKind.consultation => l.consultationsShort },
-                  isSelected: (k) => _kind == k,
-                  onTap: (k) => setState(() => _kind = k),
-                ),
-                const SizedBox(height: 8),
                 if (list.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 24),
@@ -132,10 +122,10 @@ class _PaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final title = p.kind == PaymentKind.consultation ? l.consultationPayment : '${l.planLabel(p.plan)} · ${l.monthly}';
+    final title = '${l.planLabel(p.plan)} · ${l.monthly}';
     final amount = p.amountMinor == null || p.currency == null ? (p.amountLabel ?? '') : money(context, p.amountMinor!, p.currency!);
     return OlfaListTile(
-      icon: p.kind == PaymentKind.consultation ? Icons.support_agent_rounded : Icons.workspace_premium_outlined,
+      icon: Icons.workspace_premium_outlined,
       title: title,
       subtitle: '${p.description ?? p.store} · ${DateFormat.MMMd(langOf(context)).format(p.date)}',
       showChevron: false,
@@ -182,7 +172,7 @@ class _PaymentTile extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 10),
-            Text(p.kind == PaymentKind.consultation ? l.consultRefundNote : l.storeRefundNote, style: sheet.type.caption),
+            Text(l.storeRefundNote, style: sheet.type.caption),
           ]),
         ),
       ),

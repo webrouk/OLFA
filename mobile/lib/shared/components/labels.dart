@@ -29,12 +29,27 @@ extension DomainLabels on AppLocalizations {
 
   String planLabel(PlanCode p) => switch (p) {
         PlanCode.free => planFree,
-        PlanCode.plus => 'Plus',
         PlanCode.premium => 'Premium',
       };
 }
 
 String langOf(BuildContext context) => Localizations.localeOf(context).languageCode;
+
+/// A language's own name (shown the same in every UI language, as iOS and
+/// Android do) and its name in the current UI language.
+const kNativeLanguageNames = {'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'es': 'Español'};
+
+/// Flag artwork for each language (vector, not emoji, so it looks the same on
+/// every device): Arabic — the League of Arab States (the language of 22
+/// countries, not one of them); English — the United Kingdom; French — France;
+/// Spanish — Spain (the civil flag, without the coat of arms, as on most apps).
+const kLanguageFlagAssets = {'ar': 'assets/flags/arab_league.svg', 'en': 'assets/flags/gb.svg', 'fr': 'assets/flags/fr.svg', 'es': 'assets/flags/es.svg'};
+String languageNameIn(String uiLang, String code) => switch (uiLang) {
+      'ar' => const {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية', 'es': 'الإسبانية'}[code]!,
+      'fr' => const {'ar': 'Arabe', 'en': 'Anglais', 'fr': 'Français', 'es': 'Espagnol'}[code]!,
+      'es' => const {'ar': 'Árabe', 'en': 'Inglés', 'fr': 'Francés', 'es': 'Español'}[code]!,
+      _ => const {'ar': 'Arabic', 'en': 'English', 'fr': 'French', 'es': 'Spanish'}[code]!,
+    };
 
 String interestLabel(BuildContext context, String key) => interestByKey(key)?.label(langOf(context)) ?? key;
 
@@ -49,3 +64,8 @@ String shortTime(BuildContext context, DateTime t) {
   if (now.difference(t).inDays < 7) return DateFormat.E(locale).format(t);
   return DateFormat.yMd(locale).format(t);
 }
+
+
+/// Where a member lives, as shown on cards and profiles (v0.63): the region
+/// (emirate / province / state) in the reader's language, else the stored place.
+String placeLabel(BuildContext context, UserProfile p) => regionByCode(p.regionCode)?.label(langOf(context)) ?? p.city;
