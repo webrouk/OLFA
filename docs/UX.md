@@ -561,3 +561,11 @@ Checked every app screen (64) in Arabic and English, phone size, and all 25 dash
   - Older "picks" alerts now open Explore.
 - **Boost:** lasts one hour (`boost.durationMinutes` 60; migration `20261211190000_boost_one_hour` changes the default unless an admin had already set another value). The boost sheet says "one hour".
 - **Explore:** the white heart on the like button is larger (38 px in the 62 px circle); the circle itself is unchanged.
+
+## v0.69 — Nearby, message requests, anonymous chats, Stories tab
+- **Bar:** Chat · Stories · Map · My profile, with **Explore** on the round button (radar icon). The heart button is gone; the lists of people who liked or viewed you open from the counts on My profile. Matches live in Messages; the activity list was dropped.
+- **Explore** has a *Profiles | Nearby* switch.
+- **Nearby:** opt-in presence for 15 minutes while the page is open (visible / anonymous / hidden). People within 500 m, shown in three distance bands (never coordinates); a pulsing radar; four ways to connect: *My code* (QR, renewed every 5 min), *Scan*, *Tap phones*, *Map*. "Tap phones" is a coordinated bump (accelerometer + server pairing within ±4 s and 150 m) because phone-to-phone NFC is not available on iPhone.
+- **Message requests** (formerly "compliments"): sent to someone you have not matched with (a like, Nearby, a code or a bump). They wait on the *Requests* page beside the archive in Messages; replying moves the chat into Messages, declining is silent. A request from Nearby says "someone in the same place wants to talk to you".
+- **Anonymous:** an anonymous sender has no name or photo for the receiver until they reveal themselves in the chat (irreversible). Requests: no links, handles or phone numbers; 10 non-like requests a day.
+- **Stories tab:** my story plus stories from matches and people Explore could show me (24 h).

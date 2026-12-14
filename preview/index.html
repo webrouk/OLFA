@@ -828,7 +828,7 @@ function admin(live){const d=ADEV[S.adev];const narrow=d.W<1000;
 /* ═══════════ CHROME + RENDER ═══════════ */
 const $=s=>document.querySelector(s);
 function chrome(){
- $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.68</small></span></div>
+ $('#tool').innerHTML=`<div class="brand">${LOGO(32)}<span><small>· Live Preview · v0.69</small></span></div>
  <div class="seg"><button class="${S.mode==='app'?'on':''}" data-ui="mode" data-a="app">${t('vApp')}</button><button class="${S.mode==='admin'?'on':''}" data-ui="mode" data-a="admin">${t('vAdmin')}</button></div>
  ${S.mode==='app'?`<div class="seg"><button class="${S.view==='one'?'on':''}" data-ui="view" data-a="one">${t('vOne')}</button><button class="${S.view==='all'?'on':''}" data-ui="view" data-a="all">${t('vAll')}</button></div>`:''}
  <div class="seg"><button class="${S.lang==='ar'?'on':''}" data-ui="lang" data-a="ar">ع RTL</button><button class="${S.lang==='en'?'on':''}" data-ui="lang" data-a="en">EN LTR</button><button class="${S.lang==='fr'?'on':''}" data-ui="lang" data-a="fr">FR LTR</button><button class="${S.lang==='es'?'on':''}" data-ui="lang" data-a="es">ES LTR</button></div>
@@ -5930,6 +5930,226 @@ Object.assign(ACT,{
  st68close:()=>{S.stv=null;render()},
  st68del:()=>{const v=S.stv;if(!v)return;const s=v.list[v.i];S.myStories=S.myStories.filter(x=>x!==s);S.stv=null;toast(t('st68Deleted'));render()}});
 document.addEventListener('animationend',e=>{if(e.animationName==='st68p'&&S.stv)ACT.st68next()});
+
+/* ===== v0.69 — Explore takes the round button and holds "Nearby" · Stories tab · message requests · anonymous chats · likes lists live in My profile ===== */
+L9({
+ nStories:['القصص','Stories','Stories','Historias'],
+ s_stories:['القصص','Stories','Stories','Historias'],s_nearby:['بالجوار','Nearby','À proximité','Cerca'],s_requests:['طلبات المراسلة','Message requests','Demandes de message','Solicitudes de mensaje'],
+ exCards:['الملفات','Profiles','Profils','Perfiles'],exNearby:['بالجوار','Nearby','À proximité','Cerca'],
+ nbHidTitle:['اعثر على أشخاص حولك الآن','Find people right here','Trouvez des personnes ici même','Encuentra gente aquí mismo'],
+ nbHidBody:['اختر طريقة ظهورك لترى من حولك ضمن 500 متر ممن فتحوا «بالجوار» أيضًا.','Choose how you appear to see who else is within 500 m and opened Nearby too.','Choisissez comment apparaître pour voir qui, à moins de 500 m, a aussi ouvert À proximité.','Elige cómo apareces para ver quién más, a menos de 500 m, ha abierto Cerca.'],
+ nbMVis:['بملفي','With my profile','Avec mon profil','Con mi perfil'],nbMVisD:['الاسم والصورة','Name and photo','Nom et photo','Nombre y foto'],
+ nbMAnon:['مجهول','Anonymous','Anonyme','Anónimo'],nbMAnonD:['بلا اسم أو صورة','No name or photo','Sans nom ni photo','Sin nombre ni foto'],
+ nbMHid:['مخفي','Hidden','Masqué','Oculto'],nbMHidD:['لا تظهر لأحد','Not in Nearby','Invisible ici','No apareces'],
+ nbSearching:['جارٍ البحث حولك…','Looking around you…','Recherche autour de vous…','Buscando a tu alrededor…'],
+ nbFound:['{n} بالقرب منك','{n} near you','{n} près de vous','{n} cerca de ti'],
+ nbNote:['ضمن 500 متر · فقط من فتحوا «بالجوار» · يتحدّث كل 30 ثانية','Within 500 m · only people who opened Nearby · updates every 30 s','Dans un rayon de 500 m · seulement ceux qui ont ouvert À proximité · mise à jour toutes les 30 s','A menos de 500 m · solo quien ha abierto Cerca · se actualiza cada 30 s'],
+ nbCode:['رمزي','My code','Mon code','Mi código'],nbScan:['مسح رمز','Scan a code','Scanner','Escanear'],nbBump:['قرّب الهاتفين','Tap phones','Toucher','Juntar móviles'],nbMap:['الخريطة','Map','Carte','Mapa'],
+ nbPeople:['أشخاص بالقرب منك','People near you','Personnes près de vous','Gente cerca de ti'],
+ nbSomeone:['شخص بالقرب منك','Someone nearby','Quelqu’un à proximité','Alguien cerca'],
+ nbB100:['أقل من 100 متر','Less than 100 m','Moins de 100 m','A menos de 100 m'],nbB250:['أقل من 250 متراً','Less than 250 m','Moins de 250 m','A menos de 250 m'],nbB500:['أقل من 500 متر','Less than 500 m','Moins de 500 m','A menos de 500 m'],
+ nbSayHi:['مراسلة','Say hi','Écrire','Saludar'],nbSentB:['تم الإرسال','Sent','Envoyé','Enviado'],
+ nbSafety:['موقعك الدقيق لا يظهر لأحد أبدًا — فقط مدى القرب بشكل تقريبي. يعمل «بالجوار» أثناء فتح هذه الصفحة فقط، ويتوقف عند مغادرتها.','Your exact position is never shown — only how near, in rough steps. Nearby works only while this page is open and stops when you leave it.','Votre position exacte n’est jamais montrée — seulement une distance approximative. À proximité ne fonctionne que tant que cette page est ouverte.','Tu posición exacta nunca se muestra, solo una distancia aproximada. Cerca solo funciona mientras esta página está abierta.'],
+ rqTitle:['رسالة إلى {n}','A message to {n}','Un message à {n}','Un mensaje a {n}'],rqTitleAnon:['رسالة إلى شخص بالقرب منك','A message to someone nearby','Un message à quelqu’un à proximité','Un mensaje a alguien cerca'],
+ rqBody:['رسالة قصيرة واحدة. تنتظر في طلباته، وعندما يردّ تُفتح محادثتكما.','One short message. It waits in their requests; when they reply, your chat opens.','Un court message. Il attend dans ses demandes ; s’il répond, la conversation s’ouvre.','Un mensaje corto. Espera en sus solicitudes; si responde, se abre el chat.'],
+ rqHint:['مرحبًا! أظن أننا في المكان نفسه…','Hi! I think we’re in the same place…','Bonjour ! Je crois que nous sommes au même endroit…','¡Hola! Creo que estamos en el mismo sitio…'],
+ rqAnon:['أرسل كمجهول','Send anonymously','Envoyer anonymement','Enviar de forma anónima'],rqAnonD:['يبقى اسمك وصورتك مخفيين حتى تُظهر نفسك في المحادثة.','Your name and photo stay hidden until you reveal yourself in the chat.','Votre nom et votre photo restent cachés jusqu’à ce que vous vous révéliez.','Tu nombre y tu foto quedan ocultos hasta que te muestres en el chat.'],
+ rqSend:['إرسال الطلب','Send request','Envoyer la demande','Enviar solicitud'],rqSent:['تم إرسال الطلب','Request sent','Demande envoyée','Solicitud enviada'],
+ rqBad:['لا يمكن إرسال أرقام أو روابط أو حسابات في الرسالة.','Numbers, links and handles can’t be sent in the message.','Pas de numéros, liens ni identifiants dans le message.','No se pueden enviar números, enlaces ni usuarios en el mensaje.'],
+ rqShort:['اكتب رسالة قصيرة (حرفان على الأقل).','Write a short message (2 characters at least).','Écrivez un court message (2 caractères minimum).','Escribe un mensaje corto (mínimo 2 caracteres).'],
+ rqPageT:['طلبات المراسلة','Message requests','Demandes de message','Solicitudes de mensaje'],rqIn:['الواردة','Received','Reçues','Recibidas'],rqOut:['المرسلة','Sent','Envoyées','Enviadas'],
+ rqEmpty:['لا توجد طلبات مراسلة','No message requests','Aucune demande de message','No hay solicitudes de mensaje'],
+ rqEmptyD:['تظهر هنا رسائل من لم تتوافق معهم بعد — مع إعجاب، أو من «بالجوار»، أو برمز، أو بتقريب الهاتفين.','Messages from people you haven’t matched with appear here — from a like, Nearby, a code or a phone tap.','Les messages de personnes avec qui vous n’avez pas d’affinité arrivent ici — avec un J’aime, À proximité, un code ou en touchant les téléphones.','Aquí llegan mensajes de personas con las que aún no hay match: con un me gusta, desde Cerca, con un código o juntando los móviles.'],
+ rqOutEmpty:['لا توجد طلبات بانتظار الرد','No requests waiting','Aucune demande en attente','No hay solicitudes pendientes'],
+ rqNote:['ردّ لتُفتح المحادثة وتنتقل من هنا إلى رسائلك. الرفض لا يُبلَّغ للمرسِل.','Reply to open the chat; it then moves from here to your messages. Declining is silent — the sender isn’t told.','Répondez pour ouvrir la conversation ; elle passe alors dans vos messages. Refuser est discret.','Responde para abrir el chat; pasa entonces a tus mensajes. Rechazar es discreto.'],
+ rqOutNote:['طلبات أرسلتها وما زالت تنتظر الرد.','Requests you sent that are still waiting for a reply.','Vos demandes qui attendent encore une réponse.','Solicitudes que enviaste y siguen esperando respuesta.'],
+ rqSrcN:['بالجوار','Nearby','À proximité','Cerca'],rqSrcQ:['رمز ممسوح','Scanned code','Code scanné','Código escaneado'],rqSrcB:['تقريب الهاتفين','Phones tapped','Téléphones touchés','Móviles juntados'],rqSrcC:['مع إعجاب','With a like','Avec un J’aime','Con un me gusta'],
+ rqSomeoneNear:['شخص في نفس المكان يريد التحدث معك','Someone in the same place wants to talk to you','Quelqu’un au même endroit veut vous parler','Alguien en el mismo lugar quiere hablar contigo'],
+ rqAnonNote:['المرسِل مجهول: سترى اسمه وصورته إذا أظهر نفسه في المحادثة.','They’re anonymous: you’ll see their name and photo if they reveal themselves in the chat.','Anonyme : vous verrez son nom et sa photo s’il se révèle dans la conversation.','Es anónimo: verás su nombre y foto si se muestra en el chat.'],
+ rqReply:['ردّ','Reply','Répondre','Responder'],rqReplyPh:['اكتب ردًا…','Write a reply…','Écrire une réponse…','Escribe una respuesta…'],rqDecl:['رفض','Decline','Refuser','Rechazar'],rqDeclined:['حُذف الطلب','Request removed','Demande retirée','Solicitud eliminada'],rqWith:['سحب الطلب','Withdraw','Retirer','Retirar'],
+ rqMoved:['انتقلت المحادثة إلى رسائلك','The chat moved to your messages','La conversation est dans vos messages','El chat pasó a tus mensajes'],
+ anYouNote:['أنت مجهول في هذه المحادثة.','You’re anonymous in this chat.','Vous êtes anonyme dans cette conversation.','Eres anónimo en este chat.'],
+ anPeerNote:['هذا الشخص مجهول حتى يُظهر نفسه.','This person is anonymous until they reveal themselves.','Cette personne reste anonyme jusqu’à ce qu’elle se révèle.','Esta persona es anónima hasta que se muestre.'],
+ anReveal:['إظهار نفسي','Reveal myself','Me révéler','Mostrarme'],anRevealT:['إظهار هويتك؟','Show who you are?','Révéler qui vous êtes ?','¿Mostrar quién eres?'],
+ anRevealD:['سيرى اسمك وصورتك وملفك في هذه المحادثة، ولا يمكن التراجع عن ذلك.','They will see your name, photo and profile in this chat. This can’t be undone.','Votre nom, votre photo et votre profil seront visibles dans cette conversation. C’est définitif.','Verá tu nombre, tu foto y tu perfil en este chat. No se puede deshacer.'],
+ anRevealed:['تم إظهار هويتك','You revealed yourself','Vous vous êtes révélé','Te has mostrado'],
+ cdT:['رمز التواصل الخاص بي','My connect code','Mon code de contact','Mi código de contacto'],cdD:['دع الشخص الآخر يمسحه من ميتيديا: يفتح ملف كل منكما عند الآخر.','Let the other person scan it with Meetedia: your profiles open for each other.','Faites-le scanner avec Meetedia : vos profils s’ouvrent l’un chez l’autre.','Que la otra persona lo escanee con Meetedia: vuestros perfiles se abren el uno al otro.'],
+ cdExp:['صالح 5 دقائق — يتجدّد تلقائيًا','Valid for 5 minutes — renewed automatically','Valable 5 minutes — renouvelé automatiquement','Válido 5 minutos: se renueva solo'],
+ scHint:['وجّه الكاميرا نحو رمز ميتيديا','Point the camera at a Meetedia code','Visez un code Meetedia','Apunta la cámara a un código de Meetedia'],
+ bpT:['قرّبا الهاتفين من بعضهما','Tap your phones together','Touchez vos téléphones','Juntad los móviles'],
+ bpD:['افتحا هذه الشاشة معًا، ثم المسا الهاتفين ببعضهما بلطف (أو اضغطا الزر في اللحظة نفسها). يفتح ملف كل منكما عند الآخر.','Both open this screen, then gently knock the phones together (or press the button at the same moment). Your profiles open for each other.','Ouvrez tous deux cet écran, puis touchez doucement les téléphones (ou appuyez au même moment). Vos profils s’ouvrent l’un chez l’autre.','Abrid los dos esta pantalla y juntad los móviles con suavidad (o pulsad el botón a la vez). Vuestros perfiles se abren el uno al otro.'],
+ bpNow:['تواصل الآن','Connect now','Se connecter','Conectar ahora'],bpLook:['جارٍ البحث عن الهاتف الآخر…','Looking for the other phone…','Recherche de l’autre téléphone…','Buscando el otro móvil…'],
+ cnT:['تم التواصل','You’re connected','Vous êtes connectés','Ya estáis conectados'],cnD:['شاهد ملفه أو أرسل طلب مراسلة.','See their profile or send a message request.','Voyez son profil ou envoyez une demande de message.','Mira su perfil o envía una solicitud de mensaje.'],cnProf:['عرض الملف','View profile','Voir le profil','Ver perfil'],
+ stNone:['لا توجد قصص الآن','No stories right now','Aucune story pour l’instant','No hay historias ahora'],
+ stNoneD:['تظهر هنا لمدة 24 ساعة قصص من توافقت معهم ومن قد يعجبونك.','Stories from your matches and people you might like appear here for 24 hours.','Les stories de vos affinités et de personnes qui pourraient vous plaire apparaissent ici pendant 24 heures.','Aquí aparecen durante 24 horas las historias de tus matches y de gente que te puede gustar.'],
+ stOthers:['قصص الآخرين','Stories','Stories','Historias'],stNewTag:['جديدة','New','Nouvelle','Nueva'],
+ compliment:['طلب مراسلة','Message request','Demande de message','Solicitud de mensaje'],
+ compl:['طلب مراسلة','Message request','Demande de message','Solicitud de mensaje'],
+ complPh:['اكتب رسالة لطيفة ومحترمة…','Write a kind, respectful message…','Écrivez un message aimable et respectueux…','Escribe un mensaje amable y respetuoso…'],
+ complSend:['إرسال طلب المراسلة مع الإعجاب','Send message request with like','Envoyer la demande avec le j’aime','Enviar solicitud con el me gusta'],
+ complSent:['تم إرسال طلب المراسلة','Message request sent','Demande envoyée','Solicitud enviada'],
+ complFirst:['طلبات المراسلة','Message requests','Demandes de message','Solicitudes de mensaje'],
+ nc1:['طلب مراسلة من نور','A message request from Nour','Une demande de message de Nour','Una solicitud de mensaje de Nour'],
+ stCompl:['طلبات المراسلة هذا الشهر','Message requests this month','Demandes de message ce mois-ci','Solicitudes de mensaje este mes'],
+ pfCompl:['{n} طلب مراسلة شهريًا','{n} message requests a month','{n} demandes de message par mois','{n} solicitudes de mensaje al mes']
+});
+Object.assign(P,{stories69:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.4 2.5"/><circle cx="12" cy="12" r="4.2"/>',
+ nearby69:'<circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/>',
+ req69:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.8 8-5.8"/>',
+ anon69:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 16.9h.01"/>',
+ qr69:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
+ scan69:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+ bump69:'<rect x="2.5" y="6" width="8" height="14" rx="2" transform="rotate(-12 6.5 13)"/><rect x="13.5" y="4" width="8" height="14" rx="2" transform="rotate(12 17.5 11)"/>'});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.sw69{display:flex;gap:4px;background:var(--g);border-radius:999px;padding:4px;margin:2px 16px 8px}
+.sw69 button{flex:1;border:0;background:none;border-radius:999px;padding:8px 10px;font:inherit;font-size:13.5px;font-weight:600;color:var(--m,#666);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.sw69 button.on{background:var(--w);color:var(--k);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.nb69{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:2px 16px 130px}
+.nb69 .md3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.nb69 .md3 button{border:1.5px solid var(--g);background:var(--w);border-radius:16px;padding:10px 6px;font:inherit;display:grid;justify-items:center;gap:2px;cursor:pointer;color:var(--k)}
+.nb69 .md3 button.on{border-color:var(--k);background:var(--k);color:#fff}
+.nb69 .md3 b{font-size:13px}.nb69 .md3 small{font-size:11px;opacity:.7}
+.rd69{position:relative;width:min(100%,268px);aspect-ratio:1;margin:6px auto 2px;border-radius:50%}
+.rd69 .rg{position:absolute;inset:0;margin:auto;border-radius:50%;border:1.5px solid var(--g)}
+.rd69 .rg.a{width:34%;height:34%}.rd69 .rg.b{width:68%;height:68%}.rd69 .rg.c{width:100%;height:100%}
+.rd69 .pl{position:absolute;inset:0;margin:auto;width:20%;height:20%;border-radius:50%;border:2px solid var(--k);opacity:0}
+.rd69.on .pl{animation:rd69 2.6s ease-out infinite}.rd69.on .pl.p2{animation-delay:.87s}.rd69.on .pl.p3{animation-delay:1.74s}
+@keyframes rd69{0%{transform:scale(.6);opacity:.55}100%{transform:scale(5);opacity:0}}
+.rd69 .me{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:var(--k);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 6px var(--w)}
+.rd69 .dt{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--w);border:2px solid var(--k);display:grid;place-items:center;overflow:hidden;animation:rd69i .4s ease-out both}
+.rd69 .dt.an{background:var(--k);color:#fff}
+@keyframes rd69i{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rd69.on .pl{animation:none;opacity:.25;transform:scale(2.6)}.rd69 .dt{animation:none}}
+.nb69 .st69{text-align:center;font-weight:700;margin:8px 0 2px}.nb69 .nt69{text-align:center;font-size:12px;color:var(--m,#666);margin:0 0 12px}
+.nb69 .ac4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+.nb69 .ac4 button{border:0;background:var(--g);border-radius:16px;padding:12px 4px;font:inherit;font-size:12px;font-weight:600;display:grid;justify-items:center;gap:6px;cursor:pointer;color:var(--k)}
+.nb69 .pr69{display:flex;align-items:center;gap:12px;padding:10px 0;box-shadow:inset 0 1px 0 var(--g)}
+.nb69 .pr69 .tx{flex:1;min-width:0}.nb69 .pr69 .t1{font-weight:700}.nb69 .pr69 .t2{font-size:12.5px;color:var(--m,#666)}
+.nb69 .pr69 .btn.sm{white-space:nowrap}
+.mk69{width:46px;height:46px;border-radius:50%;background:var(--k);color:#fff;display:grid;place-items:center;flex:none}
+.nb69 .sf69{display:flex;gap:8px;align-items:flex-start;background:var(--g);border-radius:14px;padding:10px 12px;font-size:12px;margin-top:10px}
+.rq69{padding:14px 16px;margin:0 16px 10px;border:1.5px solid var(--g);border-radius:18px;display:grid;gap:8px}
+.rq69 .h{display:flex;gap:12px;align-items:center}.rq69 .h .tx{flex:1;min-width:0}.rq69 .h .t1{font-weight:700}.rq69 .h .t2{font-size:12px;color:var(--m,#666)}
+.rq69 .ms{background:var(--g);border-radius:14px;padding:10px 12px;font-size:14px}
+.rq69 .an{font-size:12px;color:var(--m,#666);display:flex;gap:6px;align-items:flex-start}
+.rq69 .ac{display:flex;gap:8px}.rq69 .ac .btn{flex:1}
+.rq69 input{border:1.5px solid var(--g);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+.rqseg{display:flex;gap:4px;background:var(--g);border-radius:999px;padding:4px;margin:4px 16px 12px}
+.rqseg button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--m,#666)}.rqseg button.on{background:var(--w);color:var(--k);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.anb69{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--g);font-size:12.5px}.anb69 span{flex:1}.anb69 button{border:0;background:none;font:inherit;font-weight:700;color:var(--k);text-decoration:underline;cursor:pointer}
+.qr69{width:196px;height:196px;margin:8px auto;display:block;background:#fff;padding:10px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--g)}
+.cam69{position:relative;height:210px;border-radius:18px;background:#111;margin:10px 0;overflow:hidden;display:grid;place-items:center;color:#fff}
+.cam69 i{position:absolute;width:34px;height:34px;border:3px solid #fff}
+.cam69 i:nth-child(1){top:22px;inset-inline-start:22px;border-width:3px 0 0 3px}.cam69 i:nth-child(2){top:22px;inset-inline-end:22px;border-width:3px 3px 0 0}
+.cam69 i:nth-child(3){bottom:22px;inset-inline-start:22px;border-width:0 0 3px 3px}.cam69 i:nth-child(4){bottom:22px;inset-inline-end:22px;border-width:0 3px 3px 0}
+.cam69 b{position:absolute;inset-inline:40px;height:2px;background:#fff;opacity:.8;animation:cam69 1.8s ease-in-out infinite alternate}
+@keyframes cam69{from{top:40px}to{top:170px}}
+.bp69{display:flex;justify-content:center;gap:0;margin:12px 0;color:var(--k)}.bp69 svg{animation:bp69 1.4s ease-in-out infinite alternate}.bp69 svg+svg{animation-direction:alternate-reverse}
+@keyframes bp69{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+.st69g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 130px}
+.st69g button{border:0;background:var(--g);border-radius:18px;aspect-ratio:3/4;padding:10px 6px;font:inherit;display:grid;justify-items:center;align-content:center;gap:8px;cursor:pointer;color:var(--k);position:relative}
+.st69g .nw{position:absolute;top:8px;inset-inline-end:8px;background:var(--k);color:#fff;border-radius:999px;font-size:10px;padding:2px 7px}
+@media (prefers-reduced-motion:reduce){.cam69 b,.bp69 svg{animation:none}}
+</style>`);
+Object.assign(S,{exMode:'cards',nbMode:'hidden',nbFound:false,nbReq:{},rqTab:'in',rqOpen:null,rq69:null,sent69:[],nbMsg:'',nbAnon:false,nbTo:null,nbStatic:false});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='nbMsg')S.nbMsg=e.target.value});
+/* people near me (demo): nearest first; two are anonymous */
+const pid69=x=>opp().find(p=>String(p.id)===String(x));
+const NB=()=>opp().slice(0,6).map((p,i)=>({p,m:[70,150,210,340,420,480][i],an:i===2||i===4,a:[40,200,320,120,260,350][i]}));
+const band69=m=>t(m<100?'nbB100':m<250?'nbB250':'nbB500');
+const mk=(s)=>`<span class="mk69" style="width:${s}px;height:${s}px">${I('anon69',Math.round(s*.55))}</span>`;
+/* requests (demo data, made lazily because the people depend on the member's gender) */
+const reqs69=()=>S.rq69||(S.rq69=[
+ {id:'r1',pid:opp()[1].id,src:'rqSrcN',anon:false,msg:AR()?'مرحبًا! أظن أننا في نفس المكان 😊':'Hi! I think we’re in the same place 😊',ago:5},
+ {id:'r2',pid:opp()[2].id,src:'rqSrcN',anon:true,msg:AR()?'هل تشرب القهوة هنا كثيرًا؟':'Do you come here for coffee often?',ago:12},
+ {id:'r3',pid:opp()[3].id,src:'rqSrcC',anon:false,msg:AR()?'ابتسامتك جميلة وكلامك عن التطوع أعجبني':'Lovely smile — I liked what you wrote about volunteering',ago:90}]);
+const ago69=m=>m<60?(AR()?`منذ ${m} د`:`${m} min ago`):(AR()?`منذ ${Math.round(m/60)} س`:`${Math.round(m/60)} h ago`);
+/* the bar: Chat · Stories · Map · My profile, Explore on its round button */
+const ITEMS69=()=>[['discover','nearby69','nExplore'],['stories','stories69','nStories'],['map','map','navMap'],['convs','chat','nChat'],['me','user','nMenu']];
+const BAR69=['convs','stories','map','me'],SOLO69='discover';
+const N69=()=>{const n=NAVCOUNT();return {convs:(n.convs||0)+reqs69().length,me:n.likes||0}};
+navbar=function(on,rail){const n=N69(),all=ITEMS69();
+ const btn=([k,ic,l],round,badge)=>`<button class="${on===k?'on':''}" data-tab="${k}" aria-current="${on===k}" aria-label="${t(l)}${n[k]?' — '+tf('navNew',{n:n[k]}):''}"><span class="nic">${I(ic,23,on===k?2.1:1.8)}${n[k]?(badge?cbadge(n[k]):'<i class="ndot"></i>'):''}</span>${round?'':`<span>${t(l)}</span>`}</button>`;
+ if(rail||DEVICES[S.dev].W>=840)return `<nav class="${rail?'rail':'nav'}" aria-label="main">${rail?`<div class="rail-logo">${LOGO(36)}</div>`:''}${all.map(x=>btn(x,false,true)).join('')}</nav>`;
+ const bar=BAR69.map(k=>all.find(x=>x[0]===k)),solo=all.find(x=>x[0]===SOLO69);const i=bar.findIndex(x=>x[0]===on);
+ return `<nav class="nav glass hasSolo" aria-label="main" style="--n:${bar.length}"><i class="npill${i<0?' off':''}" aria-hidden="true" data-to="${Math.max(0,i)}"></i>${bar.map(x=>btn(x)).join('')}</nav><div class="nsolo${on===SOLO69?' on':''}">${btn(solo,true)}</div>`};
+Object.assign(NAVTAB,{stories:'stories',nearby:'discover',likes:'me',matches:'me'});
+/* Explore: Profiles | Nearby */
+const sw69=()=>`<div class="sw69" role="tablist">${[['cards','exCards','users'],['nearby','exNearby','nearby69']].map(([k,l,ic])=>`<button role="tab" aria-selected="${S.exMode===k}" class="${S.exMode===k?'on':''}" data-act="exMode" data-a="${k}">${I(ic,17)}${t(l)}</button>`).join('')}</div>`;
+const nbView69=()=>{const mode=S.nbMode,on=mode!=='hidden',found=on&&(S.nbFound||S.nbStatic),L=found?NB():[];
+ const modes=`<div class="md3" role="radiogroup">${[['visible','nbMVis','nbMVisD','user'],['anon','nbMAnon','nbMAnonD','anon69'],['hidden','nbMHid','nbMHidD','eyeoff']].map(([k,l,d,ic])=>`<button role="radio" aria-checked="${mode===k}" class="${mode===k?'on':''}" data-act="nbMode" data-a="${k}">${I(ic,20)}<b>${t(l)}</b><small>${t(d)}</small></button>`).join('')}</div>`;
+ const dots=L.map((x,i)=>{const r=x.m/500*46+4,a=x.a*Math.PI/180;return `<span class="dt ${x.an?'an':''}" style="left:${50+r*Math.cos(a)}%;top:${50+r*Math.sin(a)}%;animation-delay:${i*.12}s">${x.an?I('anon69',18):I('user',18)}</span>`}).join('');
+ const radar=`<div class="rd69 ${on&&!found?'on':on?'on':''}" aria-hidden="true"><span class="rg c"></span><span class="rg b"></span><span class="rg a"></span><span class="pl"></span><span class="pl p2"></span><span class="pl p3"></span>${dots}<span class="me">${I(mode==='anon'?'anon69':'user',22)}</span></div>`;
+ const status=!on?`<div class="st69">${t('nbHidTitle')}</div><p class="nt69">${t('nbHidBody')}</p>`:`<div class="st69">${found?(L.length?tf('nbFound',{n:L.length}):t('nbSearching')):t('nbSearching')}</div><p class="nt69">${t('nbNote')}</p>`;
+ const acts=on?`<div class="ac4">${[['nbCodeOpen','qr69','nbCode'],['nbScanOpen','scan69','nbScan'],['nbBumpOpen','bump69','nbBump'],['nbMapGo','map','nbMap']].map(([a,ic,l])=>`<button data-act="${a}">${I(ic,24)}<span>${t(l)}</span></button>`).join('')}</div>`:'';
+ const list=found&&L.length?`<div class="sec" style="margin:0 0 2px">${t('nbPeople')}</div>${L.map(x=>{const sent=S.nbReq[x.p.id];return `<div class="pr69">${x.an?mk(46):av(x.p,46)}<span class="tx"><div class="t1">${x.an?t('nbSomeone'):pn(x.p)+(AR()?'، ':', ')+x.p.age}</div><div class="t2">${band69(x.m)}</div></span><button class="btn sm ${sent?'out':''}" ${sent?'disabled':`data-act="nbReqOpen" data-a="${x.p.id}"`}>${sent?t('nbSentB'):t('nbSayHi')}</button></div>`}).join('')}`:'';
+ return `<div class="nb69">${modes}${radar}${status}${acts}${list}<div class="sf69">${I('shield',16)}<span>${t('nbSafety')}</span></div></div>`};
+{const _d69=SC.discover;SC.discover=()=>{let h=_d69();const k=' <div class="deck">';const i=h.indexOf(k);
+ if(S.exMode==='nearby'){const j=i>0?i:h.lastIndexOf('</div>');return h.slice(0,j).replace('<div class="full" style="height:100%;min-height:0">','<div class="full" style="height:100%;min-height:0;display:flex;flex-direction:column">')+sw69()+nbView69()+'</div>'}
+ return i>0?h.slice(0,i)+sw69()+h.slice(i):h}}
+SC.nearby=()=>{const m=[S.exMode,S.nbMode,S.nbStatic];S.exMode='nearby';S.nbMode='visible';S.nbStatic=true;try{return SC.discover()}finally{[S.exMode,S.nbMode,S.nbStatic]=m}};
+/* Stories tab */
+SC.stories=()=>{const ps=opp().filter(p=>storiesOf(p).length);
+ const mine=`<div class="pad"><div class="sec" style="margin:0">${t('st68Mine')}</div><div class="st68row" style="margin-top:8px">${bubble68({act:'st68add',add:true,ic:'plus68',label:t('st68Add')})}${S.myStories.map((s,n)=>bubble68({act:'st68mine',a:n,ic:s.ic,seen:true,badge:s.video?'▶':'',label:s.live?tf('st68Views',{n:s.views}):t('st68Chk')})).join('')}</div></div>`;
+ const grid=ps.length?`<div class="sec pad">${t('stOthers')}</div><div class="st69g">${ps.map(p=>{const L=storiesOf(p),nw=L.some(s=>!S.stSeen[s.id]);return `<button data-act="st68open" data-a="${p.id}" aria-label="${esc(AR()?p.ar:p.en)}">${nw?`<span class="nw">${t('stNewTag')}</span>`:''}<span class="st68b" style="pointer-events:none"><span class="rg ${nw?'':'seen'}"><span class="in">${I(L[0].ic,24)}</span></span></span><b style="font-size:13px">${esc(AR()?p.ar:p.en)}</b></button>`}).join('')}</div>`
+  :`<div class="empty"><div class="eic">${I('stories69',34)}</div><div class="h3">${t('stNone')}</div><p class="cap">${t('stNoneD')}</p></div>`;
+ return `<div>${bar(t('nStories'),{back:false})}${mine}${grid}</div>`+storyViewer68()};
+/* Messages: a button for requests beside the archive */
+{const _c69=SC.convs;SC.convs=()=>{const h=_c69(),n=reqs69().length,k='<button class="hbtn" data-go="archive"';
+ return h.includes(k)?h.replace(k,`<button class="hbtn" data-go="requests" aria-label="${t('rqPageT')}" title="${t('rqPageT')}">${I('req69',21)}${n?`<span class="n">${n}</span>`:''}</button>${k}`):h}}
+SC.requests=()=>{const tab=S.rqTab,R=tab==='in'?reqs69():S.sent69;
+ const who=r=>r.anon&&tab==='in'?null:pid69(r.pid);
+ const cards=R.map(r=>{const p=who(r),open=S.rqOpen===r.id&&tab==='in';
+  return `<div class="rq69"><div class="h">${p?av(p,46):mk(46)}<span class="tx"><div class="t1">${tab==='in'?(p?pn(p):t('nbSomeone')):pn(pid69(r.pid))}</div><div class="t2">${t(r.src)} · ${ago69(r.ago)}</div></span></div>
+  ${tab==='in'&&!p?`<div class="bs" style="font-weight:600">${t('rqSomeoneNear')}</div>`:''}<div class="ms" dir="auto">${esc(r.msg)}</div>
+  ${tab==='in'&&r.anon?`<div class="an">${I('anon69',15)}<span>${t('rqAnonNote')}</span></div>`:''}
+  ${tab==='in'?(open?`<input id="rqRep" placeholder="${t('rqReplyPh')}" dir="auto"><div class="ac"><button class="btn out sm" data-act="rqDecl" data-a="${r.id}">${t('rqDecl')}</button><button class="btn sm" data-act="rqSendRep" data-a="${r.id}">${t('rqReply')}</button></div>`:`<div class="ac"><button class="btn out sm" data-act="rqDecl" data-a="${r.id}">${t('rqDecl')}</button><button class="btn sm" data-act="rqOpen" data-a="${r.id}">${t('rqReply')}</button></div>`):`<div class="ac"><button class="btn out sm" data-act="rqWith" data-a="${r.id}">${t('rqWith')}</button></div>`}</div>`}).join('');
+ return `<div>${bar(t('rqPageT'))}<div class="rqseg" role="tablist">${[['in','rqIn',reqs69().length],['out','rqOut',S.sent69.length]].map(([k,l,c])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="rqTab" data-a="${k}">${t(l)}${c?` · <span class="ltr">${c}</span>`:''}</button>`).join('')}</div>
+ <div class="pad" style="margin-bottom:10px"><div class="banner">${I('req69',18)}<span>${t(tab==='in'?'rqNote':'rqOutNote')}</span></div></div>
+ ${cards||`<div class="empty"><div class="eic">${I('req69',34)}</div><div class="h3">${t(tab==='in'?'rqEmpty':'rqOutEmpty')}</div>${tab==='in'?`<p class="cap">${t('rqEmptyD')}</p>`:''}</div>`}</div>`};
+/* sheets */
+const qr69=()=>{let s=7,c='';const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;const N=25;
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const inF=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);if(!inF&&rnd()>.52)c+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`}
+ return `<svg class="qr69" viewBox="0 0 ${N} ${N}" role="img" aria-label="${t('cdT')}" shape-rendering="crispEdges">${c}${fin(0,0)}${fin(18,0)}${fin(0,18)}</svg>`};
+SHEETS.nbCode=()=>`<div class="h3" style="text-align:center">${t('cdT')}</div><p class="cap" style="text-align:center;margin:4px 0 0">${t('cdD')}</p>${qr69()}<p class="cap" style="text-align:center">${I('clock',13)} ${t('cdExp')}</p>`;
+SHEETS.nbScan=()=>`<div class="h3">${t('nbScan')}</div><div class="cam69"><i></i><i></i><i></i><i></i><b></b>${I('qr69',42)}</div><p class="cap" style="text-align:center">${t('scHint')}</p>`;
+SHEETS.nbBump=()=>`<div class="h3" style="text-align:center">${t('bpT')}</div><div class="bp69">${I('bump69',72,1.4)}</div><p class="cap" style="text-align:center;margin:0 0 14px">${S.bpLook?`${I('clock',13)} ${t('bpLook')}`:t('bpD')}</p><button class="btn" data-act="nbBumpNow" ${S.bpLook?'disabled':''}>${t('bpNow')}</button>`;
+SHEETS.nbConn=()=>{const p=opp()[S.nbTo?+S.nbTo:3]||opp()[0];return `<div style="text-align:center">${av(p,72)}<div class="h3" style="margin-top:10px">${pn(p)}${AR()?'، ':', '}${p.age}</div><p class="cap" style="margin:4px 0 14px"><b>${t('cnT')}</b> — ${t('cnD')}</p></div><div class="ac" style="display:flex;gap:8px"><button class="btn out" style="flex:1" data-act="openDetail" data-a="${p.id}">${t('cnProf')}</button><button class="btn" style="flex:1" data-act="nbReqOpen" data-a="${p.id}">${t('nbSayHi')}</button></div>`};
+SHEETS.nbReq=()=>{const p=pid69(S.nbTo),x=NB().find(z=>z.p.id===S.nbTo),an=!!(x&&x.an);return `<div class="h3">${an?t('rqTitleAnon'):tf('rqTitle',{n:pn(p)})}</div><p class="cap" style="margin:4px 0 10px">${t('rqBody')}</p>
+ <textarea id="nbMsg" class="inp" rows="3" maxlength="300" dir="auto" placeholder="${esc(t('rqHint'))}" style="width:100%;box-sizing:border-box;border:1.5px solid var(--g);border-radius:14px;padding:12px;font:inherit;resize:none">${esc(S.nbMsg)}</textarea>
+ <button class="row" data-act="nbAnon" style="margin:10px 0" role="switch" aria-checked="${S.nbAnon}"><span class="ico">${I('anon69',20)}</span><span class="tx"><div class="t1">${t('rqAnon')}</div><div class="t2">${t('rqAnonD')}</div></span><span class="tag ${S.nbAnon?'p':''}">${S.nbAnon?'✓':''}</span></button>
+ <button class="btn" data-act="nbReqSend">${t('rqSend')}</button>`};
+/* actions */
+Object.assign(ACT,{
+ exMode:a=>{S.exMode=a;render();const sc=$('#scr');if(sc)sc.scrollTop=0},
+ nbMode:a=>{S.nbMode=a;S.nbFound=false;if(a!=='hidden')setTimeout(()=>{if(S.nbMode!=='hidden'&&S.screen==='discover'){S.nbFound=true;render()}},2200);render()},
+ nbCodeOpen:()=>{S.sheet='nbCode';render()},nbScanOpen:()=>{S.sheet='nbScan';render();setTimeout(()=>{if(S.sheet==='nbScan'){S.nbTo=3;S.sheet='nbConn';render()}},2400)},
+ nbBumpOpen:()=>{S.bpLook=false;S.sheet='nbBump';render()},
+ nbBumpNow:()=>{S.bpLook=true;render();setTimeout(()=>{S.bpLook=false;if(S.sheet==='nbBump'){S.nbTo='2';S.sheet='nbConn';render()}},1500)},
+ nbMapGo:()=>go('map'),
+ nbReqOpen:a=>{S.nbTo=a;S.nbMsg='';S.nbAnon=NB().some(x=>x.p.id===a&&x.an)?false:S.nbMode==='anon';S.sheet='nbReq';render()},
+ nbAnon:()=>{S.nbAnon=!S.nbAnon;render()},
+ nbReqSend:()=>{const m=(S.nbMsg||'').trim();if(m.length<2){toast(t('rqShort'));return}if(/https?:|www\.|@\w|\d{6,}|\.com\b/i.test(m)){toast(t('rqBad'));return}
+  S.nbReq[S.nbTo]=1;S.sent69.push({id:'s'+Date.now(),pid:S.nbTo,src:'rqSrcN',anon:S.nbAnon,msg:m,ago:0});S.sheet=null;S.nbMsg='';toast(t('rqSent'));render()},
+ rqTab:a=>{S.rqTab=a;render()},rqOpen:a=>{S.rqOpen=a;render()},
+ rqDecl:a=>{S.rq69=reqs69().filter(r=>r.id!==a);toast(t('rqDeclined'));render()},
+ rqWith:a=>{const r=S.sent69.find(x=>x.id===a);if(r)delete S.nbReq[r.pid];S.sent69=S.sent69.filter(x=>x.id!==a);toast(t('rqDeclined'));render()},
+ rqSendRep:a=>{const r=reqs69().find(x=>x.id===a),p=pid69(r.pid);const v=(document.getElementById('rqRep')||{}).value||'';
+  const c={id:'q'+r.id,nm:r.anon?[t('nbSomeone'),t('nbSomeone')]:[p.ar,p.en],real:[p.ar,p.en],pid:p.id,v:p.v,online:true,anon:r.anon?'peer':null,last:[v.trim()||r.msg,v.trim()||r.msg],lastMe:!!v.trim(),tm:AR()?'الآن':'Now',unread:0,folder:'inbox',state:'active',idle:0,rematch:null};
+  convs().unshift(c);S.rq69=reqs69().filter(x=>x.id!==a);S.rqOpen=null;S.cid=c.id;toast(t('rqMoved'));go('chat')},
+ anReveal:()=>{S.sheet='anRev';render()},
+ anDo:()=>{const c=convs().find(x=>x.id===S.cid);if(c){c.anon=null;if(c.real)c.nm=c.real}S.sheet=null;toast(t('anRevealed'));render()},
+ me67go:a=>{if(a==='matches'){go('convs');return}S.heartTab=a;go('likes')}});
+SHEETS.anRev=()=>`<div class="h3">${t('anRevealT')}</div><p class="cap" style="margin:4px 0 14px">${t('anRevealD')}</p><button class="btn" data-act="anDo">${t('anReveal')}</button>`;
+/* anonymous chats: a bar under the header */
+{const _ch69=SC.chat;SC.chat=()=>{let h=_ch69();const c=convs().find(x=>x.id===S.cid);if(!c||!c.anon)return h;
+ const b=`<div class="anb69">${I('anon69',16)}<span>${t(c.anon==='me'?'anYouNote':'anPeerNote')}</span>${c.anon==='me'?`<button data-act="anReveal">${t('anReveal')}</button>`:''}</div>`;
+ return h.replace('<div class="msgs" id="msgs">',b+'<div class="msgs" id="msgs">')}}
+/* likes: only what is useful — people who liked you and who viewed you (matches live in Messages; activity is gone) */
+{const _lk69=SC.likes;SC.likes=()=>{if(S.heartTab!=='viewers')S.heartTab='likes';return _lk69().replace(/<div class="sec" style="margin-top:0;display:flex;gap:6px;align-items:center">[^]*?<\/div>\s*<div class="list" style="padding:14px;display:flex;gap:12px;align-items:flex-start;border:1.5px solid var\(--p\)">[^]*?<\/button><\/div><\/div><\/div>\s*/,'').replace(/<button role="tab"[^>]*data-a="(matches|activity)"[^>]*>[\s\S]*?<\/button>/g,'')}}
+for(const g of GROUPS){if(g[0]==='g3'){g[1]=['discover','nearby','stories','details','search','likes','me']}if(g[0]==='g4'){g[1]=['convs','requests','chat','notifs']}}
+ORDER=GROUPS.flatMap(g=>g[1]);
 
 try{const q=new URLSearchParams(location.hash.slice(1));if(q.get('lang'))S.lang=q.get('lang');if(SC[q.get('s')])S.screen=q.get('s');if(q.get('mode'))S.mode=q.get('mode');if(q.get('dev')&&DEVICES[q.get('dev')])S.dev=q.get('dev');if(q.get('view'))S.view=q.get('view');if(q.get('adm'))S.adm=q.get('adm');if(q.get('adev'))S.adev=q.get('adev');if(q.get('sheet'))S.sheet=q.get('sheet');if(q.get('cid'))S.cid=q.get('cid');if(q.get('detail'))S.detail=+q.get('detail')}catch(e){}
 render();
