@@ -186,6 +186,7 @@ enum TransactionType {
   @@map("transaction_type")
 }
 
+/// MESSAGE_REQUEST and NEARBY_CONNECT are v0.69 (message requests and Nearby)
 enum NotificationType {
   NEW_LIKE
   NEW_MATCH
@@ -202,6 +203,8 @@ enum NotificationType {
   ACCOUNT_RESTRICTED
   DAILY_PICKS
   NEW_SUGGESTION
+  MESSAGE_REQUEST
+  NEARBY_CONNECT
 
   @@map("notification_type")
 }
@@ -327,6 +330,11 @@ model User {
   matchesA             Match[]              @relation("MatchA")
   matchesB             Match[]              @relation("MatchB")
   matchesEnded         Match[]              @relation("MatchEndedBy")
+  matchesAnon          Match[]              @relation("MatchAnon")
+  requestsSent         MessageRequest[]     @relation("RequestFrom")
+  requestsReceived     MessageRequest[]     @relation("RequestTo")
+  nearbyPresence       NearbyPresence?
+  nearbyBumps          NearbyBump[]
   scoresAsViewer       CompatibilityScore[] @relation("ScoreViewer")
   scoresAsCandidate    CompatibilityScore[] @relation("ScoreCandidate")
   historyAsViewer      DiscoveryHistory[]   @relation("HistoryViewer")
@@ -566,7 +574,10 @@ model Match {
   endedBy      String?       @map("ended_by") @db.Uuid
   userA        User          @relation("MatchA", fields: [userAId], references: [id], onDelete: Cascade)
   userB        User          @relation("MatchB", fields: [userBId], references: [id], onDelete: Cascade)
+  anonUserId   String?       @map("anon_user_id") @db.Uuid
+  revealedAt   DateTime?     @map("revealed_at") @db.Timestamptz
   endedByUser  User?         @relation("MatchEndedBy", fields: [endedBy], references: [id])
+  anonUser     User?         @relation("MatchAnon", fields: [anonUserId], references: [id], onDelete: SetNull)
   conversation Conversation?
 
   @@unique([userAId, userBId])
@@ -1872,4 +1883,53 @@ model StoryView {
   @@id([storyId, viewerId])
   @@index([viewerId, viewedAt(sort: Desc)], map: "story_views_viewer_idx")
   @@map("story_views")
+}
+
+/// One short message from someone you have not matched with (a like, Nearby, a code, a phone tap).
+model MessageRequest {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fromUserId     String    @map("from_user_id") @db.Uuid
+  toUserId       String    @map("to_user_id") @db.Uuid
+  source         String    @db.VarChar(12)
+  body           String
+  anonymous      Boolean   @default(false)
+  status         String    @default("PENDING") @db.VarChar(10)
+  likeId         String?   @map("like_id") @db.Uuid
+  conversationId String?   @map("conversation_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  respondedAt    DateTime? @map("responded_at") @db.Timestamptz
+  from           User      @relation("RequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  to             User      @relation("RequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([toUserId, createdAt(sort: Desc)], map: "message_requests_inbox_idx")
+  @@index([fromUserId, createdAt(sort: Desc)], map: "message_requests_sent_idx")
+  @@map("message_requests")
+}
+
+/// Someone who opened Nearby: a short-lived position, removed on leaving or after expiry.
+model NearbyPresence {
+  userId    String   @id @map("user_id") @db.Uuid
+  mode      String   @db.VarChar(10)
+  latitude  Float
+  longitude Float
+  accuracyM Int?     @map("accuracy_m")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt], map: "nearby_presence_exp_idx")
+  @@map("nearby_presence")
+}
+
+/// "Tap the phones": two reports of the same moment are paired by the server.
+model NearbyBump {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id") @db.Uuid
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt(sort: Desc)], map: "nearby_bumps_time_idx")
+  @@map("nearby_bumps")
 }
