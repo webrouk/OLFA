@@ -8,12 +8,14 @@ import { privacyOf } from '../../domain/privacy';
 import { ENV, Env } from '../../config/env';
 import { AppError, ErrorCode, fromPgError } from '../../common/errors';
 import { AllowPending, AuthUser, CurrentUser, MembersOnly, RateLimit } from '../../common/http';
-import { AuditService, PrismaService, SettingsService } from '../../common/infra';
+import { AuditService, MessageCipher, PrismaService, SettingsService } from '../../common/infra';
 import { profileInclude, toPublicProfile } from '../profiles/profile.mapper';
 import { NotificationsService } from '../notifications/notifications.module';
 import { EntitlementsService, QuotaService } from '../quotas/quotas.module';
 import { MatchingService } from './matching.service';
 import { ChatEvents, MessagingModule } from '../messaging/messaging.module';
+import { RequestsModule, RequestsService } from '../requests/requests.module';
+import { randomUUID } from 'node:crypto';
 
 import ref from '../../reference/reference.json';
 
@@ -80,6 +82,8 @@ export class LikesService {
     private readonly settings: SettingsService,
     @Inject(ENV) private readonly env: Env,
     private readonly events: ChatEvents,
+    private readonly requests: RequestsService,
+    private readonly cipher: MessageCipher,
   ) {}
 
   /**
@@ -141,6 +145,11 @@ export class LikesService {
     if (row.match_id) {
       await this.prisma.match.update({ where: { id: row.match_id }, data: { score: pair.score } });
       conversationId = (await this.settings.get('matching.autoOpenChat', true)) ? await this.openMatchChat(row.match_id, fromId) : null;
+      // the compliment of a like that matched becomes the first chat message
+      if (text && conversationId) {
+        const m = await this.prisma.message.create({ data: { conversationId, senderId: fromId, clientMessageId: randomUUID(), body: this.cipher.seal(conversationId, fromId, text) } }).catch(() => null);
+        if (m) await this.prisma.messageReceipt.create({ data: { messageId: m.id, userId: toId } }).catch(() => undefined);
+      }
       const data = { matchId: row.match_id, ...(conversationId ? { conversationId } : {}) };
       // one alert per match and person, even if a request is retried
       const dedupe = { key: `match:${row.match_id}`, seconds: 7 * 86_400 };
@@ -151,7 +160,8 @@ export class LikesService {
     } else {
       // The liked person learns *that* someone liked them; identity is gated by plan —
       // except for compliments, which always arrive with the sender.
-      if (text) await this.notifications.notify(toId, 'NEW_COMPLIMENT', 'push.new_compliment', { fromUserId: fromId });
+      // v0.69: a compliment is a message request — it waits on the receiver's "Message requests" page
+      if (text) await this.requests.create(fromId, toId, 'COMPLIMENT', text, false, row.like_id).catch(() => undefined); // a duplicate or refused text never undoes the like
       // plain likes: at most one alert per window (the Likes tab lists them all)
       else await this.notifications.notify(toId, 'NEW_LIKE', 'push.new_like', {}, undefined, { dedupe: { key: 'like', seconds: 60 * (await this.settings.get('notifications.likeGapMinutes', 30)) } });
     }
@@ -248,15 +258,14 @@ export class LikesService {
       NOT: { from: { likesReceived: { some: { fromUserId: userId } } } }, // already liked back → it's a match
     };
     const select = { id: true, createdAt: true, compliment: true, from: { include: profileInclude } } as const;
-    const [count, compliments] = await Promise.all([
+    // v0.69: compliments are message requests now (own page); the likes list shows every like, without the text
+    const [count] = await Promise.all([
       this.prisma.like.count({ where }),
-      cursor ? Promise.resolve([]) : this.prisma.like.findMany({ where: { ...where, compliment: { not: null } }, orderBy: { createdAt: 'desc' }, take: 50, select }),
     ]);
-    const view = (l: (typeof compliments)[number]) => ({ likeId: l.id, at: l.createdAt, compliment: l.compliment, profile: toPublicProfile(l.from, this.env.CDN_BASE_URL, { viewer }) });
-    const complimentRows = compliments.filter((l) => l.from.profile).map(view);
-    if (!ent.seeWhoLikedYou) return { count, compliments: complimentRows, profiles: [], items: [], locked: true, nextCursor: null };
+    const view = (l: { id: string; createdAt: Date; from: Parameters<typeof toPublicProfile>[0] }) => ({ likeId: l.id, at: l.createdAt, profile: toPublicProfile(l.from, this.env.CDN_BASE_URL, { viewer }) });
+    if (!ent.seeWhoLikedYou) return { count, compliments: [], profiles: [], items: [], locked: true, nextCursor: null };
     const likes = await this.prisma.like.findMany({
-      where: { ...where, compliment: null },
+      where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: PAGE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -265,7 +274,7 @@ export class LikesService {
     const page = likes.slice(0, PAGE).filter((l) => l.from.profile).map(view);
     return {
       count,
-      compliments: complimentRows,
+      compliments: [],
       items: page,
       profiles: page.map((x) => x.profile), // v1 clients
       locked: false,
@@ -296,6 +305,7 @@ export class MatchesService {
       .map((m) => {
         const peer = m.userAId === userId ? m.userB : m.userA;
         if (peer.status !== 'ACTIVE' || peer.deletedAt || !peer.profile) return null;
+        if (m.anonUserId && m.anonUserId !== userId && !m.revealedAt) return null; // anonymous until they reveal themselves (v0.69)
         return {
           id: m.id,
           createdAt: m.createdAt,
@@ -418,7 +428,7 @@ export class MatchingController {
   }
 }
 
-@Module({ imports: [MessagingModule], controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
+@Module({ imports: [MessagingModule, RequestsModule], controllers: [MatchingController], providers: [MatchingService, LikesService, MatchesService], exports: [MatchingService] })
 export class MatchingModule {}
 
 /** Pending accounts browse the default feed: only paging survives, every filter is dropped. */

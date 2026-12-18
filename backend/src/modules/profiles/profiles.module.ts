@@ -348,6 +348,8 @@ export class ProfilesService {
       this.prisma.userPrivacySettings.findUnique({ where: { userId: viewerId } }),
       this.prisma.match.findUnique({ where: { userAId_userBId: { userAId: a, userBId: b } }, select: { status: true } }),
     ]);
+    // v0.69: a person who chose to stay anonymous in a chat has no profile for the other side until they reveal themselves
+    if (match?.status === 'ACTIVE' && (await this.prisma.match.count({ where: { userAId: a, userBId: b, anonUserId: targetId, revealedAt: null } }))) throw new AppError(ErrorCode.NOT_FOUND);
     const viewerPrivacy = privacyOf(viewer);
     // "Who viewed my profile" (Premium): one row per viewer, the DB keeps the newest 30.
     // Browsing in incognito leaves no trace.

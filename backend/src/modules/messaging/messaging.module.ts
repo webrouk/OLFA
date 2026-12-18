@@ -201,7 +201,7 @@ export class MessagingService {
         lastMessageAt: true,
         disappearSeconds: true,
         rematch: { select: { requestedBy: true, status: true } },
-        match: { select: { userAId: true, endedAt: true, endedBy: true, userA: { include: profileInclude }, userB: { include: profileInclude } } },
+        match: { select: { userAId: true, endedAt: true, endedBy: true, anonUserId: true, revealedAt: true, userA: { include: profileInclude }, userB: { include: profileInclude } } },
         members: { where: { userId }, select: { lastReadAt: true } },
         lastSeq: true,
         messages: { where: { deletedAt: null, ...notExpired() }, orderBy: { seq: 'desc' }, take: 1, select: { body: true, type: true, senderId: true, createdAt: true, expiresAt: true, receipts: { select: { userId: true, deliveredAt: true, readAt: true } } } },
@@ -246,8 +246,11 @@ export class MessagingService {
         const m = c.match!;
         const peer = m.userAId === userId ? m.userB : m.userA;
         const matched = r.section !== 'UNMATCHED';
+        // v0.69 anonymous chats: until the anonymous side reveals themselves the other person is not shown
+        const anonymous: 'ME' | 'PEER' | null = m.anonUserId && !m.revealedAt ? (m.anonUserId === userId ? 'ME' : 'PEER') : null;
         return {
           ...base,
+          anonymous,
           kind: c.kind,
           disappearSeconds: c.disappearSeconds ?? 0,
           unread,
@@ -257,7 +260,7 @@ export class MessagingService {
           unmatchedAt: r.section === 'UNMATCHED' ? m.endedAt : null,
           unmatchedByMe: r.section === 'UNMATCHED' ? m.endedBy === userId : null,
           rematch,
-          peer: peer.profile ? toPublicProfile(peer, this.env.CDN_BASE_URL, { viewer, matched }) : null,
+          peer: peer.profile && anonymous !== 'PEER' ? toPublicProfile(peer, this.env.CDN_BASE_URL, { viewer, matched }) : null,
         };
       }),
     );
@@ -507,7 +510,9 @@ export class MessagingService {
     const key = share ? 'push.new_share' : type === 'VOICE' ? 'push.new_voice' : type === 'IMAGE' ? 'push.new_photo' : type === 'FILE' ? 'push.new_file' : 'push.new_message';
     // a shared item never travels in a push preview (location, phone number or bank details)
     if (share) body = '';
-    const sender = disappearing ? null : await this.prisma.userProfile.findUnique({ where: { userId: senderId }, select: { displayName: true } });
+    // an anonymous sender (v0.69) is never named in a push until they reveal themselves
+    const anon = await this.prisma.match.findFirst({ where: { anonUserId: senderId, revealedAt: null, conversation: { id: conversationId } }, select: { id: true } });
+    const sender = disappearing || anon ? null : await this.prisma.userProfile.findUnique({ where: { userId: senderId }, select: { displayName: true } });
     await this.notifications.push(peerId, key, { conversationId }, {
       ...(gap > 0 ? { dedupe: { key: `msg:${conversationId}`, seconds: gap } } : {}),
       ...(sender ? { preview: { name: sender.displayName, text: body } } : {}),

@@ -21,6 +21,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { IntegrityModule } from './modules/integrity/integrity.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { RequestsModule } from './modules/requests/requests.module';
+import { NearbyModule } from './modules/nearby/nearby.module';
 import { CompatModule } from './modules/compat/compat.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
@@ -75,6 +77,8 @@ export const bullConnection = {
     OpsModule,
     BoostsModule,
     MessagingModule,
+    RequestsModule,
+    NearbyModule,
     CompatModule,
     PaymentsModule,
     SubscriptionsModule,

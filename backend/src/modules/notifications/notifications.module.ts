@@ -41,6 +41,9 @@ const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
   'push.verification_approved': { ar: ['تم اعتماد ملفك', 'ملفك ظاهر الآن لمن يناسبك'], en: ['Profile approved', 'Your profile is now live'], fr: ['Profil approuvé', 'Votre profil est maintenant en ligne'], es: ['Perfil aprobado', 'Tu perfil ya está publicado'] },
   'push.verification_rejected': { ar: ['نحتاج بعض التعديلات', 'راجع سبب الرفض وأعد الإرسال'], en: ['Changes needed', 'See why and resubmit'], fr: ['Modifications nécessaires', 'Voyez pourquoi et renvoyez-le'], es: ['Hacen falta cambios', 'Mira el motivo y vuelve a enviarlo'] },
   'push.new_compliment': { ar: ['رسالة إطراء', 'وصلك إطراء مع إعجاب — اطّلع عليه'], en: ['A compliment for you', 'Someone liked you and left a compliment'], fr: ['Un compliment pour vous', 'Quelqu’un vous a aimé(e) et a laissé un compliment'], es: ['Un cumplido para ti', 'A alguien le gustaste y te dejó un cumplido'] },
+  'push.message_request': { ar: ['طلب مراسلة', 'وصلك طلب مراسلة — اطّلع عليه'], en: ['Message request', 'You have a new message request'], fr: ['Demande de message', 'Vous avez une nouvelle demande de message'], es: ['Solicitud de mensaje', 'Tienes una nueva solicitud de mensaje'] },
+  'push.nearby_request': { ar: ['شخص بالقرب منك', 'شخص في نفس المكان يريد التحدث معك'], en: ['Someone nearby', 'Someone in the same place would like to talk to you'], fr: ['Quelqu’un près de vous', 'Quelqu’un au même endroit aimerait vous parler'], es: ['Alguien cerca', 'Alguien en el mismo lugar quiere hablar contigo'] },
+  'push.nearby_connect': { ar: ['تعارف جديد', 'التقيتما عبر «بالجوار»'], en: ['New connection', 'You connected through Nearby'], fr: ['Nouvelle connexion', 'Vous vous êtes connectés via À proximité'], es: ['Nueva conexión', 'Os conectasteis con Cerca'] },
   'push.rematch_request': { ar: ['طلب إعادة تطابق', 'يرغب شخص في إعادة التطابق معك'], en: ['Re-match request', 'Someone would like to match again'], fr: ['Demande de reprise', 'Quelqu’un souhaite renouer l’affinité'], es: ['Solicitud de nuevo match', 'Alguien quiere volver a hacer match'] },
   'push.rematch_accepted': { ar: ['تمت إعادة التطابق', 'المحادثة مفتوحة من جديد'], en: ['Matched again', 'Your chat is open again'], fr: ['Affinité rétablie', 'Votre conversation est de nouveau ouverte'], es: ['Match de nuevo', 'Tu chat vuelve a estar abierto'] },
   'push.compat_started': { ar: ['أسئلة التوافق', 'بدأ الطرف الآخر أسئلة التوافق في محادثتكما'], en: ['Compatibility questions', 'Your match started the compatibility questions in your chat'], fr: ['Questions de compatibilité', 'Votre affinité a commencé les questions de compatibilité'], es: ['Preguntas de afinidad', 'Tu match empezó las preguntas de afinidad en vuestro chat'] },
@@ -54,7 +57,7 @@ const PUSH_TEXT: Record<string, Record<AppLocaleCode, [string, string]>> = {
 /** Which preference switch silences a push (the in-app list always keeps the notification). */
 export type PushCategory = 'matches' | 'likes' | 'messages' | 'suggestions';
 export function categoryOf(key: string): PushCategory | null {
-  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file' || key === 'push.new_share') return 'messages';
+  if (key === 'push.new_message' || key === 'push.new_photo' || key === 'push.new_voice' || key === 'push.new_file' || key === 'push.new_share' || key === 'push.message_request' || key === 'push.nearby_request' || key === 'push.nearby_connect') return 'messages';
   if (key === 'push.new_like' || key === 'push.new_compliment') return 'likes';
   if (key === 'push.new_match' || key === 'push.rematch_request' || key === 'push.rematch_accepted') return 'matches';
   if (key === 'push.new_suggestion') return 'suggestions';

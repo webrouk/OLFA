@@ -359,3 +359,20 @@ Consultations, counselors, the wallet, payouts and professional plans and accoun
   An invalid item returns `VALIDATION` with `field`.
 - The message `type` is `LOCATION | CONTACT | BANK` (migration `20261211180000_chat_shares`). Its `body` is the canonical JSON, sealed at rest like every message body.
 - Pushes use `push.new_share` ("📎 Shared item"). The item's content is never put in a push preview, and shared items are never marked `containsPhone`.
+
+## v0.69 — message requests, Nearby, anonymous chats, Stories feed
+
+| Route | Purpose |
+|---|---|
+| `GET v1/requests` · `/requests/sent` · `/requests/count` | received (pending) / sent / badge count |
+| `POST v1/requests/:id/reply` `{text}` | accepts: creates the match + chat, request text and reply become the first two messages |
+| `POST v1/requests/:id/decline` · `/withdraw` | receiver declines / sender withdraws |
+| `POST v1/conversations/:id/reveal` | the anonymous side shows who they are |
+| `POST v1/nearby/presence` `{mode: VISIBLE\|ANONYMOUS, lat, lng}` · `DELETE` | opt in for 15 min / leave (position deleted) |
+| `GET v1/nearby` | people within ≤500 m: opaque `handle`, `band` (100/250/500), card only when VISIBLE |
+| `GET v1/nearby/code` · `POST v1/nearby/resolve` `{code}` | my QR link (10 min) / scan someone's |
+| `POST v1/nearby/bump` `{lat,lng}` · `GET v1/nearby/bump` | phone tap: paired by the server (±4 s, ≤150 m, exactly one candidate) |
+| `POST v1/nearby/requests` `{handle, body, anonymous, source}` | message request to a nearby person |
+| `GET v1/stories/feed` | members with a live story (unseen first) |
+
+Compliments are message requests: a compliment on a non-mutual like creates a request; on a mutual like it is the first chat message. Conversation list rows carry `anonymous: 'ME'|'PEER'|null`; `peer` is null while the other side is anonymous.

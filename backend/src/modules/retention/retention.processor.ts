@@ -92,6 +92,11 @@ export class RetentionProcessor extends WorkerHost implements OnApplicationBoots
         await this.notifications.push(r.user_id, 'push.conversation_expiring', { conversationId: r.conversation_id }).catch((e: unknown) => this.log.warn(`push failed: ${String(e)}`));
       }
     }
+    // Nearby: positions are never kept past their expiry; bump moments live a day at most.
+    await this.prisma.nearbyPresence.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    await this.prisma.nearbyBump.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
+    // Requests nobody answered for 30 days lapse (the sender's copy stays as "withdrawn").
+    await this.prisma.messageRequest.updateMany({ where: { status: 'PENDING', createdAt: { lt: new Date(Date.now() - 30 * 86_400_000) } }, data: { status: 'WITHDRAWN', respondedAt: new Date() } });
     // Incognito switches off when the plan no longer includes it.
     const [{ reset }] = await this.prisma.$queryRaw<{ reset: number }[]>`SELECT olfa_reset_lapsed_privacy() AS reset`;
     // Subscriptions whose store notice never came: correct the status (access already ended at expiry).

@@ -202,6 +202,36 @@ export class StoriesService {
     return { items: await Promise.all(rows.map(async (r) => ({ ...(await this.out(r)), views: r._count.views }))) };
   }
 
+  /**
+   * Stories tab (v0.69): members with a live story the viewer may see — matched, or interested in each
+   * other (same rule as Explore), never blocked either way. Unseen first, newest first.
+   */
+  async feed(viewerId: string) {
+    const me = await this.prisma.userProfile.findUnique({ where: { userId: viewerId }, select: { gender: true, interestedIn: true } });
+    if (!me) return { items: [] };
+    const now = new Date();
+    const wants = (i: string) => (i === 'BOTH' ? undefined : i === 'WOMEN' ? 'FEMALE' : 'MALE');
+    const g = wants(me.interestedIn);
+    const owners = await this.prisma.user.findMany({
+      where: {
+        id: { not: viewerId }, status: 'ACTIVE', deletedAt: null, frozenAt: null,
+        blocksMade: { none: { blockedId: viewerId } }, blocksReceived: { none: { blockerId: viewerId } },
+        profile: { is: { ...(g ? { gender: g as 'MALE' | 'FEMALE' } : {}), interestedIn: { in: me.gender === 'FEMALE' ? ['WOMEN', 'BOTH'] : ['MEN', 'BOTH'] } } },
+        stories: { some: { status: 'LIVE', deletedAt: null, expiresAt: { gt: now } } },
+      },
+      select: { id: true, profile: { select: { displayName: true } }, stories: { where: { status: 'LIVE', deletedAt: null, expiresAt: { gt: now } }, orderBy: { liveAt: 'desc' }, select: { id: true, liveAt: true, expiresAt: true, createdAt: true, status: true, deletedAt: true, views: { where: { viewerId }, select: { viewedAt: true } } } } },
+      take: 60,
+    });
+    const items = owners
+      .map((o) => {
+        const live = o.stories.filter((r) => storyVisible(r, now));
+        return { userId: o.id, displayName: o.profile?.displayName ?? '', count: live.length, unseen: live.some((r) => r.views.length === 0), latestAt: live[0]?.liveAt ?? null };
+      })
+      .filter((x) => x.count > 0)
+      .sort((a, b) => Number(b.unseen) - Number(a.unseen) || (b.latestAt?.getTime() ?? 0) - (a.latestAt?.getTime() ?? 0));
+    return { items };
+  }
+
   /** Someone's live stories — only for a member who could open their profile (not blocked either way, active account). */
   async forProfile(viewerId: string, ownerId: string) {
     if (viewerId === ownerId) return this.mine(viewerId);
@@ -273,6 +303,11 @@ export class StoriesController {
   @Get('me/stories')
   mine(@CurrentUser() u: AuthUser) {
     return this.stories.mine(u.id);
+  }
+
+  @RateLimit(300, 3600) @Get('stories/feed')
+  feed(@CurrentUser() u: AuthUser) {
+    return this.stories.feed(u.id);
   }
 
   @RateLimit(600, 3600) @Get('profiles/:id/stories')

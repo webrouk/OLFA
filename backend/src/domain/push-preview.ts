@@ -13,7 +13,7 @@ export function syncTopicsOf(type: string): SyncTopic[] {
   if (type === 'NEW_MATCH' || type === 'REMATCH_ACCEPTED' || type === 'REMATCH_REQUEST') t.push('matches', 'conversations');
   if (type === 'VERIFICATION_APPROVED' || type === 'VERIFICATION_REJECTED' || type === 'ACCOUNT_RESTRICTED') t.push('profile');
   if (type === 'SUBSCRIPTION') t.push('plan');
-  if (type === 'CONVERSATION_EXPIRING') t.push('conversations');
+  if (type === 'CONVERSATION_EXPIRING' || type === 'MESSAGE_REQUEST' || type === 'NEARBY_CONNECT') t.push('conversations');
   return t;
 }
 
