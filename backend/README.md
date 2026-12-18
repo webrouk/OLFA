@@ -1,4 +1,4 @@
-# OLFA — Backend (NestJS · PostgreSQL · Redis)
+# Meetedia — Backend (NestJS · PostgreSQL · Redis)
 
 Modular monolith: `auth`, `profiles`, `media` (+ worker), `verification`, `matching` (discovery, likes, matches), `quotas` (entitlements), `messaging` (REST + Socket.IO), `notifications` (FCM), `safety`, `admin` (RBAC).
 
@@ -31,7 +31,7 @@ Create the first admin:
 
 ```bash
 docker compose exec api node -e "require('argon2').hash(process.argv[1]).then(console.log)" 'a-long-password'
-docker compose exec postgres psql -U olfa -c "WITH a AS (INSERT INTO admin_users(email,name,password_hash) VALUES ('you@olfa.app','You','<hash>') RETURNING id) INSERT INTO admin_user_roles SELECT a.id, r.id FROM a, roles r WHERE r.key='super_admin';"
+docker compose exec postgres psql -U olfa -c "WITH a AS (INSERT INTO admin_users(email,name,password_hash) VALUES ('you@meetedia.com','You','<hash>') RETURNING id) INSERT INTO admin_user_roles SELECT a.id, r.id FROM a, roles r WHERE r.key='super_admin';"
 ```
 
 Point the app at it: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000` (Android emulator) or `http://localhost:3000` (iOS simulator / web).
@@ -50,3 +50,14 @@ Point the app at it: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:300
 ## Environment
 
 All variables are validated at boot (`src/config/env.ts`); the API refuses to start with missing or weak secrets. See `/.env.example`.
+
+Added for bans and store subscriptions (values come from the secret manager, never the repo):
+
+| Variable | Purpose |
+|---|---|
+| `IDENTITY_HMAC_SECRET` | HMAC key for fingerprints of permanently banned phones and devices |
+| `APPLE_BUNDLE_ID`, `APPLE_ROOT_CA_PATH`, `APPLE_ALLOW_SANDBOX` | StoreKit 2 JWS verification |
+| `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | App Store Server API |
+| `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_RTDN_TOKEN` | Play Developer API and the RTDN push endpoint |
+
+Store-side setup still needed before launch: create the subscription products (`olfa.plus.monthly`, `olfa.premium.monthly` in one App Store subscription group; `olfa_plus`, `olfa_premium` on Google Play), point App Store Server Notifications v2 to `/v1/subscriptions/apple/notifications`, and create the Pub/Sub push subscription for RTDN to `/v1/subscriptions/google/rtdn?token=…`.

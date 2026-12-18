@@ -25,7 +25,17 @@ export enum ErrorCode {
   CONVERSATION_LOCKED = 'CONVERSATION_LOCKED',
   REMATCH_USED = 'REMATCH_USED',
   INVALID_STATE = 'INVALID_STATE',
-  NOT_PAID = 'NOT_PAID',
+  WRONG_ACCOUNT_TYPE = 'WRONG_ACCOUNT_TYPE',
+  ACCOUNT_BANNED = 'ACCOUNT_BANNED',
+  ACCOUNT_SUSPENDED = 'ACCOUNT_SUSPENDED',
+  SELFIE_REQUIRED = 'SELFIE_REQUIRED',
+  SELFIE_CHECKS_FAILED = 'SELFIE_CHECKS_FAILED',
+  STORE_VERIFICATION_FAILED = 'STORE_VERIFICATION_FAILED',
+  DEVICE_LIMIT = 'DEVICE_LIMIT',
+  LOCATION_REJECTED = 'LOCATION_REJECTED',
+  SPAM_SUSPECTED = 'SPAM_SUSPECTED',
+  UNDER_REVIEW = 'UNDER_REVIEW',
+  NETWORK_BLOCKED = 'NETWORK_BLOCKED',
   INTERNAL = 'INTERNAL',
 }
 
@@ -53,7 +63,17 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   CONVERSATION_LOCKED: HttpStatus.PAYMENT_REQUIRED,
   REMATCH_USED: HttpStatus.CONFLICT,
   INVALID_STATE: HttpStatus.CONFLICT,
-  NOT_PAID: HttpStatus.PAYMENT_REQUIRED,
+  WRONG_ACCOUNT_TYPE: HttpStatus.FORBIDDEN,
+  ACCOUNT_BANNED: HttpStatus.FORBIDDEN,
+  ACCOUNT_SUSPENDED: HttpStatus.FORBIDDEN,
+  SELFIE_REQUIRED: HttpStatus.UNPROCESSABLE_ENTITY,
+  SELFIE_CHECKS_FAILED: HttpStatus.UNPROCESSABLE_ENTITY,
+  STORE_VERIFICATION_FAILED: HttpStatus.UNPROCESSABLE_ENTITY,
+  DEVICE_LIMIT: HttpStatus.FORBIDDEN,
+  LOCATION_REJECTED: HttpStatus.UNPROCESSABLE_ENTITY,
+  SPAM_SUSPECTED: HttpStatus.TOO_MANY_REQUESTS,
+  UNDER_REVIEW: HttpStatus.FORBIDDEN,
+  NETWORK_BLOCKED: HttpStatus.FORBIDDEN,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
@@ -86,7 +106,7 @@ export function fromPgError(e: unknown): AppError | null {
       return new AppError(ErrorCode.NOT_ELIGIBLE);
     case 'OLL03':
       return new AppError(ErrorCode.BLOCKED);
-    // conversation lifecycle & consultations (see migrations 20261114140000/150000)
+    // conversation lifecycle (see migrations 20261114140000/150000)
     case 'P0010':
       return new AppError(ErrorCode.CONVERSATION_CLOSED);
     case 'P0011':
@@ -97,10 +117,32 @@ export function fromPgError(e: unknown): AppError | null {
     case 'P0014':
     case 'P0015':
       return new AppError(ErrorCode.INVALID_STATE);
-    case 'P0002':
-      return new AppError(ErrorCode.NOT_PAID);
     case 'P0003':
       return new AppError(ErrorCode.FORBIDDEN);
+    // discovery ads (migration 20261125160000): show_ads on a paid plan
+    case 'P0060':
+      return new AppError(ErrorCode.VALIDATION, 'paid plans never show ads');
+    // in-chat compatibility (migration 20261126090000)
+    case 'P0073':
+      return new AppError(ErrorCode.VALIDATION, 'invalid compatibility question');
+    case 'P0074':
+      return new AppError(ErrorCode.INVALID_STATE, 'answer not accepted');
+    case 'P0075':
+      return new AppError(ErrorCode.INVALID_STATE, 'both people must finish first');
+    case 'P0080': // boosts (migration 20261201120000)
+      return new AppError(ErrorCode.QUOTA_EXCEEDED, 'No boost available right now', { quota: 'boosts' });
+    case 'P0079':
+      return new AppError(ErrorCode.NOT_ELIGIBLE, 'Outside mutual preferences');
+    case 'P0078':
+      return new AppError(ErrorCode.VALIDATION, 'store products: none on the free plan, and an id never changes');
+    case 'P0096': // device_links: accounts per device (migration 20261202190000)
+      return new AppError(ErrorCode.DEVICE_LIMIT);
+    case 'P0097': // likes while on moderation hold
+      return new AppError(ErrorCode.UNDER_REVIEW);
+    case 'P0095': // sign-in codes / sessions move one way
+      return new AppError(ErrorCode.UNAUTHORIZED);
+    case 'P0021':
+      return new AppError(ErrorCode.VALIDATION, 'too many attachments');
     case '23505':
     case 'P2002':
       return new AppError(ErrorCode.CONFLICT);

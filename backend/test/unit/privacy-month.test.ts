@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { DEFAULT_PRIVACY, isOnlineVisible, photosBlurred, privacyOf, readReceiptsVisible, visibleInDiscovery } from '../../src/domain/privacy';
+import { activityBucket, DEFAULT_PRIVACY, isOnlineVisible, photosBlurred, privacyOf, readReceiptsVisible, visibleInDiscovery } from '../../src/domain/privacy';
 import { monthWindow } from '../../src/domain/quota-period';
 
 const on = DEFAULT_PRIVACY;
@@ -52,3 +52,24 @@ test('monthly window follows local month boundaries (Dubai, UTC+4)', () => {
   const y = monthWindow(new Date('2026-12-15T00:00:00Z'), 'UTC');
   assert.equal(y.end.toISOString(), '2027-01-01T00:00:00.000Z');
 });
+
+test('activity bucket: coarse, never an exact time', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z');
+  const ago = (h: number) => new Date(now - h * 3_600_000);
+  const on = DEFAULT_PRIVACY;
+  assert.equal(activityBucket(on, on, ago(2), now), 'today');
+  assert.equal(activityBucket(on, on, ago(30), now), 'yesterday');
+  assert.equal(activityBucket(on, on, ago(24 * 5), now), 'week');
+  assert.equal(activityBucket(on, on, ago(24 * 20), now), 'month');
+  assert.equal(activityBucket(on, on, ago(24 * 200), now), 'year');
+  assert.equal(activityBucket(on, on, ago(24 * 400), now), 'older');
+  assert.equal(activityBucket(on, on, null, now), null);
+});
+
+test('activity bucket is reciprocal with "show activity"', () => {
+  const now = Date.now();
+  const off = { ...DEFAULT_PRIVACY, showOnline: false };
+  assert.equal(activityBucket(off, DEFAULT_PRIVACY, new Date(now - 3_600_000), now), null);
+  assert.equal(activityBucket(DEFAULT_PRIVACY, off, new Date(now - 3_600_000), now), null);
+});
+

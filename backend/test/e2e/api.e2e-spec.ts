@@ -46,7 +46,7 @@ async function approve(userId: string, adminToken: string) {
   return adminToken;
 }
 
-describe('OLFA API (e2e)', () => {
+describe('Meetedia API (e2e)', () => {
   let admin: string;
   let moderatorOnly: string;
 

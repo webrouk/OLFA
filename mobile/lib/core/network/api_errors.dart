@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import '../errors/failure.dart';
+import '../security/account_restriction.dart';
+import 'network_guard.dart';
 
 /// Maps backend error envelopes `{ error: { code, details } }` (see backend
 /// src/common/errors.ts) to typed domain failures.
@@ -19,6 +21,19 @@ Failure toFailure(Object e, {String quota = 'likes'}) {
   final code = err is Map ? err['code'] as String? : null;
   final details = err is Map && err['details'] is Map ? Map<String, dynamic>.from(err['details'] as Map) : const <String, dynamic>{};
   int? intOf(String k) => details[k] is num ? (details[k] as num).toInt() : null;
+
+  if (code == 'ACCOUNT_BANNED' || code == 'ACCOUNT_SUSPENDED') {
+    // the router moves to the closed-account screen
+    final r = AccountRestriction.fromDetails(code!, details);
+    accountRestriction.value = r;
+    return AccountRestrictedFailure(permanent: r.permanent);
+  }
+
+  if (code == 'NETWORK_BLOCKED') {
+    // VPN / proxy / Tor / data center: the whole app is covered by the network screen
+    networkBlock.value = details['reason'] as String? ?? 'VPN';
+    return const ServerFailure('network_blocked');
+  }
 
   return switch (code) {
     'UNAUTHORIZED' => const UnauthorizedFailure(),
@@ -39,7 +54,16 @@ Failure toFailure(Object e, {String quota = 'likes'}) {
     'CONVERSATION_LOCKED' => const EntitlementRequiredFailure('visibleConversations'),
     'REMATCH_USED' => const ServerFailure('rematch_used'),
     'INVALID_STATE' => const ServerFailure('invalid_state'),
-    'NOT_PAID' => const ServerFailure('not_paid'),
+    'WRONG_ACCOUNT_TYPE' => const ServerFailure('wrong_account_type'),
+    'SELFIE_CHECKS_FAILED' => SelfieChecksFailure([for (final f in (details['failed'] as List? ?? const [])) '$f']),
+    'SELFIE_REQUIRED' => const ServerFailure('selfie_required'),
+    'STORE_VERIFICATION_FAILED' => const ServerFailure('store_verification_failed'),
+    'DEVICE_LIMIT' => const ServerFailure('device_limit'),
+    'LOCATION_REJECTED' => const ServerFailure('location_rejected'),
+    'SPAM_SUSPECTED' => const ServerFailure('spam_suspected'),
+    'UNDER_REVIEW' => const ServerFailure('under_review'),
+    'CONFLICT' when details['reason'] == 'boost_active' => const ServerFailure('boost_active'),
+    'CONFLICT' when details['reason'] == 'incognito' => const ServerFailure('incognito_on'),
     'CONFLICT' => const ServerFailure('conflict'),
     _ => const ServerFailure(),
   };

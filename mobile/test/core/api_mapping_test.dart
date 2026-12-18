@@ -52,13 +52,13 @@ void main() {
 
   test('entitlements JSON → Entitlements', () {
     final e = ApiMappers.entitlements({
-      'plan': 'PLUS',
+      'plan': 'PREMIUM',
       'likes': {'used': 3, 'limit': 100, 'remaining': 97},
       'messages': {'used': 1, 'limit': 5, 'remaining': 4},
       'undos': {'used': 0, 'limit': 3, 'remaining': 3},
       'features': {'advancedFilters': true, 'seeWhoLikedYou': true, 'incognito': false},
     });
-    expect(e.plan, PlanCode.plus);
+    expect(e.plan, PlanCode.premium);
     expect(e.likesLeft, 97);
     expect(e.messagesLeft, 4);
     expect(e.advancedFilters, isTrue);

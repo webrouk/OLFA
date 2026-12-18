@@ -25,10 +25,22 @@ export class VerifyOtpDto {
   @ApiProperty() @IsString() challengeId: string;
   @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/) code: string;
   @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
+  /**
+   * SHA-256 (hex) of a device identifier that survives reinstalling the app
+   * (Android ANDROID_ID / iOS Keychain id) with model and OS family. The server
+   * keeps only an HMAC of it and uses it to limit accounts per device.
+   */
+  @ApiPropertyOptional() @IsOptional() @Matches(/^[0-9a-f]{64}$/) deviceFp?: string;
   @ApiProperty({ enum: ['ios', 'android', 'web'] }) @IsIn(['ios', 'android', 'web']) platform: 'ios' | 'android' | 'web';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
-  @ApiPropertyOptional({ enum: ['ar', 'en'] }) @IsOptional() @IsIn(['ar', 'en']) locale?: 'ar' | 'en';
+  @ApiPropertyOptional({ enum: ['ar', 'en', 'fr', 'es'] }) @IsOptional() @IsIn(['ar', 'en', 'fr', 'es']) locale?: 'ar' | 'en' | 'fr' | 'es';
   @ApiPropertyOptional({ example: 'Asia/Dubai' }) @IsOptional() @IsString() @MaxLength(64) timezone?: string;
+}
+
+export class ConfirmPhoneDto {
+  @ApiProperty() @IsString() @Length(8, 80) challengeId: string;
+  @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/) code: string;
+  @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
 }
 
 export class RefreshDto {
@@ -52,4 +64,12 @@ export class TokensResponse {
   @ApiProperty() isNewUser: boolean;
   @ApiProperty({ enum: ['PENDING_VERIFICATION', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'RESTRICTED', 'DELETED'] }) accountStatus: string;
   @ApiProperty() profileComplete: boolean;
+}
+
+/** Face ID / fingerprint sign-in on a device that turned it on after an SMS sign-in. */
+export class BiometricLoginDto {
+  @ApiProperty() @IsString() @Length(8, 80) deviceId: string;
+  @ApiProperty({ description: 'Device secret released by the OS after the biometric check' }) @IsString() @Length(20, 200) secret: string;
+  @ApiProperty({ enum: ['ios', 'android'] }) @IsIn(['ios', 'android']) platform: 'ios' | 'android';
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) appVersion?: string;
 }

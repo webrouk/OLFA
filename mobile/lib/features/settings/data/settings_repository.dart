@@ -8,6 +8,24 @@ import '../../../core/security/secure_store.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/services/demo_backend.dart';
 
+/// Which pushes the member wants.
+class NotifPrefs {
+  const NotifPrefs({this.matches = true, this.likes = true, this.messages = true, this.suggestions = true, this.previews = false});
+  final bool matches;
+  final bool likes;
+  final bool messages;
+  final bool suggestions; // today's picks · suitable new members
+
+  /// The sender's name and the first words in message alerts (off by default; never for disappearing messages).
+  final bool previews;
+  factory NotifPrefs.fromJson(Map<String, dynamic> j) =>
+      NotifPrefs(matches: j['matches'] != false, likes: j['likes'] != false, messages: j['messages'] != false, suggestions: j['suggestions'] != false, previews: j['previews'] == true);
+  Map<String, dynamic> toJson() => {'matches': matches, 'likes': likes, 'messages': messages, 'suggestions': suggestions, 'previews': previews};
+  NotifPrefs copyWith({bool? matches, bool? likes, bool? messages, bool? suggestions, bool? previews}) => NotifPrefs(
+      matches: matches ?? this.matches, likes: likes ?? this.likes, messages: messages ?? this.messages, suggestions: suggestions ?? this.suggestions, previews: previews ?? this.previews);
+  int get onCount => [matches, likes, messages, suggestions].where((x) => x).length;
+}
+
 abstract interface class SettingsRepository {
   Future<PrivacySettings> privacy();
   Future<PrivacySettings> updatePrivacy(PrivacySettings s);
@@ -23,6 +41,11 @@ abstract interface class SettingsRepository {
   /// Take a break: hidden everywhere, everything kept (subscription included).
   Future<void> freeze({String? reason});
   Future<void> unfreeze();
+
+  /// Push switches kept on the server (matches · likes · messages · suggestions);
+  /// the in-app list keeps everything.
+  Future<NotifPrefs> notificationPrefs();
+  Future<NotifPrefs> setNotificationPrefs(NotifPrefs p);
 
   /// JSON copy of the user's data (GET /me/export).
   Future<String> exportData();
@@ -107,6 +130,12 @@ class ApiSettingsRepository implements SettingsRepository {
   Future<void> unfreeze() => guard(() => _api.dio.post<void>('/me/unfreeze'));
 
   @override
+  Future<NotifPrefs> notificationPrefs() => guard(() async => NotifPrefs.fromJson((await _api.dio.get<Map<String, dynamic>>('/notifications/preferences')).data!));
+
+  @override
+  Future<NotifPrefs> setNotificationPrefs(NotifPrefs p) => guard(() async => NotifPrefs.fromJson((await _api.dio.put<Map<String, dynamic>>('/notifications/preferences', data: p.toJson())).data!));
+
+  @override
   Future<String> exportData() => guard(() async {
         final r = await _api.dio.get<Map<String, dynamic>>('/me/export');
         return const JsonEncoder.withIndent('  ').convert(r.data);
@@ -144,6 +173,12 @@ class DemoSettingsRepository implements SettingsRepository {
   Future<void> freeze({String? reason}) => _b.freeze();
   @override
   Future<void> unfreeze() => _b.unfreeze();
+
+  NotifPrefs _prefs = const NotifPrefs();
+  @override
+  Future<NotifPrefs> notificationPrefs() async => _prefs;
+  @override
+  Future<NotifPrefs> setNotificationPrefs(NotifPrefs p) async => _prefs = p;
   @override
   Future<String> exportData() async => '{"demo": true}';
   @override

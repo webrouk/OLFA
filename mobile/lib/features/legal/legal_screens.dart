@@ -5,16 +5,19 @@ import '../../core/theme/olfa_typography.dart';
 import '../../shared/components/labels.dart';
 import 'legal_content.dart';
 
-/// Terms of Use / Privacy Policy, in the app's language, readable offline.
+/// A policy (terms, privacy, community guidelines, child safety,
+/// account deletion) in the app's language, readable offline. Texts come from
+/// web/content/legal.json, the same source as the website.
 class LegalScreen extends StatelessWidget {
-  const LegalScreen.terms({super.key}) : privacy = false;
-  const LegalScreen.privacy({super.key}) : privacy = true;
-  final bool privacy;
+  const LegalScreen(this.kind, {super.key});
+  const LegalScreen.terms({super.key}) : kind = LegalKind.terms;
+  const LegalScreen.privacy({super.key}) : kind = LegalKind.privacy;
+  final LegalKind kind;
 
   @override
   Widget build(BuildContext context) {
     final lang = langOf(context);
-    final doc = privacy ? privacyOf(lang) : termsOf(lang);
+    final doc = legalDoc(kind, lang);
     final t = context.type;
     return Scaffold(
       appBar: AppBar(title: Text(doc.title)),

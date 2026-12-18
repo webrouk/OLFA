@@ -36,7 +36,7 @@ civil_engineer	engineering	Civil engineer	مهندس مدني
 mechanical_engineer	engineering	Mechanical engineer	مهندس ميكانيكي
 electrical_engineer	engineering	Electrical engineer	مهندس كهربائي
 chemical_engineer	engineering	Chemical engineer	مهندس كيميائي
-petroleum_engineer	engineering	Petroleum engineer	مهندس بترول
+petroleum_engineer	energy	Petroleum engineer	مهندس بترول
 industrial_engineer	engineering	Industrial engineer	مهندس صناعي
 aerospace_engineer	engineering	Aerospace engineer	مهندس طيران وفضاء
 biomedical_engineer	engineering	Biomedical engineer	مهندس طبي حيوي
@@ -58,14 +58,14 @@ tutor	education	Private tutor	مدرس خصوصي
 librarian	education	Librarian	أمين مكتبة
 quran_teacher	education	Quran teacher	معلم قرآن
 student	education	Student	طالب
-accountant	business	Accountant	محاسب
-auditor	business	Auditor	مدقق حسابات
-financial_analyst	business	Financial analyst	محلل مالي
-banker	business	Banker	مصرفي
-investment_manager	business	Investment manager	مدير استثمار
-actuary	business	Actuary	خبير اكتواري
-tax_advisor	business	Tax advisor	مستشار ضريبي
-insurance	business	Insurance specialist	أخصائي تأمين
+accountant	finance	Accountant	محاسب
+auditor	finance	Auditor	مدقق حسابات
+financial_analyst	finance	Financial analyst	محلل مالي
+banker	finance	Banker	مصرفي
+investment_manager	finance	Investment manager	مدير استثمار
+actuary	finance	Actuary	خبير اكتواري
+tax_advisor	finance	Tax advisor	مستشار ضريبي
+insurance	finance	Insurance specialist	أخصائي تأمين
 business_owner	business	Business owner	صاحب عمل
 entrepreneur	business	Entrepreneur	رائد أعمال
 manager	business	Manager	مدير
@@ -83,8 +83,8 @@ administrative	business	Administrative officer	موظف إداري
 secretary	business	Secretary / executive assistant	سكرتير
 procurement	business	Procurement specialist	أخصائي مشتريات
 supply_chain	business	Supply chain / logistics	سلاسل إمداد ولوجستيات
-real_estate	business	Real estate agent	وسيط عقاري
-economist	business	Economist	اقتصادي
+real_estate	realestate	Real estate agent	وسيط عقاري
+economist	finance	Economist	اقتصادي
 lawyer	law	Lawyer	محامٍ
 judge	law	Judge	قاضٍ
 legal_advisor	law	Legal advisor	مستشار قانوني
@@ -92,9 +92,9 @@ notary	law	Notary	كاتب عدل
 paralegal	law	Paralegal	مساعد قانوني
 diplomat	government	Diplomat	دبلوماسي
 civil_servant	government	Civil servant	موظف حكومي
-military	government	Military officer	عسكري
-police	government	Police officer	ضابط شرطة
-firefighter	government	Firefighter	رجل إطفاء
+military	security	Military officer	عسكري
+police	security	Police officer	ضابط شرطة
+firefighter	security	Firefighter	رجل إطفاء
 customs	government	Customs officer	موظف جمارك
 imam	religion	Imam / preacher	إمام وخطيب
 islamic_scholar	religion	Islamic scholar	عالم شرعي
@@ -102,26 +102,26 @@ journalist	media	Journalist	صحفي
 editor	media	Editor	محرر
 writer	media	Writer / author	كاتب
 translator	media	Translator / interpreter	مترجم
-photographer	media	Photographer	مصور
+photographer	arts	Photographer	مصور
 videographer	media	Videographer / filmmaker	مصور فيديو ومخرج
 graphic_designer	media	Graphic designer	مصمم جرافيك
-artist	media	Artist	فنان تشكيلي
-musician	media	Musician	موسيقي
-actor	media	Actor	ممثل
+artist	arts	Artist	فنان تشكيلي
+musician	arts	Musician	موسيقي
+actor	arts	Actor	ممثل
 content_creator	media	Content creator	صانع محتوى
 public_relations	media	Public relations	علاقات عامة
 broadcaster	media	TV / radio presenter	مذيع
-fashion_designer	media	Fashion designer	مصمم أزياء
+fashion_designer	arts	Fashion designer	مصمم أزياء
 chef	hospitality	Chef	طاهٍ
 baker	hospitality	Baker	خبّاز
 hotel_manager	hospitality	Hotel manager	مدير فندق
 tourism	hospitality	Tourism specialist	أخصائي سياحة
-flight_attendant	hospitality	Flight attendant	مضيف طيران
+flight_attendant	aviation	Flight attendant	مضيف طيران
 event_planner	hospitality	Event planner	منظم فعاليات
-pilot	transport	Pilot	طيار
-ship_captain	transport	Ship captain / officer	ربان سفينة
+pilot	aviation	Pilot	طيار
+ship_captain	maritime	Ship captain / officer	ربان سفينة
 driver	transport	Driver	سائق
-air_traffic	transport	Air traffic controller	مراقب جوي
+air_traffic	aviation	Air traffic controller	مراقب جوي
 mechanic	trades	Mechanic	ميكانيكي
 electrician	trades	Electrician	كهربائي
 plumber	trades	Plumber	سباك
@@ -130,12 +130,12 @@ welder	trades	Welder	لحّام
 construction	trades	Construction worker	عامل بناء
 contractor	trades	Contractor	مقاول
 tailor	trades	Tailor	خياط
-barber	trades	Barber / hairdresser	حلاق ومصفف شعر
-beautician	trades	Beautician	أخصائي تجميل
+barber	beauty	Barber / hairdresser	حلاق ومصفف شعر
+beautician	beauty	Beautician	أخصائي تجميل
 craftsman	trades	Craftsman	حِرفي
 farmer	agriculture	Farmer	مزارع
 agricultural_engineer	agriculture	Agricultural engineer	مهندس زراعي
-fisherman	agriculture	Fisherman	صياد
+fisherman	maritime	Fisherman	صياد
 geologist	science	Geologist	جيولوجي
 chemist	science	Chemist	كيميائي
 physicist	science	Physicist	فيزيائي
@@ -155,3 +155,364 @@ homemaker	other	Homemaker	ربة/رب منزل
 retired	other	Retired	متقاعد
 job_seeker	other	Looking for work	باحث عن عمل
 other	other	Other	أخرى
+anesthesiologist	health	Anesthesiologist	طبيب تخدير
+cardiologist	health	Cardiologist	طبيب قلب
+pediatrician	health	Pediatrician	طبيب أطفال
+gynecologist	health	Gynecologist	طبيب نساء وتوليد
+dermatologist	health	Dermatologist	طبيب جلدية
+ophthalmologist	health	Ophthalmologist	طبيب عيون
+orthopedic_surgeon	health	Orthopedic surgeon	جرّاح عظام
+general_practitioner	health	General practitioner	طبيب عام
+dental_hygienist	health	Dental hygienist	أخصائي صحة أسنان
+respiratory_therapist	health	Respiratory therapist	أخصائي علاج تنفسي
+medical_researcher	health	Medical researcher	باحث طبي
+caregiver	health	Caregiver	مقدّم رعاية
+audiologist	health	Audiologist	أخصائي سمعيات
+cloud_engineer	tech	Cloud engineer	مهندس حوسبة سحابية
+blockchain_developer	tech	Blockchain developer	مطوّر بلوك تشين
+database_admin	tech	Database administrator	مدير قواعد بيانات
+it_manager	tech	IT manager	مدير تقنية المعلومات
+solutions_architect	tech	Solutions architect	معماري حلول تقنية
+embedded_engineer	tech	Embedded systems engineer	مهندس أنظمة مدمجة
+software_tester	tech	Software tester	مختبر برمجيات
+mining_engineer	engineering	Mining engineer	مهندس تعدين
+marine_engineer	engineering	Marine engineer	مهندس بحري
+telecom_engineer	engineering	Telecommunications engineer	مهندس اتصالات
+structural_engineer	engineering	Structural engineer	مهندس إنشائي
+quality_engineer	engineering	Quality engineer	مهندس جودة
+safety_officer	engineering	Health & safety officer	مسؤول صحة وسلامة مهنية
+landscape_architect	engineering	Landscape architect	مهندس تنسيق حدائق
+draftsman	engineering	Draftsperson (CAD)	رسّام هندسي
+financial_controller	finance	Financial controller	مراقب مالي
+cfo	finance	Chief financial officer	مدير مالي
+investment_banker	finance	Investment banker	مصرفي استثماري
+islamic_finance	finance	Islamic finance specialist	أخصائي تمويل إسلامي
+risk_manager	finance	Risk manager	مدير مخاطر
+compliance_officer	finance	Compliance officer	مسؤول امتثال
+trader	finance	Trader	متداول
+bookkeeper	finance	Bookkeeper	ماسك دفاتر
+loan_officer	finance	Loan officer	موظف ائتمان
+operations_manager	business	Operations manager	مدير عمليات
+general_manager	business	General manager	مدير عام
+office_manager	business	Office manager	مدير مكتب
+brand_manager	business	Brand manager	مدير علامة تجارية
+ecommerce	business	E-commerce specialist	أخصائي تجارة إلكترونية
+business_analyst	business	Business analyst	محلل أعمال
+logistics	business	Logistics coordinator	منسق خدمات لوجستية
+receptionist	business	Receptionist	موظف استقبال
+data_entry	business	Data entry clerk	مدخل بيانات
+prosecutor	law	Public prosecutor	وكيل نيابة
+legal_researcher	law	Legal researcher	باحث قانوني
+arbitrator	law	Arbitrator / mediator	محكّم / وسيط
+court_clerk	law	Court clerk	كاتب محكمة
+policy_analyst	government	Policy analyst	محلل سياسات
+municipal_officer	government	Municipal officer	موظف بلدية
+intelligence_analyst	security	Intelligence analyst	محلل استخبارات
+security_guard	security	Security guard	حارس أمن
+security_manager	security	Security manager	مدير أمن
+coast_guard	security	Coast guard	خفر السواحل
+air_force	security	Air force	القوات الجوية
+navy	security	Navy	القوات البحرية
+early_childhood	education	Early childhood educator	مربٍّ للطفولة المبكرة
+language_teacher	education	Language teacher	معلّم لغات
+academic_admin	education	Academic administrator	إداري أكاديمي
+trainer	education	Corporate trainer	مدرّب مهني
+phd_student	education	PhD candidate	طالب دكتوراه
+muezzin	religion	Muezzin	مؤذّن
+khatib	religion	Preacher (khatib)	خطيب
+priest	religion	Priest / clergy	كاهن / رجل دين
+chaplain	religion	Chaplain	مرشد ديني
+sharia_judge	religion	Sharia court judge	قاضٍ شرعي
+marriage_officiant	religion	Marriage officiant (ma'zoun)	مأذون شرعي
+calligrapher	arts	Calligrapher	خطّاط
+illustrator	arts	Illustrator	رسّام توضيحي
+animator	arts	Animator	مصمم رسوم متحركة
+film_director	arts	Film director	مخرج
+producer	arts	Producer	منتج
+sound_engineer	arts	Sound engineer	مهندس صوت
+poet	arts	Poet	شاعر
+jeweler	arts	Jeweler	صائغ
+model	arts	Model	عارض أزياء
+copywriter	media	Copywriter	كاتب إعلانات
+social_media_manager	media	Social media manager	مدير وسائل التواصل الاجتماعي
+news_anchor	media	News anchor	مذيع أخبار
+podcaster	media	Podcaster	مقدّم بودكاست
+aircraft_engineer	aviation	Aircraft maintenance engineer	مهندس صيانة طائرات
+cabin_crew_manager	aviation	Cabin services manager	مدير خدمات المقصورة
+airport_operations	aviation	Airport operations	عمليات المطارات
+drone_pilot	aviation	Drone pilot	طيار طائرات مسيّرة
+seafarer	maritime	Seafarer	بحّار
+port_operations	maritime	Port operations	عمليات الموانئ
+marine_biologist	maritime	Marine biologist	عالم أحياء بحرية
+oil_gas	energy	Oil & gas professional	مختص نفط وغاز
+renewable_energy	energy	Renewable energy specialist	مختص طاقة متجددة
+power_plant_operator	energy	Power plant operator	مشغّل محطة طاقة
+nuclear_engineer	energy	Nuclear engineer	مهندس نووي
+property_manager	realestate	Property manager	مدير عقارات
+real_estate_developer	realestate	Real estate developer	مطوّر عقاري
+valuer	realestate	Property valuer	مثمّن عقاري
+quantity_surveyor	realestate	Quantity surveyor	مهندس حساب كميات
+restaurant_owner	hospitality	Restaurant owner	صاحب مطعم
+barista	hospitality	Barista	باريستا
+tour_guide	hospitality	Tour guide	مرشد سياحي
+hotel_staff	hospitality	Hotel staff	موظف فندقي
+store_manager	retail	Store manager	مدير متجر
+cashier	retail	Cashier	أمين صندوق
+wholesaler	retail	Wholesaler	تاجر جملة
+pharmacist_assistant	retail	Pharmacy assistant	مساعد صيدلي
+veterinary_technician	agriculture	Veterinary technician	فني بيطري
+food_technologist	agriculture	Food technologist	أخصائي تقنية أغذية
+horse_trainer	agriculture	Horse trainer	مدرّب خيول
+gardener	agriculture	Gardener	بستاني
+astronomer	science	Astronomer	عالم فلك
+environmental_scientist	science	Environmental scientist	عالم بيئة
+pharmacologist	science	Pharmacologist	عالم أدوية
+archaeologist	science	Archaeologist	عالم آثار
+historian	science	Historian	مؤرخ
+sociologist	science	Sociologist	عالم اجتماع
+volunteer_coordinator	social	Volunteer coordinator	منسق متطوعين
+child_protection	social	Child protection officer	مختص حماية طفل
+humanitarian	social	Humanitarian worker	عامل إغاثة
+referee	sports	Referee	حكم رياضي
+sports_manager	sports	Sports manager	مدير رياضي
+martial_arts	sports	Martial arts instructor	مدرّب فنون قتالية
+swimming_coach	sports	Swimming coach	مدرّب سباحة
+truck_driver	transport	Truck driver	سائق شاحنة
+delivery	transport	Delivery driver	سائق توصيل
+railway	transport	Railway worker	عامل سكك حديدية
+fleet_manager	transport	Fleet manager	مدير أسطول
+painter	trades	Painter & decorator	دهّان
+hvac_technician	trades	HVAC technician	فني تكييف وتبريد
+blacksmith	trades	Metalworker	حدّاد
+mason	trades	Mason	بنّاء
+upholsterer	trades	Upholsterer	منجّد
+makeup_artist	beauty	Makeup artist	خبير تجميل (مكياج)
+hairdresser	beauty	Hairdresser	مصفف شعر
+nail_technician	beauty	Nail technician	أخصائي عناية بالأظافر
+spa_therapist	beauty	Spa therapist	أخصائي سبا
+government_employee	government	Government employee	موظف حكومي
+self_employed	other	Self-employed	عمل حر
+unemployed	other	Not working	لا أعمل حاليًا
+math_teacher	education	Mathematics teacher	معلم رياضيات
+science_teacher	education	Science teacher	معلم علوم
+arabic_teacher	education	Arabic teacher	معلم لغة عربية
+english_teacher	education	English teacher	معلم لغة إنجليزية
+french_teacher	education	French teacher	معلم لغة فرنسية
+islamic_ed_teacher	education	Islamic education teacher	معلم تربية إسلامية
+pe_teacher	education	Physical education teacher	معلم تربية بدنية
+art_teacher	education	Art teacher	معلم تربية فنية
+music_teacher	education	Music teacher	معلم موسيقى
+computer_teacher	education	Computer science teacher	معلم حاسب آلي
+history_teacher	education	History & geography teacher	معلم تاريخ وجغرافيا
+assistant_professor	education	Assistant professor	أستاذ مساعد
+teaching_assistant	education	Teaching assistant	معيد / مساعد تدريس
+vice_principal	education	Vice principal	وكيل مدرسة
+education_supervisor	education	Educational supervisor	مشرف تربوي
+curriculum_developer	education	Curriculum developer	مطوّر مناهج
+education_inspector	education	School inspector	موجّه / مفتش تربوي
+university_dean	education	University dean	عميد كلية
+school_admin	education	School administrator	إداري مدرسي
+instructional_designer	education	Instructional designer	مصمم تعليمي
+student_counselor	education	Student affairs officer	مسؤول شؤون الطلاب
+football_player	sports	Football player	لاعب كرة قدم
+football_coach	sports	Football coach	مدرب كرة قدم
+basketball_player	sports	Basketball player	لاعب كرة سلة
+tennis_coach	sports	Tennis coach	مدرب تنس
+personal_trainer	sports	Personal trainer	مدرب شخصي
+yoga_instructor	sports	Yoga instructor	مدرب يوغا
+gym_manager	sports	Gym manager	مدير نادٍ رياضي
+sports_analyst	sports	Sports analyst	محلل رياضي
+sports_therapist	sports	Sports therapist	أخصائي علاج رياضي
+sports_nutritionist	sports	Sports nutritionist	أخصائي تغذية رياضية
+equestrian	sports	Equestrian rider	فارس / خيّال
+sports_scout	sports	Sports scout	كشّاف مواهب رياضية
+sports_agent	sports	Sports agent	وكيل لاعبين
+lifeguard	sports	Lifeguard	منقذ سباحة
+diving_instructor	sports	Diving instructor	مدرب غوص
+esports_player	sports	Esports player	لاعب رياضات إلكترونية
+club_administrator	sports	Sports club administrator	إداري نادٍ رياضي
+athletics_coach	sports	Athletics coach	مدرب ألعاب قوى
+group_fitness_instructor	sports	Fitness instructor	مدرب لياقة جماعية
+factory_worker	industry	Factory worker	عامل مصنع
+production_manager	industry	Production manager	مدير إنتاج
+plant_manager	industry	Plant manager	مدير مصنع
+production_supervisor	industry	Production supervisor	مشرف إنتاج
+machine_operator	industry	Machine operator	مشغّل آلات
+cnc_operator	industry	CNC operator	مشغّل آلات CNC
+quality_inspector	industry	Quality inspector	مفتش جودة
+quality_manager	industry	Quality manager	مدير جودة
+maintenance_technician	industry	Maintenance technician	فني صيانة
+maintenance_manager	industry	Maintenance manager	مدير صيانة
+process_engineer	industry	Process engineer	مهندس عمليات
+manufacturing_engineer	industry	Manufacturing engineer	مهندس تصنيع
+automation_engineer	industry	Automation engineer	مهندس أتمتة
+instrumentation_technician	industry	Instrumentation technician	فني أجهزة دقيقة
+industrial_designer	industry	Industrial designer	مصمم منتجات صناعية
+textile_engineer	industry	Textile engineer	مهندس نسيج
+textile_worker	industry	Textile worker	عامل نسيج
+food_production	industry	Food production worker	عامل تصنيع غذائي
+chemical_operator	industry	Chemical plant operator	مشغّل مصنع كيميائي
+assembly_technician	industry	Assembly technician	فني تجميع
+metallurgist	industry	Metallurgist	مهندس فلزات
+steel_worker	industry	Steel worker	عامل صلب
+plastics_technician	industry	Plastics technician	فني بلاستيك
+printing_technician	industry	Print technician	فني طباعة
+packaging_technician	industry	Packaging technician	فني تغليف
+foreman	industry	Foreman	رئيس عمال
+industrial_safety	industry	Industrial safety specialist	أخصائي سلامة صناعية
+geotechnical_engineer	engineering	Geotechnical engineer	مهندس جيوتقني
+transportation_engineer	engineering	Transportation engineer	مهندس طرق ومواصلات
+water_engineer	engineering	Water resources engineer	مهندس موارد مائية
+mechatronics_engineer	engineering	Mechatronics engineer	مهندس ميكاترونكس
+robotics_engineer	engineering	Robotics engineer	مهندس روبوتات
+electronics_engineer	engineering	Electronics engineer	مهندس إلكترونيات
+materials_engineer	engineering	Materials engineer	مهندس مواد
+project_engineer	engineering	Project engineer	مهندس مشاريع
+site_engineer	engineering	Site engineer	مهندس موقع
+hvac_engineer	engineering	HVAC engineer	مهندس تكييف وتبريد
+fire_protection_engineer	engineering	Fire protection engineer	مهندس حماية من الحرائق
+naval_architect	engineering	Naval architect	مهندس معماري بحري
+design_engineer	engineering	Design engineer	مهندس تصميم
+ceo	business	Chief executive officer	رئيس تنفيذي
+coo	business	Chief operating officer	رئيس العمليات
+board_member	business	Board member	عضو مجلس إدارة
+business_development	business	Business development manager	مدير تطوير أعمال
+account_manager	business	Account manager	مدير حسابات العملاء
+sales_representative	business	Sales representative	مندوب مبيعات
+commercial_director	business	Commercial director	مدير تجاري
+import_export	business	Import–export specialist	أخصائي استيراد وتصدير
+market_researcher	business	Market researcher	باحث تسويق
+franchise_owner	business	Franchise owner	صاحب امتياز تجاري
+shop_owner	retail	Shop owner	صاحب محل
+showroom_manager	retail	Showroom manager	مدير معرض
+merchandiser	retail	Merchandiser	منسّق عرض منتجات
+sales_associate	retail	Sales associate	موظف مبيعات
+car_dealer	retail	Car dealer	تاجر سيارات
+fashion_buyer	retail	Fashion buyer	مشتري أزياء
+perfume_trader	retail	Perfume trader	تاجر عطور
+gold_trader	retail	Gold & jewellery trader	تاجر ذهب ومجوهرات
+textile_trader	retail	Textile trader	تاجر أقمشة
+magistrate	law	Magistrate	قاضٍ جزئي
+investigating_judge	law	Investigating judge	قاضي تحقيق
+appeals_judge	law	Appeals court judge	قاضي استئناف
+public_prosecutor_assistant	law	Assistant prosecutor	وكيل نيابة
+court_expert	law	Court-appointed expert	خبير قضائي
+bailiff	law	Bailiff	محضر قضائي
+mediator	law	Mediator	وسيط / مصلح أسري
+corporate_lawyer	law	Corporate lawyer	محامي شركات
+criminal_lawyer	law	Criminal lawyer	محامي جنائي
+family_lawyer	law	Family lawyer	محامي أحوال شخصية
+legal_translator	law	Legal translator	مترجم قانوني
+legal_secretary	law	Legal secretary	سكرتير قانوني
+judicial_inspector	law	Judicial inspector	مفتش قضائي
+ambassador	government	Ambassador	سفير
+consul	government	Consul	قنصل
+diplomatic_attache	government	Diplomatic attaché	ملحق دبلوماسي
+minister	government	Minister	وزير
+member_of_parliament	government	Member of parliament	عضو برلمان / مجلس شورى
+mayor	government	Mayor	عمدة / رئيس بلدية
+government_advisor	government	Government advisor	مستشار حكومي
+public_administrator	government	Public administrator	إداري في القطاع العام
+ministry_employee	government	Ministry employee	موظف وزارة
+tax_officer	government	Tax officer	موظف ضرائب
+immigration_officer	government	Immigration & passports officer	موظف جوازات وهجرة
+labour_inspector	government	Labour inspector	مفتش عمل
+health_inspector	government	Public health inspector	مفتش صحي
+building_control	government	Building control officer	مراقب بلدي
+postal_worker	government	Postal worker	موظف بريد
+central_bank_officer	government	Central bank officer	موظف بنك مركزي
+protocol_officer	government	Protocol officer	موظف مراسم
+statistics_officer	government	Statistics officer	موظف إحصاء
+social_security_officer	government	Social security officer	موظف تأمينات اجتماعية
+army_officer	security	Army officer	ضابط في الجيش
+police_officer	security	Police officer	ضابط شرطة
+traffic_officer	security	Traffic officer	شرطي مرور
+border_guard	security	Border guard	حرس حدود
+civil_defense	security	Civil defence officer	دفاع مدني
+prison_officer	security	Corrections officer	ضابط إصلاح وتأهيل
+bodyguard	security	Bodyguard	حارس شخصي
+neurologist	health	Neurologist	طبيب أعصاب
+oncologist	health	Oncologist	طبيب أورام
+urologist	health	Urologist	طبيب مسالك بولية
+ent_specialist	health	ENT specialist	طبيب أنف وأذن وحنجرة
+endocrinologist	health	Endocrinologist	طبيب غدد صماء
+gastroenterologist	health	Gastroenterologist	طبيب جهاز هضمي
+nephrologist	health	Nephrologist	طبيب كلى
+internist	health	Internal medicine physician	طبيب باطنية
+emergency_physician	health	Emergency physician	طبيب طوارئ
+family_physician	health	Family physician	طبيب أسرة
+plastic_surgeon	health	Plastic surgeon	جرّاح تجميل
+neurosurgeon	health	Neurosurgeon	جرّاح أعصاب
+orthodontist	health	Orthodontist	أخصائي تقويم أسنان
+pharmacy_technician	health	Pharmacy technician	فني صيدلة
+nurse_practitioner	health	Nurse practitioner	ممارس تمريض
+radiographer	health	Radiographer	فني أشعة
+resident_doctor	health	Resident doctor	طبيب مقيم
+medical_intern	health	Medical intern	طبيب امتياز
+dental_technician	health	Dental technician	فني أسنان
+frontend_developer	tech	Front-end developer	مطوّر واجهات أمامية
+backend_developer	tech	Back-end developer	مطوّر أنظمة خلفية
+data_engineer	tech	Data engineer	مهندس بيانات
+ml_engineer	tech	Machine learning engineer	مهندس تعلّم آلي
+it_consultant	tech	IT consultant	مستشار تقنية معلومات
+erp_consultant	tech	ERP consultant	مستشار أنظمة ERP
+scrum_master	tech	Scrum master	سكرم ماستر
+cto	tech	Chief technology officer	رئيس قسم التقنية
+bank_teller	finance	Bank teller	موظف صندوق بنك
+branch_manager	finance	Bank branch manager	مدير فرع بنك
+credit_analyst	finance	Credit analyst	محلل ائتمان
+wealth_manager	finance	Wealth manager	مدير ثروات
+treasury_officer	finance	Treasury officer	موظف خزينة
+payroll_specialist	finance	Payroll specialist	أخصائي رواتب
+zakat_officer	finance	Zakat officer	موظف زكاة
+drilling_engineer	energy	Drilling engineer	مهندس حفر
+reservoir_engineer	energy	Reservoir engineer	مهندس مكامن
+solar_technician	energy	Solar energy technician	فني طاقة شمسية
+wind_technician	energy	Wind turbine technician	فني توربينات رياح
+utility_worker	energy	Utilities technician (water & electricity)	فني كهرباء ومياه
+energy_analyst	energy	Energy analyst	محلل طاقة
+warehouse_manager	transport	Warehouse manager	مدير مستودع
+warehouse_worker	transport	Warehouse worker	عامل مستودع
+bus_driver	transport	Bus driver	سائق حافلة
+taxi_driver	transport	Taxi driver	سائق أجرة
+train_driver	transport	Train driver	سائق قطار
+shipping_agent	transport	Shipping agent	وكيل شحن
+customs_broker	transport	Customs broker	مخلّص جمركي
+dispatcher	transport	Dispatcher	منسّق إرسال
+photojournalist	media	Photojournalist	مصوّر صحفي
+radio_host	media	Radio host	مذيع راديو
+voice_over_artist	media	Voice-over artist	معلّق صوتي
+publisher	media	Publisher	ناشر
+agronomist	agriculture	Agronomist	مهندس زراعي
+fish_farmer	agriculture	Fish farmer	مربي أسماك
+livestock_breeder	agriculture	Livestock breeder	مربي مواشي
+beekeeper	agriculture	Beekeeper	نحّال
+dairy_farmer	agriculture	Dairy farmer	مربي أبقار حلوب
+poultry_farmer	agriculture	Poultry farmer	مربي دواجن
+waiter	hospitality	Waiter	نادل
+catering_manager	hospitality	Catering manager	مدير تموين
+travel_agent	hospitality	Travel agent	وكيل سفر
+pastry_chef	hospitality	Pastry chef	طاهي حلويات
+hajj_umrah_operator	hospitality	Hajj & Umrah operator	منظّم رحلات حج وعمرة
+auto_electrician	trades	Auto electrician	كهربائي سيارات
+aluminium_worker	trades	Aluminium fabricator	فني ألمنيوم
+tiler	trades	Tiler	مبلّط
+plasterer	trades	Plasterer	عامل جبس / لياسة
+locksmith	trades	Locksmith	صانع أقفال
+car_painter	trades	Car body painter	دهّان سيارات
+facility_manager	realestate	Facility manager	مدير مرافق
+building_inspector	realestate	Building inspector	مفتش مبانٍ
+construction_manager	realestate	Construction manager	مدير إنشاءات
+leasing_manager	realestate	Leasing manager	مدير تأجير
+community_worker	social	Community worker	عامل مجتمعي
+case_manager	social	Case manager	مدير حالات
+charity_fundraiser	social	Fundraiser	مسؤول جمع تبرعات
+mufti	religion	Mufti	مفتٍ
+quran_reciter	religion	Quran reciter	قارئ قرآن
+awqaf_officer	religion	Awqaf (endowments) officer	موظف أوقاف
+geographer	science	Geographer	جغرافي
+anthropologist	science	Anthropologist	عالم أنثروبولوجيا
+linguist	science	Linguist	لغوي
+meteorologist	science	Meteorologist	خبير أرصاد جوية
+oceanographer	science	Oceanographer	عالم محيطات
+philosopher	science	Philosopher	باحث في الفلسفة

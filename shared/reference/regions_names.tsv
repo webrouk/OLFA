@@ -1,0 +1,460 @@
+# Display names for first-level regions (ISO 3166-2) where the ISO romanisation
+# is not what people use, with the Arabic name. Columns: code, english, arabic, [french]
+# French defaults to the English column. Regions not listed here use the ISO
+# name in every language (proper names, written as locals write them).
+AE-AJ	Ajman	عجمان
+AE-AZ	Abu Dhabi	أبوظبي	Abou Dabi
+AE-DU	Dubai	دبي	Dubaï
+AE-FU	Fujairah	الفجيرة
+AE-RK	Ras Al Khaimah	رأس الخيمة
+AE-SH	Sharjah	الشارقة	Charjah
+AE-UQ	Umm Al Quwain	أم القيوين
+SA-01	Riyadh	الرياض
+SA-02	Makkah	مكة المكرمة	La Mecque
+SA-03	Madinah	المدينة المنورة	Médine
+SA-04	Eastern Province	المنطقة الشرقية	Province orientale
+SA-05	Al Qassim	القصيم
+SA-06	Hail	حائل
+SA-07	Tabuk	تبوك
+SA-08	Northern Borders	الحدود الشمالية	Frontières du Nord
+SA-09	Jazan	جازان
+SA-10	Najran	نجران
+SA-11	Al Bahah	الباحة
+SA-12	Al Jawf	الجوف
+SA-14	Asir	عسير
+QA-DA	Doha	الدوحة
+QA-KH	Al Khor and Al Thakhira	الخور والذخيرة
+QA-MS	Al Shamal	الشمال
+QA-RA	Al Rayyan	الريان
+QA-SH	Al Shahaniya	الشحانية
+QA-US	Umm Salal	أم صلال
+QA-WA	Al Wakrah	الوكرة
+QA-ZA	Al Daayen	الضعاين
+KW-AH	Al Ahmadi	الأحمدي
+KW-FA	Al Farwaniyah	الفروانية
+KW-HA	Hawalli	حولي
+KW-JA	Al Jahra	الجهراء
+KW-KU	Capital (Kuwait City)	العاصمة	Capitale (Koweït)
+KW-MU	Mubarak Al-Kabeer	مبارك الكبير
+BH-13	Capital (Manama)	العاصمة	Capitale (Manama)
+BH-14	Southern	الجنوبية	Sud
+BH-15	Muharraq	المحرق
+BH-17	Northern	الشمالية	Nord
+OM-BJ	South Al Batinah	جنوب الباطنة
+OM-BS	North Al Batinah	شمال الباطنة
+OM-BU	Al Buraimi	البريمي
+OM-DA	Ad Dakhiliyah	الداخلية
+OM-MA	Muscat	مسقط	Mascate
+OM-MU	Musandam	مسندم
+OM-SJ	South Ash Sharqiyah	جنوب الشرقية
+OM-SS	North Ash Sharqiyah	شمال الشرقية
+OM-WU	Al Wusta	الوسطى
+OM-ZA	Ad Dhahirah	الظاهرة
+OM-ZU	Dhofar	ظفار
+YE-AB	Abyan	أبين
+YE-AD	Aden	عدن
+YE-AM	Amran	عمران
+YE-BA	Al Bayda	البيضاء
+YE-DA	Ad Dali	الضالع
+YE-DH	Dhamar	ذمار
+YE-HD	Hadramaut	حضرموت
+YE-HJ	Hajjah	حجة
+YE-HU	Al Hudaydah	الحديدة
+YE-IB	Ibb	إب
+YE-JA	Al Jawf	الجوف
+YE-LA	Lahij	لحج
+YE-MA	Marib	مأرب
+YE-MR	Al Mahrah	المهرة
+YE-MW	Al Mahwit	المحويت
+YE-RA	Raymah	ريمة
+YE-SA	Sanaa City	أمانة العاصمة	Ville de Sanaa
+YE-SD	Saada	صعدة
+YE-SH	Shabwah	شبوة
+YE-SN	Sanaa	صنعاء
+YE-SU	Socotra	سقطرى
+YE-TA	Taiz	تعز
+IQ-AN	Al Anbar	الأنبار
+IQ-BA	Basra	البصرة	Bassorah
+IQ-BB	Babil	بابل
+IQ-BG	Baghdad	بغداد
+IQ-DI	Diyala	ديالى
+IQ-DQ	Dhi Qar	ذي قار
+IQ-KA	Karbala	كربلاء
+IQ-KI	Kirkuk	كركوك
+IQ-KR	Kurdistan Region	إقليم كردستان	Région du Kurdistan
+IQ-MA	Maysan	ميسان
+IQ-MU	Al Muthanna	المثنى
+IQ-NA	Najaf	النجف
+IQ-NI	Nineveh	نينوى	Ninive
+IQ-QA	Al Qadisiyah	القادسية
+IQ-SD	Salah ad Din	صلاح الدين
+IQ-WA	Wasit	واسط
+SY-DI	Damascus	دمشق	Damas
+SY-DR	Daraa	درعا
+SY-DY	Deir ez-Zor	دير الزور
+SY-HA	Al Hasakah	الحسكة
+SY-HI	Homs	حمص
+SY-HL	Aleppo	حلب	Alep
+SY-HM	Hama	حماة
+SY-ID	Idlib	إدلب
+SY-LA	Latakia	اللاذقية	Lattaquié
+SY-QU	Quneitra	القنيطرة
+SY-RA	Raqqa	الرقة
+SY-RD	Rif Dimashq	ريف دمشق
+SY-SU	As-Suwayda	السويداء
+SY-TA	Tartus	طرطوس
+JO-AJ	Ajloun	عجلون
+JO-AM	Amman	العاصمة (عمّان)
+JO-AQ	Aqaba	العقبة
+JO-AT	Tafilah	الطفيلة
+JO-AZ	Zarqa	الزرقاء
+JO-BA	Balqa	البلقاء
+JO-IR	Irbid	إربد
+JO-JA	Jerash	جرش
+JO-KA	Karak	الكرك
+JO-MA	Mafraq	المفرق
+JO-MD	Madaba	مادبا
+JO-MN	Ma'an	معان
+LB-AK	Akkar	عكار
+LB-AS	North Lebanon	الشمال	Liban-Nord
+LB-BA	Beirut	بيروت	Beyrouth
+LB-BH	Baalbek-Hermel	بعلبك الهرمل
+LB-BI	Beqaa	البقاع	Békaa
+LB-JA	South Lebanon	الجنوب	Liban-Sud
+LB-JL	Mount Lebanon	جبل لبنان	Mont-Liban
+LB-NA	Nabatieh	النبطية
+PS-BTH	Bethlehem	بيت لحم	Bethléem
+PS-DEB	Deir al-Balah	دير البلح
+PS-GZA	Gaza	غزة
+PS-HBN	Hebron	الخليل	Hébron
+PS-JEM	Jerusalem	القدس	Jérusalem
+PS-JEN	Jenin	جنين	Jénine
+PS-JRH	Jericho	أريحا	Jéricho
+PS-KYS	Khan Yunis	خان يونس
+PS-NBS	Nablus	نابلس	Naplouse
+PS-NGZ	North Gaza	شمال غزة	Nord de Gaza
+PS-QQA	Qalqilya	قلقيلية
+PS-RBH	Ramallah and al-Bireh	رام الله والبيرة
+PS-RFH	Rafah	رفح
+PS-SLT	Salfit	سلفيت
+PS-TBS	Tubas	طوباس
+PS-TKM	Tulkarm	طولكرم
+EG-ALX	Alexandria	الإسكندرية	Alexandrie
+EG-ASN	Aswan	أسوان	Assouan
+EG-AST	Asyut	أسيوط
+EG-BA	Red Sea	البحر الأحمر	Mer Rouge
+EG-BH	Beheira	البحيرة
+EG-BNS	Beni Suef	بني سويف
+EG-C	Cairo	القاهرة	Le Caire
+EG-DK	Dakahlia	الدقهلية
+EG-DT	Damietta	دمياط
+EG-FYM	Faiyum	الفيوم
+EG-GH	Gharbia	الغربية
+EG-GZ	Giza	الجيزة	Gizeh
+EG-IS	Ismailia	الإسماعيلية
+EG-JS	South Sinai	جنوب سيناء	Sinaï du Sud
+EG-KB	Qalyubia	القليوبية
+EG-KFS	Kafr El Sheikh	كفر الشيخ
+EG-KN	Qena	قنا
+EG-LX	Luxor	الأقصر	Louxor
+EG-MN	Minya	المنيا
+EG-MNF	Monufia	المنوفية
+EG-MT	Matrouh	مطروح
+EG-PTS	Port Said	بورسعيد	Port-Saïd
+EG-SHG	Sohag	سوهاج
+EG-SHR	Sharqia	الشرقية
+EG-SIN	North Sinai	شمال سيناء	Sinaï du Nord
+EG-SUZ	Suez	السويس
+EG-WAD	New Valley	الوادي الجديد	Nouvelle-Vallée
+SD-DC	Central Darfur	وسط دارفور
+SD-DE	East Darfur	شرق دارفور
+SD-DN	North Darfur	شمال دارفور
+SD-DS	South Darfur	جنوب دارفور
+SD-DW	West Darfur	غرب دارفور
+SD-GD	Gedaref	القضارف
+SD-GK	West Kordofan	غرب كردفان
+SD-GZ	Gezira	الجزيرة
+SD-KA	Kassala	كسلا
+SD-KH	Khartoum	الخرطوم
+SD-KN	North Kordofan	شمال كردفان
+SD-KS	South Kordofan	جنوب كردفان
+SD-NB	Blue Nile	النيل الأزرق	Nil Bleu
+SD-NO	Northern	الشمالية	Nord
+SD-NR	River Nile	نهر النيل	Nil
+SD-NW	White Nile	النيل الأبيض	Nil Blanc
+SD-RS	Red Sea	البحر الأحمر	Mer Rouge
+SD-SI	Sennar	سنار
+LY-BA	Benghazi	بنغازي
+LY-BU	Butnan	البطنان
+LY-DR	Derna	درنة
+LY-GT	Ghat	غات
+LY-JA	Jabal al Akhdar	الجبل الأخضر
+LY-JG	Jabal al Gharbi	الجبل الغربي
+LY-JI	Jafara	الجفارة
+LY-JU	Jufra	الجفرة
+LY-KF	Kufra	الكفرة
+LY-MB	Murqub	المرقب
+LY-MI	Misrata	مصراتة
+LY-MJ	Marj	المرج
+LY-MQ	Murzuq	مرزق
+LY-NL	Nalut	نالوت
+LY-NQ	Nuqat al Khams	النقاط الخمس
+LY-SB	Sabha	سبها
+LY-SR	Sirte	سرت	Syrte
+LY-TB	Tripoli	طرابلس
+LY-WA	Al Wahat	الواحات
+LY-WD	Wadi al Hayaa	وادي الحياة
+LY-WS	Wadi al Shatii	وادي الشاطئ
+LY-ZA	Zawiya	الزاوية
+TN-11	Tunis	تونس
+TN-12	Ariana	أريانة
+TN-13	Ben Arous	بن عروس
+TN-14	Manouba	منوبة
+TN-21	Nabeul	نابل
+TN-22	Zaghouan	زغوان
+TN-23	Bizerte	بنزرت
+TN-31	Béja	باجة
+TN-32	Jendouba	جندوبة
+TN-33	Kef	الكاف	Le Kef
+TN-34	Siliana	سليانة
+TN-41	Kairouan	القيروان
+TN-42	Kasserine	القصرين
+TN-43	Sidi Bouzid	سيدي بوزيد
+TN-51	Sousse	سوسة
+TN-52	Monastir	المنستير
+TN-53	Mahdia	المهدية
+TN-61	Sfax	صفاقس
+TN-71	Gafsa	قفصة
+TN-72	Tozeur	توزر
+TN-73	Kebili	قبلي	Kébili
+TN-81	Gabès	قابس
+TN-82	Medenine	مدنين	Médenine
+TN-83	Tataouine	تطاوين
+DZ-01	Adrar	أدرار
+DZ-02	Chlef	الشلف
+DZ-03	Laghouat	الأغواط
+DZ-04	Oum El Bouaghi	أم البواقي
+DZ-05	Batna	باتنة
+DZ-06	Béjaïa	بجاية
+DZ-07	Biskra	بسكرة
+DZ-08	Béchar	بشار
+DZ-09	Blida	البليدة
+DZ-10	Bouira	البويرة
+DZ-11	Tamanrasset	تمنراست
+DZ-12	Tébessa	تبسة
+DZ-13	Tlemcen	تلمسان
+DZ-14	Tiaret	تيارت
+DZ-15	Tizi Ouzou	تيزي وزو
+DZ-16	Algiers	الجزائر العاصمة	Alger
+DZ-17	Djelfa	الجلفة
+DZ-18	Jijel	جيجل
+DZ-19	Sétif	سطيف
+DZ-20	Saïda	سعيدة
+DZ-21	Skikda	سكيكدة
+DZ-22	Sidi Bel Abbès	سيدي بلعباس
+DZ-23	Annaba	عنابة
+DZ-24	Guelma	قالمة
+DZ-25	Constantine	قسنطينة
+DZ-26	Médéa	المدية
+DZ-27	Mostaganem	مستغانم
+DZ-28	M'Sila	المسيلة
+DZ-29	Mascara	معسكر
+DZ-30	Ouargla	ورقلة
+DZ-31	Oran	وهران
+DZ-32	El Bayadh	البيض
+DZ-33	Illizi	إليزي
+DZ-34	Bordj Bou Arréridj	برج بوعريريج
+DZ-35	Boumerdès	بومرداس
+DZ-36	El Tarf	الطارف
+DZ-37	Tindouf	تندوف
+DZ-38	Tissemsilt	تيسمسيلت
+DZ-39	El Oued	الوادي
+DZ-40	Khenchela	خنشلة
+DZ-41	Souk Ahras	سوق أهراس
+DZ-42	Tipaza	تيبازة
+DZ-43	Mila	ميلة
+DZ-44	Aïn Defla	عين الدفلى
+DZ-45	Naâma	النعامة
+DZ-46	Aïn Témouchent	عين تموشنت
+DZ-47	Ghardaïa	غرداية
+DZ-48	Relizane	غليزان
+DZ-49	Timimoun	تيميمون
+DZ-50	Bordj Badji Mokhtar	برج باجي مختار
+DZ-51	Ouled Djellal	أولاد جلال
+DZ-52	Béni Abbès	بني عباس
+DZ-53	In Salah	عين صالح
+DZ-54	In Guezzam	عين قزام
+DZ-55	Touggourt	تقرت
+DZ-56	Djanet	جانت
+DZ-57	El M'Ghair	المغير
+DZ-58	El Meniaa	المنيعة
+MA-01	Tanger-Tetouan-Al Hoceima	طنجة تطوان الحسيمة	Tanger-Tétouan-Al Hoceïma
+MA-02	Oriental	الشرق	L'Oriental
+MA-03	Fès-Meknès	فاس مكناس
+MA-04	Rabat-Salé-Kénitra	الرباط سلا القنيطرة
+MA-05	Béni Mellal-Khénifra	بني ملال خنيفرة
+MA-06	Casablanca-Settat	الدار البيضاء سطات
+MA-07	Marrakesh-Safi	مراكش آسفي	Marrakech-Safi
+MA-08	Drâa-Tafilalet	درعة تافيلالت
+MA-09	Souss-Massa	سوس ماسة
+MA-10	Guelmim-Oued Noun	كلميم واد نون
+MA-11	Laâyoune-Sakia El Hamra	العيون الساقية الحمراء
+MA-12	Dakhla-Oued Ed-Dahab	الداخلة وادي الذهب
+MR-01	Hodh Ech Chargui	الحوض الشرقي
+MR-02	Hodh El Gharbi	الحوض الغربي
+MR-03	Assaba	لعصابة
+MR-04	Gorgol	كوركول
+MR-05	Brakna	لبراكنة
+MR-06	Trarza	اترارزة
+MR-07	Adrar	أدرار
+MR-08	Dakhlet Nouadhibou	داخلة نواذيبو
+MR-09	Tagant	تكانت
+MR-10	Guidimaka	كيدي ماغا
+MR-11	Tiris Zemmour	تيرس زمور
+MR-12	Inchiri	إينشيري
+MR-13	Nouakchott West	نواكشوط الغربية	Nouakchott-Ouest
+MR-14	Nouakchott North	نواكشوط الشمالية	Nouakchott-Nord
+MR-15	Nouakchott South	نواكشوط الجنوبية	Nouakchott-Sud
+SO-AW	Awdal	أودل
+SO-BK	Bakool	باكول
+SO-BN	Banadir (Mogadishu)	بنادر (مقديشو)
+SO-BR	Bari	باري
+SO-BY	Bay	باي
+SO-GA	Galguduud	جلجدود
+SO-GE	Gedo	جدو
+SO-HI	Hiiraan	هيران
+SO-JD	Middle Juba	جوبا الوسطى
+SO-JH	Lower Juba	جوبا السفلى
+SO-MU	Mudug	مدق
+SO-NU	Nugal	نوجال
+SO-SA	Sanaag	سناج
+SO-SD	Middle Shabelle	شبيلي الوسطى
+SO-SH	Lower Shabelle	شبيلي السفلى
+SO-SO	Sool	سول
+SO-TO	Togdheer	توجدير
+SO-WO	Woqooyi Galbeed	وقويي جالبيد
+DJ-AR	Arta	عرتا
+DJ-AS	Ali Sabieh	علي صبيح
+DJ-DI	Dikhil	دخيل
+DJ-DJ	Djibouti	جيبوتي
+DJ-OB	Obock	أوبوك
+DJ-TA	Tadjourah	تاجورة
+KM-A	Anjouan	أنجوان
+KM-G	Grande Comore	القمر الكبرى
+KM-M	Mohéli	موهيلي
+GB-ENG	England	إنجلترا	Angleterre
+GB-NIR	Northern Ireland	أيرلندا الشمالية	Irlande du Nord
+GB-SCT	Scotland	اسكتلندا	Écosse
+GB-WLS	Wales	ويلز	Pays de Galles
+CA-AB	Alberta	ألبرتا
+CA-BC	British Columbia	كولومبيا البريطانية	Colombie-Britannique
+CA-MB	Manitoba	مانيتوبا
+CA-NB	New Brunswick	نيو برونزويك	Nouveau-Brunswick
+CA-NL	Newfoundland and Labrador	نيوفاوندلاند ولابرادور	Terre-Neuve-et-Labrador
+CA-NS	Nova Scotia	نوفا سكوشا	Nouvelle-Écosse
+CA-NT	Northwest Territories	الأقاليم الشمالية الغربية	Territoires du Nord-Ouest
+CA-NU	Nunavut	نونافوت
+CA-ON	Ontario	أونتاريو
+CA-PE	Prince Edward Island	جزيرة الأمير إدوارد	Île-du-Prince-Édouard
+CA-QC	Quebec	كيبيك	Québec
+CA-SK	Saskatchewan	ساسكاتشوان
+CA-YT	Yukon	يوكون
+DE-BB	Brandenburg	براندنبورغ	Brandebourg
+DE-BE	Berlin	برلين
+DE-BW	Baden-Württemberg	بادن-فورتمبيرغ	Bade-Wurtemberg
+DE-BY	Bavaria	بافاريا	Bavière
+DE-HB	Bremen	بريمن	Brême
+DE-HE	Hesse	هسن
+DE-HH	Hamburg	هامبورغ	Hambourg
+DE-MV	Mecklenburg-Vorpommern	مكلنبورغ فوربومرن	Mecklembourg-Poméranie-Occidentale
+DE-NI	Lower Saxony	ساكسونيا السفلى	Basse-Saxe
+DE-NW	North Rhine-Westphalia	شمال الراين وستفاليا	Rhénanie-du-Nord-Westphalie
+DE-RP	Rhineland-Palatinate	راينلاند بالاتينات	Rhénanie-Palatinat
+DE-SH	Schleswig-Holstein	شليسفيغ هولشتاين
+DE-SL	Saarland	زارلاند	Sarre
+DE-SN	Saxony	ساكسونيا	Saxe
+DE-ST	Saxony-Anhalt	ساكسونيا أنهالت	Saxe-Anhalt
+DE-TH	Thuringia	تورينغن	Thuringe
+AU-ACT	Australian Capital Territory	إقليم العاصمة الأسترالية	Territoire de la capitale australienne
+AU-NSW	New South Wales	نيو ساوث ويلز	Nouvelle-Galles du Sud
+AU-NT	Northern Territory	الإقليم الشمالي	Territoire du Nord
+AU-QLD	Queensland	كوينزلاند
+AU-SA	South Australia	جنوب أستراليا	Australie-Méridionale
+AU-TAS	Tasmania	تسمانيا	Tasmanie
+AU-VIC	Victoria	فيكتوريا
+AU-WA	Western Australia	غرب أستراليا	Australie-Occidentale
+FR-20R	Corsica	كورسيكا	Corse
+FR-ARA	Auvergne-Rhône-Alpes	أوفيرن رون ألب
+FR-BFC	Bourgogne-Franche-Comté	بورغونيا فرانش كونته
+FR-BRE	Brittany	بريتاني	Bretagne
+FR-CVL	Centre-Val de Loire	سنتر فال دو لوار
+FR-GES	Grand Est	الشرق الكبير	Grand-Est
+FR-HDF	Hauts-de-France	أو دو فرانس
+FR-IDF	Île-de-France	إيل دو فرانس
+FR-NAQ	Nouvelle-Aquitaine	آكيتين الجديدة
+FR-NOR	Normandy	نورماندي	Normandie
+FR-OCC	Occitanie	أوكسيتانيا
+FR-PAC	Provence-Alpes-Côte d'Azur	بروفانس ألب كوت دازور	Provence-Alpes-Côte-d'Azur
+FR-PDL	Pays de la Loire	بلاد اللوار	Pays-de-la-Loire
+US-AL	Alabama	ألاباما
+US-AK	Alaska	ألاسكا
+US-AZ	Arizona	أريزونا
+US-AR	Arkansas	أركنساس
+US-CA	California	كاليفورنيا	Californie
+US-CO	Colorado	كولورادو
+US-CT	Connecticut	كونيتيكت
+US-DE	Delaware	ديلاوير
+US-DC	District of Columbia	واشنطن العاصمة	District de Columbia
+US-FL	Florida	فلوريدا	Floride
+US-GA	Georgia	جورجيا	Géorgie
+US-HI	Hawaii	هاواي	Hawaï
+US-ID	Idaho	أيداهو
+US-IL	Illinois	إلينوي
+US-IN	Indiana	إنديانا
+US-IA	Iowa	آيوا
+US-KS	Kansas	كانساس
+US-KY	Kentucky	كنتاكي
+US-LA	Louisiana	لويزيانا	Louisiane
+US-ME	Maine	مين
+US-MD	Maryland	ماريلاند
+US-MA	Massachusetts	ماساتشوستس
+US-MI	Michigan	ميشيغان
+US-MN	Minnesota	مينيسوتا
+US-MS	Mississippi	مسيسيبي
+US-MO	Missouri	ميزوري
+US-MT	Montana	مونتانا
+US-NE	Nebraska	نبراسكا
+US-NV	Nevada	نيفادا
+US-NH	New Hampshire	نيوهامشير
+US-NJ	New Jersey	نيوجيرسي
+US-NM	New Mexico	نيومكسيكو	Nouveau-Mexique
+US-NY	New York	نيويورك
+US-NC	North Carolina	كارولاينا الشمالية	Caroline du Nord
+US-ND	North Dakota	داكوتا الشمالية	Dakota du Nord
+US-OH	Ohio	أوهايو
+US-OK	Oklahoma	أوكلاهوما
+US-OR	Oregon	أوريغون
+US-PA	Pennsylvania	بنسلفانيا	Pennsylvanie
+US-RI	Rhode Island	رود آيلاند
+US-SC	South Carolina	كارولاينا الجنوبية	Caroline du Sud
+US-SD	South Dakota	داكوتا الجنوبية	Dakota du Sud
+US-TN	Tennessee	تينيسي
+US-TX	Texas	تكساس
+US-UT	Utah	يوتا
+US-VT	Vermont	فيرمونت
+US-VA	Virginia	فيرجينيا	Virginie
+US-WA	Washington	واشنطن
+US-WV	West Virginia	فيرجينيا الغربية	Virginie-Occidentale
+US-WI	Wisconsin	ويسكونسن
+US-WY	Wyoming	وايومنغ
+TR-34	Istanbul	إسطنبول
+TR-06	Ankara	أنقرة
+TR-35	Izmir	إزمير
+TR-16	Bursa	بورصة	Brousse
+TR-07	Antalya	أنطاليا
+TR-27	Gaziantep	غازي عنتاب
+TR-01	Adana	أضنة
+TR-31	Hatay	هاتاي
+TR-63	Şanlıurfa	شانلي أورفا
+TR-42	Konya	قونية
+TR-61	Trabzon	طرابزون	Trébizonde

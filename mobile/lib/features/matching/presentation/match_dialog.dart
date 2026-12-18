@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import '../../../core/theme/olfa_typography.dart';
 import '../../../core/widgets/olfa_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
+import '../../messaging/data/messaging_repository_impl.dart';
 import '../data/matching_repository_impl.dart';
 import '../../../core/sound/sound_service.dart';
 
@@ -50,12 +53,15 @@ class _MatchViewState extends ConsumerState<_MatchView> {
     setState(() => _busy = true);
     try {
       final id = await ref.read(matchingRepositoryProvider).startConversation(widget.match.id);
-      await ref.read(entitlementsProvider.notifier).refresh();
       ref.invalidate(matchesProvider);
+      unawaited(ref.read(entitlementsProvider.notifier).refresh());
       if (!mounted) return;
       final router = GoRouter.of(context);
       Navigator.of(context).pop();
-      router.push(Routes.chatWith(id));
+      // Messages tab underneath, the new chat on top (it's already in the list)
+      ref.invalidate(conversationIndexProvider);
+      router.go(Routes.conversations);
+      WidgetsBinding.instance.addPostFrameCallback((_) => router.push(Routes.chatWith(id)));
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);

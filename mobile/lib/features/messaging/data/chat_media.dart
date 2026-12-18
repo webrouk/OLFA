@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,47 +12,102 @@ import 'package:record/record.dart';
 
 import '../../../shared/models/models.dart';
 
-/// Up to 3 photos per message.
-const kMaxPhotosPerMessage = 3;
+/// Up to 4 photos (or 4 documents) per message.
+const kMaxPhotosPerMessage = 4;
+const kMaxDocumentsPerMessage = 4;
+
+/// Photos and documents up to 25 MB each (the server enforces the same).
+const kMaxAttachmentBytes = 25 * 1024 * 1024;
 
 /// Voice notes stop on their own at one minute.
 const kMaxVoice = Duration(seconds: 60);
 
-/// Picks up to [max] photos and compresses each on the device: long side
-/// ≤ 2048 px, JPEG quality 86, metadata (EXIF/GPS) removed. At phone-screen
-/// sizes this is visually lossless while cutting a 4–8 MB camera photo to
-/// roughly 300–700 KB. The server re-encodes once more to guarantee no
-/// metadata survives.
+/// Picks up to [max] photos and sends them at their ORIGINAL size: the pixels
+/// are kept (no downscaling), only the metadata — EXIF, GPS position — is
+/// removed on the device (a near-lossless re-save, quality 95). The server
+/// re-checks that nothing survives and makes a light preview for the bubble;
+/// the original opens full screen.
 Future<List<PreparedPhoto>> pickChatPhotos({int max = kMaxPhotosPerMessage, bool camera = false}) async {
   final picker = ImagePicker();
   final picked = camera
       ? [if (await picker.pickImage(source: ImageSource.camera, requestFullMetadata: false) case final x?) x]
       : await picker.pickMultiImage(limit: max, requestFullMetadata: false);
-  final out = <PreparedPhoto>[];
-  for (final x in picked.take(max)) {
-    out.add(await compressChatPhoto(x.path));
-  }
-  return out;
+  return Future.wait([for (final x in picked.take(max)) compressChatPhoto(x.path)]); // prepared in parallel
 }
 
 Future<PreparedPhoto> compressChatPhoto(String path) async {
+  // the original size, read from the header only (no full decode of a 48 MP photo)
+  final (w0, h0) = await _encodedSize(await File(path).readAsBytes());
+  final long = math.max(w0, h0);
   final dir = await getTemporaryDirectory();
   final target = '${dir.path}/olfa_${DateTime.now().microsecondsSinceEpoch}.jpg';
   final file = await FlutterImageCompress.compressAndGetFile(
     path,
     target,
-    minWidth: 2048,
-    minHeight: 2048, // "min" = the long side is scaled down to 2048, never up
-    quality: 86,
-    keepExif: false,
-    format: CompressFormat.jpeg,
+    minWidth: long,
+    minHeight: long, // the long side either way (rotated photos too): never scaled down
+    quality: 95,
+    keepExif: false, // GPS position and camera data stay on the phone
+    format: CompressFormat.jpeg, // HEIC → JPEG so every phone can open it
   );
-  final bytes = await (file != null ? File(file.path) : File(path)).readAsBytes();
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  final w = frame.image.width, h = frame.image.height;
-  frame.image.dispose();
+  final bytes = await File(file?.path ?? path).readAsBytes();
+  if (bytes.length > kMaxAttachmentBytes) throw const FileTooLargeException();
+  final (w, h) = await _encodedSize(bytes);
   return PreparedPhoto(path: file?.path ?? path, bytes: bytes, width: w, height: h);
+}
+
+Future<(int, int)> _encodedSize(List<int> bytes) async {
+  final buf = await ui.ImmutableBuffer.fromUint8List(bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
+  final d = await ui.ImageDescriptor.encoded(buf);
+  final size = (d.width, d.height);
+  d.dispose();
+  buf.dispose();
+  return size;
+}
+
+/// A photo or document over 25 MB.
+class FileTooLargeException implements Exception {
+  const FileTooLargeException();
+}
+
+/// Document types that can be sent: nothing executable, no archives.
+const kDocumentTypes = <String, String>{
+  'pdf': 'application/pdf',
+  'doc': 'application/msword',
+  'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'xls': 'application/vnd.ms-excel',
+  'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'ppt': 'application/vnd.ms-powerpoint',
+  'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'txt': 'text/plain',
+  'csv': 'text/csv',
+};
+
+/// Picks up to [max] documents (PDF, Word, Excel, PowerPoint, text), ≤ 25 MB each.
+/// Larger files are left out and reported through [onTooLarge].
+Future<List<PreparedDocument>> pickChatDocuments({int max = kMaxDocumentsPerMessage, void Function(String name)? onTooLarge}) async {
+  final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: kDocumentTypes.keys.toList(), allowMultiple: max > 1, withData: false);
+  if (r == null) return const [];
+  final out = <PreparedDocument>[];
+  for (final f in r.files.take(max)) {
+    final path = f.path;
+    final ext = (f.extension ?? '').toLowerCase();
+    final mime = kDocumentTypes[ext];
+    if (path == null || mime == null) continue;
+    if (f.size > kMaxAttachmentBytes) {
+      onTooLarge?.call(f.name);
+      continue;
+    }
+    out.add(PreparedDocument(path: path, name: f.name, mime: mime, bytes: await File(path).readAsBytes()));
+  }
+  return out;
+}
+
+/// "2.4 MB" / "830 KB" for the document bubble.
+String fileSizeLabel(int? bytes) {
+  if (bytes == null || bytes <= 0) return '';
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  return '${(bytes / 1024).ceil()} KB';
 }
 
 /// Records a voice note: AAC-LC, 48 kHz mono, 96 kbps (clear speech at a

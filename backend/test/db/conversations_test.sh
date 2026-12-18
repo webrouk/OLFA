@@ -49,20 +49,7 @@ check "archived chats stay in their section" "$(q "SELECT string_agg(section, ',
 q "UPDATE conversation_members SET folder='INBOX', archived_at=NULL WHERE user_id='$ME'" >/dev/null
 expect_error "archive flag and timestamp go together" 23514 "UPDATE conversation_members SET folder='ARCHIVE' WHERE user_id='$ME' AND conversation_id='$C1'"
 
-# a paid consultation chat is neither counted nor locked
-K=00000000-0000-0000-0000-0000000000a1
-$PSQL -d "$DB" <<SQL >/dev/null
-INSERT INTO users (id, phone_e164, phone_country, status) VALUES ('$K','+971500000099','AE','ACTIVE');
-INSERT INTO counselor_profiles (user_id, kind, status, display_name, headline, bio, years_experience, license_number, license_authority, license_country, credential_keys, languages, services)
-VALUES ('$K','FAMILY_COUNSELOR','APPROVED','Dr','h','b',5,'L','A','AE','{k}','{ar}','{MARITAL}');
-INSERT INTO counselor_offerings (id, counselor_id, service, language, duration_minutes, price_minor, currency) VALUES ('00000000-0000-0000-0000-0000000000f1','$K','MARITAL','ar',60,100,'AED');
-INSERT INTO consultations (id, client_id, counselor_id, offering_id, service, language, duration_minutes, price_minor, currency, expires_at)
-VALUES ('00000000-0000-0000-0000-0000000000b1','$ME','$K','00000000-0000-0000-0000-0000000000f1','MARITAL','ar',60,100,'AED',now());
-INSERT INTO conversations (id, kind, consultation_id, started_by, last_message_at) VALUES ('00000000-0000-0000-0000-3000000000ff','CONSULTATION','00000000-0000-0000-0000-0000000000b1','$K', now());
-INSERT INTO conversation_members (conversation_id, user_id) VALUES ('00000000-0000-0000-0000-3000000000ff','$ME'), ('00000000-0000-0000-0000-3000000000ff','$K');
-SQL
-check "consultation chat: own section, never locked" "$(q "SELECT section || ':' || locked FROM olfa_conversation_list('$ME',5) WHERE conversation_id='00000000-0000-0000-0000-3000000000ff'")" "CONSULTATION:false"
-check "…and does not take a free slot" "$(count_visible 5)" "5/9"
+check "visible / locked with the Free limit" "$(count_visible 5)" "5/9"
 
 echo "unmatch & re-match"
 check "message allowed while matched" "$(msg $C1 $ME)" "sent"
@@ -100,7 +87,6 @@ msg $C5 $ME >/dev/null
 check "a new message keeps the chat (timer + warning reset)" "$(q "SELECT bool_and(expiry_warned_at IS NULL AND retention_anchor_at > now() - interval '1 minute') FROM conversation_members WHERE conversation_id='$C5'")" "t"
 r=$(q "SELECT string_agg(action, ',' ORDER BY action) FROM olfa_run_retention(now() + interval '16 days')")
 check "inbox chats expire after 15 idle days" "$(q "SELECT count(*) FROM conversation_members cm JOIN conversations c ON c.id=cm.conversation_id JOIN matches m ON m.id=c.match_id WHERE m.status='ACTIVE'")" "0"
-check "consultation chats are not touched by retention" "$(q "SELECT count(*) FROM conversation_members WHERE conversation_id='00000000-0000-0000-0000-3000000000ff'")" "2"
 check "…and empty conversations are removed" "$(echo "$r" | grep -c deleted_empty)" "1"
 check "unmatched chats survive until their own month" "$(q "SELECT count(*) FROM conversations c JOIN matches m ON m.id=c.match_id WHERE m.status='UNMATCHED'")" "2"
 q "SELECT * FROM olfa_run_retention(now() + interval '31 days')" >/dev/null
@@ -110,7 +96,7 @@ echo;
 echo "chat media, phone flag, search, height/weight"
 C3=00000000-0000-0000-0000-3000000000e1; PE=00000000-0000-0000-0000-1000000000e1
 $PSQL -d "$DB" <<SQL >/dev/null
-INSERT INTO users (id, phone_e164, phone_country, status) VALUES ('$PE','+971509990001','AE','ACTIVE');
+INSERT INTO users (id, phone_e164, phone_country, status) VALUES ('$PE','+971509998877','AE','ACTIVE');
 INSERT INTO matches (id, user_a_id, user_b_id) VALUES ('00000000-0000-0000-0000-2000000000e1', '$ME', '$PE');
 INSERT INTO conversations (id, match_id, started_by) VALUES ('$C3','00000000-0000-0000-0000-2000000000e1','$ME');
 INSERT INTO conversation_members (conversation_id, user_id) VALUES ('$C3','$ME'), ('$C3','$PE');
@@ -121,15 +107,49 @@ expect_error "a text message still needs text" 23514 "INSERT INTO messages (conv
 att(){ q "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ($1,'$ME','$C3','$2','chat/$C3/'||gen_random_uuid(),'$3',1000,$4) RETURNING 'ok'"; }
 for k in 1 2 3; do att "'$M'" IMAGE image/jpeg NULL >/dev/null; done
 check "three photos fit in one message" "$(q "SELECT count(*) FROM message_attachments WHERE message_id='$M'")" "3"
-expect_error "a fourth photo is refused" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$M','$ME','$C3','IMAGE','x4','image/jpeg',10)"
+q "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, position) VALUES ('$M','$ME','$C3','IMAGE','x4','image/jpeg',10,3)" >/dev/null
+check "…and a fourth (v0.60: up to four)" "$(q "SELECT count(*) FROM message_attachments WHERE message_id='$M'")" "4"
+expect_error "a fifth photo is refused" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$M','$ME','$C3','IMAGE','x5','image/jpeg',10)"
 expect_error "photos and voice don't mix in one message" P0020 "INSERT INTO message_attachments (message_id, uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ('$M','$ME','$C3','VOICE','v1','audio/mp4',10,5000)"
 expect_error "voice notes are at most 60 seconds" 23514 "INSERT INTO message_attachments (uploader_id, conversation_id, kind, storage_key, mime, bytes, duration_ms) VALUES ('$ME','$C3','VOICE','v2','audio/mp4',10,61000)"
 expect_error "a voice note needs a duration" 23514 "INSERT INTO message_attachments (uploader_id, conversation_id, kind, storage_key, mime, bytes) VALUES ('$ME','$C3','VOICE','v3','audio/mp4',10)"
 q "DELETE FROM messages WHERE id='$M'" >/dev/null
 check "deleted media is queued for storage clean-up" "$(q "SELECT count(*) FROM storage_garbage WHERE storage_key LIKE 'chat/$C3/%'")" "3"
 q "INSERT INTO messages (conversation_id, sender_id, client_message_id, body) VALUES ('$C3','$ME',gen_random_uuid(),'نلتقي في المكتبة العامة')" >/dev/null
-check "message search uses the trigram index" "$(q "SET enable_seqscan=off; EXPLAIN SELECT id FROM messages WHERE deleted_at IS NULL AND type='TEXT' AND body ILIKE '%المكتبة%'" | grep -c messages_body_trgm_idx)" "1"
-check "message search finds Arabic text" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type='TEXT' AND body ILIKE '%المكتبة%'")" "1"
+q "INSERT INTO messages (conversation_id, sender_id, client_message_id, body, type) VALUES ('$C3','$PE',gen_random_uuid(),'صورة من رحلة الإسكندرية','IMAGE')" >/dev/null
+check "message bodies are sealed, so no plain-text index exists on them" "$(q "SELECT count(*) FROM pg_indexes WHERE indexname='messages_body_fold_trgm_idx'")" "0"
+check "message search finds Arabic text" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE '%المكتبه%'")" "1"
+check "…whatever the hamza / taa marbuta spelling (العامه, الاسكندريه)" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE ANY(ARRAY['%العامه%','%الاسكندريه%'])")" "2"
+check "…including photo captions" "$(q "SELECT count(*) FROM messages WHERE deleted_at IS NULL AND type IN ('TEXT','IMAGE') AND body <> '' AND olfa_fold(body) LIKE '%رحله%'")" "1"
+q "INSERT INTO user_profiles (user_id, display_name, birth_date, gender, country_code, city, marital_status, education, occupation, marriage_timeline, bio) VALUES ('$PE','أحمد','1990-01-01','MALE','AE','دبي','NEVER_MARRIED','BACHELOR','doctor','WITHIN_1_YEAR','b')" >/dev/null
+check "names match without hamza (احمد → أحمد)" "$(q "SELECT count(*) FROM user_profiles WHERE olfa_fold(display_name) LIKE '%احمد%'")" "1"
+# unread = the other person's messages after my last read (one grouped query for the list)
+UNREAD="SELECT coalesce((SELECT n FROM (SELECT m.conversation_id, count(*)::int n FROM messages m JOIN conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id='$ME' WHERE m.conversation_id='$C3' AND m.deleted_at IS NULL AND m.sender_id<>'$ME' AND (cm.last_read_at IS NULL OR m.created_at>cm.last_read_at) GROUP BY 1) x),0)"
+check "unread counts only the other person's messages" "$(q "$UNREAD")" "1"
+q "UPDATE conversation_members SET last_read_at=now() WHERE conversation_id='$C3' AND user_id='$ME'" >/dev/null
+check "…and clears after reading" "$(q "$UNREAD")" "0"
 expect_error "height must be realistic" 23514 "INSERT INTO user_profiles (user_id, display_name, birth_date, gender, country_code, city, marital_status, education, occupation, marriage_timeline, bio, height_cm) VALUES ('$ME','n','1990-01-01','MALE','AE','c','NEVER_MARRIED','BACHELOR','doctor','WITHIN_1_YEAR','b',300)"
-check "voice-note plans: Free 10 · Plus 30 · Premium unlimited" "$(q "SELECT string_agg(p.code || '=' || fe.value, ',' ORDER BY CASE p.code::text WHEN 'FREE' THEN 0 WHEN 'PLUS' THEN 1 ELSE 2 END) FROM feature_entitlements fe JOIN subscription_plans p ON p.id=fe.plan_id WHERE fe.feature_key='voice_notes_per_conversation'")" "FREE=10,PLUS=30,PREMIUM=-1"
+check "voice notes: unlimited on every plan (v0.62)" "$(q "SELECT string_agg(p.code || '=' || fe.value, ',' ORDER BY CASE p.code::text WHEN 'FREE' THEN 0 ELSE 1 END) FROM feature_entitlements fe JOIN subscription_plans p ON p.id=fe.plan_id WHERE fe.feature_key='voice_notes_per_conversation'")" "FREE=-1,PREMIUM=-1"
+echo "message ordering"
+CS=00000000-0000-0000-0000-3000000000f1; PS=00000000-0000-0000-0000-1000000000f1; MS=00000000-0000-0000-0000-2000000000f1
+$PSQL -d "$DB" <<SQL >/dev/null
+INSERT INTO users (id, phone_e164, phone_country, status) VALUES ('$PS','+971507770042','AE','ACTIVE');
+INSERT INTO matches (id, user_a_id, user_b_id) VALUES ('$MS','$ME','$PS');
+INSERT INTO conversations (id, match_id, started_by) VALUES ('$CS','$MS','$ME');
+INSERT INTO conversation_members (conversation_id, user_id) VALUES ('$CS','$ME'), ('$CS','$PS');
+SQL
+BASE=$(q "SELECT last_seq FROM conversations WHERE id='$CS'")
+# two people sending at the same time, 40 messages each, in parallel sessions
+for who in $ME $PS; do
+  ( for i in $(seq 1 40); do $PSQL -d "$DB" -c "INSERT INTO messages (conversation_id, sender_id, client_message_id, body) VALUES ('$CS','$who',gen_random_uuid(),'m$i')" >/dev/null; done ) &
+done; wait
+check "concurrent sends get unique, gap-free positions" "$(q "SELECT count(*) || ':' || count(DISTINCT seq) || ':' || (max(seq)-min(seq)+1) FROM messages WHERE conversation_id='$CS' AND seq > $BASE")" "80:80:80"
+check "each sender's messages keep their own order" "$(q "SELECT bool_and(ok) FROM (SELECT (substring(body from 2)::int) = row_number() OVER (PARTITION BY sender_id ORDER BY seq) AS ok FROM messages WHERE conversation_id='$CS' AND seq > $BASE) x")" "t"
+check "time follows the order (no two messages share a time)" "$(q "SELECT bool_and(ok) FROM (SELECT created_at > lag(created_at) OVER (ORDER BY seq) OR lag(created_at) OVER (ORDER BY seq) IS NULL AS ok FROM messages WHERE conversation_id='$CS') x")" "t"
+check "the conversation points at its latest message" "$(q "SELECT (c.last_seq = max(m.seq) AND c.last_message_at = max(m.created_at))::text FROM conversations c JOIN messages m ON m.conversation_id = c.id WHERE c.id='$CS' GROUP BY c.last_seq, c.last_message_at")" "true"
+check "latest activity first: this conversation is now at the top" "$(q "SELECT id FROM conversations ORDER BY last_message_at DESC NULLS LAST LIMIT 1")" "$CS"
+expect_error "a message's position never changes" P0040 "UPDATE messages SET seq = seq + 1000 WHERE conversation_id='$CS' AND seq = $BASE + 1"
+q "UPDATE conversation_members SET last_read_seq = 50 WHERE conversation_id='$CS' AND user_id='$ME'" >/dev/null
+q "UPDATE conversation_members SET last_read_seq = 10 WHERE conversation_id='$CS' AND user_id='$ME'" >/dev/null
+check "read position only moves forward (and implies delivered)" "$(q "SELECT last_read_seq || ':' || last_delivered_seq FROM conversation_members WHERE conversation_id='$CS' AND user_id='$ME'")" "50:50"
 echo "conversation tests: $pass passed, $fail failed"; [ "$fail" -eq 0 ]

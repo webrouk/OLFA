@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ageOn } from '../../domain/security';
-import { isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf } from '../../domain/privacy';
+import { activityBucket, isOnlineVisible, photosBlurred, PrivacyPrefs, privacyOf, sharesDistance } from '../../domain/privacy';
 
 /** Everything needed to render a profile; loaded with this include. */
 export const profileInclude = {
@@ -13,7 +13,7 @@ export const profileInclude = {
 
 export type UserWithProfile = Prisma.UserGetPayload<{ include: typeof profileInclude }>;
 
-type Variants = { thumb?: string; card?: string; full?: string; blur?: string };
+type Variants = { thumb?: string; card?: string; full?: string; blur?: string; video_hd?: string; video_sd?: string };
 
 /** How the viewer relates to the profile (drives privacy rules). */
 export interface ViewContext {
@@ -40,9 +40,12 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     .filter((ph) => ph.status === 'APPROVED')
     .map((ph) => {
       const v = (ph.variants ?? {}) as Variants;
-      return blurred
-        ? { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true }
-        : { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      // a video while photos are blurred: only the blurred poster, never the clip
+      if (blurred) return { id: ph.id, position: ph.position, kind: 'image', thumbUrl: url(cdn, v.blur), cardUrl: url(cdn, v.blur), fullUrl: null, blurred: true };
+      const base = { id: ph.id, position: ph.position, thumbUrl: url(cdn, v.thumb), cardUrl: url(cdn, v.card), fullUrl: url(cdn, v.full) };
+      return ph.kind === 'video' && v.video_hd
+        ? { ...base, kind: 'video', videoUrl: url(cdn, v.video_hd), videoSdUrl: url(cdn, v.video_sd ?? v.video_hd), durationMs: ph.durationMs }
+        : { ...base, kind: 'image' };
     });
   const badges = new Set(u.verifications.map((v) => v.type));
   return {
@@ -54,12 +57,24 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     city: p.showLocation ? p.city : null,
     showLocation: p.showLocation,
     nationality: p.nationality,
-    distanceKm: p.showLocation ? extra.distanceKm ?? null : null, // rounded; never coordinates
+    distanceKm: sharesDistance(p.showLocation, priv) ? extra.distanceKm ?? null : null, // rounded; never coordinates; none when hidden from people nearby
     maritalStatus: p.maritalStatus,
     education: p.education,
     occupation: p.occupation,
     heightCm: p.heightCm,
     weightKg: p.weightKg,
+    religion: p.religion === 'undisclosed' ? null : p.religion,
+    sect: p.religion === 'undisclosed' ? null : p.sect,
+    ethnicity: p.ethnicity === 'undisclosed' ? null : p.ethnicity,
+    // region follows the city's visibility; practice level follows the religion's
+    regionCode: p.showLocation ? p.regionCode ?? null : null,
+    languages: p.languages ?? [],
+    religiosity: p.religion === 'undisclosed' || p.religiosity === 'prefer_not' ? null : p.religiosity ?? null,
+    // family and lifestyle answers (null = not answered)
+    hasChildren: p.hasChildren,
+    wantsChildren: p.wantsChildren,
+    smoking: p.smoking,
+    willingToRelocate: p.willingToRelocate,
     marriageTimeline: p.marriageTimeline,
     bio: underReview ? null : p.bio,
     interests: u.interests.map((i) => i.interest.key),
@@ -73,6 +88,8 @@ export function toPublicProfile(u: UserWithProfile, cdn: string, extra: ViewCont
     underReview,
     // reciprocal presence; never a precise last-seen time
     online: isSelf ? null : isOnlineVisible(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
+    // coarse "active today / this week…" (same reciprocal rule; no exact time)
+    activity: isSelf ? null : activityBucket(extra.viewer ?? privacyOf(null), priv, u.lastActiveAt),
   };
 }
 
@@ -91,6 +108,8 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
       ...base,
       countryCode: u.profile!.countryCode,
       city: u.profile!.city,
+      regionCode: u.profile!.regionCode ?? null, // the owner always sees their own
+      religiosity: u.profile!.religiosity ?? null,
       birthDate: u.profile!.birthDate.toISOString().slice(0, 10),
       hasChildren: u.profile!.hasChildren,
       wantsChildren: u.profile!.wantsChildren,
@@ -99,7 +118,7 @@ export function toOwnProfile(u: UserWithProfile, cdn: string) {
       locationCountry: u.profile!.locationCountry, // owner only; coordinates are never returned
       photos: u.photos.map((ph) => {
         const v = (ph.variants ?? {}) as Variants;
-        return { id: ph.id, position: ph.position, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
+        return { id: ph.id, position: ph.position, kind: ph.kind, durationMs: ph.durationMs, status: ph.status, rejectReason: ph.rejectReason, thumbUrl: ph.status === 'APPROVED' ? url(cdn, v.thumb) : null };
       }),
     },
   };

@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 /** OTP policy (values overridable through system_settings). */
 export const OTP_POLICY = {
   length: 6,
-  ttlSeconds: 300,
+  ttlSeconds: 180, // 3 minutes
   resendCooldownSeconds: 45,
   maxVerifyAttempts: 5,
   perPhoneWindowSeconds: 600,

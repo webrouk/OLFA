@@ -1,10 +1,7 @@
 {
   "@@locale": "en",
-  "appName": "OLFA",
+  "appName": "Meetedia",
   "tagline": "Serious connections, made for marriage",
-  "skip": "Skip",
-  "next": "Next",
-  "getStarted": "Get started",
   "continueLabel": "Continue",
   "save": "Save",
   "saved": "Saved",
@@ -22,20 +19,9 @@
   "category": "Category",
   "today": "Today",
   "earlier": "Earlier",
-  "onboarding1Title": "Serious, with marriage in mind",
-  "onboarding1Body": "A community of people looking for a life partner — not a fling.",
-  "onboarding2Title": "Truly mutual compatibility",
-  "onboarding2Body": "Your profile is only shown to people who fit your preferences — and whose preferences you fit.",
-  "onboarding3Title": "Privacy and safety first",
-  "onboarding3Body": "Every profile is reviewed before it goes live, and you control what others see.",
   "languageTitle": "Choose your language",
   "languageBody": "You can change it later in Settings.",
-  "phoneTitle": "What's your phone number?",
-  "phoneBody": "We'll text you a code to confirm it's yours.",
-  "phoneLabel": "Phone number",
   "chooseCountry": "Choose country",
-  "agreeTerms": "I agree to the Terms of Use and Privacy Policy",
-  "phonePrivacyNote": "Your number is never shown on your profile.",
   "sendCode": "Send code",
   "errorPhone": "Enter a valid phone number.",
   "otpTitle": "Enter verification code",
@@ -69,14 +55,14 @@
     }
   },
   "ageTitle": "Confirm your age",
-  "ageBody": "OLFA is for adults seeking marriage. You must be 18 or older.",
+  "ageBody": "Meetedia is for adults. You must be 18 or older.",
   "dateOfBirth": "Date of birth",
   "selectDate": "Select date",
   "ageConfirm": "I confirm I am 18 years or older",
-  "ageSerious": "I confirm I am using OLFA to find a spouse",
+  "ageSerious": "I confirm I’m using Meetedia to meet people with serious intentions",
   "under18": "Accounts are not available to anyone under 18.",
   "genderTitle": "I am a",
-  "genderBody": "We only show you profiles of the opposite gender.",
+  "genderBody": "Shown on your profile.",
   "man": "Man",
   "woman": "Woman",
   "genderNote": "Gender can only be changed through Support once your profile is approved.",
@@ -143,11 +129,8 @@
   "mainPhoto": "Main",
   "addPhoto": "Add photo",
   "removePhoto": "Remove photo",
-  "photoTip1": "Clear, recent face photo",
-  "photoTip2": "No group photos or filters",
-  "photoTip3": "Modest, appropriate clothing",
-  "selfieTitle": "Selfie verification",
-  "selfieBody": "Adds a \"Real person\" badge.",
+  "selfieTitle": "Verify it's really you",
+  "selfieBody": "Last step: a live selfie showing a hand gesture we pick at random. It is verified against your photos so every profile on Meetedia belongs to a real person.",
   "selfieLater": "Selfie verification opens with the camera integration in Phase 3.",
   "photoRights": "I confirm these are my own photos and I have the right to use them",
   "photoPolicy": "I agree to the photo & content policy",
@@ -157,7 +140,7 @@
   "statusRejected": "Rejected",
   "statusApproved": "Approved",
   "verifPendingTitle": "Your profile is under review",
-  "verifPendingBody": "We review every profile by hand before it goes live. Usually within 24 hours.",
+  "verifPendingBody": "Every profile is verified before it goes live. Usually within 24 hours.",
   "verifRejectedTitle": "A few changes needed",
   "verifRejectedBody": "We couldn't approve your profile yet. Fix the items below and resubmit.",
   "verifApprovedTitle": "Your profile is approved",
@@ -175,7 +158,22 @@
   "navLikes": "Likes",
   "navMatches": "Matches",
   "navMessages": "Messages",
-  "navProfile": "Profile",
+  "navMenu": "My profile",
+  "@navMenu": {
+    "description": "Bottom bar: the tab that opens the profile page and settings"
+  },
+  "navChat": "Chat",
+  "@navChat": {
+    "description": "Bottom bar: the messages tab"
+  },
+  "navExplore": "Explore",
+  "@navExplore": {
+    "description": "Bottom bar: the discover tab"
+  },
+  "navMarriage": "Marriage",
+  "@navMarriage": {
+    "description": "Bottom bar: the matches tab"
+  },
   "likesLeftToday": "{count} likes left today",
   "@likesLeftToday": {
     "placeholders": {
@@ -266,7 +264,7 @@
   "multiInterests": "Choose several",
   "oneBasicInterest": "Free plan: one basic interest",
   "minCompatibility": "Minimum compatibility",
-  "paidFiltersNote": "Available on Plus and Premium.",
+  "paidFiltersNote": "Available with Premium.",
   "upgrade": "Upgrade",
   "likesCount": "{count} people liked your profile",
   "@likesCount": {
@@ -277,7 +275,7 @@
     }
   },
   "seeWhoLikes": "See who likes you",
-  "seeWhoLikesBody": "Subscribe to Plus to see your likes and respond right away.",
+  "seeWhoLikesBody": "Subscribe to Premium to see your likes and respond right away.",
   "noLikesTitle": "No likes yet",
   "noLikesBody": "Complete your profile to be seen by more compatible people.",
   "startersLeft": "Conversation starters left today",
@@ -311,7 +309,7 @@
   "reReviewNote": "Changing your name or photos sends your profile back to review.",
   "reReviewTitle": "Send for review?",
   "reReviewBody": "Your profile stays visible with the previous version until the changes are approved.",
-  "plansBody": "Choose the plan that fits your journey.",
+  "plansBody": "One plan, everything included. Choose 1 month, 3 months or a year — the longer, the less you pay a month.",
   "planFree": "Free",
   "mostPopular": "Most popular",
   "priceFromStore": "Price shown by your app store",
@@ -344,7 +342,7 @@
     }
   },
   "planPriority": "Priority visibility",
-  "autoRenewNote": "Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage them in your store settings.",
+  "autoRenewNote": "Payment is charged to your App Store or Google Play account when you confirm. Subscriptions renew automatically at the same price unless cancelled at least 24 hours before the period ends. Manage or cancel them in your store settings.",
   "restorePurchases": "Restore purchases",
   "restoredToast": "Purchases restored",
   "terms": "Terms of Use",
@@ -386,7 +384,7 @@
   "refunded": "Refunded",
   "failed": "Failed",
   "visibility": "Visibility",
-  "showCity": "Show my city on my profile",
+  "showCity": "Show my region on my profile",
   "blurPhotos": "Hide my photos until we match",
   "blurPhotosSub": "Others see a blurred photo until a mutual like.",
   "showOnline": "Show online status",
@@ -406,7 +404,6 @@
   "blockedManageNote": "Unblocking is available in Phase 3.",
   "signedInDevices": "Signed-in devices",
   "thisDevice": "This device",
-  "sessionsNote": "Session management connects to the API in Phase 3.",
   "downloadMyData": "Download my data",
   "downloadMyDataSub": "A copy is emailed within 48 hours.",
   "dataExportRequested": "Export requested",
@@ -419,7 +416,7 @@
   "catPayment": "Payment",
   "catTechnical": "Technical",
   "contactSupport": "Contact support",
-  "contactSupportBody": "We usually reply within one business day.",
+  "contactSupportBody": "Replies arrive on this page and as a notification.",
   "ticketCreated": "Ticket {number} created. We'll get back to you soon.",
   "@ticketCreated": {
     "placeholders": {
@@ -465,7 +462,7 @@
   "errorRateLimited": "Too many requests. Please wait a moment.",
   "quotaLikes": "You've used today's likes. They reset tomorrow — or upgrade for more.",
   "quotaMessages": "You've used today's conversation starters.",
-  "quotaUndos": "Undo is available on Plus and Premium.",
+  "quotaUndos": "More undos with Premium.",
   "errorEntitlement": "This feature needs a higher plan.",
   "errorDuplicate": "Already done.",
   "errorValidation": "Please check the highlighted fields.",
@@ -501,7 +498,7 @@
       }
     }
   },
-  "lockedLimitBody": "Free shows {limit}, Plus 10 and Premium unlimited. The archive counts too.",
+  "lockedLimitBody": "Free shows {limit} conversations; Premium shows them all. The archive counts too.",
   "@lockedLimitBody": {
     "placeholders": {
       "limit": {
@@ -584,87 +581,22 @@
   "rematchAccepted": "Matched again — the chat is open",
   "rematchDeclined": "The re-match request was declined. This chat stays closed.",
   "rematchAlreadyUsed": "A re-match request was already used in this conversation.",
-  "consultationTag": "Consultation",
-  "consultationChatNote": "Private consultation chat. Your counselor may write first.",
   "conversationMenu": "Conversation options",
   "reportAction": "Report or block",
-  "addPricesFirst": "Add at least one price so clients can book you.",
   "anyNationality": "Any nationality",
   "anyOccupation": "Any occupation",
-  "becomeCounselor": "Join as a counselor",
-  "bookConsultation": "Book a consultation",
-  "bookingOpenExists": "You already have an open booking with this counselor.",
-  "cancelBooking": "Cancel booking",
-  "cancelBookingBody": "The booking is not paid yet; nothing will be charged.",
-  "cancelBookingRefund": "The counselor hasn't confirmed yet, so you'll get a full refund.",
-  "cancelBookingTitle": "Cancel this booking?",
-  "choosePreferredTime": "Choose a preferred time",
-  "confirmBooking": "Confirm",
-  "confirmedSessions": "Confirmed",
-  "consultIntro": "Licensed psychologists and family counselors. Every counselor is reviewed before being listed, and you pay securely before the request is sent.",
-  "consultPayFirst": "Complete the payment to send your request.",
-  "consultTileSub": "Psychologists & family counselors",
-  "counselorApplyBody": "Tell us about your practice. Our team verifies your licence before your profile appears to members.",
-  "counselorApproved": "Your counselor profile is live",
-  "counselorApprovedBody": "Add your prices, then confirm paid requests from your desk.",
-  "counselorBioHint": "Your approach, specialities and who you help (no contact details).",
-  "counselorPending": "Application under review",
-  "counselorPendingBody": "We'll notify you once your licence is verified, usually within 2 working days.",
-  "counselorRejected": "Application not approved",
-  "counselorSuspended": "Counselor account suspended",
-  "counselorType": "Counselor type",
   "countryOfResidence": "Country of residence",
-  "credentialN": "Document {n}",
-  "@credentialN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "credentialRequired": "Upload at least one licence or certificate.",
-  "credentials": "Licence & certificates",
-  "credentialsNote": "Stored privately and seen only by our review team.",
-  "declineBooking": "Decline",
-  "declineBookingBody": "The client will be refunded in full.",
-  "experience": "Years of experience",
-  "headline": "Professional title",
-  "headlineHint": "e.g. Marriage & family counselor",
-  "incomingRequests": "Paid requests",
-  "kindFamilyCounselor": "Family counselor",
-  "kindPsychologist": "Psychologist",
   "later": "Later",
-  "licenseAuthority": "Licensing authority",
-  "licenseCountry": "Licence country",
-  "licenseNumber": "Licence number",
-  "licenseVerified": "Licence verified",
-  "licensedBy": "Licensed by",
   "locationAllow": "Allow location",
   "locationBody": "We show you the nearest people first, then people in your country. Nobody sees your exact location — only an approximate distance.",
   "locationDenied": "Location wasn't allowed. You can still continue; results will use your country of residence.",
-  "locationDeniedForever": "Location is turned off for OLFA. You can enable it in Settings.",
+  "locationDeniedForever": "Location is turned off for Meetedia. You can enable it in Settings.",
   "locationFound": "Your location",
   "locationPrivacy": "Coordinates are rounded to about 1 km before saving.",
   "locationServiceOff": "Location services are off on this device.",
   "locationTitle": "Find people near you",
-  "markCompleted": "Mark completed",
-  "minutesShort": "{m} min",
-  "@minutesShort": {
-    "placeholders": {
-      "m": {
-        "type": "int"
-      }
-    }
-  },
-  "myPrices": "My prices",
   "nationality": "Nationality",
   "nationalityAutoHint": "Set from your country — you can change it.",
-  "noConsultations": "No consultations yet.",
-  "noCounselors": "No counselors match these filters.",
-  "noIncoming": "No new requests.",
-  "noReviewsYet": "No reviews yet.",
-  "noteForCounselor": "Note for the counselor",
-  "noteForCounselorHint": "What would you like to discuss? (optional)",
   "occAgriculture": "Agriculture",
   "occBusiness": "Business & finance",
   "occEducation": "Education",
@@ -684,109 +616,18 @@
   "occTrades": "Skilled trades",
   "occTransport": "Transport & logistics",
   "openSettings": "Settings",
-  "outsideCountryLocked": "Searching outside your country is available on Plus and Premium.",
-  "payAndRequest": "Pay {amount} & send request",
-  "@payAndRequest": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "payBeforeConfirmNote": "Your request reaches the counselor only after payment. If they decline or you cancel before confirmation, you're refunded in full.",
-  "paymentCancelled": "Payment cancelled.",
-  "paymentDone": "Paid — waiting for the counselor to confirm.",
-  "paymentFailed": "The payment didn't go through. Please try again.",
-  "preferredTime": "Preferred time",
-  "preferredTimeNote": "The counselor confirms the final time.",
+  "outsideCountryLocked": "Searching outside your country is available with Premium.",
   "price": "Price",
-  "priceFrom": "From {price} · {m} min",
-  "@priceFrom": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      },
-      "m": {
-        "type": "int"
-      }
-    }
-  },
-  "pricing": "Prices",
-  "professionalName": "Professional name",
-  "rateCounselor": "Rate",
-  "rateCounselorBody": "Your rating helps others choose. Only your first name is shown.",
-  "rateCounselorTitle": "How was your session with {name}?",
-  "@rateCounselorTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingOutOf5": "{value} out of 5",
-  "@ratingOutOf5": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingThanks": "Thanks for your rating",
   "refresh": "Refresh",
-  "reviewComment": "Comment (optional)",
   "reviews": "Reviews",
-  "reviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
-  "@reviewsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "scopeMyCountry": "My country",
   "scopeNearby": "Nearest",
-  "scopeNoteFree": "Free: nearest first, within your current country. Other countries with Plus or Premium.",
+  "scopeNoteFree": "Free: nearest first, within your current country. Other countries with Premium.",
   "scopeNoteOutside": "Nearest first, then your country, then everywhere.",
-  "scopeOtherCountry": "Another country",
-  "screenBookConsultation": "Book",
-  "screenConsultations": "Family consultations",
-  "screenCounselor": "Counselor",
-  "screenCounselorApply": "Join as a counselor",
-  "screenCounselorDesk": "Counselor desk",
-  "screenMyConsultations": "My consultations",
   "searchList": "Search",
   "searchWhere": "Where to look",
-  "serviceLanguage": "Service language",
-  "serviceType": "Service type",
-  "servicesOffered": "Services offered",
-  "sessionDuration": "Session length",
-  "stAwaitingPayment": "Awaiting payment",
-  "stCancelled": "Cancelled",
-  "stCompleted": "Completed",
-  "stConfirmed": "Confirmed",
-  "stDeclined": "Declined",
-  "stExpired": "Expired",
-  "stPaid": "Paid",
-  "stRefunded": "Refunded",
-  "submitRating": "Submit",
   "summary": "Summary",
-  "svcDivorceRecovery": "After separation",
-  "svcFamily": "Family",
-  "svcIndividual": "Individual",
-  "svcMarital": "Marital",
-  "svcParenting": "Parenting",
-  "svcPremarital": "Pre-marriage",
   "total": "Total",
-  "uploadCredential": "Upload document",
-  "waitingCounselorConfirm": "Paid — the counselor will confirm a time.",
-  "yearsCount": "{count, plural, =1{1 year} other{{count} years}}",
-  "@yearsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "activity": "Activity",
   "blockedNote": "Blocked members can't find you, like you or message you. They aren't told that you blocked them.",
   "blockedOn": "Blocked on {date}",
@@ -798,7 +639,7 @@
     }
   },
   "chatting": "Chatting",
-  "cityHiddenTag": "City hidden",
+  "cityHiddenTag": "Region hidden",
   "complimentBody": "A compliment arrives with your like and is shown to them first — with your name, even on a free plan.",
   "complimentHint": "Say what caught your attention in their profile",
   "complimentNoContact": "Phone numbers, emails and links can't be sent in a compliment.",
@@ -854,7 +695,7 @@
       }
     }
   },
-  "languageNote": "On iPhone you can also choose OLFA's language in Settings › OLFA › Language; on Android 13+ in Settings › Apps › OLFA › Language.",
+  "languageNote": "On iPhone you can also choose Meetedia's language in Settings › Meetedia › Language; on Android 13+ in Settings › Apps › Meetedia › Language.",
   "languageSystem": "Device language",
   "languageSystemSub": "Follows your phone's language",
   "lastActive": "Last active {when}",
@@ -884,7 +725,7 @@
   "pendingDiscoverBanner": "Your profile is under review. You can browse now; likes and full profiles open once you're approved.",
   "pendingReadOnly": "Available once your profile is approved.",
   "photosBlurredTag": "Photos blurred until match",
-  "quotaCompliments": "You've used this month's compliments. More with Plus or Premium.",
+  "quotaCompliments": "You've used this month's compliments. More with Premium.",
   "quotaVoiceNotes": "You've reached the voice-note limit for this conversation on your plan.",
   "reactivate": "Reactivate my account",
   "readReceiptsSub": "If you turn it off, you won't see others' read receipts either.",
@@ -892,15 +733,13 @@
   "searchMatches": "Search matches",
   "sendCompliment": "Send a compliment",
   "sendWithLike": "Send with a like",
-  "showCitySub": "Your city and approximate distance on your profile",
+  "showCitySub": "Your emirate or region and approximate distance on your profile",
   "showInDiscovery": "Show me in Discover",
   "showInDiscoverySub": "Off: new people won't see you; your matches and chats continue",
   "showOnlineSub": "If you hide yours, you won't see others' either",
   "signOutDevice": "Sign out",
-  "signOutDeviceBody": "This device will be signed out of OLFA right away.",
+  "signOutDeviceBody": "This device will be signed out of Meetedia right away.",
   "signedInDevicesSub": "See and sign out devices",
-  "tickIdentity": "Personal details verified",
-  "tickPhoto": "Photo verified",
   "unblock": "Unblock",
   "unblockBody": "They'll be able to find and like you again if your preferences match.",
   "unblockTitle": "Unblock {name}?",
@@ -950,7 +789,7 @@
     }
   },
   "voiceLimitTitle": "Voice message limit reached",
-  "voiceLimitBody": "Your plan includes {n} voice messages per conversation. Plus gives 30 and Premium is unlimited.",
+  "voiceLimitBody": "Your plan includes {n} voice messages per conversation. Premium is unlimited.",
   "@voiceLimitBody": {
     "placeholders": {
       "n": {
@@ -973,8 +812,8 @@
   "phoneShareTitle": "Sharing a phone number?",
   "phoneShareBody": "For your safety, share contact details only after you have got to know this person well. Never send money or personal documents.",
   "sendAnyway": "Send anyway",
-  "phoneSentNote": "You shared a phone number. Make sure you know this person well before continuing outside OLFA.",
-  "phoneReceivedNote": "This message contains a phone number. Get to know this person well before contacting them outside OLFA, and report anything suspicious.",
+  "phoneSentNote": "You shared a phone number. Make sure you know this person well before continuing outside Meetedia.",
+  "phoneReceivedNote": "This message contains a phone number. Get to know this person well before contacting them outside Meetedia, and report anything suspicious.",
   "copy": "Copy",
   "copied": "Copied",
   "reportMessage": "Report this message",
@@ -1012,27 +851,10 @@
   "thisWeek": "This week",
   "noNotificationsHere": "Nothing here",
   "swipeToRemove": "Swipe a notification to remove it",
-  "agreeByContinuing": "By continuing you agree to the",
-  "and": "and",
-  "back": "Back",
-  "onboarding4Title": "Guidance when you need it",
-  "onboarding4Body": "Book licensed family counselors and psychologists in your language — private chat, secure payment.",
-  "proofSerious": "Marriage-minded members",
-  "proofOneAccount": "One verified phone, one account",
-  "proofMutual": "Shown only when it's mutual",
-  "proofNearest": "Nearest first",
-  "proofReviewed": "Every profile reviewed",
-  "proofTwoTicks": "Photo + details verified",
-  "proofCounselors": "Licensed counselors",
-  "proofPrivate": "Private by design",
-  "photoVerifiedShort": "Photo verified",
-  "detailsVerifiedShort": "Details verified",
   "subscriptions": "Subscriptions",
-  "consultationsShort": "Consultations",
-  "consultationPayment": "Consultation",
   "viewPlans": "View plans",
   "manageInStoreSub": "Change or cancel in the App Store / Google Play",
-  "paymentsFootnote": "Store subscriptions renew automatically until cancelled in your store account. Consultation payments are processed securely by our payment provider; we never see your full card number.",
+  "paymentsFootnote": "Store subscriptions renew automatically until cancelled in your store account. Payments are handled by Apple or Google; we never see your card details.",
   "receipt": "Receipt",
   "amount": "Amount",
   "date": "Date",
@@ -1040,18 +862,1752 @@
   "receiptReference": "Reference (for support)",
   "pending": "Pending",
   "storeRefundNote": "Refunds for store subscriptions are handled by Apple or Google.",
-  "consultRefundNote": "Consultation refunds go back to the card you paid with (usually 5–10 days).",
-  "counselorLive": "Live",
-  "upcomingSessions": "Upcoming",
-  "rating": "Rating",
   "thisMonth": "This month",
-  "deskRequests": "Requests",
-  "deskUpcoming": "Upcoming",
-  "deskCompleted": "Completed",
-  "noUpcoming": "No upcoming sessions",
-  "noCompleted": "No completed sessions yet",
-  "confirmAndSchedule": "Confirm & schedule",
-  "paidOn": "Paid",
   "edit": "Edit",
-  "deskFootnote": "Confirming opens a private chat — you can write first. Declining refunds the client in full. Amounts shown are before the platform fee."
+  "bodyMetricsTitle": "Height and weight",
+  "bodyMetricsNote": "Optional. Shown on your profile and used in filters.",
+  "religion": "Religion",
+  "sect": "Sect / denomination",
+  "sectOptional": "Sect (optional)",
+  "sectsOf": "Sects of {religion}",
+  "@sectsOf": {
+    "placeholders": {
+      "religion": {
+        "type": "String"
+      }
+    }
+  },
+  "religionAny": "Any religion",
+  "religionFilterNote": "Leave the sect empty to include every sect of the chosen religions.",
+  "religionConsent": "I agree that Meetedia uses my religion to show me compatible profiles. I can remove it at any time.",
+  "religionConsentRequired": "Please confirm your consent to save your religion.",
+  "acceptedReligions": "Partner’s religion",
+  "invalidEmail": "Check the email",
+  "errAccountBanned": "This account can’t be used on Meetedia.",
+  "errStoreVerification": "We couldn’t confirm the purchase with the store. You haven’t been charged twice — try Restore purchases.",
+  "errWrongAccountType": "This feature isn’t available for your account type.",
+  "respond": "Respond",
+  "remove": "Remove",
+  "currency": "Currency",
+  "reference": "Reference",
+  "max": "Max",
+  "purchasePending": "Payment pending — your plan starts as soon as the store approves it.",
+  "downgradeScheduled": "{plan} starts at your next renewal. You keep your current plan until then.",
+  "@downgradeScheduled": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "downgradeTo": "Switch to {plan} at renewal",
+  "@downgradeTo": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "changeScheduled": "Change scheduled",
+  "cancelInStore": "Cancel in the store",
+  "storeUnavailable": "The store isn’t available right now. Check that you’re signed in to the App Store / Google Play.",
+  "productUnavailable": "This plan isn’t available in your store region yet.",
+  "purchaseFailed": "The payment didn’t go through. You haven’t been charged.",
+  "nothingToRestore": "No previous subscriptions found for this store account.",
+  "restoring": "Restoring…",
+  "billingIssueBody": "We couldn’t renew your subscription. Update your payment method in the store to keep your plan.",
+  "billingIssueGrace": "Your payment didn’t go through. Your plan stays active until {date} — update your payment method in the store.",
+  "@billingIssueGrace": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "updatePayment": "Update",
+  "planChangesOn": "Your plan changes to {plan} on {date}.",
+  "@planChangesOn": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planEndsOn": "Auto-renew is off. Your plan ends on {date}.",
+  "@planEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "resubscribe": "Turn on",
+  "planChangeRules": "Upgrading starts the new plan now and the store credits unused time. Downgrading takes effect at your next renewal. Cancel any time in the store; you keep your plan until the end of the paid period.",
+  "closedPermanentTitle": "Account closed permanently",
+  "closedPermanentBody": "This account was closed for breaking the community policy. It cannot be reopened, and a new account cannot be created with the same details.",
+  "closedTemporaryTitle": "Account temporarily closed",
+  "closedTemporaryBody": "Your account is closed until {date}. It reopens by itself then — sign in again after that date.",
+  "@closedTemporaryBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "closedOpenEndedBody": "Your account is closed while our team reviews it. You can write to support below.",
+  "closedReason": "Reason",
+  "communityPolicy": "Community guidelines",
+  "appealTitle": "Write to support",
+  "appealHint": "Explain your situation. Our team reads every message and reviews your account.",
+  "appealSent": "Message sent to support",
+  "captureBlockedTitle": "Screen recording is on",
+  "captureBlockedBody": "To protect members' photos, Meetedia is hidden while the screen is recorded or shared. Stop the recording to continue.",
+  "photosProtectedNote": "Photos are protected: screenshots and screen recordings are blocked.",
+  "selfieCriteriaTitle": "Verification criteria",
+  "critLive": "Taken now with the front camera in the app",
+  "critOneFace": "Only your face in the picture",
+  "critVisible": "Whole face visible and close, eyes open, nothing covering it",
+  "critStraight": "Looking straight at the camera",
+  "critQuality": "Sharp and well lit, no filters or edits",
+  "critGesture": "Showing the requested gesture",
+  "critSamePerson": "The same person as in your profile photos",
+  "critReal": "A real person — not a photo of a screen or a print",
+  "critCheckedAuto": "Checked automatically on your phone",
+  "critCheckedApp": "Ensured by the app (camera only, one-time gesture)",
+  "critCheckedTeam": "Verified before approval",
+  "critNotMet": "Not met",
+  "fixLive": "Take a new selfie in the app now — photos from the gallery cannot be used.",
+  "fixOneFace": "Make sure no one else is in the picture, including in the background.",
+  "fixVisible": "Hold the phone at arm's length with your whole face in the frame, eyes open; remove sunglasses, masks or anything covering your face.",
+  "fixStraight": "Hold the phone at eye level and look straight into the camera, head not tilted.",
+  "fixQuality": "Face a window or a light, keep still, and don't use filters or beauty mode.",
+  "fixGesture": "Show the gesture on the screen clearly, next to your face.",
+  "fixSamePerson": "Your profile photos must show you. Replace any photo that is not of you, then take the selfie again.",
+  "fixReal": "Take the selfie of yourself, live — not a photo of a picture or a screen.",
+  "selfiePrivacy": "Your selfie is private: it is used only for verification, never shown on your profile, and deleted after the decision.",
+  "selfieStart": "Start",
+  "selfieGestureTitle": "Show this gesture",
+  "selfieGestureBody": "Hold your hand next to your face and look at the camera.",
+  "selfieGestureHint": "Chosen at random for this selfie only",
+  "gestureThumbUp": "Thumb up",
+  "gestureVictory": "Two fingers (V sign)",
+  "gestureOpenPalm": "Open palm",
+  "gesturePointUp": "Index finger pointing up",
+  "gestureHandOnChin": "Hand under your chin",
+  "selfieExpiresIn": "This gesture is valid for {minutes} min",
+  "@selfieExpiresIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "selfieExpired": "Time is up — you'll get a new gesture.",
+  "selfieTipLight": "Face a window or a light",
+  "selfieTipFace": "Whole face in the frame, no sunglasses or mask",
+  "selfieTipAlone": "Only you in the picture",
+  "selfieOpenCamera": "Open the front camera",
+  "selfieChecking": "Checking your selfie…",
+  "selfieSending": "Sending securely…",
+  "selfieAnalyzeError": "We couldn't read this picture. Please take it again.",
+  "selfiePassedTitle": "Looks good",
+  "selfiePassedBody": "The automatic checks passed. Send it to complete the verification.",
+  "selfieFailedTitle": "Let's take it again",
+  "selfieFailedBody": "Some criteria were not met:",
+  "selfieSend": "Send for verification",
+  "selfieRetake": "Retake the selfie",
+  "selfieRetakeCta": "Take a new selfie",
+  "selfieDemoNote": "Preview: nothing is uploaded.",
+  "selfieStatusPending": "Selfie received — verification in progress.",
+  "selfieStatusApproved": "Selfie verified — real person.",
+  "selfieStatusRejected": "A new selfie is needed.",
+  "selfieStatusMissing": "A verification selfie is needed.",
+  "selfieNextNote": "Next: a quick verification selfie. It stays private and is only used to confirm the photos are you.",
+  "catOther": "Other",
+  "ticketOpen": "Open",
+  "ticketAwaitingYou": "Replied — awaiting you",
+  "ticketResolved": "Resolved",
+  "ticketClosed": "Closed",
+  "newRequest": "New request",
+  "myRequests": "My requests",
+  "faqTitle": "Frequently asked questions",
+  "askSupport": "Ask support",
+  "subject": "Subject",
+  "errorSubjectShort": "Please add a short subject.",
+  "attachFile": "Attach",
+  "attachHint": "Images or PDF · up to 3 · 10 MB each",
+  "attachPhoto": "Photo from gallery",
+  "attachCamera": "Take a photo",
+  "attachPdf": "PDF file",
+  "supportMaxFiles": "Up to {count} files per message",
+  "@supportMaxFiles": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "supportFileTooLarge": "This file is larger than 10 MB.",
+  "supportPrivacy": "Only the Meetedia support team can see your request and files. Never send passwords or card numbers.",
+  "supportThreadNote": "Replies from the support team appear on this page and as a notification.",
+  "supportTeam": "Meetedia support",
+  "sending": "Sending…",
+  "closeRequest": "Mark as solved",
+  "closeRequestTitle": "Close this request?",
+  "closeRequestBody": "You can open a new request at any time.",
+  "requestClosedNote": "This request is closed.",
+  "unavailable": "Unavailable",
+  "more": "More",
+  "reply": "Reply",
+  "recordVoiceHint": "Hold to record, release to send — or tap to record hands-free",
+  "slideToCancel": "Slide to cancel",
+  "voiceTooShort": "Hold a little longer to record a voice message.",
+  "deleteRecording": "Delete recording",
+  "listenBeforeSending": "Listen before sending",
+  "stopAndListen": "Stop and listen",
+  "msgQueued": "Waiting for network",
+  "msgQueuedNote": "Saved on your phone — it sends by itself when you're back online",
+  "msgSent": "Sent",
+  "msgDelivered": "Delivered",
+  "msgRead": "Read",
+  "deleteUnsent": "Delete (not sent)",
+  "adSponsored": "Sponsored",
+  "adRemove": "Remove ads",
+  "adContinue": "Continue",
+  "filters": "Filters",
+  "clearFilters": "Clear filters",
+  "services": "Services",
+  "navBadgeCount": "{count, plural, =1{1 new} other{{count} new}}",
+  "@navBadgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discardChangesTitle": "Discard your changes?",
+  "discardChangesBody": "Your changes haven’t been saved.",
+  "discard": "Discard",
+  "viewAsOthers": "See your profile as others do",
+  "sectionAboutMe": "My profile",
+  "sectionSubscription": "Subscription",
+  "sectionAccount": "Account",
+  "draftRestored": "We kept your answers — continue where you left off.",
+  "filtersCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@filtersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "infoSectionBasics": "The basics",
+  "infoSectionBackground": "Background",
+  "infoSectionIntentions": "About you and marriage",
+  "completeHighlighted": "Please complete the highlighted fields.",
+  "verifiedFull": "Selfie and ID verified",
+  "verifiedSelfieOnly": "Selfie verified · ID not yet verified",
+  "verifiedIdOnly": "ID verified · selfie not yet verified",
+  "compatTitle": "Compatibility questions",
+  "compatShort": "Match",
+  "compatIntro": "A few questions about money, the future, family roles, lifestyle and marriage. You each answer on your own; the result appears in this chat only when you both finish.",
+  "compatStart": "Start",
+  "compatContinue": "Continue",
+  "compatView": "View",
+  "compatMyProgress": "You: {answered}/{total}",
+  "@compatMyProgress": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compatPeerNotStarted": "{name} hasn't started",
+  "@compatPeerNotStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPeerAnswering": "{name} is answering",
+  "@compatPeerAnswering": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPeerDone": "{name} finished",
+  "@compatPeerDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatWaiting": "Done. The result appears in the chat when {name} finishes.",
+  "@compatWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compatPrivate": "Your answers are never shown to the other person, only the shared result.",
+  "compatResultTitle": "Your compatibility",
+  "compatAgreed": "{count, plural, =0{No identical answers} =1{Same answer on 1 question} other{Same answer on {count} questions}}",
+  "@compatAgreed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTalkAbout": "{count, plural, =1{1 topic worth talking about} other{{count} topics worth talking about}}",
+  "@compatTalkAbout": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatDomainFinance": "Money",
+  "compatDomainFuture": "Future plans",
+  "compatDomainFamily": "Family roles",
+  "compatDomainLifestyle": "Lifestyle",
+  "compatDomainMarriage": "Marriage expectations",
+  "compatResultPreview": "Compatibility result",
+  "compatOff": "Compatibility questions are not available right now.",
+  "compatQuestionOf": "Question {index} of {total}",
+  "@compatQuestionOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSectionBasics": "The basics",
+  "profileSectionAbout": "About",
+  "profileSectionBackground": "Background",
+  "profileSectionMarriage": "Marriage & family",
+  "profileSectionInterests": "Interests",
+  "profileSectionTrust": "Trust & verification",
+  "photoOf": "Photo {index} of {total}",
+  "@photoOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSectionPhotos": "Photos",
+  "periodWeek": "week",
+  "@periodWeek": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodMonth": "month",
+  "@periodMonth": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodYear": "year",
+  "@periodYear": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallCancelled": "The purchase wasn’t completed and nothing was charged.",
+  "@paywallCancelled": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallSuccessBody": "Your new features are on now, on all your devices.",
+  "@paywallSuccessBody": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallContinue": "Continue",
+  "@paywallContinue": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallPendingTitle": "Waiting for the payment",
+  "@paywallPendingTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallProcessing": "Confirming payment…",
+  "@paywallProcessing": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLater": "Maybe later",
+  "@paywallLater": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallLikesTitle": "You’re out of likes for today",
+  "@paywallLikesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallMessagesTitle": "You’re out of conversation starters today",
+  "@paywallMessagesTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallUndosTitle": "No undo left",
+  "@paywallUndosTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "paywallComplimentsTitle": "You’re out of compliments this month",
+  "@paywallComplimentsTitle": {
+    "description": "Upgrade sheet shown at a usage limit"
+  },
+  "periodDays": "{days} days",
+  "@periodDays": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallSuccessTitle": "{plan} is on",
+  "@paywallSuccessTitle": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallLikesBody": "You’ve used your {count} daily likes on {plan}. They renew at {time}, or get more now.",
+  "@paywallLikesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMessagesBody": "You’ve used your {count} daily conversation starters on {plan}. They renew at {time}; your draft is kept.",
+  "@paywallMessagesBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosBody": "You’ve used your {count} daily undos on {plan}. They renew at {time}.",
+  "@paywallUndosBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallUndosLocked": "Undoing your last swipe isn’t part of {plan}.",
+  "@paywallUndosLocked": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallComplimentsBody": "You’ve used this month’s {count} compliments on {plan}. They renew on {date}.",
+  "@paywallComplimentsBody": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallTopPlan": "You’re on the top plan; your limits renew at {time}.",
+  "@paywallTopPlan": {
+    "description": "Upgrade sheet shown at a usage limit",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "myActivity": "My activity",
+  "@myActivity": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityNote": "The last 30 people you liked or passed. Only you see this.",
+  "@activityNote": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityLiked": "Liked",
+  "@activityLiked": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityPassed": "Passed",
+  "@activityPassed": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityMatched": "Match",
+  "@activityMatched": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityEmptyTitle": "Nothing here yet",
+  "@activityEmptyTitle": {
+    "description": "Bottom bar / heart page"
+  },
+  "activityEmptyBody": "People you like or pass in Explore show up here.",
+  "@activityEmptyBody": {
+    "description": "Bottom bar / heart page"
+  },
+  "ethnicity": "Ethnicity",
+  "@ethnicity": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityOptional": "Ethnicity (optional)",
+  "@ethnicityOptional": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsent": "I agree that Meetedia keeps my ethnicity on my profile, shown there and used only as a filter others choose — never in compatibility. I can remove it at any time.",
+  "@ethnicityConsent": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityConsentRequired": "Please confirm your consent to save your ethnicity, or choose “Prefer not to say”.",
+  "@ethnicityConsentRequired": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityAny": "Any ethnicity",
+  "@ethnicityAny": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "ethnicityFilterNote": "Members who didn’t share theirs are left out while an ethnicity is chosen.",
+  "@ethnicityFilterNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "notSpecified": "Not specified",
+  "@notSpecified": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "nSelected": "{count} selected",
+  "@nSelected": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyN": "Apply ({count})",
+  "@applyN": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewedYou": "Viewed you",
+  "@viewedYou": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyTitle": "No visitors yet",
+  "@viewersEmptyTitle": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersEmptyBody": "When someone opens your profile they appear here. Only the last 30 visitors are kept.",
+  "@viewersEmptyBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersNote": "The last 30 people who opened your profile, newest first. People browsing in incognito don’t appear here.",
+  "@viewersNote": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersCount": "{count, plural, =1{1 person viewed your profile} other{{count} people viewed your profile}}",
+  "@viewersCount": {
+    "description": "Heart page viewers / ethnicity",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewersPremiumBody": "See who viewed your profile (the last 30) with Premium.",
+  "@viewersPremiumBody": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "viewersUpgrade": "Upgrade to Premium",
+  "@viewersUpgrade": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "planSeeViewers": "See who viewed your profile (last 30)",
+  "@planSeeViewers": {
+    "description": "Heart page viewers / ethnicity"
+  },
+  "boost": "Boost",
+  "@boost": {
+    "description": "Boosts & exposure"
+  },
+  "boostActiveShort": "Boost running",
+  "@boostActiveShort": {
+    "description": "Boosts & exposure"
+  },
+  "boostAvailableN": "{count, plural, =1{1 boost available} other{{count} boosts available}}",
+  "@boostAvailableN": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostNoneLeft": "No boost available right now",
+  "@boostNoneLeft": {
+    "description": "Boosts & exposure"
+  },
+  "boostNextIn": "Next boost in {time}",
+  "@boostNextIn": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "boostHeld": "{count, plural, =0{No boosts held} =1{1 boost held} other{{count} boosts held}}",
+  "@boostHeld": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostAlreadyActive": "A boost is already running",
+  "@boostAlreadyActive": {
+    "description": "Boosts & exposure"
+  },
+  "boostIncognito": "Turn incognito off to boost your profile",
+  "@boostIncognito": {
+    "description": "Boosts & exposure"
+  },
+  "boostNeedsApproval": "You can boost once your profile is approved",
+  "@boostNeedsApproval": {
+    "description": "Boosts & exposure"
+  },
+  "planBoostEvery": "A profile boost every {hours} h",
+  "@planBoostEvery": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durDaysHours": "{days}d {hours}h",
+  "@durDaysHours": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durHoursMinutes": "{hours}h {minutes}m",
+  "@durHoursMinutes": {
+    "description": "Boosts & exposure",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "activeToday": "Active today",
+  "@activeToday": {
+    "description": "v0.26 screens"
+  },
+  "activeYesterday": "Active a day ago",
+  "@activeYesterday": {
+    "description": "v0.26 screens"
+  },
+  "activeThisWeek": "Active this week",
+  "@activeThisWeek": {
+    "description": "v0.26 screens"
+  },
+  "activeThisMonth": "Active this month",
+  "@activeThisMonth": {
+    "description": "v0.26 screens"
+  },
+  "activeThisYear": "Active this year",
+  "@activeThisYear": {
+    "description": "v0.26 screens"
+  },
+  "infoBody": "What you share here appears on your profile and helps us suggest the right people. Your phone number is never shown.",
+  "@infoBody": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBasicsSub": "Your name as shown, where you live and your nationality",
+  "@infoSectionBasicsSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionBackgroundSub": "Marital status, education and work",
+  "@infoSectionBackgroundSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaith": "Faith & origin",
+  "@infoSectionFaith": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionFaithSub": "Saved only with your consent; you can choose “Prefer not to say”",
+  "@infoSectionFaithSub": {
+    "description": "v0.26 screens"
+  },
+  "infoSectionIntentionsSub": "When you plan to marry, a few words about you and your interests",
+  "@infoSectionIntentionsSub": {
+    "description": "v0.26 screens"
+  },
+  "unreadFilter": "Unread",
+  "@unreadFilter": {
+    "description": "v0.26 screens"
+  },
+  "expiringFilter": "Deleting soon",
+  "@expiringFilter": {
+    "description": "v0.26 screens"
+  },
+  "noConversationsFiltered": "No conversations with this filter",
+  "@noConversationsFiltered": {
+    "description": "v0.26 screens"
+  },
+  "showAll": "Show all",
+  "@showAll": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearTitle": "The nearest first",
+  "@locPromiseNearTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseNearBody": "You see people near you first, then the rest of your country.",
+  "@locPromiseNearBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxTitle": "Approximate only",
+  "@locPromiseApproxTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseApproxBody": "We round to about 1 km; others only ever see an approximate distance.",
+  "@locPromiseApproxBody": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlTitle": "You’re in control",
+  "@locPromiseControlTitle": {
+    "description": "v0.26 screens"
+  },
+  "locPromiseControlBody": "You confirm the place on a map before it’s saved, and can hide the distance or change it later.",
+  "@locPromiseControlBody": {
+    "description": "v0.26 screens"
+  },
+  "locConfirmTitle": "Confirm your location",
+  "@locConfirmTitle": {
+    "description": "v0.26 screens"
+  },
+  "locMapLabel": "Map: move it to correct your place",
+  "@locMapLabel": {
+    "description": "v0.26 screens"
+  },
+  "locDragHint": "Move the map to put the pin in your area; the circle is the precision we keep (~1 km).",
+  "@locDragHint": {
+    "description": "v0.26 screens"
+  },
+  "locRecenter": "My current location",
+  "@locRecenter": {
+    "description": "v0.26 screens"
+  },
+  "zoomIn": "Zoom in",
+  "@zoomIn": {
+    "description": "v0.26 screens"
+  },
+  "zoomOut": "Zoom out",
+  "@zoomOut": {
+    "description": "v0.26 screens"
+  },
+  "locChosenPlace": "Chosen place",
+  "@locChosenPlace": {
+    "description": "v0.26 screens"
+  },
+  "locLooking": "Finding the place…",
+  "@locLooking": {
+    "description": "v0.26 screens"
+  },
+  "locConfirm": "Confirm this location",
+  "@locConfirm": {
+    "description": "v0.26 screens"
+  },
+  "childSafetyStandards": "Child safety standards",
+  "signUpTitle": "Create your Meetedia account",
+  "signUpBody": "Sign up with your mobile number. We'll text you a 6-digit code to confirm it's yours, then set up your profile step by step.",
+  "signInTitle": "Sign in",
+  "signInBody": "Enter the mobile number on your account and we'll text you a one-time sign-in code.",
+  "mobileNumberLabel": "Mobile number",
+  "signInSendCode": "Send sign-in code",
+  "haveAccountSignIn": "Already have an account? Sign in",
+  "noAccountCreate": "New to Meetedia? Create an account",
+  "signInAgree": "By continuing you confirm you agree to the Terms of Use and Privacy Policy.",
+  "otpSignInTitle": "Enter your sign-in code",
+  "signInNewNumber": "There's no account on this number yet — let's create yours.",
+  "welcomeBackExisting": "You already have an account on this number — welcome back.",
+  "sortExplore": "Explore order",
+  "sortNearest": "Nearest first",
+  "sortBestMatch": "Best match first",
+  "yes": "Yes",
+  "no": "No",
+  "photos": "Photos",
+  "region": "Region / emirate / state",
+  "anyRegion": "All regions",
+  "languagesSpoken": "Languages spoken",
+  "anyLanguage": "Any language",
+  "fieldOfWork": "Field of work",
+  "anyField": "All fields",
+  "religiosity": "Religious practice",
+  "relVeryPracticing": "Very practicing",
+  "relPracticing": "Practicing",
+  "relModerate": "Moderate",
+  "relNotPracticing": "Not practicing",
+  "relPreferNot": "Prefer not to say",
+  "religiosityFilterNote": "Only members who shared their practice are shown.",
+  "secBasics": "Basics & location",
+  "secBasicsSub": "Name, where you live and nationality.",
+  "secFamily": "Marital status & family",
+  "secFamilySub": "Your status, and children now and in future.",
+  "secWork": "Education & work",
+  "secWorkSub": "Qualification, occupation and languages.",
+  "secFaith": "Faith & origin",
+  "secFaithSub": "Optional, with your consent; never part of the score.",
+  "secLifestyle": "Appearance & lifestyle",
+  "secLifestyleSub": "Height and weight, smoking and moving.",
+  "secAbout": "About you & intentions",
+  "secAboutSub": "Marriage timeline, your bio and interests.",
+  "hasChildrenQ": "Have children?",
+  "wantsChildrenQ": "Want children?",
+  "smokingQ": "Smoking",
+  "smoker": "Smoker",
+  "nonSmoker": "Non-smoker",
+  "relocateQ": "Open to moving after marriage?",
+  "cityOrArea": "City or area",
+  "savePhotos": "Save photos",
+  "profileCompleteTitle": "Your profile is complete",
+  "profileCompleteBody": "Complete profiles are trusted more and get more accurate matches.",
+  "profileStrengthTitle": "Profile strength",
+  "profileStrengthBody": "Complete “{section}” to make your profile clearer.",
+  "profileSections": "Profile sections",
+  "fsPlace": "Place",
+  "fsPlaceSub": "Range, country, region and city",
+  "fsBasics": "Age & appearance",
+  "fsBasicsSub": "Age range, height and weight",
+  "fsFaithSub": "Religion and sect, practice, origin, nationality",
+  "fsWorkSub": "Education, field, occupation and languages",
+  "fsFamily": "Status & interests",
+  "fsFamilySub": "Marital status and shared interests",
+  "fsMatch": "Compatibility",
+  "fsMatchSub": "Minimum compatibility",
+  "clearSection": "Clear this section",
+  "@profileStrengthBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "createAccount": "Create a new account",
+  "faceId": "Face ID",
+  "fingerprint": "fingerprint",
+  "biometrics": "biometrics",
+  "signInWith": "Sign in with {method}",
+  "bioOfferTitle": "Use {method} next time?",
+  "bioOfferBody": "Sign in with a glance, without waiting for a text code. The check happens only on your device — your face or fingerprint is never sent to us. Turn it off any time in Settings.",
+  "bioTurnOn": "Turn on {method}",
+  "bioOn": "{method} sign-in is on for this device.",
+  "bioOff": "{method} sign-in is off.",
+  "bioReason": "Confirm it's you to sign in to Meetedia",
+  "bioExpired": "Biometric sign-in has lapsed on this device. Sign in with the text code, then turn it on again.",
+  "bioSettingSub": "On this device only. The first sign-in on a new device always uses the text code.",
+  "orUseCode": "or with a text code",
+  "@signInWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOfferTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioTurnOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOn": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@bioOff": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "compliment": "Compliment",
+  "otpAutoFilled": "Code filled in automatically",
+  "otpWaiting": "Waiting for the text… the code will fill in by itself",
+  "boostReadyTitle": "Boost your profile",
+  "boostEmptyTitle": "No boosts right now",
+  "boostLiveTitle": "You're at the front",
+  "boostReadyLine": "First in Explore for {minutes} minutes.",
+  "boostLiveLine": "{time} left · shown {shown} times",
+  "boostNowShort": "Boost now",
+  "boostRunningShort": "Boost running",
+  "boostMoreShort": "More boosts with {plan}",
+  "@boostReadyLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@boostLiveLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "@boostMoreShort": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeChosenCountries": "Countries I choose",
+  "chooseCountries": "Choose one or more countries",
+  "nCountries": "{n, plural, =1{1 country} other{{n} countries}}",
+  "countriesToSearch": "Countries",
+  "countryGroupsHint": "Pick a whole language group, or individual countries.",
+  "searchCountry": "Search for a country",
+  "inChosenGroup": "In the chosen group",
+  "searchInNCountries": "Search in {n, plural, =1{1 country} other{{n} countries}}",
+  "@nCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@searchInNCountries": {
+    "description": "Search: countries (v0.30)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneLanguage": "Phone language",
+  "setAccount": "Account",
+  "setAccountSub": "Profile, partner preferences, sign-in",
+  "setSubscriptionSub": "Plan and payments",
+  "setPrivacySafety": "Privacy & safety",
+  "setPrivacySafetySub": "Visibility, blocked people, devices",
+  "setPrivacySub": "Who sees your profile and photos",
+  "setPrivacyNote": "Your phone number is never shown to members, and your exact location is never shared.",
+  "setNotifSounds": "Notifications & sounds",
+  "setNotifOn": "{n} of {total} on",
+  "setNotifNote": "Important safety and account messages always reach you, even with these off.",
+  "setHelpSupport": "Help & support",
+  "setHelpSub": "FAQ and contact us",
+  "setLegal": "Policies & terms",
+  "setLegalSub": "Terms, privacy, community, child safety",
+  "setSignIn": "Biometric sign-in",
+  "setSearch": "Search settings",
+  "setNoMatch": "No setting by that name",
+  "setAccountActions": "Account actions",
+  "setViewProfile": "View my profile",
+  "deleteHowTitle": "How account deletion works",
+  "@setNotifOn": {
+    "description": "Settings: notification switches on",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelReply": "Cancel reply",
+  "quoteDeleted": "Deleted message",
+  "photo": "Photo",
+  "messageInfo": "Message info",
+  "msgSentAt": "Sent",
+  "msgDeliveredAt": "Delivered",
+  "msgReadAt": "Read",
+  "seen": "Seen",
+  "seenAt": "Seen {time}",
+  "notYet": "Not yet",
+  "readReceiptsNote": "The read time shows only when you both keep read receipts on (Privacy).",
+  "secureChatTitle": "Your chat is safe",
+  "secureChatBody": "Talk with peace of mind: messages are sent encrypted, your phone number stays hidden, and you can report or block at any time.",
+  "secureEncrypted": "Sent encrypted",
+  "securePhoneHidden": "Number hidden",
+  "secureNoScreenshots": "No screenshots",
+  "recordingHidden": "The chat is hidden while the screen is recorded or mirrored",
+  "screenshotNote": "Chats are private — please don't share screenshots of them",
+  "@seenAt": {
+    "description": "Chat: under my newest read message",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statTitle": "My activity",
+  "statResets": "Renews daily",
+  "statLikesLeft": "Likes today",
+  "statStartersLeft": "Chat starters",
+  "statComplimentsLeft": "Compliments this month",
+  "statBoosts": "Boosts",
+  "statBoostLive": "Live",
+  "statViews24h": "Views in 24 h",
+  "statLikesReceived": "Likes for me",
+  "statMatches": "Matches",
+  "statShown24h": "Shown in Explore",
+  "planComplimentsMonth": "{count} compliments a month",
+  "planOtherCountries": "Search other countries and language groups",
+  "planChatsKept": "{count} conversations kept",
+  "planUnlimitedChats": "Unlimited conversations",
+  "planUnlimitedVoice": "Unlimited voice notes",
+  "planIncognito": "Incognito browsing",
+  "planNoAds": "No ads",
+  "welcomeUntil": "Welcome perks until {date}",
+  "@planComplimentsMonth": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@planChatsKept": {
+    "description": "Plans (v0.33)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@welcomeUntil": {
+    "description": "Free welcome period",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFaceTitle": "Your face, clearly",
+  "ruleFaceBody": "Good light, your whole face straight on — no sunglasses or mask.",
+  "ruleAloneTitle": "Only you",
+  "ruleAloneBody": "One person in the photo — the same as in your profile photos.",
+  "ruleGestureTitle": "The gesture, right now",
+  "ruleGestureBody": "Make the hand sign we ask for and take the photo live with the front camera.",
+  "selfieReviewedByTeam": "Your photo will be verified; your account is shown to members once verification is complete.",
+  "vsStepProfile": "Profile sent",
+  "vsStepSelfie": "Verification selfie sent",
+  "vsStepReview": "Verification",
+  "vsStepVisible": "Your account is shown to members",
+  "vsNow": "Now",
+  "vsPendingTitle": "Your account is under review",
+  "vsPendingBody": "We’re checking your photo and details so every account is real. You’ll be notified once approved — then you can like and connect.",
+  "vsSelfieTitle": "One step left",
+  "vsSelfieBody": "Take your verification selfie to verify your account.",
+  "vsRejectedTitle": "We need a small fix",
+  "vsRejectedBody": "We couldn’t approve it yet. See why, fix it, and we’ll review again.",
+  "vsBrowseNote": "You can browse Explore now; filters, likes and messages unlock once verified.",
+  "vsTakeSelfie": "Take the selfie",
+  "vsFix": "See why and fix",
+  "vsGotIt": "Got it",
+  "vsDetails": "Verification details",
+  "unreadCount": "{n, plural, =1{1 unread message} other{{n} unread messages}}",
+  "newMessagesDivider": "New messages",
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "newBelow": "{n, plural, =1{1 new message} other{{n} new messages}}",
+  "msgFromYou": "You",
+  "@unreadCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@newBelow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "errDeviceLimit": "A new account can’t be created on this device: it has reached the allowed number of accounts. Sign in with your existing number, or contact support.",
+  "errLocationRejected": "This location couldn’t be accepted. Turn off any app that changes your location and try again.",
+  "errSpamSuspected": "You sent the same message to several people in a short time. Write each person their own message.",
+  "errUnderReview": "Your account is being reviewed by our safety team after reports. You can continue your current chats; likes and compliments return after the review.",
+  "ayChapterOf": "Part {n} of {total}",
+  "ayOptional": "Optional",
+  "ayMinutes": "{n, plural, =1{1 min} other{{n} min}}",
+  "ayQBasics": "Let’s start with the basics",
+  "ayWhyBasics": "The name members will see and where you live, so we can suggest people near you.",
+  "ayQFamily": "Tell us about your family situation",
+  "ayWhyFamily": "Being clear here from the start saves you and the other person a lot.",
+  "ayQWork": "Your studies and work",
+  "ayWhyWork": "It helps us understand your way of life and suggest people who fit it.",
+  "ayQFaith": "Faith and values",
+  "ayWhyFaith": "Shown only with your consent — you can always choose “Prefer not to say”.",
+  "ayQLifestyle": "Your lifestyle",
+  "ayWhyLifestyle": "All optional, but they make suggestions more accurate.",
+  "ayQAbout": "Now the best part: you",
+  "ayWhyAbout": "When you hope to marry, a few lines about you and your interests — the first thing an interested person reads.",
+  "ayTipBasics": "Your phone number is never shown, and distance is only approximate.",
+  "ayTipFamily": "You can change these answers later from My profile at any time.",
+  "ayTipWork": "The languages you speak help suggest people you can talk with easily.",
+  "ayTipFaith": "Religion and ethnicity never count in the compatibility score.",
+  "ayTipLifestyle": "Not now? Continue and finish later from your profile.",
+  "ayTipAbout": "Write simply and honestly: what makes you you, and what you’re looking for. No phone numbers or accounts.",
+  "ayLeft": "{n, plural, =1{Nice! 1 part left} other{Nice! {n} parts left}}",
+  "ayLastOne": "Last part — almost there!",
+  "ayPrevious": "Previous part",
+  "aySkipForNow": "Skip for now",
+  "ayReview": "Review your profile",
+  "ayAllGood": "All good, continue",
+  "ayReviewTitle": "A last look at your profile",
+  "ayReviewBody": "Check your answers and tap any part to change it. You can finish the rest later.",
+  "ayReviewGreat": "An almost complete profile — it improves your chances of being shown to the right people.",
+  "ayNotAnswered": "Not answered yet",
+  "@ayChapterOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@ayLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSettingsTitle": "Chat settings",
+  "chatSetOthersSee": "What others see",
+  "chatSetThisPhone": "On this phone",
+  "chatSetEnterSend": "Enter to send",
+  "chatSetEnterSendSub": "The keyboard's return key sends instead of starting a new line",
+  "chatSetPreviews": "Message previews in the list",
+  "chatSetPreviewsSub": "When off, the list shows “New message” instead of the text",
+  "chatSetSounds": "In-app message sounds",
+  "chatSetTextSize": "Chat text size",
+  "chatSizeSmall": "Small",
+  "chatSizeNormal": "Normal",
+  "chatSizeLarge": "Large",
+  "chatSizeSample": "This is how your messages will look 👋",
+  "chatSetMorePrivacy": "More in Privacy & security",
+  "seeAllMatches": "See all",
+  "newMatchTag": "new match",
+  "chatPreviewHidden": "Message",
+  "chatPreviewHiddenNew": "New message",
+  "errorPhoneLength": "A mobile number in {country} has {digits} digits, like {example}",
+  "errorPhoneMobile": "This doesn't look like a mobile number in {country}. Example: {example}",
+  "@errorPhoneLength": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "digits": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@errorPhoneMobile": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "lockTitle": "Meetedia is locked",
+  "lockBody": "Open it with a glance or a touch — no SMS code. You stay signed in until you sign out yourself.",
+  "lockUnlockWith": "Unlock with {method}",
+  "lockSignOut": "Not your account? Sign out",
+  "lockReason": "Unlock Meetedia",
+  "lockSetting": "Lock the app with {method}",
+  "lockSettingSub": "Asked when the app opens and after a minute away. Nothing of your face or fingerprint is sent.",
+  "changePhoneTitle": "Change mobile number",
+  "changePhoneBody": "We’ll send a code to the new number. Your current number keeps working until you confirm it.",
+  "currentNumber": "Current number",
+  "newNumberLabel": "New number",
+  "sendCodeToNew": "Send a code to the new number",
+  "confirmNewNumber": "Confirm the new number",
+  "phoneSameAsNow": "This is already your number.",
+  "changePhoneNote": "After the change you sign in with the new number and your other devices are signed out. Your number is never shown to members.",
+  "phoneChanged": "Your mobile number has been changed.",
+  "resendCode": "Resend code",
+  "appVersion": "App version",
+  "lastUpdated": "Updated {date}",
+  "upToDate": "You have the latest version",
+  "updateAvailableVersion": "Version {version} is available",
+  "updateRequiredShort": "Update required",
+  "updateNow": "Update now",
+  "checkForUpdates": "Check for updates",
+  "updateCheckFailed": "Couldn’t check right now. Try again later.",
+  "updateRequiredTitle": "Update Meetedia to continue",
+  "updateRequiredBody": "This version is no longer supported. Install {version} to continue safely — your account and chats stay as they are.",
+  "@lockUnlockWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lockSetting": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateAvailableVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateRequiredBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "activeLongAgo": "Active over a year ago",
+  "addVideo": "Video from gallery",
+  "recordVideo": "Record a video",
+  "addPhotoOrVideo": "Add a photo or video",
+  "videoLimit": "Up to {seconds} s · showing you",
+  "videoBadge": "{seconds}s",
+  "nextProfile": "Next profile",
+  "previousProfile": "Previous profile",
+  "@videoLimit": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@videoBadge": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "setMedia": "Media & data",
+  "autoplayVideos": "Autoplay videos",
+  "autoplayVideosSub": "Profile videos play by themselves, muted and looping",
+  "autoplayOn": "Autoplay on",
+  "autoplayOff": "Autoplay off",
+  "dataSaver": "Data saver",
+  "dataSaverSub": "Lighter video everywhere and fewer photos loaded ahead",
+  "playVideo": "Play video",
+  "profileHighlights": "At a glance",
+  "glTimeline": "Marriage",
+  "glMarital": "Status",
+  "glEducation": "Education",
+  "notifMatches": "Matches",
+  "notifMatchesSub": "When you like each other the chat opens and you're told",
+  "notifMessagesSub": "One alert for a burst of messages in the same chat",
+  "notifSuggestions": "New members for you",
+  "notifSuggestionsSub": "A new member who fits you — at most once a day",
+  "pickNew": "New",
+  "hoursMinutes": "{h} h {m} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "supportAutoAnswer": "Automatic answer",
+  "supportAutoHint": "Didn't solve it? Reply and a member of our team will take over.",
+  "compatCore": "Core",
+  "compatSecondary": "Secondary",
+  "compatCoreHint": "Core: money, children, work, faith, decisions and home — 70% of the score.",
+  "compatCoreTag": "Core",
+  "compatOpenReport": "View report",
+  "compatReportTitle": "Compatibility report",
+  "compatReportNote": "Both answers show here because you both finished this round.",
+  "compatAgreementsTitle": "Where you agree",
+  "compatDifferencesTitle": "Differences",
+  "compatDiscussTitle": "Worth talking about",
+  "compatDiscussHint": "A difference on something core, or far apart — worth a calm talk.",
+  "compatNoneHere": "Nothing here this round.",
+  "compatYou": "You",
+  "compatRound": "Round {round}",
+  "@compatRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "compatHistoryTitle": "How it has changed",
+  "compatOverall": "All rounds together",
+  "compatTrendUp": "+{points} since last round",
+  "@compatTrendUp": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTrendDown": "−{points} since last round",
+  "@compatTrendDown": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "compatTrendSame": "Same as last round",
+  "compatNextReady": "New questions available: {title}",
+  "@compatNextReady": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "compatNextOn": "Next round on {date}",
+  "@compatNextOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "compatStartRound": "Start round {round}",
+  "@compatStartRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "compatNoRepeat": "No question you already answered comes back.",
+  "compatThem": "The other person",
+  "compatFactTime": "About 3 minutes",
+  "compatFactCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@compatFactCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compatFactPrivate": "Your answers show only in the shared report",
+  "compatIntroShort": "Short questions that show where you agree and what is worth talking about — before you decide.",
+  "compatBack": "Back",
+  "compatSkipAhead": "Next",
+  "compatDoneTitle": "You’re done",
+  "compatReview": "Review my answers",
+  "compatByDomain": "By area",
+  "compatTabDiscuss": "To discuss",
+  "compatTabDiffer": "Different",
+  "compatTabAgree": "Agree",
+  "netVpnTitle": "Turn off your VPN to continue",
+  "netVpnBody": "You seem to be connected through a VPN. To protect members from fake accounts, Meetedia does not work over VPNs, proxies or Tor.",
+  "netTorTitle": "Tor is not supported",
+  "netTorBody": "Meetedia does not work over the Tor network. Connect directly, then try again.",
+  "netProxyTitle": "Turn off your proxy to continue",
+  "netProxyBody": "You seem to be connected through a proxy server. Turn it off, then try again.",
+  "netDcTitle": "This connection comes from a server",
+  "netDcBody": "This connection comes from a data center, not a mobile or home network. Turn off any VPN or proxy.",
+  "netBusyTitle": "Too many requests",
+  "netBusyBody": "We received many requests from this connection. Wait a moment, then try again.",
+  "netStep1": "Open your VPN app, or Settings › VPN",
+  "netStep2": "Disconnect it (and any proxy or “network protection”)",
+  "netStep3": "Come back to Meetedia and tap the button below",
+  "netTurnedOff": "I turned it off — try again",
+  "netRetry": "Try again",
+  "netStillBlocked": "The connection still goes through a VPN or proxy.",
+  "netWhy": "We ask for a direct connection to make sure every account is a real person in their own country.",
+  "navMap": "Map",
+  "mapTitle": "Near you",
+  "mapVisibilityTitle": "How do people near you see you?",
+  "mapVisHidden": "Hidden",
+  "mapVisHiddenBody": "Not on the map or in Nearby, and no distance on your profile.",
+  "mapVisNearby": "Nearby only",
+  "mapVisNearbyBody": "Your approximate distance shows among the nearest — never a point on the map.",
+  "mapVisMap": "On the map",
+  "mapVisMapBody": "A point in an approximate area of about {km} km — never your real spot.",
+  "mapWithin": "Within {km} km",
+  "mapEmptyTitle": "No one near you yet",
+  "mapEmptyBody": "When members near you choose to show themselves, you will find them here.",
+  "mapLocationTitle": "Set your approximate location",
+  "mapLocationBody": "The map shows people near you from your approximate location (about 1 km). Your exact spot is never shared.",
+  "mapLocationAction": "Set my location",
+  "mapHiddenBanner": "You are hidden — people near you can’t see you.",
+  "mapNearbyBanner": "Only your distance shows, without a point on the map.",
+  "mapOnMapBanner": "You appear in an approximate area on the map.",
+  "mapMyArea": "My area",
+  "mapVisibilityAction": "My visibility",
+  "mapApproxNote": "Points are approximate areas, never exact locations.",
+  "mapPrivacyRow": "Visibility on the map",
+  "mapOnMapTag": "On the map",
+  "@mapVisMapBody": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "@mapWithin": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "attachTitle": "Attach",
+  "attachPhotoSub": "Up to {n} photos, original quality",
+  "attachDocument": "Document",
+  "attachDocumentSub": "PDF, Word, Excel, PowerPoint, text · up to 25 MB",
+  "attachOneKind": "Send photos and documents in separate messages",
+  "maxDocumentsPerMessage": "Up to {n} documents per message",
+  "fileTooLarge": "{name} is over 25 MB",
+  "fileAccessNeeded": "Allow access to your files to send a document",
+  "removeDocument": "Remove document",
+  "documentShort": "Document",
+  "charsLeft": "{n} characters left",
+  "disappearingMessage": "Disappearing message",
+  "disappearTitle": "Disappearing messages",
+  "disappearBody": "New messages in this chat disappear for both of you after the time you choose. Either of you can change it.",
+  "disappearNote": "Messages already sent keep their own timer. A screenshot or another camera can still keep a copy.",
+  "disappearOff": "Off",
+  "disappear1m": "1 minute",
+  "disappear2m": "2 minutes",
+  "disappear5m": "5 minutes",
+  "disappear1h": "1 hour",
+  "disappear1d": "1 day",
+  "disappear1w": "1 week",
+  "disappearOnBanner": "Disappearing messages: {time}",
+  "disappearTurnedOnByYou": "You turned on disappearing messages ({time})",
+  "disappearTurnedOnBy": "{name} turned on disappearing messages ({time})",
+  "disappearTurnedOffByYou": "You turned off disappearing messages",
+  "disappearTurnedOffBy": "{name} turned off disappearing messages",
+  "change": "Change",
+  "notifPreviews": "Show message previews",
+  "notifPreviewsSub": "The sender’s name and the first words in alerts. Never for disappearing messages",
+  "setMapLocation": "Map & location",
+  "setMapLocationSub": "How people near you see you, your approximate area",
+  "setChatsMedia": "Chats & media",
+  "setChatsMediaSub": "Typing, text size, previews, video autoplay",
+  "locUpdateNow": "Update my location",
+  "locUpdateNowSub": "Approximate (about 1 km) — never shared exactly",
+  "locAuto": "Keep my area current",
+  "locAutoSub": "When you open the app after moving, your approximate area updates",
+  "locUpdated": "Your area was updated",
+  "chatSettingsRowSub": "Enter to send, text size, previews, sounds",
+  "mapUpdatedNow": "Updated just now",
+  "pushChannelMessages": "Messages",
+  "pushChannelMatches": "Matches & likes",
+  "pushChannelGeneral": "Account & updates",
+  "@attachPhotoSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@maxDocumentsPerMessage": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@fileTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@charsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@disappearOnBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOnByYou": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOnBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@disappearTurnedOffBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lenChoose": "Choose your length",
+  "lenMonth": "1 month",
+  "len3Months": "3 months",
+  "lenYear": "1 year",
+  "lenPerMonth": "{price} a month",
+  "lenSave": "Save {n}%",
+  "lenSwitchTo": "Switch to {length}",
+  "lenChangeScheduled": "Your new length starts at the next renewal.",
+  "@lenPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@lenSave": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@lenSwitchTo": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "interestedTitle": "Who would you like to meet?",
+  "interestedBody": "You’ll mostly see the people you choose, and a few others too. Marriage, a relationship or a friendship — it’s up to you.",
+  "interestedWomen": "Women",
+  "interestedMen": "Men",
+  "interestedBoth": "Both",
+  "interestedMixWomen": "About 3 in 4 profiles you see will be women.",
+  "interestedMixMen": "About 3 in 4 profiles you see will be men.",
+  "interestedMixBoth": "Women and men, mixed at random.",
+  "agreeTermsOfUse": "I agree to the Terms of Use",
+  "agreePrivacyPolicy": "I agree to the Privacy Policy",
+  "readDoc": "Read",
+  "photoTipsShort": "Use clear, recent photos of your face, with modest clothing and no groups or filters. You can also add a short video of up to 15 seconds.",
+  "mapZoomIn": "Zoom in",
+  "mapZoomOut": "Zoom out",
+  "mapShowAll": "Show everyone",
+  "mapRefresh": "Refresh",
+  "callsAction": "Call",
+  "callsTitle": "Calls aren’t available in your region yet",
+  "callsBody": "Voice and video calls on Meetedia aren’t available in your country at the moment. We’ll let you know as soon as they are. Until then, keep getting to know each other with messages and voice notes.",
+  "callsVoice": "Voice call",
+  "callsVideo": "Video call",
+  "callsUnavailableTag": "Not available",
+  "callsOk": "Got it",
+  "attachGallery": "Gallery",
+  "attachCameraShort": "Camera",
+  "shareLocation": "Location",
+  "shareContact": "Contact",
+  "shareBank": "Bank details",
+  "shareUseCurrent": "Use my current location",
+  "shareLocationReady": "Location ready — tap to update",
+  "shareLocationOff": "Turn on location services on your phone.",
+  "shareLocationDenied": "Allow Meetedia to use your location in your phone's settings.",
+  "shareLocationFailed": "Couldn't get your location. Try again.",
+  "shareLocationLabel": "Place name (optional)",
+  "shareLocationLabelHint": "e.g. Café at the mall",
+  "shareCoordinates": "Coordinates",
+  "shareOpenMaps": "Open in Maps",
+  "shareContactName": "Name",
+  "shareContactPhone": "Phone number",
+  "shareCall": "Call",
+  "shareBankHolder": "Account holder",
+  "shareBankName": "Bank",
+  "shareBankAccount": "IBAN or account number",
+  "shareBankSwift": "SWIFT / BIC (optional)",
+  "shareNoteLocation": "Share your location only with someone you trust, and meet in a public place the first time. Meetedia is not responsible for meetings arranged between members.",
+  "shareNoteContact": "Contact details are shared at your own discretion. Meetedia is not responsible for communication that continues outside the app.",
+  "shareNoteBank": "Never send money to someone you haven't met and don't fully trust. Meetedia never asks for transfers and is not responsible for any money exchanged between members.",
+  "shareBankWarnTitle": "Before you share bank details",
+  "shareBankWarnBody": "Only share your account details with someone you know and trust. Scammers often build trust in a chat before asking for money or account details. Meetedia never asks members for transfers.",
+  "shareBankWarnOk": "I understand, continue",
+  "profileTabAbout": "About",
+  "profileTabDetails": "Details",
+  "profileTabPhotos": "Photos · {count}",
+  "@profileTabPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyDelete": "Delete",
+  "storyAdd": "Add story",
+  "storyAddTitle": "Add to your story",
+  "storyAddBody": "A photo or a video of up to 15 seconds. It stays on your profile for 24 hours.",
+  "storyAddPhoto": "Photo from gallery",
+  "storyAddVideo": "Video from gallery",
+  "storyRecord": "Record a video",
+  "storyVideoLimit": "Up to 15 seconds",
+  "storyUploaded": "Story sent — it appears once it is checked.",
+  "storyChecking": "Checking",
+  "storyCheckingLong": "Your story will appear once it is checked.",
+  "storyRejected": "Not published",
+  "storyMine": "Your story",
+  "storiesNew": "New stories — tap to watch",
+  "storiesSeenAll": "You have seen all their stories",
+  "storyDeleteTitle": "Delete this story?",
+  "storyDeleteBody": "It disappears from your profile at once.",
+  "storiesSection": "Stories",
+  "storyViews": "{count} views",
+  "@storyViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storiesCount": "Stories · {count}",
+  "@storiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgoShort": "{count} h",
+  "@hoursAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesAgoShort": "{count} min",
+  "@minutesAgoShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boostReadyHours": "First in Explore for {hours, plural, =1{one hour} other{{hours} hours}}.",
+  "@boostReadyHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -47,11 +47,12 @@ describe('matching — hard filters', () => {
   const man = base('m', 'MALE');
   const woman = base('w', 'FEMALE', { age: 27 });
 
-  test('opposite genders inside each other\'s ranges are compatible', () => {
+  test('members inside each other\'s ranges are compatible', () => {
     assert.equal(mutuallyCompatible(man, woman), true);
   });
-  test('same gender is never shown', () => {
-    assert.equal(acceptsOneWay(man, base('m2', 'MALE')), 'same_gender');
+  test('v0.61: any gender can meet (interested-in only balances Explore)', () => {
+    assert.equal(acceptsOneWay(man, base('m2', 'MALE')), null);
+    assert.equal(mutuallyCompatible(woman, base('w3', 'FEMALE', { age: 28 })), true);
   });
   test('filters are MUTUAL: fitting my prefs is not enough', () => {
     const picky = base('w2', 'FEMALE', {}, { ageMin: 35, ageMax: 45 }); // man is 30
@@ -108,7 +109,7 @@ describe('matching — ranking', () => {
     base('w2', 'FEMALE', { interests: ['cooking'] }),
     base('w3', 'FEMALE', { age: 50 }), // outside viewer's range
     base('w1', 'FEMALE'), // duplicate
-    base('m9', 'MALE'), // same gender
+    base('m9', 'MALE', { age: 52 }), // outside viewer's range (any gender can be ranked since v0.61)
     base('w4', 'FEMALE', { interests: ['reading', 'travel'] }),
   ];
 

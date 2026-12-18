@@ -1,0 +1,518 @@
+# key	français
+doctor	Médecin
+surgeon	Chirurgien
+dentist	Dentiste
+pharmacist	Pharmacien
+nurse	Infirmier / infirmière
+midwife	Sage-femme
+physiotherapist	Kinésithérapeute
+psychologist	Psychologue
+psychiatrist	Psychiatre
+nutritionist	Nutritionniste
+lab_technician	Technicien de laboratoire
+radiologist	Manipulateur en radiologie
+optometrist	Optométriste
+veterinarian	Vétérinaire
+paramedic	Ambulancier
+speech_therapist	Orthophoniste
+occupational_therapist	Ergothérapeute
+healthcare_admin	Administrateur de santé
+software_engineer	Ingénieur logiciel
+web_developer	Développeur web
+mobile_developer	Développeur mobile
+data_scientist	Data scientist
+data_analyst	Analyste de données
+ai_engineer	Ingénieur IA / ML
+cybersecurity	Spécialiste en cybersécurité
+it_support	Technicien support informatique
+network_engineer	Ingénieur réseaux
+systems_admin	Administrateur systèmes
+devops	Ingénieur DevOps / cloud
+product_manager	Chef de produit
+ux_designer	Designer UX / UI
+qa_engineer	Ingénieur qualité logicielle
+game_developer	Développeur de jeux vidéo
+civil_engineer	Ingénieur civil
+mechanical_engineer	Ingénieur mécanique
+electrical_engineer	Ingénieur électricien
+chemical_engineer	Ingénieur chimiste
+petroleum_engineer	Ingénieur pétrolier
+industrial_engineer	Ingénieur industriel
+aerospace_engineer	Ingénieur aérospatial
+biomedical_engineer	Ingénieur biomédical
+environmental_engineer	Ingénieur en environnement
+architect	Architecte
+interior_designer	Architecte d’intérieur
+surveyor	Géomètre
+urban_planner	Urbaniste
+technician	Technicien
+teacher	Enseignant
+kindergarten_teacher	Enseignant en maternelle
+special_ed_teacher	Enseignant spécialisé
+professor	Professeur d’université
+lecturer	Maître de conférences
+researcher	Chercheur
+school_principal	Directeur d’école
+education_counselor	Conseiller d’orientation
+tutor	Professeur particulier
+librarian	Bibliothécaire
+quran_teacher	Enseignant du Coran
+student	Étudiant
+accountant	Comptable
+auditor	Auditeur
+financial_analyst	Analyste financier
+banker	Banquier
+investment_manager	Gestionnaire d’investissements
+actuary	Actuaire
+tax_advisor	Conseiller fiscal
+insurance	Spécialiste en assurance
+business_owner	Chef d’entreprise
+entrepreneur	Entrepreneur
+manager	Responsable / manager
+executive	Cadre dirigeant
+project_manager	Chef de projet
+consultant	Consultant en management
+hr	Ressources humaines
+recruiter	Recruteur
+marketing	Spécialiste marketing
+digital_marketing	Marketing digital
+sales	Commercial
+sales_manager	Directeur commercial
+customer_service	Service client
+administrative	Agent administratif
+secretary	Secrétaire / assistant de direction
+procurement	Acheteur
+supply_chain	Supply chain / logistique
+real_estate	Agent immobilier
+economist	Économiste
+lawyer	Avocat
+judge	Juge
+legal_advisor	Juriste
+notary	Notaire
+paralegal	Assistant juridique
+diplomat	Diplomate
+civil_servant	Fonctionnaire
+military	Officier militaire
+police	Policier
+firefighter	Pompier
+customs	Agent des douanes
+imam	Imam / prédicateur
+islamic_scholar	Savant en sciences islamiques
+journalist	Journaliste
+editor	Rédacteur / éditeur
+writer	Écrivain / auteur
+translator	Traducteur / interprète
+photographer	Photographe
+videographer	Vidéaste / réalisateur
+graphic_designer	Graphiste
+artist	Artiste
+musician	Musicien
+actor	Acteur
+content_creator	Créateur de contenu
+public_relations	Relations publiques
+broadcaster	Animateur TV / radio
+fashion_designer	Styliste de mode
+chef	Chef cuisinier
+baker	Boulanger
+hotel_manager	Directeur d’hôtel
+tourism	Spécialiste du tourisme
+flight_attendant	Personnel navigant
+event_planner	Organisateur d’événements
+pilot	Pilote
+ship_captain	Capitaine / officier de marine marchande
+driver	Chauffeur
+air_traffic	Contrôleur aérien
+mechanic	Mécanicien
+electrician	Électricien
+plumber	Plombier
+carpenter	Menuisier
+welder	Soudeur
+construction	Ouvrier du bâtiment
+contractor	Entrepreneur en bâtiment
+tailor	Tailleur / couturier
+barber	Barbier / coiffeur
+beautician	Esthéticien
+craftsman	Artisan
+farmer	Agriculteur
+agricultural_engineer	Ingénieur agronome
+fisherman	Pêcheur
+geologist	Géologue
+chemist	Chimiste
+physicist	Physicien
+biologist	Biologiste
+mathematician	Mathématicien
+statistician	Statisticien
+social_worker	Travailleur social
+family_counselor	Conseiller familial
+nonprofit	Associatif / ONG
+coach	Entraîneur sportif
+athlete	Athlète
+fitness_trainer	Coach sportif personnel
+retail	Employé de commerce
+merchant	Commerçant / négociant
+freelancer	Indépendant / freelance
+homemaker	Au foyer
+retired	Retraité
+job_seeker	En recherche d’emploi
+other	Autre
+anesthesiologist	Anesthésiste
+cardiologist	Cardiologue
+pediatrician	Pédiatre
+gynecologist	Gynécologue
+dermatologist	Dermatologue
+ophthalmologist	Ophtalmologue
+orthopedic_surgeon	Chirurgien orthopédiste
+general_practitioner	Médecin généraliste
+dental_hygienist	Hygiéniste dentaire
+respiratory_therapist	Inhalothérapeute
+medical_researcher	Chercheur médical
+caregiver	Aide-soignant
+audiologist	Audiologiste
+cloud_engineer	Ingénieur cloud
+blockchain_developer	Développeur blockchain
+database_admin	Administrateur de bases de données
+it_manager	Responsable informatique
+solutions_architect	Architecte de solutions
+embedded_engineer	Ingénieur systèmes embarqués
+software_tester	Testeur logiciel
+mining_engineer	Ingénieur des mines
+marine_engineer	Ingénieur maritime
+telecom_engineer	Ingénieur télécoms
+structural_engineer	Ingénieur structure
+quality_engineer	Ingénieur qualité
+safety_officer	Responsable HSE
+landscape_architect	Architecte paysagiste
+draftsman	Dessinateur projeteur
+financial_controller	Contrôleur financier
+cfo	Directeur financier
+investment_banker	Banquier d'affaires
+islamic_finance	Spécialiste de la finance islamique
+risk_manager	Gestionnaire des risques
+compliance_officer	Responsable conformité
+trader	Trader
+bookkeeper	Aide-comptable
+loan_officer	Chargé de crédit
+operations_manager	Directeur des opérations
+general_manager	Directeur général
+office_manager	Responsable administratif
+brand_manager	Chef de marque
+ecommerce	Spécialiste e-commerce
+business_analyst	Analyste métier
+logistics	Coordinateur logistique
+receptionist	Réceptionniste
+data_entry	Opérateur de saisie
+prosecutor	Procureur
+legal_researcher	Juriste chercheur
+arbitrator	Arbitre / médiateur
+court_clerk	Greffier
+policy_analyst	Analyste des politiques
+municipal_officer	Agent municipal
+intelligence_analyst	Analyste du renseignement
+security_guard	Agent de sécurité
+security_manager	Responsable sécurité
+coast_guard	Garde-côte
+air_force	Armée de l'air
+navy	Marine nationale
+early_childhood	Éducateur de jeunes enfants
+language_teacher	Professeur de langues
+academic_admin	Administrateur universitaire
+trainer	Formateur
+phd_student	Doctorant
+muezzin	Muezzin
+khatib	Prédicateur (khatib)
+priest	Prêtre / clergé
+chaplain	Aumônier
+sharia_judge	Juge de tribunal religieux
+marriage_officiant	Officiant de mariage
+calligrapher	Calligraphe
+illustrator	Illustrateur
+animator	Animateur 2D/3D
+film_director	Réalisateur
+producer	Producteur
+sound_engineer	Ingénieur du son
+poet	Poète
+jeweler	Bijoutier
+model	Mannequin
+copywriter	Concepteur-rédacteur
+social_media_manager	Responsable réseaux sociaux
+news_anchor	Présentateur de journal
+podcaster	Podcasteur
+aircraft_engineer	Technicien de maintenance aéronautique
+cabin_crew_manager	Chef de cabine
+airport_operations	Opérations aéroportuaires
+drone_pilot	Télépilote de drone
+seafarer	Marin
+port_operations	Opérations portuaires
+marine_biologist	Biologiste marin
+oil_gas	Professionnel pétrole et gaz
+renewable_energy	Spécialiste des énergies renouvelables
+power_plant_operator	Opérateur de centrale
+nuclear_engineer	Ingénieur nucléaire
+property_manager	Gestionnaire immobilier
+real_estate_developer	Promoteur immobilier
+valuer	Expert immobilier
+quantity_surveyor	Métreur
+restaurant_owner	Restaurateur
+barista	Barista
+tour_guide	Guide touristique
+hotel_staff	Employé d'hôtel
+store_manager	Gérant de magasin
+cashier	Caissier
+wholesaler	Grossiste
+pharmacist_assistant	Préparateur en pharmacie
+veterinary_technician	Technicien vétérinaire
+food_technologist	Technologue alimentaire
+horse_trainer	Entraîneur de chevaux
+gardener	Jardinier
+astronomer	Astronome
+environmental_scientist	Scientifique de l'environnement
+pharmacologist	Pharmacologue
+archaeologist	Archéologue
+historian	Historien
+sociologist	Sociologue
+volunteer_coordinator	Coordinateur de bénévoles
+child_protection	Agent de protection de l'enfance
+humanitarian	Travailleur humanitaire
+referee	Arbitre sportif
+sports_manager	Directeur sportif
+martial_arts	Instructeur d'arts martiaux
+swimming_coach	Entraîneur de natation
+truck_driver	Chauffeur poids lourd
+delivery	Livreur
+railway	Cheminot
+fleet_manager	Gestionnaire de flotte
+painter	Peintre en bâtiment
+hvac_technician	Technicien CVC
+blacksmith	Métallier
+mason	Maçon
+upholsterer	Tapissier
+makeup_artist	Maquilleur
+hairdresser	Coiffeur
+nail_technician	Prothésiste ongulaire
+spa_therapist	Praticien spa
+government_employee	Fonctionnaire
+self_employed	Indépendant
+unemployed	Sans emploi
+math_teacher	Professeur de mathématiques
+science_teacher	Professeur de sciences
+arabic_teacher	Professeur d’arabe
+english_teacher	Professeur d’anglais
+french_teacher	Professeur de français
+islamic_ed_teacher	Professeur d’éducation islamique
+pe_teacher	Professeur d’éducation physique
+art_teacher	Professeur d’arts plastiques
+music_teacher	Professeur de musique
+computer_teacher	Professeur d’informatique
+history_teacher	Professeur d’histoire-géographie
+assistant_professor	Maître de conférences
+teaching_assistant	Assistant d’enseignement
+vice_principal	Directeur adjoint d’école
+education_supervisor	Conseiller pédagogique
+curriculum_developer	Concepteur de programmes scolaires
+education_inspector	Inspecteur de l’éducation
+university_dean	Doyen de faculté
+school_admin	Administrateur scolaire
+instructional_designer	Concepteur pédagogique
+student_counselor	Responsable de la vie étudiante
+football_player	Footballeur
+football_coach	Entraîneur de football
+basketball_player	Basketteur
+tennis_coach	Entraîneur de tennis
+personal_trainer	Coach personnel
+yoga_instructor	Professeur de yoga
+gym_manager	Gérant de salle de sport
+sports_analyst	Analyste sportif
+sports_therapist	Kinésithérapeute du sport
+sports_nutritionist	Nutritionniste du sport
+equestrian	Cavalier
+sports_scout	Recruteur sportif
+sports_agent	Agent sportif
+lifeguard	Maître-nageur sauveteur
+diving_instructor	Moniteur de plongée
+esports_player	Joueur d’esport
+club_administrator	Administrateur de club sportif
+athletics_coach	Entraîneur d’athlétisme
+group_fitness_instructor	Animateur fitness
+factory_worker	Ouvrier d’usine
+production_manager	Directeur de production
+plant_manager	Directeur d’usine
+production_supervisor	Superviseur de production
+machine_operator	Opérateur de machines
+cnc_operator	Opérateur CNC
+quality_inspector	Contrôleur qualité
+quality_manager	Responsable qualité
+maintenance_technician	Technicien de maintenance
+maintenance_manager	Responsable maintenance
+process_engineer	Ingénieur procédés
+manufacturing_engineer	Ingénieur en fabrication
+automation_engineer	Ingénieur en automatisme
+instrumentation_technician	Technicien en instrumentation
+industrial_designer	Designer industriel
+textile_engineer	Ingénieur textile
+textile_worker	Ouvrier du textile
+food_production	Ouvrier de l’agroalimentaire
+chemical_operator	Opérateur en industrie chimique
+assembly_technician	Technicien d’assemblage
+metallurgist	Métallurgiste
+steel_worker	Sidérurgiste
+plastics_technician	Plasturgiste
+printing_technician	Technicien d’imprimerie
+packaging_technician	Technicien d’emballage
+foreman	Chef d’équipe
+industrial_safety	Spécialiste en sécurité industrielle
+geotechnical_engineer	Ingénieur géotechnicien
+transportation_engineer	Ingénieur en transports
+water_engineer	Ingénieur hydraulicien
+mechatronics_engineer	Ingénieur mécatronicien
+robotics_engineer	Ingénieur en robotique
+electronics_engineer	Ingénieur électronicien
+materials_engineer	Ingénieur matériaux
+project_engineer	Ingénieur projets
+site_engineer	Ingénieur de chantier
+hvac_engineer	Ingénieur CVC
+fire_protection_engineer	Ingénieur en sécurité incendie
+naval_architect	Architecte naval
+design_engineer	Ingénieur d’études
+ceo	Président-directeur général
+coo	Directeur des opérations
+board_member	Administrateur de société
+business_development	Responsable du développement commercial
+account_manager	Chargé de clientèle
+sales_representative	Représentant commercial
+commercial_director	Directeur commercial
+import_export	Spécialiste import-export
+market_researcher	Chargé d’études de marché
+franchise_owner	Franchisé
+shop_owner	Commerçant
+showroom_manager	Responsable de showroom
+merchandiser	Merchandiseur
+sales_associate	Vendeur
+car_dealer	Concessionnaire automobile
+fashion_buyer	Acheteur mode
+perfume_trader	Négociant en parfums
+gold_trader	Négociant en or et bijoux
+textile_trader	Négociant en tissus
+magistrate	Magistrat
+investigating_judge	Juge d’instruction
+appeals_judge	Juge d’appel
+public_prosecutor_assistant	Substitut du procureur
+court_expert	Expert judiciaire
+bailiff	Huissier de justice
+mediator	Médiateur
+corporate_lawyer	Avocat d’affaires
+criminal_lawyer	Avocat pénaliste
+family_lawyer	Avocat en droit de la famille
+legal_translator	Traducteur juridique
+legal_secretary	Secrétaire juridique
+judicial_inspector	Inspecteur judiciaire
+ambassador	Ambassadeur
+consul	Consul
+diplomatic_attache	Attaché diplomatique
+minister	Ministre
+member_of_parliament	Parlementaire
+mayor	Maire
+government_advisor	Conseiller gouvernemental
+public_administrator	Administrateur public
+ministry_employee	Agent de ministère
+tax_officer	Agent des impôts
+immigration_officer	Agent de l’immigration
+labour_inspector	Inspecteur du travail
+health_inspector	Inspecteur de santé publique
+building_control	Contrôleur de l’urbanisme
+postal_worker	Agent postal
+central_bank_officer	Agent de banque centrale
+protocol_officer	Chargé du protocole
+statistics_officer	Chargé de statistiques publiques
+social_security_officer	Agent de sécurité sociale
+army_officer	Officier de l’armée
+police_officer	Officier de police
+traffic_officer	Agent de la circulation
+border_guard	Garde-frontière
+civil_defense	Agent de la protection civile
+prison_officer	Surveillant pénitentiaire
+bodyguard	Garde du corps
+neurologist	Neurologue
+oncologist	Oncologue
+urologist	Urologue
+ent_specialist	Médecin ORL
+endocrinologist	Endocrinologue
+gastroenterologist	Gastro-entérologue
+nephrologist	Néphrologue
+internist	Interniste
+emergency_physician	Médecin urgentiste
+family_physician	Médecin de famille
+plastic_surgeon	Chirurgien plasticien
+neurosurgeon	Neurochirurgien
+orthodontist	Orthodontiste
+pharmacy_technician	Préparateur en pharmacie
+nurse_practitioner	Infirmier en pratique avancée
+radiographer	Manipulateur en radiologie
+resident_doctor	Médecin résident
+medical_intern	Interne en médecine
+dental_technician	Prothésiste dentaire
+frontend_developer	Développeur front-end
+backend_developer	Développeur back-end
+data_engineer	Ingénieur données
+ml_engineer	Ingénieur en apprentissage automatique
+it_consultant	Consultant informatique
+erp_consultant	Consultant ERP
+scrum_master	Scrum master
+cto	Directeur technique
+bank_teller	Guichetier de banque
+branch_manager	Directeur d’agence bancaire
+credit_analyst	Analyste crédit
+wealth_manager	Gestionnaire de patrimoine
+treasury_officer	Trésorier
+payroll_specialist	Gestionnaire de paie
+zakat_officer	Agent de la zakat
+drilling_engineer	Ingénieur de forage
+reservoir_engineer	Ingénieur réservoir
+solar_technician	Technicien en énergie solaire
+wind_technician	Technicien éolien
+utility_worker	Technicien des réseaux d’eau et d’électricité
+energy_analyst	Analyste énergie
+warehouse_manager	Responsable d’entrepôt
+warehouse_worker	Magasinier
+bus_driver	Conducteur de bus
+taxi_driver	Chauffeur de taxi
+train_driver	Conducteur de train
+shipping_agent	Agent maritime
+customs_broker	Déclarant en douane
+dispatcher	Régulateur
+photojournalist	Photojournaliste
+radio_host	Animateur radio
+voice_over_artist	Comédien voix off
+publisher	Éditeur
+agronomist	Agronome
+fish_farmer	Pisciculteur
+livestock_breeder	Éleveur
+beekeeper	Apiculteur
+dairy_farmer	Éleveur laitier
+poultry_farmer	Aviculteur
+waiter	Serveur
+catering_manager	Responsable de restauration collective
+travel_agent	Agent de voyages
+pastry_chef	Chef pâtissier
+hajj_umrah_operator	Organisateur de Hajj et Omra
+auto_electrician	Électricien automobile
+aluminium_worker	Menuisier aluminium
+tiler	Carreleur
+plasterer	Plâtrier
+locksmith	Serrurier
+car_painter	Peintre en carrosserie
+facility_manager	Gestionnaire d’installations
+building_inspector	Inspecteur du bâtiment
+construction_manager	Directeur de travaux
+leasing_manager	Responsable location
+community_worker	Animateur socio-culturel
+case_manager	Gestionnaire de cas
+charity_fundraiser	Collecteur de fonds
+mufti	Mufti
+quran_reciter	Récitateur du Coran
+awqaf_officer	Agent des biens habous
+geographer	Géographe
+anthropologist	Anthropologue
+linguist	Linguiste
+meteorologist	Météorologue
+oceanographer	Océanographe
+philosopher	Philosophe

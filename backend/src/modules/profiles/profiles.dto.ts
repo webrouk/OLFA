@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { EducationLevel, Gender, MaritalStatus, MarriageTimeline } from '@prisma/client';
+import { EducationLevel, Gender, InterestedIn, MaritalStatus, MarriageTimeline } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -33,15 +33,26 @@ export class CreateProfileDto {
   @ApiProperty() @IsString() @Length(2, 40) @Matches(NAME, { message: 'displayName must contain letters only' }) displayName: string;
   @ApiProperty({ example: '1995-04-20' }) @IsDateString({ strict: true }) birthDate: string;
   @ApiProperty({ enum: Gender }) @IsEnum(Gender) gender: Gender;
+  /** v0.61: asked right under gender at sign-up; kept in preferences. Missing (older apps) = the other gender. */
+  @ApiPropertyOptional({ enum: InterestedIn }) @IsOptional() @IsEnum(InterestedIn) interestedIn?: InterestedIn;
   @ApiProperty({ example: 'AE', description: 'Country of residence' }) @IsIn(ref.countries) countryCode: string;
   @ApiPropertyOptional({ example: 'AE', description: 'Defaults to the residence country\'s nationality' }) @IsOptional() @IsIn(ref.nationalities) nationality?: string;
-  @ApiProperty() @IsString() @Length(2, 80) city: string;
+  /** v0.63: the app no longer asks for a city (country + region only); missing = the region, else the country. */
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 80) city?: string;
   @ApiProperty({ enum: MaritalStatus }) @IsEnum(MaritalStatus) maritalStatus: MaritalStatus;
   @ApiProperty({ enum: EducationLevel }) @IsEnum(EducationLevel) education: EducationLevel;
   @ApiProperty({ example: 'software_engineer', description: 'Key from shared/reference/occupations.tsv' }) @IsIn(ref.occupations) occupation: string;
   @ApiPropertyOptional({ minimum: 120, maximum: 230, description: 'cm, optional' }) @IsOptional() @Type(() => Number) @IsInt() @Min(120) @Max(230) heightCm?: number;
   @ApiPropertyOptional({ minimum: 35, maximum: 250, description: 'kg, optional' }) @IsOptional() @Type(() => Number) @IsInt() @Min(35) @Max(250) weightKg?: number;
   @ApiProperty({ enum: MarriageTimeline }) @IsEnum(MarriageTimeline) marriageTimeline: MarriageTimeline;
+  @ApiProperty({ example: 'islam', description: 'Key from shared/reference/religions.tsv ("undisclosed" keeps it private)' }) @IsIn(ref.religions) religion: string;
+  @ApiPropertyOptional({ example: 'sunni', description: 'Must belong to the religion (validated by the API and a DB foreign key)' }) @IsOptional() @IsString() @MaxLength(40) sect?: string | null;
+  @ApiPropertyOptional({ description: 'Explicit consent to store religion (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() religionConsent?: boolean;
+  @ApiPropertyOptional({ example: 'arab', description: 'Optional. Key from shared/reference/ethnicities.tsv ("undisclosed" keeps it private; null clears it)' }) @IsOptional() @IsIn(ref.ethnicities) ethnicity?: string | null;
+  @ApiPropertyOptional({ description: 'Explicit consent to store ethnicity (special-category data); required unless "undisclosed"' }) @IsOptional() @IsBoolean() ethnicityConsent?: boolean;
+  @ApiPropertyOptional({ example: 'AE-DU', description: 'First-level region (ISO 3166-2) of countryCode; null clears it' }) @IsOptional() @IsIn(ref.regions) regionCode?: string | null;
+  @ApiPropertyOptional({ type: [String], example: ['ar', 'en'], description: 'Spoken languages (ISO 639), up to 8' }) @IsOptional() @IsArray() @ArrayUnique() @ArrayMaxSize(8) @IsIn(ref.languages, { each: true }) languages?: string[];
+  @ApiPropertyOptional({ enum: ['very_practicing', 'practicing', 'moderate', 'not_practicing', 'prefer_not'], description: 'Needs the religion consent; null clears it' }) @IsOptional() @IsIn(['very_practicing', 'practicing', 'moderate', 'not_practicing', 'prefer_not']) religiosity?: string | null;
   @ApiProperty() @IsString() @MinLength(20) @MaxLength(500) @Matches(NO_CONTACT, { message: 'contact details are not allowed in bio' }) bio: string;
   @ApiProperty({ type: [String], example: ['reading', 'travel'] })
   @IsArray() @ArrayUnique() @ArrayMaxSize(8) @IsString({ each: true }) interests: string[];
@@ -61,19 +72,29 @@ export class PreferencesDto {
   @ApiProperty() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMin: number;
   @ApiProperty() @Type(() => Number) @IsInt() @Min(18) @Max(99) ageMax: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() sameCountryOnly?: boolean;
+  /** v0.61: women, men or both — Explore shows ~75 % of that gender (random mix for BOTH). Missing = unchanged. */
+  @ApiPropertyOptional({ enum: InterestedIn }) @IsOptional() @IsEnum(InterestedIn) interestedIn?: InterestedIn;
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @IsIn(ref.countries, { each: true }) countryCodes?: string[];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(80, { each: true }) cities?: string[];
   @ApiPropertyOptional({ enum: MaritalStatus, isArray: true }) @IsOptional() @IsArray() @IsEnum(MaritalStatus, { each: true }) maritalStatuses?: MaritalStatus[];
   @ApiPropertyOptional({ enum: EducationLevel, isArray: true }) @IsOptional() @IsArray() @IsEnum(EducationLevel, { each: true }) educationLevels?: EducationLevel[];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsIn(ref.occupations, { each: true }) occupations?: string[];
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsBoolean() wantsChildren?: boolean | null;
+  @ApiPropertyOptional({ type: [String], description: 'Accepted religions (empty = any)' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @IsIn(ref.religions, { each: true }) religions?: string[];
+  @ApiPropertyOptional({ type: [String], example: ['islam.sunni'], description: '"religion.sect" (empty = any)' }) @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(71, { each: true }) sects?: string[];
+}
+
+/** Older apps send this sign-up step; every account is a member account. */
+export class AccountTypeDto {
+  @ApiProperty({ enum: ['MEMBER'] }) @IsIn(['MEMBER']) accountType: 'MEMBER';
 }
 
 /** Device location; the server rounds to ~1 km and never returns it. */
 export class LocationDto {
   @ApiProperty() @Type(() => Number) @IsLatitude() latitude: number;
   @ApiProperty() @Type(() => Number) @IsLongitude() longitude: number;
-  @ApiPropertyOptional({ description: 'Country detected on the device (reverse geocoding)' }) @IsOptional() @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'Country detected on the device (reverse geocoding) — kept only when another signal agrees' }) @IsOptional() @IsIn(ref.countries) countryCode?: string;
+  @ApiPropertyOptional({ description: 'The OS reports a mock / simulated position (Android isMock, iOS isSimulatedBySoftware)' }) @IsOptional() @IsBoolean() mocked?: boolean;
 }
 
 /** Privacy settings (all optional — send only what changes). */
@@ -84,10 +105,12 @@ export class PrivacyDto {
   @ApiPropertyOptional({ description: 'Premium' }) @IsOptional() @IsBoolean() incognito?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() blurPhotos?: boolean;
   @ApiPropertyOptional({ description: 'Show city and distance' }) @IsOptional() @IsBoolean() showCity?: boolean;
+  @ApiPropertyOptional({ enum: ['HIDDEN', 'NEARBY', 'MAP'], description: 'The Map tab: hidden · nearby (distance only) · on the map (approximate area)' })
+  @IsOptional() @IsIn(['HIDDEN', 'NEARBY', 'MAP']) mapVisibility?: 'HIDDEN' | 'NEARBY' | 'MAP';
 }
 
 export class LocaleDto {
-  @ApiProperty({ enum: ['ar', 'en'] }) @IsIn(['ar', 'en']) locale: 'ar' | 'en';
+  @ApiProperty({ enum: ['ar', 'en', 'fr', 'es'] }) @IsIn(['ar', 'en', 'fr', 'es']) locale: 'ar' | 'en' | 'fr' | 'es';
 }
 
 export class FreezeDto {
@@ -97,3 +120,4 @@ export class FreezeDto {
 export class DeleteAccountDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) reason?: string;
 }
+

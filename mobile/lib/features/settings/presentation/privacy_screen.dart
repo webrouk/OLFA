@@ -15,6 +15,7 @@ import '../../../core/network/api_client.dart' show useApi;
 import '../../messaging/data/messaging_repository_impl.dart';
 import '../../profile/application/profile_controllers.dart';
 import '../../subscriptions/application/entitlements_controller.dart';
+import '../../people_map/presentation/map_screen.dart' show mapVisibilityLabel, showMapVisibilitySheet;
 import '../data/settings_repository.dart';
 
 /// 24 — Privacy & security. Every switch is stored and enforced by the
@@ -47,8 +48,7 @@ class PrivacyScreen extends ConsumerWidget {
         data: (s) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
-            const SizedBox(height: 4),
-            VisibilityCard(settings: s),
+            // v0.63: no summary banner at the top — the switches below say it all
             SectionLabel(l.visibility),
             TileGroup(children: [
               _SwitchTile(icon: Icons.travel_explore_rounded, title: l.showInDiscovery, subtitle: l.showInDiscoverySub, value: s.discoverable, onChanged: (v) => change(s.copyWith(discoverable: v))),
@@ -62,6 +62,7 @@ class PrivacyScreen extends ConsumerWidget {
                       onTap: () => context.push(Routes.plans),
                     ),
               _SwitchTile(icon: Icons.place_outlined, title: l.showCity, subtitle: l.showCitySub, value: s.showCity, onChanged: (v) => change(s.copyWith(showCity: v))),
+              OlfaListTile(icon: Icons.map_outlined, title: l.mapPrivacyRow, subtitle: mapVisibilityLabel(l, s.mapVisibility), onTap: () => showMapVisibilitySheet(context, ref)),
               _SwitchTile(icon: Icons.blur_on_rounded, title: l.blurPhotos, subtitle: l.blurPhotosSub, value: s.blurPhotosUntilMatch, onChanged: (v) => change(s.copyWith(blurPhotosUntilMatch: v))),
             ]),
             SectionLabel(l.activity),

@@ -9,11 +9,13 @@ import '../../../core/network/api_errors.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/services/api_mappers.dart';
 import '../../../shared/services/demo_backend.dart';
+import '../../../shared/utils/gender_mix.dart';
+import '../../legal/legal_content.dart';
 import '../domain/profile_draft.dart';
 import '../domain/profile_repository.dart';
 
 /// Terms version the user accepts at sign-up (bump when the terms change).
-const kTermsVersion = '2026-11';
+const kTermsVersion = kLegalVersion;
 
 class ApiProfileRepository implements ProfileRepository, PhotoRepository {
   ApiProfileRepository(this._api);
@@ -41,15 +43,31 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
         'displayName': d.name.trim(),
         if (create) 'birthDate': d.birthDate!.toIso8601String().substring(0, 10),
         if (create) 'gender': toApiEnum(d.gender!),
+        if (create && d.interestedIn != null) 'interestedIn': toApiEnum(d.interestedIn!),
         'countryCode': d.countryIso,
         if (d.nationality != null) 'nationality': d.nationality,
-        'city': d.city.trim(),
+        // v0.63: no city field — the server still stores a place: the region (or country) name
+        'city': d.city.trim().length >= 2 ? d.city.trim() : (regionByCode(d.regionCode)?.en ?? countryByIso(d.countryIso).en),
         'maritalStatus': toApiEnum(d.maritalStatus!),
         'education': toApiEnum(d.education!),
         'occupation': d.occupation, // reference key
         if (d.heightCm != null) 'heightCm': d.heightCm,
         if (d.weightKg != null) 'weightKg': d.weightKg,
         'marriageTimeline': toApiEnum(d.timeline!),
+        if (d.religion != null) 'religion': d.religion,
+        if (d.religion != null) 'sect': d.religion == 'undisclosed' ? null : d.sect,
+        if (d.religion != null && d.religion != 'undisclosed') 'religionConsent': d.religionConsent,
+        // optional; null clears it on edit, and is simply left out when creating
+        if (d.ethnicity != null || !create) 'ethnicity': d.ethnicity,
+        if (d.ethnicity != null && d.ethnicity != 'undisclosed') 'ethnicityConsent': d.ethnicityConsent,
+        // structure (v0.28): region, languages, practice, family & lifestyle — null clears on edit
+        if (d.regionCode != null || !create) 'regionCode': d.regionCode,
+        'languages': d.languages.toList(),
+        if (d.religiosity != null || !create) 'religiosity': d.religion == 'undisclosed' ? null : d.religiosity?.api,
+        if (d.hasChildren != null) 'hasChildren': d.hasChildren,
+        if (d.wantsChildren != null) 'wantsChildren': d.wantsChildren,
+        if (d.smoking != null) 'smoking': d.smoking,
+        if (d.willingToRelocate != null) 'willingToRelocate': d.willingToRelocate,
         'bio': d.bio.trim(),
         'interests': d.interests.toList(),
         if (create) 'ageConfirmed': true,
@@ -64,15 +82,45 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
           if (e.response?.statusCode != 409) rethrow; // already created → update instead
           await _dio.patch<void>('/me/profile', data: _profileBody(d, create: false));
         }
-        await _dio.put<void>('/me/preferences', data: {
-          'ageMin': d.prefAgeMin,
-          'ageMax': d.prefAgeMax,
-          'sameCountryOnly': d.prefSameCountry,
-          'maritalStatuses': d.prefMarital.map(toApiEnum).toList(),
-          'wantsChildren': d.prefWantsChildren,
-        });
+        await _dio.put<void>('/me/preferences', data: _prefsBody(d));
         await _dio.post<void>('/me/verification/submit');
       });
+
+  /// Fields the app does not edit (set elsewhere, e.g. advanced search) are
+  /// sent back unchanged so saving the partner preferences never clears them.
+  Map<String, dynamic> _untouchedPrefs = const {};
+
+  Map<String, dynamic> _prefsBody(ProfileDraft d) => {
+        ..._untouchedPrefs,
+        'ageMin': d.prefAgeMin,
+        'ageMax': d.prefAgeMax,
+        'sameCountryOnly': d.prefSameCountry,
+        if (d.interestedIn != null) 'interestedIn': toApiEnum(d.interestedIn!),
+        'maritalStatuses': d.prefMarital.map(toApiEnum).toList(),
+        'wantsChildren': d.prefWantsChildren,
+        'religions': d.prefReligions.toList(),
+        'sects': d.prefSects.where((s) => d.prefReligions.isEmpty || d.prefReligions.contains(s.split('.').first)).toList(),
+      };
+
+  @override
+  Future<ProfileDraft> loadPreferences(ProfileDraft base) => guard(() async {
+        final j = (await _dio.get<Map<String, dynamic>>('/me/preferences')).data!;
+        _untouchedPrefs = {for (final k in const ['countryCodes', 'cities', 'educationLevels', 'occupations']) if (j[k] is List) k: j[k]};
+        final marital = (j['maritalStatuses'] as List? ?? const []).map((x) => fromApiEnum(MaritalStatus.values, x, MaritalStatus.neverMarried)).toSet();
+        return base.copyWith(
+          prefAgeMin: (j['ageMin'] as num?)?.toInt() ?? base.prefAgeMin,
+          prefAgeMax: (j['ageMax'] as num?)?.toInt() ?? base.prefAgeMax,
+          prefSameCountry: j['sameCountryOnly'] == true,
+          interestedIn: fromApiEnum(InterestedIn.values, j['interestedIn'], defaultInterest(base.gender)),
+          prefMarital: marital.isEmpty ? MaritalStatus.values.toSet() : marital,
+          prefWantsChildren: () => j['wantsChildren'] as bool?,
+          prefReligions: (j['religions'] as List? ?? const []).whereType<String>().toSet(),
+          prefSects: (j['sects'] as List? ?? const []).whereType<String>().toSet(),
+        );
+      });
+
+  @override
+  Future<void> savePreferences(ProfileDraft d) => guard(() => _dio.put<void>('/me/preferences', data: _prefsBody(d)));
 
   @override
   Future<VerificationInfo> verification() => guard(() async {
@@ -83,7 +131,15 @@ class ApiProfileRepository implements ProfileRepository, PhotoRepository {
           'REJECTED' => VerificationStatus.rejected,
           _ => VerificationStatus.pending,
         };
-        return VerificationInfo(status: status, reason: req?['rejectReason'] as String?, fixSteps: const []);
+        final selfie = r.data!['selfie'] as Map?;
+        return VerificationInfo(
+          status: status,
+          reason: req?['rejectReason'] as String?,
+          rejectCode: req?['rejectCode'] as String?,
+          selfieRequired: selfie?['required'] == true,
+          selfieStatus: selfie?['status'] as String?,
+          selfieRejectCode: selfie?['rejectCode'] as String?,
+        );
       });
 
   @override
@@ -125,6 +181,7 @@ class DemoProfileRepository implements ProfileRepository, PhotoRepository {
   @override
   Future<void> submitForReview(ProfileDraft draft) {
     if (draft.gender != null) _b.myGender = draft.gender!;
+    _b.interestedIn = draft.interestedIn ?? defaultInterest(draft.gender);
     return _b.submitForReview();
   }
 
@@ -132,6 +189,32 @@ class DemoProfileRepository implements ProfileRepository, PhotoRepository {
   Future<VerificationInfo> verification() => _b.verificationInfo();
   @override
   Future<void> updateProfile(ProfileDraft draft) => _b.submitForReview();
+
+  ProfileDraft? _prefs;
+  @override
+  Future<ProfileDraft> loadPreferences(ProfileDraft base) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final p = _prefs;
+    if (p == null) return base.copyWith(interestedIn: base.interestedIn ?? _b.interestedIn);
+    return base.copyWith(
+      prefAgeMin: p.prefAgeMin,
+      prefAgeMax: p.prefAgeMax,
+      prefSameCountry: p.prefSameCountry,
+      interestedIn: p.interestedIn,
+      prefMarital: p.prefMarital,
+      prefWantsChildren: () => p.prefWantsChildren,
+      prefReligions: p.prefReligions,
+      prefSects: p.prefSects,
+    );
+  }
+
+  @override
+  Future<void> savePreferences(ProfileDraft draft) async {
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    _prefs = draft;
+    if (draft.interestedIn != null) _b.interestedIn = draft.interestedIn!;
+  }
+
   @override
   Future<String> upload({required int position, required Uint8List bytes, required String mimeType}) async => 'demo-photo-${_seq++}';
   @override
